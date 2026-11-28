@@ -2,7 +2,7 @@
 import connectDB from "@/lib/mongodb";
 import { isAdmin, sanitizeRoles, STAFF_ROLES } from "@/lib/roles";
 import { isMemberRoleSet, membersQuery } from "@/lib/tasks/departments";
-import { canManageList, type ListScope, type TasksActor } from "@/lib/tasks/permissions";
+import { canAddTask, canManageList, type ListScope, type TasksActor } from "@/lib/tasks/permissions";
 import { resolveWriterAvatar } from "@/lib/resolveWriterAvatar";
 import type { MemberOption } from "@/lib/tasks/types";
 import UserData from "@/models/userData";
@@ -30,14 +30,19 @@ function avatar(raw?: string): string | null {
 
 /**
  * Department members first; admins also get every other staff member, since
- * they can assign anyone. Empty for inbox lists and for non-managers.
+ * they can assign anyone. Other members only get themselves. Empty for inbox
+ * lists.
  */
 export async function getAssignableMembers(actor: TasksActor, scope: ListScope): Promise<MemberOption[]> {
   if (scope.kind !== "department" || !scope.departmentKey) return [];
-  if (!canManageList(actor, scope)) return [];
+  if (!canAddTask(actor, scope)) return [];
   await connectDB();
 
-  const query = isAdmin(actor.roles) ? { roles: { $in: [...STAFF_ROLES] } } : membersQuery(scope.departmentKey);
+  const query = !canManageList(actor, scope)
+    ? { _id: actor.id }
+    : isAdmin(actor.roles)
+      ? { roles: { $in: [...STAFF_ROLES] } }
+      : membersQuery(scope.departmentKey);
   const users = await UserData.find(query)
     .select("name email nickname roles writerProfile.avatar")
     .limit(MAX_MEMBERS)

@@ -22,6 +22,8 @@ export type TaskListDTO = {
   defaultView: ListView;
   archived: boolean;
   canManage: boolean;
+  /** Heads and admins, plus every member of a department list. */
+  canAddTasks: boolean;
 };
 
 export type SectionDTO = {

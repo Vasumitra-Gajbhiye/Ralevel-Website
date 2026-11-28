@@ -34,7 +34,9 @@ import {
 } from "./notify";
 import {
   canActOnTask,
+  canAddTask,
   canAssign,
+  canChangeAssignee,
   canClaim,
   canComment,
   canCompleteTask,
@@ -223,8 +225,9 @@ async function assigneeError(actor: TasksActor, scope: ListScope, assigneeId: st
   if (scope.kind === "inbox") return "Inbox tasks can't be assigned";
   const user = await UserData.findById(assigneeId).select("roles").lean<{ roles?: string[] }>();
   if (!user) return "That person wasn't found";
-  if (canAssign(actor, scope, sanitizeRoles(user.roles))) return null;
-  return isAdmin(actor.roles) ? "Only current staff can be assigned" : "You can only assign people in this department";
+  if (canAssign(actor, scope, { id: assigneeId, roles: sanitizeRoles(user.roles) })) return null;
+  if (isAdmin(actor.roles)) return "Only current staff can be assigned";
+  return canManageList(actor, scope) ? "You can only assign people in this department" : "You can only assign tasks to yourself";
 }
 
 type DueFields = { dueOn: string | null; dueAt: Date | null; recurrence: Recurrence | null };
@@ -286,8 +289,9 @@ export async function createTask(actor: TasksActor, input: TaskCreateInput): Pro
 
   const scope = listScopeOf(list);
   if (!canViewList(actor, scope)) return fail(NOT_FOUND, 404);
-  if (!canManageList(actor, scope)) return fail("Only department heads and admins can add tasks here", 403);
+  if (!canAddTask(actor, scope)) return fail("You can't add tasks to this list", 403);
   if (list.archivedAt) return fail("This list is archived");
+  const manages = canManageList(actor, scope);
 
   const sectionId = input.sectionId ?? null;
   if (sectionId && !(await TaskSection.exists({ _id: sectionId, listId: list._id }))) {
@@ -305,6 +309,7 @@ export async function createTask(actor: TasksActor, input: TaskCreateInput): Pro
 
   const stars = input.stars ?? 0;
   const claimable = input.claimable ?? false;
+  if ((stars || claimable) && !manages) return fail(REWARD_HEADS_ONLY, 403);
   const rewardProblem = rewardError({ kind: list.kind, recurrence: due.recurrence, stars, claimable });
   if (rewardProblem) return fail(rewardProblem);
 
@@ -333,6 +338,8 @@ export async function createTask(actor: TasksActor, input: TaskCreateInput): Pro
   return ok({ id: String(created._id) });
 }
 
+const REWARD_HEADS_ONLY = "Only department heads and admins can set rewards or open tasks for claiming";
+
 const sameRecurrence = (a: Recurrence | null | undefined, b: Recurrence | null | undefined) =>
   JSON.stringify(a ? stripRecurrence(a) : null) === JSON.stringify(b ? stripRecurrence(b) : null);
 
@@ -345,7 +352,8 @@ export async function updateTask(actor: TasksActor, taskId: string, patch: TaskP
 
   const scope = taskScopeOf(task);
   if (!canViewTask(actor, scope)) return fail(NOT_FOUND, 404);
-  if (!canEditTask(actor, scope)) return fail("Only department heads and admins can edit this task", 403);
+  if (!canEditTask(actor, scope)) return fail("Only department heads, admins and the person who added it can edit this task", 403);
+  const manages = canManageList(actor, scope);
 
   const set: Record<string, unknown> = {};
   const entries: ActivityEntry[] = [];
@@ -371,7 +379,7 @@ export async function updateTask(actor: TasksActor, taskId: string, patch: TaskP
   if (moving) {
     const next = await loadList(patch.listId!);
     if (!next || !canViewList(actor, listScopeOf(next))) return fail(NOT_FOUND, 404);
-    if (!canManageList(actor, listScopeOf(next))) return fail("You can't add tasks to that list", 403);
+    if (!canAddTask(actor, listScopeOf(next))) return fail("You can't add tasks to that list", 403);
     if (next.archivedAt) return fail("That list is archived");
     const allowed =
       next.kind === "department" &&
@@ -404,6 +412,7 @@ export async function updateTask(actor: TasksActor, taskId: string, patch: TaskP
   const currentAssignee = idOf(task.assigneeId);
   let notifyAssignee: string | null = null;
   if (patch.assigneeId !== undefined && patch.assigneeId !== currentAssignee) {
+    if (!canChangeAssignee(actor, scope)) return fail("Only department heads and admins can reassign this task", 403);
     if (patch.assigneeId) {
       const error = await assigneeError(actor, targetScope, patch.assigneeId);
       if (error) return fail(error, 403);
@@ -413,7 +422,9 @@ export async function updateTask(actor: TasksActor, taskId: string, patch: TaskP
       entries.push({ type: "unassigned", data: { from: currentAssignee } });
     }
     set.assigneeId = patch.assigneeId;
-  } else if (moving && currentAssignee && (await assigneeError(actor, targetScope, currentAssignee))) {
+  } else if (moving && manages && currentAssignee && (await assigneeError(actor, targetScope, currentAssignee))) {
+    // Only heads and admins drop an assignee on a move. A member's move stays
+    // within one department, so the existing assignee is still valid there.
     set.assigneeId = null;
     entries.push({ type: "unassigned", data: { from: currentAssignee } });
   }
@@ -450,6 +461,9 @@ export async function updateTask(actor: TasksActor, taskId: string, patch: TaskP
   const stars = patch.stars ?? task.stars ?? 0;
   const claimable = patch.claimable ?? Boolean(task.claimable);
   const recurrence = set.recurrence !== undefined ? (set.recurrence as Recurrence | null) : (task.recurrence ?? null);
+  if ((stars !== (task.stars ?? 0) || claimable !== Boolean(task.claimable)) && !manages) {
+    return fail(REWARD_HEADS_ONLY, 403);
+  }
   if (stars !== (task.stars ?? 0) || claimable !== Boolean(task.claimable) || set.recurrence !== undefined) {
     const rewardProblem = rewardError({ kind: target.kind, recurrence, stars, claimable });
     if (rewardProblem) return fail(rewardProblem);
@@ -549,7 +563,7 @@ function completeDeniedReason(actor: TasksActor, scope: ReturnType<typeof taskSc
   if (!needsReview(scope)) return "Only the assignee or a department head can complete this task";
   if (scope.completed) return "Only department heads can reopen this task";
   if (scope.assigneeId === actor.id) {
-    return canEditTask(actor, scope)
+    return canManageList(actor, scope)
       ? "Someone else has to approve your own task"
       : "Submit this task for review instead";
   }
@@ -784,7 +798,7 @@ export async function deleteTask(actor: TasksActor, taskId: string): Promise<IdR
 
   const scope = taskScopeOf(task);
   if (!canViewTask(actor, scope)) return fail(NOT_FOUND, 404);
-  if (!canEditTask(actor, scope)) return fail("Only department heads and admins can delete this task", 403);
+  if (!canEditTask(actor, scope)) return fail("Only department heads, admins and the person who added it can delete this task", 403);
 
   const subtaskIds = (await Task.find({ parentId: task._id }).select("_id").lean<{ _id: Types.ObjectId }[]>()).map(
     (s) => s._id,

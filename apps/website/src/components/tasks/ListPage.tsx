@@ -54,6 +54,7 @@ export function ListPage({ data, view }: { data: ListPageData; view: View }) {
   const searchParams = useSearchParams();
   const showCompleted = searchParams.get("completed") === "1";
   const canManage = list.canManage && !list.archived;
+  const canAdd = list.canAddTasks && !list.archived;
   const dnd = useSectionDnd({ listId: list.id, sections, tasks, onMoved: refresh });
 
   const empty = tasks.length === 0 && sections.length === 0;
@@ -77,6 +78,7 @@ export function ListPage({ data, view }: { data: ListPageData; view: View }) {
               taskIds={dnd.columns[NO_SECTION] ?? []}
               byId={dnd.byId}
               canManage={canManage}
+              canAdd={canAdd}
               hideHeader
             />
             {sections.map((section, i) => (
@@ -88,6 +90,7 @@ export function ListPage({ data, view }: { data: ListPageData; view: View }) {
                 taskIds={dnd.columns[section.id] ?? []}
                 byId={dnd.byId}
                 canManage={canManage}
+                canAdd={canAdd}
                 neighbours={{ sections, index: i }}
               />
             ))}
@@ -95,7 +98,7 @@ export function ListPage({ data, view }: { data: ListPageData; view: View }) {
         ) : (
           <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-6 md:-mx-8 md:px-8">
             {((dnd.columns[NO_SECTION]?.length ?? 0) > 0 || sections.length === 0) && (
-              <BoardColumn id={NO_SECTION} listId={list.id} taskIds={dnd.columns[NO_SECTION] ?? []} byId={dnd.byId} canManage={canManage} />
+              <BoardColumn id={NO_SECTION} listId={list.id} taskIds={dnd.columns[NO_SECTION] ?? []} byId={dnd.byId} canManage={canManage} canAdd={canAdd} />
             )}
             {sections.map((section, i) => (
               <BoardColumn
@@ -106,6 +109,7 @@ export function ListPage({ data, view }: { data: ListPageData; view: View }) {
                 taskIds={dnd.columns[section.id] ?? []}
                 byId={dnd.byId}
                 canManage={canManage}
+                canAdd={canAdd}
                 neighbours={{ sections, index: i }}
               />
             ))}
@@ -125,7 +129,7 @@ export function ListPage({ data, view }: { data: ListPageData; view: View }) {
         </div>
       )}
 
-      {empty && !canManage && <EmptyState title="Nothing here yet" hint="Tasks added by your department head will show up here." />}
+      {empty && !canAdd && <EmptyState title="Nothing here yet" hint="Tasks added by your department head will show up here." />}
 
       {showCompleted && (
         <section className="mt-10">
@@ -267,6 +271,8 @@ type SectionProps = {
   taskIds: string[];
   byId: Map<string, TaskDTO>;
   canManage: boolean;
+  /** Show the inline "Add task" row. */
+  canAdd: boolean;
   hideHeader?: boolean;
   neighbours?: { sections: SectionDTO[]; index: number };
 };
@@ -301,7 +307,7 @@ function DropZone({ id, children, className }: { id: string; children: React.Rea
   );
 }
 
-function SectionBlock({ id, section, listId, taskIds, byId, canManage, hideHeader, neighbours }: SectionProps) {
+function SectionBlock({ id, section, listId, taskIds, byId, canManage, canAdd, hideHeader, neighbours }: SectionProps) {
   const [collapsed, setCollapsed] = useState(false);
   const tasks = taskIds.map((tid) => byId.get(tid)).filter((t): t is TaskDTO => Boolean(t));
 
@@ -326,14 +332,14 @@ function SectionBlock({ id, section, listId, taskIds, byId, canManage, hideHeade
               ))}
             </DropZone>
           </SortableContext>
-          {canManage && <InlineAddTask listId={listId} sectionId={section?.id ?? null} />}
+          {canAdd && <InlineAddTask listId={listId} sectionId={section?.id ?? null} />}
         </>
       )}
     </section>
   );
 }
 
-function BoardColumn({ id, section, listId, taskIds, byId, canManage, neighbours }: SectionProps) {
+function BoardColumn({ id, section, listId, taskIds, byId, canManage, canAdd, neighbours }: SectionProps) {
   const tasks = taskIds.map((tid) => byId.get(tid)).filter((t): t is TaskDTO => Boolean(t));
   return (
     <section className="flex w-72 shrink-0 snap-start flex-col">
@@ -351,7 +357,7 @@ function BoardColumn({ id, section, listId, taskIds, byId, canManage, neighbours
           ))}
         </DropZone>
       </SortableContext>
-      {canManage && <InlineAddTask listId={listId} sectionId={section?.id ?? null} />}
+      {canAdd && <InlineAddTask listId={listId} sectionId={section?.id ?? null} />}
     </section>
   );
 }
