@@ -3,7 +3,9 @@ import type { Role } from "@/lib/roles";
 import { departmentsForRoles, isHeadOf, isMemberRoleSet } from "../departments";
 import {
   canActOnTask,
+  canAddTask,
   canAssign,
+  canChangeAssignee,
   canClaim,
   canComment,
   canCompleteTask,
@@ -173,24 +175,84 @@ describe("tasks", () => {
   });
 });
 
+describe("member-added tasks", () => {
+  const mine = task(moderation, { createdBy: "jmod" });
+
+  it("members add tasks to their department's lists, including admin-run ones", () => {
+    expect(canAddTask(juniorMod, moderation)).toBe(true);
+    expect(canAddTask(juniorMod, general)).toBe(true);
+    expect(canAddTask(botDev, botdevList)).toBe(true);
+    expect(canAddTask(modHead, moderation)).toBe(true);
+    expect(canManageList(juniorMod, moderation)).toBe(false);
+  });
+
+  it("outsiders, former staff and other people's inboxes stay closed", () => {
+    expect(canAddTask(writer, moderation)).toBe(false);
+    expect(canAddTask(former, general)).toBe(false);
+    expect(canAddTask(nobody, general)).toBe(false);
+    expect(canAddTask(juniorMod, inboxOf("writer"))).toBe(false);
+    expect(canAddTask(writer, inboxOf("writer"))).toBe(true);
+  });
+
+  it("the member who added a task can edit and complete it; other members can't", () => {
+    expect(canEditTask(juniorMod, mine)).toBe(true);
+    expect(canCompleteTask(juniorMod, mine)).toBe(true);
+    expect(canActOnTask(juniorMod, mine)).toBe(true);
+    expect(canEditTask(seniorMod, mine)).toBe(false);
+    expect(canEditTask(modHead, mine)).toBe(true);
+  });
+
+  it("a star reward hands the task to the heads", () => {
+    const rewarded = { ...mine, stars: 1 as const, assigneeId: "smod" };
+    expect(canEditTask(juniorMod, rewarded)).toBe(false);
+    expect(canReview(juniorMod, rewarded)).toBe(false);
+  });
+
+  it("leaving the department ends edit rights", () => {
+    const writersOld = task(moderation, { createdBy: "writer" });
+    expect(canEditTask(writer, writersOld)).toBe(false);
+  });
+
+  it("rewards and moderating others' comments stay with heads", () => {
+    expect(permissionsFor(juniorMod, mine).canSetReward).toBe(false);
+    expect(permissionsFor(modHead, mine).canSetReward).toBe(true);
+    expect(canModerateComment(juniorMod, mine, "smod")).toBe(false);
+  });
+
+  it("members change the assignee only while it's nobody or themselves", () => {
+    expect(canChangeAssignee(juniorMod, mine)).toBe(true);
+    expect(canChangeAssignee(juniorMod, { ...mine, assigneeId: "jmod" })).toBe(true);
+    expect(canChangeAssignee(juniorMod, { ...mine, assigneeId: "smod" })).toBe(false);
+    expect(canChangeAssignee(modHead, { ...mine, assigneeId: "smod" })).toBe(true);
+    expect(canChangeAssignee(seniorMod, mine)).toBe(false);
+  });
+});
+
 describe("assignment", () => {
+  const user = (id: string, ...roles: Role[]) => ({ id, roles });
+
   it("heads assign only within their department", () => {
-    expect(canAssign(modHead, moderation, ["junior_mod"])).toBe(true);
-    expect(canAssign(modHead, moderation, ["mod_dep_head"])).toBe(true);
-    expect(canAssign(modHead, moderation, ["writer"])).toBe(false);
+    expect(canAssign(modHead, moderation, user("jmod", "junior_mod"))).toBe(true);
+    expect(canAssign(modHead, moderation, user("modhead", "mod_dep_head"))).toBe(true);
+    expect(canAssign(modHead, moderation, user("writer", "writer"))).toBe(false);
   });
 
   it("admins assign any staff anywhere", () => {
-    expect(canAssign(admin, moderation, ["writer"])).toBe(true);
-    expect(canAssign(owner, botdevList, ["helper"])).toBe(true);
+    expect(canAssign(admin, moderation, user("writer", "writer"))).toBe(true);
+    expect(canAssign(owner, botdevList, user("helper", "helper"))).toBe(true);
   });
 
-  it("nobody assigns former staff, inbox tasks, or without managing the list", () => {
-    expect(canAssign(admin, moderation, ["former_staff"])).toBe(false);
-    expect(canAssign(admin, moderation, [])).toBe(false);
-    expect(canAssign(writer, inboxOf("writer"), ["writer"])).toBe(false);
-    expect(canAssign(juniorMod, moderation, ["junior_mod"])).toBe(false);
-    expect(canAssign(redditHead, moderation, ["junior_mod"])).toBe(false);
+  it("members assign only themselves", () => {
+    expect(canAssign(juniorMod, moderation, user("jmod", "junior_mod"))).toBe(true);
+    expect(canAssign(juniorMod, moderation, user("smod", "senior_mod"))).toBe(false);
+    expect(canAssign(writer, moderation, user("writer", "writer"))).toBe(false);
+  });
+
+  it("nobody assigns former staff, inbox tasks, or outside their department", () => {
+    expect(canAssign(admin, moderation, user("former", "former_staff"))).toBe(false);
+    expect(canAssign(admin, moderation, user("nobody"))).toBe(false);
+    expect(canAssign(writer, inboxOf("writer"), user("writer", "writer"))).toBe(false);
+    expect(canAssign(redditHead, moderation, user("jmod", "junior_mod"))).toBe(false);
   });
 });
 

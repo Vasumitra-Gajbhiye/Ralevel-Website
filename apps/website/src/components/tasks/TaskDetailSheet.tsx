@@ -139,7 +139,7 @@ function TaskDetailBody({
   const [submitting, setSubmitting] = useState(false);
   const submitsInstead = !task.perms.canComplete && task.perms.canSubmit;
   // Rewards and claiming are for one-off department tasks.
-  const canSetReward = canEdit && list.kind === "department" && !task.recurrence;
+  const canSetReward = task.perms.canSetReward && list.kind === "department" && !task.recurrence;
 
   const update = (patch: TaskFields & { listId?: string }) => run(() => tasksApi.updateTask(task.id, patch));
 

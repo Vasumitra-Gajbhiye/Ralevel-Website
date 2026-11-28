@@ -2,9 +2,12 @@
  * Who can do what in /tasks. Pure functions, shared by the API and the UI.
  *
  * - Inbox lists are private to their owner, who can do everything in them.
- * - Department lists: every member can view; heads (and admins) manage lists,
- *   sections and tasks; the assignee of a task can complete it, comment, and
- *   add or tick off subtasks.
+ * - Department lists: every member can view and add tasks; heads (and admins)
+ *   manage lists, sections and every task. Members edit, move and delete the
+ *   tasks they added, until a head puts a star reward on one. The assignee of a
+ *   task can complete it, comment, and add or tick off subtasks.
+ * - Assigning: heads within their department, admins anyone; members only
+ *   themselves, and only on their own tasks that aren't someone else's.
  * - Claimable tasks: any member can take one while it has no assignee.
  * - Tasks with a star reward are reviewed: the assignee submits, and a head
  *   other than the assignee (or an admin) approves, which awards the stars.
@@ -49,6 +52,23 @@ export function canManageList(actor: TasksActor, scope: ListScope): boolean {
   return Boolean(scope.departmentKey && isHeadOf(actor.roles, scope.departmentKey));
 }
 
+/** Add tasks to a list: its managers, plus every member of a department list. */
+export function canAddTask(actor: TasksActor, scope: ListScope): boolean {
+  if (canManageList(actor, scope)) return true;
+  return !isInbox(scope) && canViewList(actor, scope);
+}
+
+/** A department task the actor added themselves, without a star reward. */
+function isOwnTask(actor: TasksActor, task: TaskScope): boolean {
+  return (
+    !isInbox(task) &&
+    task.createdBy != null &&
+    task.createdBy === actor.id &&
+    !(task.stars ?? 0) &&
+    canViewList(actor, task)
+  );
+}
+
 function isAssignee(actor: TasksActor, task: TaskScope): boolean {
   return (
     (task.assigneeId !== null && task.assigneeId === actor.id) ||
@@ -61,8 +81,9 @@ export function canViewTask(actor: TasksActor, task: TaskScope): boolean {
   return canViewList(actor, task) || (!isInbox(task) && isAssignee(actor, task));
 }
 
+/** Edit, move and delete a task: managers, or the member who added it. */
 export function canEditTask(actor: TasksActor, task: TaskScope): boolean {
-  return canManageList(actor, task);
+  return canManageList(actor, task) || isOwnTask(actor, task);
 }
 
 /** Add subtasks, tick off subtasks, and complete tasks without a reward. */
@@ -81,14 +102,14 @@ export function needsReview(task: TaskScope): boolean {
  * can't approve their own work; admins can.
  */
 export function canReview(actor: TasksActor, task: TaskScope): boolean {
-  if (!needsReview(task) || task.completed || !canEditTask(actor, task)) return false;
+  if (!needsReview(task) || task.completed || !canManageList(actor, task)) return false;
   return task.assigneeId !== actor.id || isAdmin(actor.roles);
 }
 
 /** Tick the checkbox: reviewed tasks only through approval; un-ticking them takes a head. */
 export function canCompleteTask(actor: TasksActor, task: TaskScope): boolean {
   if (!needsReview(task)) return canActOnTask(actor, task);
-  return task.completed ? canEditTask(actor, task) : canReview(actor, task);
+  return task.completed ? canManageList(actor, task) : canReview(actor, task);
 }
 
 const isOpenTopLevel = (task: TaskScope) => !isInbox(task) && !task.isSubtask && !task.completed;
@@ -129,28 +150,36 @@ export function canModerateComment(
   task: TaskScope,
   authorId: string,
 ): boolean {
-  return (authorId === actor.id && canViewTask(actor, task)) || canEditTask(actor, task);
+  return (authorId === actor.id && canViewTask(actor, task)) || canManageList(actor, task);
 }
 
 /**
- * Whether the actor may assign a task in `scope` to someone with
+ * Whether the actor may assign a task in `scope` to the user `assigneeId` with
  * `assigneeRoles`. Inbox tasks are never assigned; admins can assign any staff;
- * heads only members of the list's department.
+ * heads only members of the list's department; other members only themselves.
  */
 export function canAssign(
   actor: TasksActor,
   scope: ListScope,
-  assigneeRoles: Role[] | undefined,
+  assignee: { id: string; roles: Role[] | undefined },
 ): boolean {
   if (isInbox(scope) || !scope.departmentKey) return false;
-  if (!canManageList(actor, scope)) return false;
-  if (!isStaff(assigneeRoles)) return false;
+  if (!isStaff(assignee.roles)) return false;
+  if (!canManageList(actor, scope)) return assignee.id === actor.id && canAddTask(actor, scope);
   if (isAdmin(actor.roles)) return true;
-  return isMemberRoleSet(assigneeRoles, scope.departmentKey);
+  return isMemberRoleSet(assignee.roles, scope.departmentKey);
+}
+
+/** Change who a task is assigned to. Members can't take it off someone else. */
+export function canChangeAssignee(actor: TasksActor, task: TaskScope): boolean {
+  if (isInbox(task) || !canEditTask(actor, task)) return false;
+  return canManageList(actor, task) || task.assigneeId === null || task.assigneeId === actor.id;
 }
 
 export type TaskPerms = {
   canEdit: boolean;
+  /** Star rewards and claiming: heads and admins only. */
+  canSetReward: boolean;
   canAct: boolean;
   canComplete: boolean;
   canComment: boolean;
@@ -163,6 +192,7 @@ export type TaskPerms = {
 export function permissionsFor(actor: TasksActor, task: TaskScope): TaskPerms {
   return {
     canEdit: canEditTask(actor, task),
+    canSetReward: canManageList(actor, task),
     canAct: canActOnTask(actor, task),
     canComplete: canCompleteTask(actor, task),
     canComment: canComment(actor, task),

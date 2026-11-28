@@ -102,7 +102,7 @@ export async function resolveUsers(ids: Iterable<string | null | undefined>): Pr
   return map;
 }
 
-export function toListDTO(list: TaskListDoc, canManage: boolean): TaskListDTO {
+export function toListDTO(list: TaskListDoc, perms: { canManage: boolean; canAddTasks: boolean }): TaskListDTO {
   return {
     id: String(list._id),
     kind: list.kind,
@@ -111,7 +111,7 @@ export function toListDTO(list: TaskListDoc, canManage: boolean): TaskListDTO {
     color: list.color ?? "slate",
     defaultView: list.defaultView ?? "list",
     archived: Boolean(list.archivedAt),
-    canManage,
+    ...perms,
   };
 }
 

@@ -4,7 +4,7 @@ import { isAdmin } from "@/lib/roles";
 import { departmentStandings, type StarStanding } from "@/lib/tasks/awards";
 import { istTodayKey } from "@/lib/tasks/dates";
 import { getDepartment, isHeadOf, isMemberRoleSet, type DepartmentConfig } from "@/lib/tasks/departments";
-import { canManageList, canViewList, type TasksActor } from "@/lib/tasks/permissions";
+import { canAddTask, canManageList, canViewList, type TasksActor } from "@/lib/tasks/permissions";
 import {
   listScopeOf,
   resolveUsers,
@@ -72,7 +72,10 @@ export async function getListPage(
   const ctx = { actor, users, subtaskStats };
 
   return {
-    list: toListDTO(list, canManageList(actor, listScopeOf(list))),
+    list: toListDTO(list, {
+      canManage: canManageList(actor, listScopeOf(list)),
+      canAddTasks: canAddTask(actor, listScopeOf(list)),
+    }),
     sections: sections.map(toSectionDTO),
     tasks: open.map((t) => toTaskDTO(t, ctx)),
     completed: completedDocs.map((t) => toTaskDTO(t, ctx)),
@@ -260,7 +263,7 @@ export async function getWritableLists(actor: TasksActor, inboxId: string, depar
     .sort({ kind: -1, order: 1, createdAt: 1 })
     .lean<TaskListDoc[]>();
   return lists
-    .filter((l) => canManageList(actor, listScopeOf(l)))
+    .filter((l) => canAddTask(actor, listScopeOf(l)))
     .map((l) => ({
       id: String(l._id),
       name: l.name,

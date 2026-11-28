@@ -2,8 +2,8 @@
 import connectDB from "@/lib/mongodb";
 import {
   canActOnTask,
+  canChangeAssignee,
   canEditSubtask,
-  canManageList,
   canModerateComment,
   canViewList,
   canViewTask,
@@ -89,7 +89,7 @@ export async function getTaskDetail(actor: TasksActor, taskId: string): Promise<
       createdAt: new Date(a.createdAt).toISOString(),
     })),
     canAddSubtask: canActOnTask(actor, scope),
-    canAssign: canManageList(actor, listScopeOf(list)) && list.kind === "department",
+    canAssign: canChangeAssignee(actor, scope),
     canViewList: canViewList(actor, listScopeOf(list)),
   };
 }
