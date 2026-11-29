@@ -2,7 +2,7 @@
 import connectDB from "@/lib/mongodb";
 import { resolveWriterAvatar } from "@/lib/resolveWriterAvatar";
 import UserData from "@/models/userData";
-import type { Types } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import { istTimeOf } from "./dates";
 import { permissionsFor, type SubmissionState, type TaskScope, type TasksActor } from "./permissions";
 import type { Recurrence } from "./recurrence";
@@ -82,9 +82,9 @@ function avatarOf(raw: unknown): string | null {
   }
 }
 
-/** One query for every user referenced on a page. */
+/** One query for every user referenced on a page. Values that aren't ids are skipped. */
 export async function resolveUsers(ids: Iterable<string | null | undefined>): Promise<Map<string, UserLite>> {
-  const unique = [...new Set([...ids].filter((id): id is string => Boolean(id)))];
+  const unique = [...new Set([...ids].filter((id): id is string => Boolean(id) && isValidObjectId(id)))];
   const map = new Map<string, UserLite>();
   if (!unique.length) return map;
   await connectDB();

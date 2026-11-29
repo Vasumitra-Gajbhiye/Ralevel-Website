@@ -34,6 +34,17 @@ type ActivityDoc = { _id: Types.ObjectId; actorId: Types.ObjectId; type: string;
 
 const ACTIVITY_LIMIT = 50;
 
+/**
+ * Activity types whose `from`/`to` hold user ids. Elsewhere they hold titles
+ * ("renamed"), dates ("due_changed") or numbers, which aren't users.
+ */
+const USER_ACTIVITY = new Set(["assigned", "unassigned", "claimed", "unclaimed", "approved"]);
+
+function activityUserIds(a: ActivityDoc): string[] {
+  if (!USER_ACTIVITY.has(a.type)) return [];
+  return [a.data?.from, a.data?.to].filter((v): v is string => typeof v === "string");
+}
+
 export async function getTaskDetail(actor: TasksActor, taskId: string): Promise<TaskDetailDTO | null> {
   if (!isValidObjectId(taskId)) return null;
   await connectDB();
@@ -57,7 +68,7 @@ export async function getTaskDetail(actor: TasksActor, taskId: string): Promise<
     parentAssigneeId,
     ...comments.map((c) => String(c.authorId)),
     ...activity.map((a) => String(a.actorId)),
-    ...activity.flatMap((a) => [a.data?.from, a.data?.to].filter((v): v is string => typeof v === "string")),
+    ...activity.flatMap(activityUserIds),
   ]);
   const scope = taskScopeOf(task);
   const subtaskStats = new Map([
@@ -85,7 +96,7 @@ export async function getTaskDetail(actor: TasksActor, taskId: string): Promise<
       id: String(a._id),
       actor: users.get(String(a.actorId)) ?? null,
       type: a.type,
-      data: resolveActivityUsers(a.data ?? {}, users),
+      data: USER_ACTIVITY.has(a.type) ? resolveActivityUsers(a.data ?? {}, users) : (a.data ?? {}),
       createdAt: new Date(a.createdAt).toISOString(),
     })),
     canAddSubtask: canActOnTask(actor, scope),
