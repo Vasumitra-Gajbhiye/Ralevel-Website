@@ -70,5 +70,5 @@ jobs:
 
       - name: Trigger Coolify deploy
         run: |
-          curl -f -sS -X GET "${{ secrets.COOLIFY_BOT_WEBHOOK_URL }}" \
+          curl -f -sS -X POST "${{ secrets.COOLIFY_BOT_WEBHOOK_URL }}" \
             -H "Authorization: Bearer ${{ secrets.COOLIFY_API_TOKEN }}"
