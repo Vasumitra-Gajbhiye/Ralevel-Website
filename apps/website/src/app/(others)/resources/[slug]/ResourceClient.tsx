@@ -757,6 +757,7 @@ export default function ResourceClient({ resource }: Props) {
                     <option value="CAIE">CAIE</option>
                     <option value="Edexcel">Edexcel</option>
                     <option value="AQA">AQA</option>
+                    <option value="OCR">OCR</option>
                     <option value="WJEC/Eduqas">WJEC/Eduqas</option>
                   </select>
                   <button

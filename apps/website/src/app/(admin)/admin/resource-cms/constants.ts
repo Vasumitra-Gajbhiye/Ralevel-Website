@@ -2,6 +2,7 @@ export const RESOURCE_BOARD_OPTIONS = [
   "CAIE",
   "Edexcel",
   "AQA",
+  "OCR",
   "WJEC/Eduqas",
 ] as const;
 
