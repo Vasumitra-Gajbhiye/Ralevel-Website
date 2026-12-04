@@ -9,7 +9,7 @@ import type {
   YoutubePlaylistItem,
 } from "@/types/resources2";
 
-const RESOURCE_BOARDS = ["CAIE", "Edexcel", "AQA", "WJEC/Eduqas"] as const;
+const RESOURCE_BOARDS = ["CAIE", "Edexcel", "AQA", "OCR", "WJEC/Eduqas"] as const;
 const MAX_NOTES_TAGS = 4;
 const MAX_TOOL_DESCRIPTION_LENGTH = 200;
 const PLAYLIST_TYPES = ["playlist", "video"] as const;
