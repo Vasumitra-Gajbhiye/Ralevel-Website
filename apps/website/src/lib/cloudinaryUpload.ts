@@ -1,5 +1,6 @@
 import type { UploadThumbnailSection } from "@/types/resources2";
 import { v2 as cloudinary } from "cloudinary";
+import { createHash } from "crypto";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
@@ -266,4 +267,38 @@ export async function uploadScholarshipLogoToCloudinary(
   return {
     path: publicIdToThumbnailPath(result.public_id, result.format),
   };
+}
+
+/**
+ * Named by content, so uploading the same image again (for example when a deck
+ * is re-imported) returns the existing one.
+ */
+export async function uploadFlashcardImageToCloudinary(
+  buffer: Buffer,
+): Promise<{ path: string }> {
+  const hash = createHash("sha256").update(buffer).digest("hex").slice(0, 32);
+
+  const result = await new Promise<{ public_id: string; format: string }>(
+    (resolve, reject) => {
+      cloudinary.uploader
+        .upload_stream(
+          {
+            public_id: `ralevel/flashcard_images/${hash}`,
+            resource_type: "image",
+            allowed_formats: ["jpg", "png", "webp", "gif"],
+            overwrite: false,
+            transformation: { width: 1600, height: 1600, crop: "limit" },
+          },
+          (error, uploaded) => {
+            if (error) reject(error);
+            else if (!uploaded?.public_id || !uploaded.format) {
+              reject(new Error("Cloudinary upload returned no image"));
+            } else resolve({ public_id: uploaded.public_id, format: uploaded.format });
+          },
+        )
+        .end(buffer);
+    },
+  );
+
+  return { path: publicIdToThumbnailPath(result.public_id, result.format) };
 }

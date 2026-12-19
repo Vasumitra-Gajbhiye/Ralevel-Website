@@ -51,8 +51,8 @@ Your local database starts with no saved page access, so every page uses these d
 | `owner`, `admin` | Every page, including Page access |
 | `writer_dep_head` | Blogs, All Blogs, Writers, Form submission |
 | `senior_writer`, `writer` | Blogs |
-| `resource_dep_head` | Resource Dept., Form submission, Resource CMS, Resource publishing (approve change requests, publish without review, edit the resources homepage) |
-| `resource_staff` | Resource CMS (edit subject pages and submit them for review; see `docs/guides/resource-cms-review.md`) |
+| `resource_dep_head` | Resource Dept., Form submission, Resource CMS, Resource publishing (approve change requests, publish without review, edit the resources homepage), Flashcards, Flashcard publishing (approve decks, publish without review) |
+| `resource_staff` | Resource CMS (edit subject pages and submit them for review; see `docs/guides/resource-cms-review.md`), Flashcards (make decks and submit them for review) |
 | `scholarship_dep_head` | Scholarships, Scholarship team |
 | `scholarship_staff` | Scholarships |
 | `mod_dep_head` | Form submission, Discord QOTD |

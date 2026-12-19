@@ -26,7 +26,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import ChangeList from "../../components/ChangeList";
-import NoteDialog from "../../components/NoteDialog";
+import NoteDialog from "@/components/admin/NoteDialog";
 import RequestStatusBadge from "../../components/RequestStatusBadge";
 
 const personName = (p: ResourceChangePerson) => p.name || p.email;

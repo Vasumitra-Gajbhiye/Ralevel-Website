@@ -34,7 +34,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import ImportDialog from "./ImportDialog";
-import ListToolbar from "./ListToolbar";
+import ListToolbar from "@/components/admin/ListToolbar";
 import StatusBadge from "./StatusBadge";
 
 const VIEWS = [

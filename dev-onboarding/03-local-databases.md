@@ -49,6 +49,12 @@ The owner will send you a **private link** to a file named like `ralevel-seed-20
 
    After you've signed up in [06](06-run-the-website.md), you can run it again with `--me <your email>` so some tasks are assigned to you.
 
+5. *(Optional)* Add a few example flashcard decks (one live, one in review, one draft):
+
+   ```bash
+   pnpm db:seed-flashcards
+   ```
+
 ## Starting over
 
 To throw away everything in `ralevel_dev` and load the seed again:

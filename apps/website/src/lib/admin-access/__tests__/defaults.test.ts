@@ -37,6 +37,8 @@ const RESOURCE_PUBLISH_APIS = [
   "api/admin/resource-cms/[slug]/publish",
 ];
 const RESOURCE_HOMEPAGE_LOSERS: Role[] = ["resource_staff"];
+// Pages added after the old rules were replaced.
+const NEW_PAGES = /^\/admin\/(permissions|flashcards)(\/|$)/;
 
 describe("registry defaults match the old hardcoded access", () => {
   const pages = adminPagePaths();
@@ -48,8 +50,8 @@ describe("registry defaults match the old hardcoded access", () => {
 
   it("opens the same pages for every role", () => {
     const differences: string[] = [];
-    // New page, so there's nothing to compare against.
-    for (const path of pages.filter((p) => p !== "/admin/permissions")) {
+    // New pages, so there's nothing to compare against.
+    for (const path of pages.filter((p) => !NEW_PAGES.test(p))) {
       for (const role of ROLES) {
         const before = legacyCanOpen([role], path);
         const after = canOpenAdminPath(DEFAULT_ACCESS_MAP, [role], path);
@@ -88,12 +90,26 @@ describe("registry defaults match the old hardcoded access", () => {
     expect(allowed).toEqual(["owner", "admin"]);
   });
 
+  it("opens Flashcards to the resource team, and publishing to its head", () => {
+    expect(DEFAULT_ACCESS_MAP.flashcards).toEqual([
+      "owner",
+      "admin",
+      "resource_dep_head",
+      "resource_staff",
+    ]);
+    expect(DEFAULT_ACCESS_MAP["flashcard-publish"]).toEqual([
+      "owner",
+      "admin",
+      "resource_dep_head",
+    ]);
+  });
+
   it("lets the same roles into /admin", () => {
     const entering = ROLES.filter((role) => canEnterAdmin(DEFAULT_ACCESS_MAP, [role]));
     expect(sortRoles(entering)).toEqual(sortRoles(LEGACY_PANEL_ROLES));
   });
 
-  it("shows the same sidebar links, plus Page access for owners and admins", () => {
+  it("shows the same sidebar links, plus Flashcards and Page access", () => {
     for (const role of ROLES) {
       const before = LEGACY_SIDEBAR.filter((link) => link.roles.includes(role)).flatMap(
         (link) =>
@@ -105,8 +121,11 @@ describe("registry defaults match the old hardcoded access", () => {
       const after = sectionsForRoles(DEFAULT_ACCESS_MAP, [role]).flatMap((key) =>
         getAdminSection(key).nav.map((link) => link.href),
       );
-      const expected =
-        role === "owner" || role === "admin" ? [...before, "/admin/permissions"] : before;
+      const expected = [
+        ...before,
+        ...(DEFAULT_ACCESS_MAP.flashcards.includes(role) ? ["/admin/flashcards"] : []),
+        ...(role === "owner" || role === "admin" ? ["/admin/permissions"] : []),
+      ];
       expect(after, role).toEqual(expected);
     }
   });
