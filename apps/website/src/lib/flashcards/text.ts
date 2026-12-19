@@ -49,14 +49,17 @@ export function cardPrompt(card: CardInput): string {
 export function plainPreview(text: string): string {
   return text
     .replace(IMAGE, (_whole, alt: string) => (alt ? `[${alt}]` : "[image]"))
+    .replace(/\\(?=[*_`#>$<~])/g, "")
     .replace(/[*_`#>]+/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-/** Two cards with the same key ask the same thing. */
+/** Two cards with the same key ask the same thing, about the same image. */
 export function cardKey(card: CardInput): string {
-  return plainPreview(card.type === "basic" ? card.question : card.text).toLowerCase();
+  const prompt = card.type === "basic" ? card.question : card.text;
+  const images = [...prompt.matchAll(IMAGE)].map((match) => match[2]);
+  return [plainPreview(prompt).toLowerCase(), ...images].join(" ");
 }
 
 /** Makes single line breaks and one-line $$…$$ formulas show as people expect. */

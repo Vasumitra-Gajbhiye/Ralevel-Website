@@ -1,6 +1,12 @@
 // Browser calls to the flashcards admin API.
 
-import type { DeckAction, DeckInput, DeckUpdate } from "@/lib/validation/flashcards";
+import type {
+  CardInput,
+  DeckAction,
+  DeckInput,
+  DeckSource,
+  DeckUpdate,
+} from "@/lib/validation/flashcards";
 
 const BASE = "/api/admin/flashcards";
 
@@ -25,6 +31,9 @@ export const flashcardsApi = {
   create: (input: Partial<DeckInput> & Pick<DeckInput, "subject" | "title">) =>
     send<Saved>("POST", "/decks", input),
   save: (id: string, input: DeckUpdate) => send<Saved>("PATCH", `/decks/${id}`, input),
+  /** Adds cards to the end of a deck. */
+  addCards: (id: string, input: { cards: CardInput[]; source: DeckSource }) =>
+    send<Saved>("POST", `/decks/${id}/cards`, input),
   act: (id: string, action: DeckAction, revision: number, note = "") =>
     send<{ revision: number }>("POST", `/decks/${id}/action`, { action, revision, note }),
   remove: (id: string) => send("DELETE", `/decks/${id}`, {}),

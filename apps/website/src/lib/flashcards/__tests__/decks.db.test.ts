@@ -207,6 +207,52 @@ describe.skipIf(!enabled)("Flashcard decks (test database)", () => {
     expect(deck).toMatchObject({ source: "ai", cardCount: 3 });
   });
 
+  it("takes an Anki file as the importer sends it, split into decks that fit", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { default: initSqlJs } = await import("sql.js");
+    const { openAnkiPackage } = await import("../import/anki/package");
+    const { checkCards, splitDeck } = await import("../import/cards");
+    const { uploadImages } = await import("../import/run");
+
+    const file = readFileSync(`${__dirname}/../import/__tests__/fixtures/modern.apkg`);
+    const anki = openAnkiPackage(new Uint8Array(file), await initSqlJs());
+    const [biology] = anki.convert([anki.summary.decks[0].id], {});
+    const ready = checkCards(biology.cards, "x").filter((card) => !card.issue);
+    const cards = await uploadImages(
+      ready.map((item) => item.card),
+      async () => "/flashcard_images/0123456789abcdef.png",
+      new Map(),
+    );
+    const { status, body } = await create({
+      title: biology.title,
+      cards,
+      source: "import",
+    });
+    expect([status, body.warnings]).toEqual([201, []]);
+    const deck = await read(body.id);
+    expect(deck).toMatchObject({
+      status: "draft",
+      source: "import",
+      cardCount: ready.length,
+    });
+    expect(deck.cards.map(({ id: _id, ...card }: { id: string }) => card)).toEqual(cards);
+
+    // The client's size estimate must never let through a deck the server refuses.
+    const big = Array.from({ length: 620 }, (_, i) => ({
+      card: { ...cards[0], explanation: `${i} ${"é\n".repeat(900)}` },
+    }));
+    for (const part of splitDeck(big)) {
+      expect(
+        (
+          await create({
+            cards: part.map((item) => item.card),
+            source: "import",
+          })
+        ).status,
+      ).toBe(201);
+    }
+  });
+
   it("gives decks with the same title different addresses, per subject", async () => {
     const [a, b] = await Promise.all([create(), create()]);
     const slugs = [(await read(a.body.id)).slug, (await read(b.body.id)).slug].sort();
