@@ -49,7 +49,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { ArrowLeft, ChevronDown, MoreHorizontal, Plus } from "lucide-react";
+import { ArrowLeft, ChevronDown, MoreHorizontal, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -60,6 +60,7 @@ import DeckHistory from "./DeckHistory";
 import DeckPreview from "./DeckPreview";
 import { emptyCard, isBlankCard, toCard, toEditorCard, type EditorCard } from "./editorCards";
 import { Field, Select, SubjectSelect } from "./fields";
+import { LazyImportDialog } from "./import/ImportButton";
 
 type Details = DeckDetails & { subject: string };
 type Confirm = "unpublish" | "discard" | "delete";
@@ -131,6 +132,7 @@ export default function DeckEditor({
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<Confirm | null>(null);
   const [askingChanges, setAskingChanges] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   /* ------------------------------ Unsaved work ----------------------------- */
 
@@ -197,6 +199,13 @@ export default function DeckEditor({
   const saveOnly = () =>
     run(async () => {
       if ((await save()) !== null) toast.success("Saved");
+    });
+
+  /** Imported cards are added to the saved deck, so save first. */
+  const openImport = () =>
+    run(async () => {
+      if (dirty && (await save()) === null) return;
+      setImporting(true);
     });
 
   const act = (action: DeckAction, note = "") =>
@@ -519,14 +528,24 @@ export default function DeckEditor({
               </SortableContext>
             </DndContext>
           )}
-          <button
-            type="button"
-            onClick={() => addAfter(null)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-3 text-sm font-medium text-slate-600 hover:border-slate-400 hover:text-slate-900"
-          >
-            <Plus className="h-4 w-4" /> Add card
-            <span className="font-normal text-slate-400">⌘↵</span>
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => addAfter(null)}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-3 text-sm font-medium text-slate-600 hover:border-slate-400 hover:text-slate-900"
+            >
+              <Plus className="h-4 w-4" /> Add card
+              <span className="font-normal text-slate-400">⌘↵</span>
+            </button>
+            <button
+              type="button"
+              onClick={openImport}
+              disabled={busy}
+              className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-5 py-3 text-sm font-medium text-slate-600 hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
+            >
+              <Upload className="h-4 w-4" /> Import
+            </button>
+          </div>
         </div>
       )}
 
@@ -541,6 +560,14 @@ export default function DeckEditor({
         busy={busy}
         onConfirm={(note) => act("request_changes", note)}
       />
+
+      {importing && (
+        <LazyImportDialog
+          subjects={subjects}
+          target={{ id: deck.id, subject: details.subject, topic: details.topic, cards: content }}
+          onClose={() => setImporting(false)}
+        />
+      )}
 
       <DeckHistory open={showHistory} onOpenChange={setShowHistory} events={deck.history} />
 

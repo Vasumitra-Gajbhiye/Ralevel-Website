@@ -9,6 +9,7 @@ import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DeckStatusBadge, SourceLabel } from "./DeckBadges";
+import ImportButton from "./import/ImportButton";
 import NewDeckDialog from "./NewDeckDialog";
 
 const VIEWS: { value: DeckView; label: string }[] = [
@@ -48,6 +49,7 @@ export default function DecksClient({
       </div>
 
       <ListToolbar q={q} view={view} views={VIEWS}>
+        <ImportButton subjects={subjects} />
         <NewDeckDialog subjects={subjects} />
       </ListToolbar>
 
