@@ -251,6 +251,31 @@ const SECTION_LIST = [
     inPageRules: ["Nobody can approve their own request, except owners and admins."],
   },
   {
+    key: "flashcards",
+    label: "Flashcards",
+    description: "Make, import and edit flashcard decks, and send them for review.",
+    area: "content",
+    prefixes: ["/admin/flashcards"],
+    nav: [{ label: "Flashcards", href: "/admin/flashcards" }],
+    defaultRoles: RESOURCE_CMS_ROLES,
+    inPageRules: [
+      "Without Flashcard publishing, decks go live only after someone approves them.",
+      "While a deck is in review, only reviewers can edit it.",
+    ],
+  },
+  {
+    key: "flashcard-publish",
+    label: "Flashcard publishing",
+    description: "Approve decks, publish without review, and take live decks down.",
+    area: "content",
+    // Buttons inside the Flashcards page, not a page of its own.
+    prefixes: [],
+    nav: [],
+    defaultRoles: RESOURCE_ACCESS_MANAGE_ROLES,
+    requires: "flashcards",
+    risk: "can publish flashcards without review",
+  },
+  {
     key: "permissions",
     label: "Page access",
     description: "Choose which roles can open each admin page.",

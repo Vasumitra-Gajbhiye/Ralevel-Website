@@ -44,7 +44,8 @@ export function PagePanel({
   const section = getAdminSection(sectionKey);
   const parent = section.requires ? getAdminSection(section.requires) : null;
   const customized = isCustomized(draft, { section: sectionKey });
-  const href = section.nav[0]?.href ?? section.prefixes[0];
+  // Undefined for access that isn't a page of its own.
+  const href: string | undefined = section.nav[0]?.href ?? section.prefixes[0];
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white">
@@ -56,12 +57,14 @@ export function PagePanel({
           </div>
           <p className="mt-1 text-sm text-slate-500">{section.description}</p>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <Link
-              href={href}
-              className="inline-flex items-center gap-0.5 text-blue-600 hover:text-blue-700"
-            >
-              Open page <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
+            {href && (
+              <Link
+                href={href}
+                className="inline-flex items-center gap-0.5 text-blue-600 hover:text-blue-700"
+              >
+                Open page <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
             {lastChange && (
               <span className="text-slate-400">
                 Changed {timeAgo(lastChange.at)} by {actorName(lastChange.by)}

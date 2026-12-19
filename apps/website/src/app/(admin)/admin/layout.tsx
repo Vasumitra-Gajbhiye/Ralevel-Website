@@ -3,6 +3,7 @@ import { getAdminSection, matchAdminSection } from "@/lib/admin-access/sections"
 import { getAdminAccessMap } from "@/lib/admin-access/server";
 import { getAuthSession } from "@/lib/getAuthSession";
 import { countRequestsNeedingReview } from "@/lib/data/admin/resource-change-requests";
+import { countDecksInReview } from "@/lib/flashcards/service";
 import NoAccess from "@/components/NoAccess";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -31,14 +32,18 @@ export default async function AdminLayout({
   const sections = sectionsForRoles(accessMap, roles);
   const nav = sections.flatMap((key) => getAdminSection(key).nav);
 
-  // Reviewers see how many resource change requests are waiting.
-  if (sections.includes("resource-publish")) {
-    const waiting = await countRequestsNeedingReview().catch(() => 0);
-    if (waiting > 0) {
-      const index = nav.findIndex((link) => link.href === "/admin/resource-cms/requests");
-      if (index >= 0) nav[index] = { ...nav[index], badge: waiting };
-    }
-  }
+  const setBadge = (href: string, badge: number) => {
+    const index = nav.findIndex((link) => link.href === href);
+    if (badge > 0 && index >= 0) nav[index] = { ...nav[index], badge };
+  };
+
+  // Reviewers see how many resource changes and flashcard decks are waiting.
+  const [requests, decks] = await Promise.all([
+    sections.includes("resource-publish") ? countRequestsNeedingReview().catch(() => 0) : 0,
+    sections.includes("flashcard-publish") ? countDecksInReview().catch(() => 0) : 0,
+  ]);
+  setBadge("/admin/resource-cms/requests", requests);
+  setBadge("/admin/flashcards", decks);
 
   return (
     <AdminLayoutShell nav={nav}>

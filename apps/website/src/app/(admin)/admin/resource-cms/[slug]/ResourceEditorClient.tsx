@@ -24,7 +24,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import NoteDialog from "../components/NoteDialog";
+import NoteDialog from "@/components/admin/NoteDialog";
 import RequestStatusBadge from "../components/RequestStatusBadge";
 import SectionEditor from "../components/SectionEditor";
 import SubmitForReviewDialog from "../components/SubmitForReviewDialog";
