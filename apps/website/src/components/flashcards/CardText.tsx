@@ -1,14 +1,11 @@
 import { cldImage } from "@/lib/cloudinary";
 import { BLANK_HREF, clozeToMarkdown } from "@/lib/flashcards/cloze";
+import { REHYPE_PLUGINS, REMARK_PLUGINS } from "@/lib/flashcards/markdown";
 import { isFlashcardImage, toRenderableMarkdown } from "@/lib/flashcards/text";
 import { cn } from "@/lib/utils";
 import type { CardInput } from "@/lib/validation/flashcards";
-import "katex/contrib/mhchem";
 import "katex/dist/katex.min.css";
 import ReactMarkdown, { type Components } from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
 
 const components: Components = {
   a: ({ href, children }) =>
@@ -60,8 +57,8 @@ export default function CardText({ children, className }: { children: string; cl
       )}
     >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={REHYPE_PLUGINS}
         components={components}
       >
         {toRenderableMarkdown(children)}
