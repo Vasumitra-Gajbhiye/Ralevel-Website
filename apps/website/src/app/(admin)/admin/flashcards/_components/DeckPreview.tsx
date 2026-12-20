@@ -1,7 +1,8 @@
 "use client";
 
 import CardText, { cardSides } from "@/components/flashcards/CardText";
-import { diffCards, type CardChange } from "@/lib/flashcards/diff";
+import type { DeckChecks } from "@/lib/flashcards/agent/review";
+import { cardFingerprint, diffCards, type CardChange } from "@/lib/flashcards/diff";
 import type { Card } from "@/lib/flashcards/types";
 import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
@@ -44,10 +45,58 @@ function CardBody({ card }: { card: Card }) {
   );
 }
 
+const CHECK_LABELS = { passed: "Checked", live: "Already live", unchecked: "Not checked" };
+
+/** The syllabus point a card is for, and whether another Duet run has checked it. */
+function CheckLine({ check }: { check: DeckChecks["cards"][string] | undefined }) {
+  const state = check?.state ?? "unchecked";
+  return (
+    <div className="space-y-1 text-xs text-slate-500">
+      {check?.points.map(({ id, text }) => (
+        <p key={id}>
+          {id} {text}
+        </p>
+      ))}
+      <p
+        className={cn(
+          "font-medium",
+          state === "passed" && "text-emerald-700",
+          state === "failed" && "text-red-700",
+        )}
+      >
+        {state === "failed" ? `Failed: ${check?.note}` : CHECK_LABELS[state]}
+      </p>
+    </div>
+  );
+}
+
 /** Every card as students will see it, with changes marked against the live deck. */
-export default function DeckPreview({ cards, live }: { cards: Card[]; live: Card[] | null }) {
+export default function DeckPreview({
+  cards,
+  live,
+  checks = null,
+  checkedCards = [],
+}: {
+  cards: Card[];
+  live: Card[] | null;
+  /** Only for decks that Duet worked on. */
+  checks?: DeckChecks | null;
+  /** The cards as they were when `checks` was loaded. */
+  checkedCards?: Card[];
+}) {
   const diff = useMemo(() => (live ? diffCards(live, cards) : null), [live, cards]);
   const before = useMemo(() => new Map(live?.map((card) => [card.id, card])), [live]);
+  const loaded = useMemo(
+    () => new Map(checkedCards.map((card) => [card.id, cardFingerprint(card)])),
+    [checkedCards],
+  );
+  /** An edit made here clears the check, as it will on the server. */
+  const checkOf = (card: Card) => {
+    const check = checks?.cards[card.id];
+    return check && loaded.get(card.id) !== cardFingerprint(card)
+      ? { ...check, state: "unchecked" as const }
+      : check;
+  };
   const changed = diff ? [...diff.changes.values()].filter(Boolean).length + diff.removed.length : 0;
   const [changesOnly, setChangesOnly] = useState(changed > 0);
 
@@ -57,6 +106,26 @@ export default function DeckPreview({ cards, live }: { cards: Card[]; live: Card
 
   return (
     <div className="space-y-3">
+      {checks?.message && (
+        <p className="whitespace-pre-wrap rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-700">
+          <span className="font-medium">Note from Duet:</span> {checks.message}
+        </p>
+      )}
+      {checks && checks.skipped.length > 0 && (
+        <details open className="rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-700">
+          <summary className="cursor-pointer font-medium">
+            Syllabus points with no card ({checks.skipped.length})
+          </summary>
+          <ul className="mt-2 space-y-2">
+            {checks.skipped.map(({ id, text, reason }) => (
+              <li key={id}>
+                {id} {text}
+                <p className="text-slate-500">{reason}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {diff && (
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <input
@@ -94,6 +163,7 @@ export default function DeckPreview({ cards, live }: { cards: Card[]; live: Card
                     </div>
                   </details>
                 )}
+                {checks && <CheckLine check={checkOf(card)} />}
               </div>
               <div>
                 <ChangeBadge change={change} />

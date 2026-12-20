@@ -2,8 +2,10 @@ import { guardSection } from "@/lib/admin-access/page-guard";
 import { listOutlines } from "@/lib/flashcards/agent/outlines";
 import { listPlans } from "@/lib/flashcards/agent/plans";
 import { getControl } from "@/lib/flashcards/agent/runs";
+import { listHeldDecks } from "@/lib/flashcards/agent/submit";
 import { listSubjects } from "@/lib/flashcards/service";
 import Link from "next/link";
+import HeldDecks from "./HeldDecks";
 import OutlineList from "./OutlineList";
 import PlanList from "./PlanList";
 
@@ -18,11 +20,12 @@ export default async function DuetPage({
   if (denied) return denied;
 
   const { open } = await searchParams;
-  const [plans, subjects, control, outlines] = await Promise.all([
+  const [plans, subjects, control, outlines, held] = await Promise.all([
     listPlans(),
     listSubjects(),
     getControl(),
     listOutlines(open),
+    listHeldDecks(),
   ]);
   return (
     <div className="mx-auto max-w-4xl space-y-8 tracking-normal">
@@ -42,6 +45,7 @@ export default async function DuetPage({
         pausedBy={control.pausedBy}
         pauseReason={control.reason}
       />
+      <HeldDecks decks={held} />
       <OutlineList outlines={outlines} />
     </div>
   );

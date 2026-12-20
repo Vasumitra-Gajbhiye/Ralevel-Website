@@ -32,8 +32,8 @@ const SOURCE_LABELS: Record<DeckSource, string | null> = {
 };
 
 /** Tells reviewers which decks to check more closely. */
-export function SourceLabel({ source }: { source: DeckSource }) {
-  const label = SOURCE_LABELS[source];
+export function SourceLabel({ source, duet = false }: { source: DeckSource; duet?: boolean }) {
+  const label = duet ? "Duet" : SOURCE_LABELS[source];
   return label ? (
     <span className="rounded bg-violet-50 px-1.5 py-0.5 text-xs font-medium text-violet-700">
       {label}
