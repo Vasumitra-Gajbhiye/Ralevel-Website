@@ -3,7 +3,6 @@ import ContinueLearningSection from "@/components/learn/ContinueLearningSection"
 import PopularSubjectsSection from "@/components/learn/PopularSubjectsSection";
 import RecentUpdatesSection from "@/components/learn/RecentUpdatesSection";
 import BrowsePageHero from "@/components/learn/browse/BrowsePageHero";
-import DailyReviewSection from "@/components/learn/browse/DailyReviewSection";
 import QuickPracticeSection from "@/components/learn/browse/QuickPracticeSection";
 import type { ResourceBrowseConfig } from "@/lib/resource-browse-data";
 import { Fragment } from "react";
@@ -30,16 +29,6 @@ export default function ResourceBrowsePage({ config }: ResourceBrowsePageProps) 
                   title={section.title}
                   description={section.description}
                   items={section.items}
-                />
-              </Fragment>
-            );
-          case "daily-review":
-            return (
-              <Fragment key={`${section.type}-${index}`}>
-                <DailyReviewSection
-                  title={section.title}
-                  description={section.description}
-                  stats={section.stats}
                 />
               </Fragment>
             );

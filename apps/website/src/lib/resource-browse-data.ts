@@ -6,17 +6,10 @@ import type {
 import { POPULAR_SUBJECTS } from "@/lib/learn-hub-data";
 import { subjectPath } from "@/lib/curriculum-routes";
 import type { LucideIcon } from "lucide-react";
-import { Flame, Layers, Shuffle, Target, Timer, Trophy, Zap } from "lucide-react";
+import { Shuffle, Target, Timer, Zap } from "lucide-react";
 
 const DEFAULT_BOARD = "cambridge";
 const DEFAULT_LEVEL = "as-level";
-
-export type DailyReviewStat = {
-  id: string;
-  label: string;
-  value: string;
-  icon: LucideIcon;
-};
 
 export type QuickPracticeItem = {
   id: string;
@@ -32,12 +25,6 @@ export type ResourceBrowseSection =
       title: string;
       description?: string;
       items: ContinueLearningItem[];
-    }
-  | {
-      type: "daily-review";
-      title: string;
-      description?: string;
-      stats: DailyReviewStat[];
     }
   | {
       type: "quick-practice";
@@ -94,33 +81,6 @@ const NOTES_CONTINUE_ITEMS: ContinueLearningItem[] = [
   },
 ];
 
-const FLASHCARDS_CONTINUE_ITEMS: ContinueLearningItem[] = [
-  {
-    id: "physics-flashcards",
-    label: "Physics • Waves and Optics",
-    status: "34 cards remaining",
-    progress: 72,
-    href: subjectPath(DEFAULT_BOARD, DEFAULT_LEVEL, "physics", "9702"),
-    mode: "flashcards",
-  },
-  {
-    id: "chemistry-flashcards",
-    label: "Chemistry • Bonding",
-    status: "18 cards remaining",
-    progress: 55,
-    href: subjectPath(DEFAULT_BOARD, DEFAULT_LEVEL, "chemistry", "9701"),
-    mode: "flashcards",
-  },
-  {
-    id: "biology-flashcards",
-    label: "Biology • Enzymes",
-    status: "12 cards remaining",
-    progress: 88,
-    href: subjectPath(DEFAULT_BOARD, DEFAULT_LEVEL, "biology", "9700"),
-    mode: "flashcards",
-  },
-];
-
 const MCQ_CONTINUE_ITEMS: ContinueLearningItem[] = [
   {
     id: "physics-mcq",
@@ -172,27 +132,6 @@ const THEORY_CONTINUE_ITEMS: ContinueLearningItem[] = [
     progress: 85,
     href: subjectPath(DEFAULT_BOARD, DEFAULT_LEVEL, "biology", "9700"),
     mode: "theory",
-  },
-];
-
-const DAILY_REVIEW_STATS: DailyReviewStat[] = [
-  {
-    id: "due-today",
-    label: "Cards due today",
-    value: "48",
-    icon: Layers,
-  },
-  {
-    id: "mastered",
-    label: "Cards mastered",
-    value: "125",
-    icon: Trophy,
-  },
-  {
-    id: "streak",
-    label: "Day streak",
-    value: "6",
-    icon: Flame,
   },
 ];
 
@@ -272,63 +211,6 @@ export const NOTES_BROWSE_CONFIG: ResourceBrowseConfig = {
           id: "mechanics",
           text: "New Mechanics Revision Notes",
           date: "1 week ago",
-        },
-      ],
-    },
-  ],
-};
-
-export const FLASHCARDS_BROWSE_CONFIG: ResourceBrowseConfig = {
-  hero: {
-    title: "Flashcards",
-    subtitle:
-      "Master every topic using spaced repetition and active recall.",
-    searchPlaceholder: "Search flashcards...",
-  },
-  sections: [
-    {
-      type: "continue",
-      title: "Continue Flashcards",
-      description: "Resume your flashcard decks.",
-      items: FLASHCARDS_CONTINUE_ITEMS,
-    },
-    {
-      type: "daily-review",
-      title: "Daily Review",
-      description: "Keep your streak going with today's review session.",
-      stats: DAILY_REVIEW_STATS,
-    },
-    {
-      type: "popular-subjects",
-      title: "Popular Subjects",
-      description: "Jump straight into the most studied subjects.",
-      items: POPULAR_SUBJECTS,
-    },
-    {
-      type: "browse-boards",
-      title: "Browse by Board",
-      description:
-        "Select your exam board to find resources tailored to your syllabus.",
-    },
-    {
-      type: "recent",
-      title: "Recently Added Flashcards",
-      description: "The latest flashcard decks added to the platform.",
-      items: [
-        {
-          id: "waves-flashcards",
-          text: "Added Waves and Optics Flashcards",
-          date: "1 day ago",
-        },
-        {
-          id: "bonding-flashcards",
-          text: "New Bonding Flashcard Deck",
-          date: "3 days ago",
-        },
-        {
-          id: "enzymes-flashcards",
-          text: "Updated Enzymes Flashcard Set",
-          date: "5 days ago",
         },
       ],
     },
