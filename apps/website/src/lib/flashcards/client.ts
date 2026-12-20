@@ -40,6 +40,15 @@ export const flashcardsApi = {
     id: string,
     body: { action: "approve" | "send_back"; revision: number; note?: string },
   ) => send("POST", `/outlines/${id}`, body),
+  addPlan: (plan: {
+    subject: string;
+    board: string;
+    level: string;
+    code: string;
+    cardsPerPoint: number;
+  }) => send("POST", "/plans", plan),
+  setPlanActive: (id: string, active: boolean) => send("PATCH", `/plans/${id}`, { active }),
+  pauseDuet: (paused: boolean) => send("POST", "/pause", { paused }),
   remove: (id: string) => send("DELETE", `/decks/${id}`, {}),
   async uploadImage(file: File): Promise<string> {
     const form = new FormData();
