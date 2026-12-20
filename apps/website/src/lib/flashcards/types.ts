@@ -23,6 +23,7 @@ export const DECK_EVENTS = [
   "created",
   "cards_added",
   "cards_edited",
+  "cards_removed",
   "submitted",
   "withdrawn",
   "changes_requested",

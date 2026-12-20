@@ -72,10 +72,16 @@ const flashcardDeckSchema = new mongoose.Schema(
 
     live: { type: liveSchema, default: null },
     firstPublishedAt: { type: Date, default: null },
-    /** The plan topic the agent made this deck for. Never copied to `live`. */
+    /** For the agent only. Never copied to `live`. */
     duet: {
       type: new mongoose.Schema(
-        { planId: { type: String, required: true }, topicId: { type: String, required: true } },
+        {
+          /** The plan topic it made this deck for. */
+          planId: { type: String },
+          topicId: { type: String },
+          /** Someone asked for it to be sent for review once its checks pass. */
+          submitWhenChecked: { type: Boolean },
+        },
         { _id: false },
       ),
     },

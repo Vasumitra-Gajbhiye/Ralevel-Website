@@ -16,6 +16,15 @@ const writeSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const verdictSchema = new mongoose.Schema(
+  {
+    check: { type: String, required: true },
+    passed: { type: Boolean, required: true },
+    note: { type: String, default: "" },
+  },
+  { _id: false },
+);
+
 const flashcardCardRecordSchema = new mongoose.Schema(
   {
     deckId: { type: String, required: true },
@@ -29,11 +38,55 @@ const flashcardCardRecordSchema = new mongoose.Schema(
      * is, so the newest may never have reached it.
      */
     writes: { type: [writeSchema], required: true },
+
+    /** The run checking the card now, and the version it was shown. */
+    claim: {
+      type: new mongoose.Schema(
+        {
+          runId: { type: String, required: true },
+          hash: { type: String, required: true },
+          until: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+    },
+    /** What that run answered before it saw the stored answer. */
+    answer: {
+      type: new mongoose.Schema(
+        {
+          runId: { type: String, required: true },
+          hash: { type: String, required: true },
+          text: { type: String, required: true },
+          at: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+    },
+    /** The latest result. It only counts while `hash` is the card's version. */
+    check: {
+      type: new mongoose.Schema(
+        {
+          runId: { type: String, required: true },
+          hash: { type: String, required: true },
+          passed: { type: Boolean, required: true },
+          verdicts: { type: [verdictSchema], required: true },
+          at: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+    },
+    /** Runs that have been shown the answer in a check, so can't check it again. */
+    readers: { type: [String], default: [] },
+    /** Failed checks in a row. */
+    failures: { type: Number, default: 0 },
+    /** Why the agent or server took the card out. Only counts once it's gone. */
+    dropped: { type: String, default: "" },
   },
   { versionKey: false },
 );
 
 flashcardCardRecordSchema.index({ deckId: 1, cardId: 1 }, { unique: true });
+flashcardCardRecordSchema.index({ "claim.runId": 1 }, { sparse: true });
 
 export default mongoose.models.FlashcardCardRecord ||
   mongoose.model("FlashcardCardRecord", flashcardCardRecordSchema);
