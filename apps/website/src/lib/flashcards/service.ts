@@ -230,20 +230,38 @@ const VIEW_FILTERS: Record<DeckView, Record<string, unknown>> = {
   live: { live: { $ne: null } },
 };
 
+export type DeckFilters = {
+  /** Text in the title, topic or subject name. */
+  q?: string;
+  subject?: string;
+  board?: string;
+  level?: string;
+  status?: DeckStatus;
+};
+
 export async function listDecks({
   q = "",
   view = "all",
+  subject,
+  board,
+  level,
+  status,
   page = 1,
   limit = 30,
-}: {
-  q?: string;
+}: DeckFilters & {
   view?: DeckView;
   page?: number;
   limit?: number;
 }): Promise<PaginatedResult<AdminDeckRow>> {
   await connectDB();
   const names = await subjectNames();
-  const filter: Record<string, unknown> = { ...VIEW_FILTERS[view] };
+  const filter: Record<string, unknown> = {
+    ...VIEW_FILTERS[view],
+    ...(subject ? { subject } : {}),
+    ...(board ? { board } : {}),
+    ...(level ? { level } : {}),
+    ...(status ? { status } : {}),
+  };
 
   if (q) {
     const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");

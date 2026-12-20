@@ -57,6 +57,12 @@ Same as before (`MONGODB_URI`, all `NEXT_PUBLIC_*`).
 | `RESEND_API_KEY` | Ban appeals + forms | Confirmation / decision emails |
 | `CRON_SECRET` | Optional | Only if cron still hits website proxy |
 
+### Website runtime (flashcards MCP server)
+
+| Variable | Required | Notes |
+|----------|----------|-------|
+| `FLASHCARDS_AGENT_KEY` | For Claude Duet | Key for `/api/agent/v1/flashcards/mcp`. Create with `openssl rand -hex 32` (32 characters or more). Without it every request gets a 401 |
+
 **Do not put `DISCORD_BOT_TOKEN` on the website** — it belongs on the bot app.
 
 ## 3. Applications bot
