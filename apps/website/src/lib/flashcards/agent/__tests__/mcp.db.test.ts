@@ -34,6 +34,9 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
   let Diagram: typeof import("@/models/flashcardDiagram").default;
   let Outline: typeof import("@/models/flashcardOutline").default;
   let CardRecord: typeof import("@/models/flashcardCardRecord").default;
+  let Task: typeof import("@/models/flashcardTask").default;
+  let Plan: typeof import("@/models/flashcardPlan").default;
+  let Control: typeof import("@/models/flashcardAgentControl").default;
   let Subject: typeof import("@/models/resources2Data").default;
   let setUploader: typeof import("../diagrams").setDiagramUploaderForTests;
   let client: Client;
@@ -100,16 +103,19 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     Diagram = (await import("@/models/flashcardDiagram")).default;
     Outline = (await import("@/models/flashcardOutline")).default;
     CardRecord = (await import("@/models/flashcardCardRecord")).default;
+    Task = (await import("@/models/flashcardTask")).default;
+    Plan = (await import("@/models/flashcardPlan")).default;
+    Control = (await import("@/models/flashcardAgentControl")).default;
     Subject = (await import("@/models/resources2Data")).default;
     setUploader = (await import("../diagrams")).setDiagramUploaderForTests;
     await (await import("@/lib/mongodb")).default();
-    await Promise.all([Deck, Run, Diagram, Outline, CardRecord].map((model) => model.init()));
+    await Promise.all([Deck, Run, Diagram, Outline, CardRecord, Task, Plan, Control].map((model) => model.init()));
     await Subject.collection.deleteOne({ slug: SUBJECT });
     await Subject.collection.insertOne({ slug: SUBJECT, subject: "Test physics" });
   });
 
   const clear = () =>
-    Promise.all([Deck, Run, Diagram, Outline, CardRecord].map((model) => model.deleteMany({})));
+    Promise.all([Deck, Run, Diagram, Outline, CardRecord, Task, Plan, Control].map((model) => model.deleteMany({})));
 
   beforeEach(async () => {
     vi.stubEnv("FLASHCARDS_AGENT_KEY", KEY);
@@ -154,13 +160,19 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       "add_cards",
       "create_deck",
+      "finish_task",
       "get_deck",
       "get_instructions",
       "get_outline",
       "list_decks",
       "list_subjects",
+      "next_task",
+      "pause_runs",
       "preview_diagram",
+      "resume_runs",
+      "run_status",
       "start_run",
+      "stop_run",
       "submit_outline",
       "update_cards",
     ]);
@@ -174,7 +186,7 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     const result = await call("start_run");
     const { runId, status } = JSON.parse(result.text);
     expect(runId).toMatch(/^run_[a-z0-9]{12}$/);
-    expect(status).toEqual({ decksInReview: 0, outlinesWaitingForApproval: 0 });
+    expect(status).toEqual({ paused: false, decksInReview: 0, outlinesWaitingForApproval: 0 });
     expect(result.content[1]).toMatchObject({ text: expect.stringContaining("how to work") });
     expect((await call("get_instructions")).text).toContain("## Syllabus outlines");
     expect(await Run.countDocuments()).toBe(1);
@@ -185,11 +197,12 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     await Run.updateOne({ _id: stopped }, { $set: { stoppedAt: new Date() } });
     const { tools } = await client.listTools();
     const withRun = tools.filter((tool) => "runId" in (tool.inputSchema.properties ?? {}));
-    expect(withRun).toHaveLength(9);
+    expect(withRun).toHaveLength(13);
     for (const { name } of withRun) {
       const card = { type: "basic", question: "Q", answer: "A", points: ["1"] };
       const args = {
         deckId: "0".repeat(24),
+        taskId: "0".repeat(24),
         svg: SVG,
         outlineId: "0".repeat(24),
         topicId: "1",
@@ -200,6 +213,8 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
       for (const runId of ["run_aaaaaaaaaaaa", "nope"]) {
         expect((await call(name, { ...args, runId })).text).toMatch(/runId doesn't exist/);
       }
+      // Stopping twice is fine.
+      if (name === "stop_run") continue;
       expect((await call(name, { ...args, runId: stopped })).text).toMatch(/was stopped/);
     }
   });
@@ -373,6 +388,47 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     expect(cards[0].cardId).not.toBe("mine");
   });
 
+  it("works through a plan, and stops when paused", async () => {
+    const { createPlan } = await import("../plans");
+    const { reviewOutline } = await import("../outlines");
+    const { subject, level, code } = OUTLINE;
+    await createPlan({ subject, board: "CAIE", level: level as "AS", code, cardsPerPoint: 1 }, head);
+    const runId = await start();
+
+    expect(await read("next_task", { runId })).toMatchObject({ task: "outline", code: "9702" });
+    const { outlineId } = await read("submit_outline", { runId, ...OUTLINE });
+    expect((await read("next_task", { runId })).task).toBe("done");
+    await reviewOutline(outlineId, { action: "approve", revision: 1, note: "" }, head);
+
+    const { taskId, writeNow } = await read("next_task", { runId });
+    expect(writeNow).toBe(1);
+    const card = { type: "basic", question: "Define a wave", answer: "SECRET", points: ["7.1.1"] };
+    const both = { runId, taskId, outlineId, cards: [card] };
+    expect((await call("add_cards", both)).text).toMatch(/either a taskId/);
+    expect((await call("add_cards", { runId, cards: [card] })).text).toMatch(/either a taskId/);
+
+    await read("pause_runs", { reason: "Holiday" });
+    const write = { runId, taskId, cards: [card] };
+    expect((await call("add_cards", write)).text).toMatch(/Nothing was saved\. All runs are paused/);
+    expect((await read("next_task", { runId })).reasons[0]).toMatch(/Holiday/);
+    expect((await read("start_run")).status).toMatchObject({ paused: true });
+    expect((await call("preview_diagram", { runId, svg: SVG, alt: "x", save: true })).isError).toBe(true);
+    expect((await call("list_decks", { runId })).isError).toBe(false);
+    await read("resume_runs");
+
+    await read("add_cards", write);
+    expect(await read("finish_task", { runId, taskId })).toMatchObject({ finished: true });
+    expect((await read("next_task", { runId })).task).toBe("done");
+    expect(await read("run_status", { runId })).toMatchObject({
+      paused: false,
+      duetDecksWaiting: 1,
+      thisRun: { cardsWrittenForPlans: 1, cardsLeft: 19, outlinesSubmitted: 1 },
+      plans: [{ topicsDone: 1, topicCount: 1, cardsWritten: 1 }],
+    });
+    await read("stop_run", { runId });
+    expect((await call("next_task", { runId })).text).toMatch(/was stopped/);
+  });
+
   it("can't change what students see, whatever is called", async () => {
     const { id, cardIds } = await makeDeck("Waves");
     await service.runDeckAction(id, { action: "publish", revision: 0, note: "" }, head);
@@ -394,7 +450,10 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
       update_cards: [{ ...card, question: "Edited?", cardId: cardIds[0], version }],
     };
     const { tools } = await client.listTools();
-    for (const name of ["update_cards", ...tools.map((tool) => tool.name)]) {
+    // These two end what the others need, so they go last.
+    const ending = ["pause_runs", "stop_run"];
+    const names = tools.map((tool) => tool.name).filter((name) => !ending.includes(name));
+    for (const name of ["update_cards", ...names, ...ending]) {
       const result = await call(name, { ...common, cards: cards[name] });
       if (name === "add_cards") expect(result.isError, result.text).toBe(false);
       expect(await live(), name).toEqual(before);
