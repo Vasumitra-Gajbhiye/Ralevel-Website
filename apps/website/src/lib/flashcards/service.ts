@@ -58,6 +58,7 @@ type DeckDoc = DeckDetails & {
   submittedBy?: DeckPerson | null;
   live?: (DeckDetails & { cards: Card[]; cardCount: number; publishedAt: Date }) | null;
   firstPublishedAt?: Date | null;
+  duet?: { submitWhenChecked?: boolean };
   revision: number;
   updatedBy: DeckPerson;
   updatedAt: Date;
@@ -534,6 +535,45 @@ export async function updateCards(
   throw stale();
 }
 
+/**
+ * Takes cards out of the working copy. A live one goes back to its live version
+ * instead, so students never lose a card this way. Cards that are already gone
+ * are fine: the call may be a repeat.
+ */
+export async function dropCards(
+  id: string,
+  drops: CardEdit[],
+  actor: DeckActor,
+  note: string,
+): Promise<void> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const doc = await findDeck(id);
+    if (!canEdit(stateOf(doc), actor)) throw denied(LOCKED);
+    const present = new Set(doc.cards.map((card) => card.id));
+    const ids = new Set(drops.map(({ cardId }) => cardId).filter((cardId) => present.has(cardId)));
+    if (ids.size === 0) return;
+    assertCurrentCards(doc.cards, drops.filter(({ cardId }) => ids.has(cardId)));
+
+    const live = new Map((doc.live?.cards ?? []).map((card) => [card.id, card]));
+    const cards = doc.cards.flatMap((card) => (ids.has(card.id) ? (live.get(card.id) ?? []) : card));
+    const result = await FlashcardDeck.updateOne(
+      { _id: id, revision: doc.revision, status: doc.status },
+      {
+        $set: {
+          cards,
+          cardCount: cards.length,
+          status: statusAfterEdit(doc.status),
+          updatedBy: person(actor),
+        },
+        $inc: { revision: 1 },
+        $push: pushEvent("cards_removed", actor, note),
+      },
+    );
+    if (result.matchedCount > 0) return;
+  }
+  throw stale();
+}
+
 const DENIED: Record<DeckAction, string> = {
   submit: "This deck can't be submitted. It needs at least one card and something new to review.",
   withdraw: "Only the person who submitted a deck can withdraw it.",
@@ -615,6 +655,8 @@ export async function runDeckAction(
     { _id: id, revision: doc.revision, status: doc.status },
     {
       $set: { ...set, status, updatedBy: person(actor) },
+      // A request to submit is used up by whatever happens to the deck next.
+      ...(doc.duet?.submitWhenChecked ? { $unset: { "duet.submitWhenChecked": "" } } : {}),
       $inc: { revision: 1 },
       $push: pushEvent(event, actor, note),
     },

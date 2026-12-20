@@ -55,11 +55,13 @@ export function plainPreview(text: string): string {
     .trim();
 }
 
+/** Addresses of the images in a text, in order. */
+export const imagePaths = (text: string) => [...text.matchAll(IMAGE)].map((match) => match[2]);
+
 /** Two cards with the same key ask the same thing, about the same image. */
 export function cardKey(card: CardInput): string {
   const prompt = card.type === "basic" ? card.question : card.text;
-  const images = [...prompt.matchAll(IMAGE)].map((match) => match[2]);
-  return [plainPreview(prompt).toLowerCase(), ...images].join(" ");
+  return [plainPreview(prompt).toLowerCase(), ...imagePaths(prompt)].join(" ");
 }
 
 /** Makes single line breaks and one-line $$…$$ formulas show as people expect. */
