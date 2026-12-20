@@ -14,11 +14,19 @@ export async function unbanMember(
       headers: {
         Authorization: `Bot ${botToken}`,
       },
+      signal: AbortSignal.timeout(15_000),
     },
   );
 
-  if (!response.ok && response.status !== 404) {
-    const body = await response.text();
-    throw new DiscordApiError(`Failed to unban member`, response.status, body);
+  if (response.ok) return;
+
+  const body = await response.text();
+  if (response.status === 404) {
+    try {
+      if (JSON.parse(body).code === 10026) return; // Unknown Ban: already unbanned
+    } catch {
+      // Preserve the original Discord error if its body is not JSON.
+    }
   }
+  throw new DiscordApiError("Failed to unban member", response.status, body);
 }

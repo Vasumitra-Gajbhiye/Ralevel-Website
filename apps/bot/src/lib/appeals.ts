@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import {
+  DiscordApiError,
   editAppealReviewMessage,
   postAppealReviewMessage,
   sendDirectMessage,
+  unbanMember,
   type DiscordAppealNotification,
 } from "@ralevel/discord";
 import { Resend } from "resend";
@@ -296,26 +299,110 @@ export async function reviewDiscordAppealSubmission(input: {
 
   await connectDB();
 
-  const submission = await DiscordAppealSubmission.findById(input.submissionId);
-  if (!submission) {
+  const pending = await DiscordAppealSubmission.findById(input.submissionId);
+  if (!pending) {
     return { ok: false, message: "Submission not found." };
   }
 
-  if (submission.status !== "pending") {
+  if (pending.status !== "pending") {
     return {
       ok: false,
-      message: `This appeal was already ${submission.status}.`,
+      message: `This appeal was already ${pending.status}.`,
     };
   }
 
   const newStatus = input.action === "approve" ? "approved" : "rejected";
-  submission.status = newStatus;
-  submission.reviewedBy = {
-    discordUserId: input.reviewerDiscordUserId,
-    username: input.reviewerUsername,
-  };
-  submission.reviewedAt = new Date();
-  await submission.save();
+  let claimToken: string | undefined;
+  if (pending.appealType === "ban" && input.action === "approve") {
+    const userId = String(pending.discordUserId ?? "");
+    if (!/^\d+$/.test(userId)) {
+      return {
+        ok: false,
+        message: "This appeal has no valid Discord user ID. The ban was not removed and the appeal remains pending.",
+      };
+    }
+
+    // Reserve the pending appeal before calling Discord. Another moderator
+    // cannot reject it while the unban is underway. An expired claim lets an
+    // approval be retried after an interruption, including an already-unbanned user.
+    claimToken = randomUUID();
+    const now = new Date();
+    const claim = await DiscordAppealSubmission.findOneAndUpdate(
+      {
+        _id: pending._id,
+        status: "pending",
+        $or: [
+          { "banApprovalClaim.token": { $exists: false } },
+          { "banApprovalClaim.expiresAt": { $lte: now } },
+        ],
+      },
+      {
+        $set: {
+          banApprovalClaim: {
+            token: claimToken,
+            expiresAt: new Date(now.getTime() + 60_000),
+          },
+        },
+      },
+      { new: false },
+    );
+    if (!claim) {
+      return {
+        ok: false,
+        message: "This appeal is already being reviewed or has been decided.",
+      };
+    }
+
+    try {
+      await unbanMember(config.botToken, config.guildId, userId);
+    } catch (err) {
+      console.error("[bot] Failed to unban approved appellant:", err);
+      // Release a fresh claim after a definite Discord rejection. An interrupted
+      // earlier attempt may already have removed the ban, so preserve its claim
+      // until an approval retry can confirm the unban.
+      if (
+        !claim.banApprovalClaim?.token &&
+        err instanceof DiscordApiError &&
+        err.status >= 400 &&
+        err.status < 500
+      ) {
+        await DiscordAppealSubmission.updateOne(
+          { _id: pending._id, "banApprovalClaim.token": claimToken },
+          { $unset: { banApprovalClaim: "" } },
+        );
+      }
+      return {
+        ok: false,
+        message: "Discord could not confirm the unban. The appeal remains pending. Check the applications bot's Ban Members permission and try approving again.",
+      };
+    }
+  }
+
+  const submission = await DiscordAppealSubmission.findOneAndUpdate(
+    {
+      _id: pending._id,
+      status: "pending",
+      "banApprovalClaim.token": claimToken ?? { $exists: false },
+    },
+    {
+      $set: {
+        status: newStatus,
+        reviewedBy: {
+          discordUserId: input.reviewerDiscordUserId,
+          username: input.reviewerUsername,
+        },
+        reviewedAt: new Date(),
+      },
+      $unset: { banApprovalClaim: "" },
+    },
+    { new: true },
+  );
+  if (!submission) {
+    return {
+      ok: false,
+      message: "This appeal is already being reviewed or has been decided.",
+    };
+  }
 
   const displayName = appealDisplayName(submission);
   let notifiedVia: "email" | "DM" | "none" = "none";
