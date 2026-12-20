@@ -78,8 +78,23 @@ describe.skipIf(!enabled)("Working through plans (test database)", () => {
   const send = (runId: string, taskId: string, list: object[]) =>
     tasks.addCardsForTask({ runId, taskId, cards: cards.newCardsInput.parse(list) });
 
+  /**
+   * Passes every card, as another run would. These tests are about writing;
+   * checks.db.test.ts covers checking.
+   */
+  const passAll = async () => {
+    for (const record of await Record.find().lean<{ _id: unknown; writes: { hash: string }[] }[]>()) {
+      const check = { runId: "run_checker", hash: record.writes.at(-1)!.hash, passed: true };
+      await Record.updateOne(
+        { _id: record._id },
+        { $set: { check: { ...check, verdicts: [], at: new Date() } } },
+      );
+    }
+  };
+
   type WriteTask = Extract<Awaited<ReturnType<typeof tasks.nextTask>>, { task: "write" }>;
   const write = async (runId: string): Promise<WriteTask> => {
+    await passAll();
     const task = await tasks.nextTask(runId);
     expect(task.task, JSON.stringify(task)).toBe("write");
     return task as WriteTask;
@@ -103,6 +118,7 @@ describe.skipIf(!enabled)("Working through plans (test database)", () => {
   /** Runs like the routine does, until told it's done. */
   const work = async (runId: string) => {
     for (let i = 0; i < 20; i++) {
+      await passAll();
       const task = await tasks.nextTask(runId);
       if (task.task !== "write") return task;
       await send(runId, task.taskId, batch(task));
@@ -224,7 +240,8 @@ describe.skipIf(!enabled)("Working through plans (test database)", () => {
     expect((await Run.findById(runId).lean<{ seenDecks: string[] }>())!.seenDecks).toEqual([]);
 
     expect((await work(runId)).task).toBe("done");
-    expect(await Deck.countDocuments({ status: "draft", live: null })).toBe(2);
+    // Every card was checked, so both went to a person.
+    expect(await Deck.countDocuments({ status: "in_review", live: null })).toBe(2);
     expect(await Task.countDocuments({ state: "done" })).toBe(2);
     expect(await plans.listPlans()).toMatchObject([
       { outline: "approved", topicsDone: 2, topicCount: 2, cardsWritten: 8 },
@@ -243,7 +260,7 @@ describe.skipIf(!enabled)("Working through plans (test database)", () => {
     await expect(send(runId, taskId, [1, 2, 3].map(() => card("1.2")))).rejects.toThrow(/2 at most/);
     await send(runId, taskId, [{ ...card("1.2"), points: ["1.2", "1.3"] }]);
     await expect(send(runId, taskId, [card("1.2")])).rejects.toThrow(/has all its cards/);
-    expect(await reasons(runId)).toMatch(/Every topic/);
+    expect(await reasons(runId)).toMatch(/a different run/);
   });
 
   it("takes points as covered or skipped, with checks", async () => {
@@ -492,6 +509,7 @@ describe.skipIf(!enabled)("Working through plans (test database)", () => {
     await service.runDeckAction(deckId, { action: "request_changes", revision: 2, note: "x" }, head);
     await Deck.updateOne({ _id: deckId }, { $set: { board: "AQA" } });
     const other = await runs.startRun();
+    await passAll();
     expect((await tasks.nextTask(other)).task).toBe("done");
     await Deck.updateOne({ _id: deckId }, { $set: { board: "CAIE" } });
     expect((await write(other)).topic.id).toBe("1");
@@ -637,6 +655,7 @@ describe.skipIf(!enabled)("Working through plans (test database)", () => {
     await send(writer, task.taskId, batch(task));
     expect(await Task.countDocuments({ state: "open" })).toBe(1);
     await expire();
+    await passAll();
     expect(await reasons(await runs.startRun())).toMatch(/Every topic/);
     expect(await Task.find().lean()).toMatchObject([{ state: "done" }]);
     expect(await Deck.find().lean()).toMatchObject([{ cardCount: 4 }]);
