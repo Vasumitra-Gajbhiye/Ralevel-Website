@@ -62,9 +62,11 @@ describe("review queue", () => {
     const queue = new ReviewQueue(send);
     queue.add(review(1));
     expect(await queue.flush()).toBe(false);
+    expect(queue.pending).toBe(true);
     queue.add(review(2));
     expect(await queue.flush()).toBe(true);
     expect(send).toHaveBeenLastCalledWith([review(1), review(2)]);
+    expect(queue.pending).toBe(false);
     await queue.flush();
     expect(send).toHaveBeenCalledTimes(2);
   });

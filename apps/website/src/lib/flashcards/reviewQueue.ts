@@ -10,6 +10,11 @@ export class ReviewQueue {
 
   constructor(private readonly send: (reviews: ReviewInput[]) => Promise<boolean>) {}
 
+  /** Whether any rating is still unsaved. */
+  get pending() {
+    return this.waiting.length > 0;
+  }
+
   add(review: ReviewInput) {
     this.waiting.push(review);
   }

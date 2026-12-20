@@ -2,12 +2,14 @@
 
 import { postReviews, ReviewQueue } from "@/lib/flashcards/reviewQueue";
 import type { ReviewInput } from "@/lib/validation/flashcards";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const SEND_AFTER = 3000;
 
 /** Saves ratings a few seconds after they're given, and when the page closes. */
 export function useReviewSync() {
+  const router = useRouter();
   const [queue] = useState(() => new ReviewQueue(postReviews));
   const [failed, setFailed] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -38,9 +40,11 @@ export function useReviewSync() {
       window.removeEventListener("pagehide", onLeave);
       window.clearTimeout(timer.current);
       timer.current = undefined;
-      queue.flushNow();
+      // Leaving for another page on the site. That page may have loaded before
+      // these ratings were saved, so bring its count of due cards up to date.
+      if (queue.pending) void queue.flush().then((ok) => ok && router.refresh());
     };
-  }, [queue]);
+  }, [queue, router]);
 
   return { add, save, failed };
 }
