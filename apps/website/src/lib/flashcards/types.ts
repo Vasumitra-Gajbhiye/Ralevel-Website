@@ -1,5 +1,8 @@
 import type { CardInput, DeckSource } from "@/lib/validation/flashcards";
 
+/** Cache tag for everything students see. */
+export const FLASHCARDS_TAG = "flashcards";
+
 export const DECK_STATUSES = ["draft", "in_review", "changes_requested", "published"] as const;
 export type DeckStatus = (typeof DECK_STATUSES)[number];
 
@@ -58,3 +61,7 @@ export type AdminDeck = AdminDeckRow & {
   submittedBy: DeckPerson | null;
   history: DeckEvent[];
 };
+
+/** A published deck as students see it in lists. */
+export type LiveDeckSummary = DeckDetails & { slug: string; cardCount: number };
+export type LiveDeck = LiveDeckSummary & { cards: Card[] };

@@ -17,7 +17,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
 vi.mock("@/lib/csrf", () => ({ enforceSameOrigin: () => null }));
 vi.mock("@/lib/getAuthSession", () => ({ getAuthSession: async () => session.current }));
-vi.mock("@/lib/data-cache", () => ({ revalidateDataTags }));
+vi.mock("@/lib/data-cache", () => ({ revalidateDataTags, cachedQuery: vi.fn() }));
 // No saved page access: every section uses its registry defaults.
 vi.mock("@/models/adminPageAccess", () => ({
   default: { findOne: () => ({ lean: () => Promise.resolve(null) }) },
@@ -157,6 +157,28 @@ describe.skipIf(!enabled)("Flashcard decks (test database)", () => {
     const reverted = await read(body.id);
     expect(reverted).toMatchObject({ status: "published", title: "Waves" });
     expect(reverted.cards).toEqual(before.cards);
+  });
+
+  it("shows students only what's published", async () => {
+    const { countLiveDecks, findLiveDeck, findLiveDecks } = await import("../public");
+    asHead();
+    await create({ title: "Draft" });
+    const { body } = await create({ topic: "Waves" });
+    expect(await findLiveDecks(SUBJECT)).toEqual([]);
+    expect(await findLiveDeck(SUBJECT, "waves")).toBeNull();
+
+    await act(body.id, "publish");
+    await save(body.id, { title: "Unapproved", cards: [q("secret")] });
+    expect(await countLiveDecks()).toEqual({ [SUBJECT]: 1 });
+    expect(await findLiveDecks(SUBJECT)).toEqual([
+      { slug: "waves", title: "Waves", description: "", board: "", level: "", topic: "Waves", cardCount: 2 },
+    ]);
+    const live = await findLiveDeck(SUBJECT, "waves");
+    expect(live?.cards.map((card) => card.type === "basic" && card.question)).toEqual(["1", "2"]);
+
+    await act(body.id, "unpublish");
+    expect(await countLiveDecks()).toEqual({});
+    expect(await findLiveDeck(SUBJECT, "waves")).toBeNull();
   });
 
   it("refuses stale saves and approvals", async () => {

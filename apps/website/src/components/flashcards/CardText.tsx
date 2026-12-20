@@ -54,7 +54,8 @@ export default function CardText({ children, className }: { children: string; cl
   return (
     <div
       className={cn(
-        "space-y-2 break-words leading-relaxed [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden",
+        // The site's wide letter spacing pulls formulas apart.
+        "space-y-2 break-words leading-relaxed tracking-normal [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden",
         className,
       )}
     >

@@ -95,7 +95,7 @@ describe("blanks", () => {
 
   it("hides and shows answers", () => {
     const text = "Speed is {{c1::$v$::letter}} [m]";
-    expect(clozeToMarkdown(text, false)).toBe("Speed is [letter](#blank) [m]");
+    expect(clozeToMarkdown(text, false)).toBe("Speed is [\\[letter\\]](#blank) [m]");
     expect(clozeToMarkdown(text, true)).toBe("Speed is [$v$](#blank) [m]");
     expect(clozeToMarkdown("{{c1::a}}", false)).toBe("[…](#blank)");
   });

@@ -19,6 +19,7 @@ import FlashcardDeck from "@/models/flashcardDeck";
 import resources2Data from "@/models/resources2Data";
 import { randomUUID } from "crypto";
 import mongoose from "mongoose";
+import { toCard } from "./cards";
 import { FlashcardError } from "./errors";
 import { canAct, canDelete, canEdit, type DeckState, type DeckViewer } from "./rules";
 import { mapCardText, stripForeignImages } from "./text";
@@ -268,13 +269,6 @@ export async function listDecks({
 export async function countDecksInReview(): Promise<number> {
   await connectDB();
   return FlashcardDeck.countDocuments({ status: "in_review" });
-}
-
-function toCard(card: Card): Card {
-  const shared = { id: card.id, explanation: card.explanation ?? "", tags: [...(card.tags ?? [])] };
-  return card.type === "basic"
-    ? { ...shared, type: "basic", question: card.question, answer: card.answer, hint: card.hint ?? "" }
-    : { ...shared, type: "cloze", text: card.text };
 }
 
 export async function getDeck(id: string): Promise<AdminDeck> {

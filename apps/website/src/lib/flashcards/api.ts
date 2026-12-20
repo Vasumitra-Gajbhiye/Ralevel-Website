@@ -10,9 +10,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { FlashcardError } from "./errors";
 import type { DeckActor } from "./service";
-
-/** Cache tag for everything students see. */
-export const FLASHCARDS_TAG = "flashcards";
+import { FLASHCARDS_TAG } from "./types";
 
 export async function deckActor(session: AuthSession): Promise<DeckActor> {
   return {
