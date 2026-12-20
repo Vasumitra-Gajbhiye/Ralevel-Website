@@ -244,7 +244,7 @@ export function findDuplicates(
 ): Duplicates[] {
   const known = existing.map(({ card, deckId, deckTitle }) => ({
     sketch: sketch(card),
-    label: `"${questionOnly(card).slice(0, 200)}" in "${deckTitle}" (${deckId})`,
+    label: `"${questionOnly(card).slice(0, 200)}" in "${deckTitle}" (deck ${deckId}${card.id ? `, card ${card.id}` : ""})`,
   }));
 
   return cards.map((card, index) => {

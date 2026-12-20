@@ -108,7 +108,7 @@ export type OutlineTopic = {
   points: { id: string; text: string; group: string }[];
 };
 
-type OutlineDoc = Omit<OutlineInput, "topics"> & {
+export type OutlineDoc = Omit<OutlineInput, "topics"> & {
   _id: mongoose.Types.ObjectId;
   topics: OutlineTopic[];
   status: OutlineStatus;
@@ -180,6 +180,14 @@ export async function findOutline(outlineId: string): Promise<OutlineDoc> {
     : null;
   if (!doc) throw new FlashcardError(404, "That outline doesn't exist. Find it with get_outline.");
   return doc;
+}
+
+/** The outline for a syllabus, if there is one. */
+export async function findOutlineFor(
+  { subject, board, level, code }: Pick<OutlineDoc, "subject" | "board" | "level" | "code">,
+): Promise<OutlineDoc | null> {
+  await connectDB();
+  return FlashcardOutline.findOne({ subject, board, level, code }).lean<OutlineDoc | null>();
 }
 
 export async function requireApprovedOutline(outlineId: string): Promise<OutlineDoc> {

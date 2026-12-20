@@ -108,6 +108,6 @@ describe("findDuplicates", () => {
     const old = cloze("Light moves at {{c1::SECRET}} in air");
     expect(questionOnly(old)).toBe("Light moves at ____ in air");
     const [found] = findDuplicates([old], [{ card: old, deckId: "d1", deckTitle: "Old" }]);
-    expect(found.same).toBe('"Light moves at ____ in air" in "Old" (d1)');
+    expect(found.same).toBe('"Light moves at ____ in air" in "Old" (deck d1)');
   });
 });
