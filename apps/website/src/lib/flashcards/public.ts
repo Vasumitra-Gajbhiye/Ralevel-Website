@@ -12,7 +12,7 @@ import { FLASHCARDS_TAG, type Card, type DeckDetails, type LiveDeck, type LiveDe
 const CACHE = { revalidate: 3600, tags: [FLASHCARDS_TAG] };
 const LIVE = { live: { $ne: null } };
 
-type LiveDoc = { slug: string; live: DeckDetails & { cardCount: number; cards: Card[] } };
+type LiveDoc = { _id: unknown; slug: string; live: DeckDetails & { cardCount: number; cards: Card[] } };
 
 const toSummary = ({ slug, live }: LiveDoc): LiveDeckSummary => ({
   slug,
@@ -60,18 +60,31 @@ export async function findLiveDeck(subject: string, slug: string): Promise<LiveD
     { subject, slug, ...LIVE },
     { slug: 1, live: 1 },
   ).lean<LiveDoc | null>();
-  return doc && { ...toSummary(doc), cards: doc.live.cards.map(toCard) };
+  return doc && { ...toSummary(doc), id: String(doc._id), cards: doc.live.cards.map(toCard) };
 }
 
 /* ---------------------------------- Pages --------------------------------- */
 
 export type FlashcardSubject = ResourceSubjectSummary & { decks: number };
 
+const getDeckCounts = () => cachedQuery(["flashcards", "subjects"], countLiveDecks, CACHE);
+
+/** Whether a subject page should link to flashcards. */
+export async function hasFlashcards(subject: string): Promise<boolean> {
+  try {
+    return Boolean((await getDeckCounts())[subject]);
+  } catch (error) {
+    // The subject page matters more than this link.
+    console.error("Counting flashcard decks failed:", error);
+    return false;
+  }
+}
+
 /** Subjects with at least one live deck, by name. */
 export async function getFlashcardSubjects(): Promise<FlashcardSubject[]> {
   const [subjects, counts] = await Promise.all([
     getCachedResourceSubjects(),
-    cachedQuery(["flashcards", "subjects"], countLiveDecks, CACHE),
+    getDeckCounts(),
   ]);
   return subjects.flatMap((subject) => {
     const decks = counts[subject.slug];
@@ -99,7 +112,7 @@ export async function getLiveDeck(
   const found = await getSubjectDecks(subjectSlug);
   if (!found?.decks.some((deck) => deck.slug === deckSlug)) return null;
   const deck = await cachedQuery(
-    ["flashcards", "deck", subjectSlug, deckSlug],
+    ["flashcards", "deck-v2", subjectSlug, deckSlug],
     () => findLiveDeck(subjectSlug, deckSlug),
     CACHE,
   );
