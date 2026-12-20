@@ -6,6 +6,8 @@ import connectDB from "@/lib/mongodb";
 import FlashcardCardRecord from "@/models/flashcardCardRecord";
 
 const WRITES_KEPT = 20;
+/** Checks a card may fail in a row: the first, then one after each of two fixes. */
+export const MAX_FAILURES = 3;
 
 export type CardWrite = {
   hash: string;
@@ -15,12 +17,20 @@ export type CardWrite = {
   at: Date;
 };
 
+export type Verdict = { check: string; passed: boolean; note: string };
+
 export type CardRecord = {
   deckId: string;
   cardId: string;
   created: boolean;
   baseHash: string;
   writes: CardWrite[];
+  claim?: { runId: string; hash: string; until: Date };
+  answer?: { runId: string; hash: string; text: string; at: Date };
+  check?: { runId: string; hash: string; passed: boolean; verdicts: Verdict[]; at: Date };
+  readers?: string[];
+  failures?: number;
+  dropped?: string;
 };
 
 export async function getCardRecords(deckId: string): Promise<Map<string, CardRecord>> {
@@ -40,6 +50,32 @@ export function isStaffCard(record: CardRecord | undefined, version: string): bo
 /** The write that produced this version. None means a person edited it since. */
 export const writeBehind = (record: CardRecord, version: string): CardWrite | undefined =>
   record.writes.findLast((write) => write.hash === version);
+
+/**
+ * - `staff`: a person wrote it, so it needs no check
+ * - `live`: the same as what students see, so a person has approved it
+ * - `unchecked`: never checked, or changed since
+ */
+export type CardState = "staff" | "live" | "passed" | "failed" | "unchecked";
+
+export function cardState(
+  record: CardRecord | undefined,
+  version: string,
+  liveVersion?: string,
+): CardState {
+  if (!record || isStaffCard(record, version)) return "staff";
+  const check = record.check?.hash === version ? record.check : undefined;
+  if (check?.passed) return "passed";
+  if (version === liveVersion) return "live";
+  return check ? "failed" : "unchecked";
+}
+
+/** Why the last check failed, in the checker's words. */
+export const failureNote = (record: CardRecord | undefined): string =>
+  (record?.check?.verdicts ?? [])
+    .filter(({ passed }) => !passed)
+    .map(({ check, note }) => `${check.replace("_", " ")}: ${note}`)
+    .join(" ");
 
 /** Points the card covers, from the version it shows now or else the latest one. */
 export function cardPoints(record: CardRecord | undefined, version: string): string[] {
@@ -66,6 +102,9 @@ export async function recordWrites(
         { deckId, cardId },
         {
           $setOnInsert: { created: baseHash === null, baseHash: baseHash ?? "" },
+          // The same text for another syllabus point: its old check was for the
+          // old point. Any other edit changes the version, which does this.
+          ...(baseHash === hash ? { $unset: { check: "" } } : {}),
           $push: {
             writes: { $each: [{ hash, points, runId, outlineId, at }], $slice: -WRITES_KEPT },
           },
