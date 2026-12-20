@@ -1,6 +1,7 @@
 // app/success/CopyMessageBlock.tsx
 "use client";
 
+import { MINECRAFT_SEASON } from "@/lib/minecraftCampaign";
 import { useState } from "react";
 
 export default function CopyMessageBlock({
@@ -14,7 +15,7 @@ export default function CopyMessageBlock({
 
   const messageTemplate = `Hi r/alevel team,
 
-I just contributed to the Minecraft Season 2 fund and would like to claim my perks!
+I just contributed to the Minecraft Season ${MINECRAFT_SEASON} fund and would like to claim my perks!
 
 Tier: ${tierLabel}
 Transaction ID: ${transactionId}
