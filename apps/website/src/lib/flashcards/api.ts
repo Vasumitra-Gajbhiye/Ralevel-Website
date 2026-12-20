@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { AdminSectionKey } from "@/lib/admin-access/sections";
 import { canAccessSection } from "@/lib/admin-access/server";
 import { authorizeAdminApi } from "@/lib/adminApiAuth";
 import { enforceSameOrigin } from "@/lib/csrf";
@@ -26,10 +27,15 @@ export const jsonError = (message: string, status = 400) =>
 
 export async function authorizeFlashcards(
   req: Request,
-  { write = false, routeKey, limit }: { write?: boolean; routeKey: string; limit?: number },
+  {
+    write = false,
+    routeKey,
+    limit,
+    section = "flashcards",
+  }: { write?: boolean; routeKey: string; limit?: number; section?: AdminSectionKey },
 ): Promise<DeckActor | Response> {
   const auth = await authorizeAdminApi(req, {
-    section: "flashcards",
+    section,
     rateLimit: { routeKey: `admin-flashcards-${routeKey}`, ...(limit ? { limit } : {}) },
   });
   if (auth instanceof Response) return auth;
@@ -45,6 +51,7 @@ export async function handleDeckWrite<T extends z.ZodType>(
   req: Request,
   options: {
     routeKey: string;
+    section?: AdminSectionKey;
     schema: T;
     run: (input: z.infer<T>, actor: DeckActor) => Promise<unknown>;
     /** Whether this can change what students see. */
@@ -52,7 +59,11 @@ export async function handleDeckWrite<T extends z.ZodType>(
     status?: number;
   },
 ): Promise<Response> {
-  const actor = await authorizeFlashcards(req, { write: true, routeKey: options.routeKey });
+  const actor = await authorizeFlashcards(req, {
+    write: true,
+    routeKey: options.routeKey,
+    section: options.section,
+  });
   if (actor instanceof Response) return actor;
 
   const body: unknown = await req.json().catch(() => ({}));
