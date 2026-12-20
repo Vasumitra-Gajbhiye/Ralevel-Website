@@ -74,7 +74,10 @@ export function cardState(
 export const failureNote = (record: CardRecord | undefined): string =>
   (record?.check?.verdicts ?? [])
     .filter(({ passed }) => !passed)
-    .map(({ check, note }) => `${check.replace("_", " ")}: ${note}`)
+    .map(({ check, note }) => {
+      const name = check.replace("_", " ");
+      return `${name[0].toUpperCase()}${name.slice(1)}: ${note}`;
+    })
     .join(" ");
 
 /** Points the card covers, from the version it shows now or else the latest one. */

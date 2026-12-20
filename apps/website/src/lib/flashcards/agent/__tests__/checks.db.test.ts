@@ -514,7 +514,7 @@ describe.skipIf(!enabled)("Checking, fixing and submitting (test database)", () 
     expect(deck).toMatchObject({ status: "in_review", submittedBy: { userId: "agent:duet" } });
     expect(deck.history.at(-2)).toMatchObject({
       type: "cards_removed",
-      note: expect.stringMatching(/Removed ".+" after 3 failed checks\. wording: It asks two things/),
+      note: expect.stringMatching(/Removed ".+" after 3 failed checks\. Wording: It asks two things/),
     });
     // Its point is shown to the reviewer, not written again.
     expect((await review.getDeckChecks(deckId))!.skipped).toMatchObject([
@@ -834,7 +834,7 @@ describe.skipIf(!enabled)("Checking, fixing and submitting (test database)", () 
     const shown = (await review.getDeckChecks(deckId))!;
     expect(shown.cards[bad]).toEqual({
       state: "failed",
-      note: "wording: It asks two things",
+      note: "Wording: It asks two things",
       points: [{ id: "1.1", text: "POINT-TEXT one" }],
     });
     expect(await review.decksWithAgentCards([deckId, "x"])).toEqual([deckId]);
