@@ -36,6 +36,10 @@ export const flashcardsApi = {
     send<Saved>("POST", `/decks/${id}/cards`, input),
   act: (id: string, action: DeckAction, revision: number, note = "") =>
     send<{ revision: number }>("POST", `/decks/${id}/action`, { action, revision, note }),
+  reviewOutline: (
+    id: string,
+    body: { action: "approve" | "send_back"; revision: number; note?: string },
+  ) => send("POST", `/outlines/${id}`, body),
   remove: (id: string) => send("DELETE", `/decks/${id}`, {}),
   async uploadImage(file: File): Promise<string> {
     const form = new FormData();

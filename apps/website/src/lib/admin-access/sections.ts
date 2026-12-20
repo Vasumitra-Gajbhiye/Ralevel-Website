@@ -276,6 +276,18 @@ const SECTION_LIST = [
     risk: "can publish flashcards without review",
   },
   {
+    key: "flashcard-duet",
+    label: "Duet",
+    description: "Approve the syllabus outlines Claude Duet writes flashcards from.",
+    area: "content",
+    prefixes: ["/admin/flashcards/duet"],
+    // Linked from the Flashcards page.
+    nav: [],
+    defaultRoles: ["owner", "admin"],
+    requires: "flashcards",
+    risk: "can decide what AI writes flashcards about",
+  },
+  {
     key: "permissions",
     label: "Page access",
     description: "Choose which roles can open each admin page.",

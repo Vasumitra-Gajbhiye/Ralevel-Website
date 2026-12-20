@@ -22,6 +22,7 @@ export type DeckDetails = {
 export const DECK_EVENTS = [
   "created",
   "cards_added",
+  "cards_edited",
   "submitted",
   "withdrawn",
   "changes_requested",

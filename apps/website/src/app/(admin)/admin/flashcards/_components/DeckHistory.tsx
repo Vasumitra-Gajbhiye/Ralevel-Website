@@ -7,6 +7,7 @@ import { format } from "date-fns";
 const LABELS: Record<DeckEvent["type"], string> = {
   created: "created the deck",
   cards_added: "added cards",
+  cards_edited: "edited cards",
   submitted: "sent it for review",
   withdrawn: "withdrew it",
   changes_requested: "requested changes",

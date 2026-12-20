@@ -15,6 +15,7 @@ import {
   type DeckSource,
   type DeckUpdate,
 } from "@/lib/validation/flashcards";
+import FlashcardCardRecord from "@/models/flashcardCardRecord";
 import FlashcardDeck from "@/models/flashcardDeck";
 import FlashcardProgress from "@/models/flashcardProgress";
 import resources2Data from "@/models/resources2Data";
@@ -33,6 +34,7 @@ import type {
   DeckPerson,
   DeckStatus,
 } from "./types";
+import { cardVersion } from "./version";
 
 export type DeckActor = DeckViewer & { name: string; via: "web" | "mcp" };
 
@@ -109,14 +111,22 @@ async function findDeck(id: string, projection: Record<string, 0> = {}): Promise
 /**
  * Gives new cards an id, keeps the ids of `known` ones, and removes images we
  * don't host. An id that isn't from this deck is replaced, so progress rows
- * can never point at two cards.
+ * can never point at two cards. `newIds` gives new cards ids chosen by a
+ * trusted caller.
  */
-function prepareCards(cards: CardInput[], known: ReadonlySet<string>) {
+function prepareCards(
+  cards: CardInput[],
+  known: ReadonlySet<string>,
+  newIds: readonly string[] = [],
+) {
   const used = new Set<string>();
   let removedImages = 0;
 
-  const prepared = cards.map((input): Card => {
-    const id = input.id && known.has(input.id) && !used.has(input.id) ? input.id : randomUUID();
+  const prepared = cards.map((input, index): Card => {
+    const id =
+      input.id && known.has(input.id) && !used.has(input.id)
+        ? input.id
+        : (newIds[index] ?? randomUUID());
     used.add(id);
     const card = mapCardText(input, (text) => {
       const result = stripForeignImages(text);
@@ -407,17 +417,24 @@ export async function updateDeck(
   return { id, revision: doc.revision + 1, cardIds: cards.map((c) => c.id), warnings };
 }
 
-/** Adds cards to the end. No revision needed, so importers and AI can append. */
+const countCards = (count: number) => `${count} ${count === 1 ? "card" : "cards"}`;
+
+/**
+ * Adds cards to the end. No revision needed, so importers and AI can append.
+ * `newIds` is for server code that must know the ids before saving: one fresh
+ * UUID per card, never taken from a request.
+ */
 export async function addCards(
   id: string,
   input: { cards: CardInput[]; source: DeckSource },
   actor: DeckActor,
+  newIds: readonly string[] = [],
 ): Promise<SaveResult> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const doc = await findDeck(id);
     if (!canEdit(stateOf(doc), actor)) throw denied(LOCKED);
 
-    const { cards, warnings } = prepareCards(input.cards, new Set());
+    const { cards, warnings } = prepareCards(input.cards, new Set(), newIds);
     const all = [...doc.cards, ...cards];
     assertSize(all);
 
@@ -433,11 +450,75 @@ export async function addCards(
           ...(input.source !== "manual" && doc.source !== "ai" ? { source: input.source } : {}),
         },
         $inc: { revision: 1 },
-        $push: pushEvent(
-          "cards_added",
-          actor,
-          `${cards.length} ${cards.length === 1 ? "card" : "cards"}`,
-        ),
+        $push: pushEvent("cards_added", actor, countCards(cards.length)),
+      },
+    );
+    if (result.matchedCount > 0) {
+      return { id, revision: doc.revision + 1, cardIds: cards.map((c) => c.id), warnings };
+    }
+  }
+  throw stale();
+}
+
+export type CardEdit = { cardId: string; /** cardVersion() of the card being replaced. */ version: string };
+
+/** Refuses edits made from an old copy of a card, naming each one. */
+export function assertCurrentCards(cards: readonly Card[], edits: readonly CardEdit[]) {
+  const versions = new Map(cards.map((card) => [card.id, cardVersion(toCard(card))]));
+  const problems = edits.flatMap(({ cardId, version }) => {
+    const current = versions.get(cardId);
+    if (current === version) return [];
+    return current ? `Card ${cardId} has changed.` : `Card ${cardId} is no longer in this deck.`;
+  });
+  if (problems.length) {
+    throw new FlashcardError(
+      409,
+      `${problems.join(" ")} Nothing was saved. Read the deck again and redo the edit.`,
+      "stale",
+    );
+  }
+}
+
+/**
+ * Replaces some cards, keeping their ids and places. Each edit names the card
+ * version it was based on, so changes to other cards don't get in the way.
+ * Saves every edit or none.
+ */
+export async function updateCards(
+  id: string,
+  edits: (CardEdit & { card: CardInput })[],
+  actor: DeckActor,
+): Promise<SaveResult> {
+  const ids = new Set(edits.map((edit) => edit.cardId));
+  if (ids.size !== edits.length) {
+    throw new FlashcardError(400, "The same card is listed twice. Send each card once.");
+  }
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const doc = await findDeck(id);
+    if (!canEdit(stateOf(doc), actor)) throw denied(LOCKED);
+    assertCurrentCards(doc.cards, edits);
+
+    const { cards, warnings } = prepareCards(
+      edits.map(({ cardId, card }) => ({ ...card, id: cardId })),
+      ids,
+    );
+    const edited = new Map(cards.map((card) => [card.id, card]));
+    const all = doc.cards.map((card) => edited.get(card.id) ?? card);
+    assertSize(all);
+
+    const result = await FlashcardDeck.updateOne(
+      { _id: id, revision: doc.revision, status: doc.status },
+      {
+        $set: {
+          cards: all,
+          status: statusAfterEdit(doc.status),
+          updatedBy: person(actor),
+          // Reviewers should know some cards weren't typed by hand.
+          ...(actor.via === "mcp" ? { source: "ai" } : {}),
+        },
+        $inc: { revision: 1 },
+        $push: pushEvent("cards_edited", actor, countCards(cards.length)),
       },
     );
     if (result.matchedCount > 0) {
@@ -543,5 +624,8 @@ export async function deleteDeck(id: string, actor: DeckActor): Promise<void> {
   }
   const result = await FlashcardDeck.deleteOne({ _id: id, revision: doc.revision });
   if (result.deletedCount === 0) throw stale();
-  await FlashcardProgress.deleteMany({ deckId: id });
+  await Promise.all([
+    FlashcardProgress.deleteMany({ deckId: id }),
+    FlashcardCardRecord.deleteMany({ deckId: id }),
+  ]);
 }

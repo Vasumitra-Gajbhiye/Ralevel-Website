@@ -22,6 +22,8 @@ describe("matchAdminSection", () => {
     expect(keyFor("/admin/forms/helper/some-form")).toBe("forms");
     expect(keyFor("/admin/blogs/v2/123/edit")).toBe("blogs");
     expect(keyFor("/admin/all-blogs")).toBe("all-blogs");
+    expect(keyFor("/admin/flashcards/duet")).toBe("flashcard-duet");
+    expect(keyFor("/admin/flashcards/665f1c")).toBe("flashcards");
   });
 
   it("ignores trailing slashes and doesn't match partial segments", () => {

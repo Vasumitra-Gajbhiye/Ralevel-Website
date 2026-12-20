@@ -18,10 +18,11 @@ export default async function AdminFlashcardsPage({ searchParams }: { searchPara
   const page = Math.max(1, parseInt(params.page ?? "1", 10) || 1);
 
   const session = await getAuthSession();
-  const [decks, subjects, canPublish] = await Promise.all([
+  const [decks, subjects, canPublish, canOpenDuet] = await Promise.all([
     listDecks({ q, view, page }),
     listSubjects(),
     canAccessSection(session?.userData.roles, "flashcard-publish"),
+    canAccessSection(session?.userData.roles, "flashcard-duet"),
   ]);
 
   return (
@@ -33,6 +34,7 @@ export default async function AdminFlashcardsPage({ searchParams }: { searchPara
       q={q}
       view={view}
       canPublish={canPublish}
+      canOpenDuet={canOpenDuet}
     />
   );
 }
