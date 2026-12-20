@@ -2,11 +2,13 @@
 
 import { FlashcardError } from "../errors";
 import { canEdit } from "../rules";
-import { getDeck, listDecks, listSubjects, type DeckFilters } from "../service";
+import { getDeck, listDecks, type DeckFilters } from "../service";
 import type { AdminDeckRow } from "../types";
+import { cardVersion } from "../version";
 import { DUET_ACTOR } from "./actor";
-import { cardVersion } from "./records";
+import { cardPoints, getCardRecords } from "./records";
 import { markDeckSeen } from "./runs";
+import { requireSubject } from "./subjects";
 
 const DECKS_PER_PAGE = 50;
 /** A full deck is up to 1 MB, more than Claude accepts in one result. */
@@ -30,13 +32,7 @@ export async function listDecksForAgent({
   page = 1,
   ...filters
 }: DeckFilters & { page?: number }) {
-  // An empty list for a misspelt subject would read as "no decks yet".
-  if (filters.subject && !(await listSubjects()).some(({ slug }) => slug === filters.subject)) {
-    throw new FlashcardError(
-      400,
-      `There's no subject "${filters.subject}". Use a slug from list_subjects.`,
-    );
-  }
+  if (filters.subject) await requireSubject(filters.subject);
   const { data, pagination } = await listDecks({ ...filters, page, limit: DECKS_PER_PAGE });
   return {
     decks: data.map(summary),
@@ -53,6 +49,7 @@ export async function getDeckForAgent(runId: string, deckId: string, page = 1) {
     throw new FlashcardError(400, `This deck has ${totalPages} pages of cards at most.`);
   }
   await markDeckSeen(runId, deck.id);
+  const records = await getCardRecords(deck.id);
 
   const start = (page - 1) * CARDS_PER_PAGE;
   return {
@@ -71,11 +68,17 @@ export async function getDeckForAgent(runId: string, deckId: string, page = 1) {
     reviewNote: deck.reviewNote,
     page,
     totalPages,
-    cards: deck.cards.slice(start, start + CARDS_PER_PAGE).map(({ id, ...card }, index) => ({
-      number: start + index + 1,
-      cardId: id,
-      version: cardVersion({ id, ...card }),
-      ...card,
-    })),
+    cards: deck.cards.slice(start, start + CARDS_PER_PAGE).map((saved, index) => {
+      const { id, ...card } = saved;
+      const version = cardVersion(saved);
+      return {
+        number: start + index + 1,
+        cardId: id,
+        version,
+        ...card,
+        /** Syllabus points. Empty for cards staff wrote. */
+        points: cardPoints(records.get(id), version),
+      };
+    }),
   };
 }

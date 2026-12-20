@@ -13,6 +13,16 @@ const PNG_PATH = "/flashcard_images/test.png";
 const SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><text x="20" y="50">λ</text></svg>';
 
+const OUTLINE = {
+  subject: SUBJECT,
+  board: "CAIE",
+  level: "AS",
+  code: "9702",
+  years: "2025-2027",
+  sourceUrl: "https://www.cambridgeinternational.org/Images/664565-syllabus.pdf",
+  topics: [{ id: "7", title: "Waves", points: [{ id: "7.1.1", text: "describe waves" }] }],
+};
+
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
 
@@ -22,6 +32,8 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
   let Deck: typeof import("@/models/flashcardDeck").default;
   let Run: typeof import("@/models/flashcardRun").default;
   let Diagram: typeof import("@/models/flashcardDiagram").default;
+  let Outline: typeof import("@/models/flashcardOutline").default;
+  let CardRecord: typeof import("@/models/flashcardCardRecord").default;
   let Subject: typeof import("@/models/resources2Data").default;
   let setUploader: typeof import("../diagrams").setDiagramUploaderForTests;
   let client: Client;
@@ -86,18 +98,23 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     Deck = (await import("@/models/flashcardDeck")).default;
     Run = (await import("@/models/flashcardRun")).default;
     Diagram = (await import("@/models/flashcardDiagram")).default;
+    Outline = (await import("@/models/flashcardOutline")).default;
+    CardRecord = (await import("@/models/flashcardCardRecord")).default;
     Subject = (await import("@/models/resources2Data")).default;
     setUploader = (await import("../diagrams")).setDiagramUploaderForTests;
     await (await import("@/lib/mongodb")).default();
-    await Promise.all([Deck.init(), Run.init(), Diagram.init()]);
+    await Promise.all([Deck, Run, Diagram, Outline, CardRecord].map((model) => model.init()));
     await Subject.collection.deleteOne({ slug: SUBJECT });
     await Subject.collection.insertOne({ slug: SUBJECT, subject: "Test physics" });
   });
 
+  const clear = () =>
+    Promise.all([Deck, Run, Diagram, Outline, CardRecord].map((model) => model.deleteMany({})));
+
   beforeEach(async () => {
     vi.stubEnv("FLASHCARDS_AGENT_KEY", KEY);
     setUploader(async () => ({ path: PNG_PATH }));
-    await Promise.all([Deck.deleteMany({}), Run.deleteMany({}), Diagram.deleteMany({})]);
+    await clear();
     client = await connect();
   });
 
@@ -109,7 +126,7 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     setUploader(null);
     vi.unstubAllEnvs();
     await Subject.collection.deleteOne({ slug: SUBJECT });
-    await Promise.all([Deck.deleteMany({}), Run.deleteMany({}), Diagram.deleteMany({})]);
+    await clear();
     await (await import("mongoose")).default.disconnect();
   });
 
@@ -135,12 +152,17 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
   it("offers exactly these tools, and none that could publish", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "add_cards",
+      "create_deck",
       "get_deck",
       "get_instructions",
+      "get_outline",
       "list_decks",
       "list_subjects",
       "preview_diagram",
       "start_run",
+      "submit_outline",
+      "update_cards",
     ]);
     for (const tool of tools) {
       expect(tool.name).not.toMatch(/publish|approve|delete|discard/);
@@ -152,9 +174,9 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     const result = await call("start_run");
     const { runId, status } = JSON.parse(result.text);
     expect(runId).toMatch(/^run_[a-z0-9]{12}$/);
-    expect(status).toEqual({ writingAvailable: false, decksInReview: 0 });
+    expect(status).toEqual({ decksInReview: 0, outlinesWaitingForApproval: 0 });
     expect(result.content[1]).toMatchObject({ text: expect.stringContaining("how to work") });
-    expect((await call("get_instructions")).text).toContain("Writing isn't available yet");
+    expect((await call("get_instructions")).text).toContain("## Syllabus outlines");
     expect(await Run.countDocuments()).toBe(1);
   });
 
@@ -163,9 +185,18 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     await Run.updateOne({ _id: stopped }, { $set: { stoppedAt: new Date() } });
     const { tools } = await client.listTools();
     const withRun = tools.filter((tool) => "runId" in (tool.inputSchema.properties ?? {}));
-    expect(withRun).toHaveLength(4);
+    expect(withRun).toHaveLength(9);
     for (const { name } of withRun) {
-      const args = { deckId: "0".repeat(24), svg: SVG };
+      const card = { type: "basic", question: "Q", answer: "A", points: ["1"] };
+      const args = {
+        deckId: "0".repeat(24),
+        svg: SVG,
+        outlineId: "0".repeat(24),
+        topicId: "1",
+        title: "T",
+        cards: [{ ...card, cardId: "x", version: "y" }],
+        ...OUTLINE,
+      };
       for (const runId of ["run_aaaaaaaaaaaa", "nope"]) {
         expect((await call(name, { ...args, runId })).text).toMatch(/runId doesn't exist/);
       }
@@ -303,14 +334,82 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     log.mockRestore();
   });
 
-  it("changes nothing on any deck, whatever is called", async () => {
-    const { id } = await makeDeck("Waves");
+  it("writes cards once a person has approved the outline", async () => {
+    const runId = await start();
+    const { outlineId } = await read("submit_outline", { runId, ...OUTLINE });
+    expect((await read("start_run")).status.outlinesWaitingForApproval).toBe(1);
+    const deckArgs = { runId, outlineId, topicId: "7", title: "Waves" };
+    expect((await call("create_deck", deckArgs)).text).toMatch(/waiting for a person/);
+
+    const { reviewOutline } = await import("../outlines");
+    await reviewOutline(outlineId, { action: "approve", revision: 1, note: "" }, head);
+    expect(await read("get_outline", { runId, subject: SUBJECT })).toMatchObject({
+      outlineId,
+      status: "approved",
+    });
+
+    const { deckId } = await read("create_deck", deckArgs);
+    const card = { type: "basic", question: "Define a wave", answer: "SECRET", points: ["7.1.1"] };
+    const write = { runId, deckId, outlineId };
+    const added = await read("add_cards", { ...write, cards: [card] });
+    const edited = await read("update_cards", {
+      ...write,
+      cards: [{ ...card, ...added.cards[0], question: "Define a progressive wave" }],
+    });
+    expect(edited.cards[0].cardId).toBe(added.cards[0].cardId);
+    expect((await read("get_deck", { runId, deckId })).cards).toMatchObject([
+      { question: "Define a progressive wave", points: ["7.1.1"] },
+    ]);
+
+    // Problems with the input name the card and field.
+    const bad = await call("add_cards", { ...write, cards: [card, { ...card, points: [] }] });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toMatch(/syllabus point/);
+    const eleven = Array.from({ length: 11 }, () => card);
+    expect((await call("add_cards", { ...write, cards: eleven })).isError).toBe(true);
+    // An id in the input is ignored: only the server gives them out.
+    const other = { ...card, question: "Define amplitude", id: "mine", cardId: "mine" };
+    const { cards } = await read("add_cards", { ...write, cards: [other] });
+    expect(cards[0].cardId).not.toBe("mine");
+  });
+
+  it("can't change what students see, whatever is called", async () => {
+    const { id, cardIds } = await makeDeck("Waves");
     await service.runDeckAction(id, { action: "publish", revision: 0, note: "" }, head);
+    const runId = await start();
+    const { outlineId } = await read("submit_outline", { runId, ...OUTLINE });
+    const { reviewOutline } = await import("../outlines");
+    await reviewOutline(outlineId, { action: "approve", revision: 1, note: "" }, head);
+    const version = (await read("get_deck", { runId, deckId: id })).cards[0].version;
+    const live = async () => {
+      const doc = await Deck.findById(id).lean<{ live: unknown; status: string }>();
+      return doc!.live;
+    };
+    const before = await live();
+
+    const card = { type: "basic", question: "New one?", answer: "A", points: ["7.1.1"] };
+    const common = { runId, deckId: id, outlineId, topicId: "7", title: "T", svg: SVG };
+    const cards: Record<string, object[]> = {
+      add_cards: [card],
+      update_cards: [{ ...card, question: "Edited?", cardId: cardIds[0], version }],
+    };
+    const { tools } = await client.listTools();
+    for (const name of ["update_cards", ...tools.map((tool) => tool.name)]) {
+      const result = await call(name, { ...common, cards: cards[name] });
+      if (name === "add_cards") expect(result.isError, result.text).toBe(false);
+      expect(await live(), name).toEqual(before);
+    }
+    expect(await service.getDeck(id)).toMatchObject({ status: "draft", cardCount: 2 });
+  });
+
+  it("changes nothing on a deck in review", async () => {
+    const { id } = await makeDeck("Waves");
+    await service.runDeckAction(id, { action: "submit", revision: 0, note: "" }, staff);
     const before = await Deck.findById(id).lean();
     const runId = await start();
     const { tools } = await client.listTools();
     for (const { name } of tools) {
-      await call(name, { runId, deckId: id, svg: SVG, alt: "A symbol", save: true });
+      await call(name, { runId, deckId: id, svg: SVG, alt: "A symbol", save: true, ...OUTLINE });
     }
     expect(await Deck.findById(id).lean()).toEqual(before);
   });
