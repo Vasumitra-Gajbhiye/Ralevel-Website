@@ -52,7 +52,7 @@ Fix a card by editing it, not by deleting it and adding a new one. Students keep
 
 A number next to **Flashcards** in the sidebar shows how many decks are waiting. Choose **Needs review** in the list to see them.
 
-Look more closely at decks marked **AI** or **Imported**. If the deck is already live, cards are marked New, Edited or Removed, and **Changes only** hides the rest. Then choose one:
+Look more closely at decks marked **AI**, **Duet** or **Imported**. Duet is Claude writing decks by itself: see the [Duet guide](./flashcards-duet.md). If the deck is already live, cards are marked New, Edited or Removed, and **Changes only** hides the rest. Then choose one:
 
 - **Approve & publish:** students see it straight away.
 - **Request changes:** it goes back to the author. A note is required.
