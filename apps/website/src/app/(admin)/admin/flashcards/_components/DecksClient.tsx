@@ -26,6 +26,7 @@ export default function DecksClient({
   q,
   view,
   canPublish,
+  canOpenDuet,
 }: {
   rows: AdminDeckRow[];
   pagination: PaginationMeta;
@@ -33,6 +34,7 @@ export default function DecksClient({
   q: string;
   view: DeckView;
   canPublish: boolean;
+  canOpenDuet: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -45,6 +47,17 @@ export default function DecksClient({
           {canPublish
             ? "Publish decks, or review the ones staff send in."
             : "Make a deck, then send it for review. It goes live once it's approved."}
+          {canOpenDuet && (
+            <>
+              {" "}
+              <Link
+                href="/admin/flashcards/duet"
+                className="text-blue-600 underline-offset-2 hover:underline"
+              >
+                Duet
+              </Link>
+            </>
+          )}
         </p>
       </div>
 

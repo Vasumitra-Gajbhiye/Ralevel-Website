@@ -104,6 +104,13 @@ describe("registry defaults match the old hardcoded access", () => {
     ]);
   });
 
+  it("opens Duet to owners and admins only", () => {
+    const allowed = ROLES.filter((role) =>
+      canOpenAdminPath(DEFAULT_ACCESS_MAP, [role], "/admin/flashcards/duet"),
+    );
+    expect(allowed).toEqual(["owner", "admin"]);
+  });
+
   it("lets the same roles into /admin", () => {
     const entering = ROLES.filter((role) => canEnterAdmin(DEFAULT_ACCESS_MAP, [role]));
     expect(sortRoles(entering)).toEqual(sortRoles(LEGACY_PANEL_ROLES));
