@@ -16,6 +16,7 @@ import {
   type DeckUpdate,
 } from "@/lib/validation/flashcards";
 import FlashcardDeck from "@/models/flashcardDeck";
+import FlashcardProgress from "@/models/flashcardProgress";
 import resources2Data from "@/models/resources2Data";
 import { randomUUID } from "crypto";
 import mongoose from "mongoose";
@@ -524,4 +525,5 @@ export async function deleteDeck(id: string, actor: DeckActor): Promise<void> {
   }
   const result = await FlashcardDeck.deleteOne({ _id: id, revision: doc.revision });
   if (result.deletedCount === 0) throw stale();
+  await FlashcardProgress.deleteMany({ deckId: id });
 }

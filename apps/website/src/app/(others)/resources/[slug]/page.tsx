@@ -64,6 +64,7 @@ import {
   getResourceForGenerateMetadata,
   getResourceForStaticParams,
 } from "@/controller/resourceController";
+import { hasFlashcards } from "@/lib/flashcards/public";
 import { notFound } from "next/navigation";
 import ResourceClient from "./ResourceClient";
 
@@ -129,5 +130,5 @@ export default async function Page({
     notFound();
   }
 
-  return <ResourceClient resource={resource} />;
+  return <ResourceClient resource={resource} flashcards={await hasFlashcards(slug)} />;
 }

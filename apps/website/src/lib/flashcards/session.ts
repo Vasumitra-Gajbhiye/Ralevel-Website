@@ -8,22 +8,25 @@ export type Rating = (typeof RATINGS)[number];
 /** How many other cards come up before a forgotten one is asked again. */
 const REPEAT_AFTER = 5;
 
-export type StudySession = {
+export type StudySession<C extends Card = Card> = {
   total: number;
   /** Cards still to answer; the first one is on screen. */
-  queue: Card[];
+  queue: C[];
   /** Each card's first rating, which is the honest measure of recall. */
   first: Record<string, Rating>;
 };
 
-export const startSession = (cards: Card[]): StudySession => ({
+export const startSession = <C extends Card>(cards: C[]): StudySession<C> => ({
   total: cards.length,
   queue: cards,
   first: {},
 });
 
 /** Rates the current card. A forgotten card comes back; any other is finished. */
-export function rateCard(session: StudySession, rating: Rating): StudySession {
+export function rateCard<C extends Card>(
+  session: StudySession<C>,
+  rating: Rating,
+): StudySession<C> {
   const [current, ...queue] = session.queue;
   if (!current) return session;
   if (rating === "forgot") queue.splice(REPEAT_AFTER, 0, current);

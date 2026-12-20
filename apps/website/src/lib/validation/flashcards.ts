@@ -3,6 +3,7 @@
 // documentation. Client-safe.
 
 import { hasBlank } from "@/lib/flashcards/cloze";
+import { RATINGS } from "@/lib/flashcards/session";
 import { RESOURCE_BOARDS } from "@/lib/validation/resource-cms";
 import { z } from "zod";
 
@@ -118,6 +119,25 @@ export const deckActionSchema = z
     message: "Add a note so the author knows what to fix",
     path: ["note"],
   });
+
+/** Well under the 64 KB a browser will send from a closing page. */
+export const MAX_REVIEWS_PER_REQUEST = 50;
+
+export const reviewsInputSchema = z.object({
+  reviews: z
+    .array(
+      z.object({
+        deckId: z.string().regex(/^[0-9a-f]{24}$/),
+        cardId: z.string().min(1).max(64),
+        rating: z.enum(RATINGS),
+        /** When the card was rated, in milliseconds. */
+        at: z.number().int().positive(),
+      }),
+    )
+    .min(1)
+    .max(MAX_REVIEWS_PER_REQUEST),
+});
+export type ReviewInput = z.infer<typeof reviewsInputSchema>["reviews"][number];
 
 export type CardInput = z.infer<typeof cardInputSchema>;
 export type DeckInput = z.infer<typeof deckInputSchema>;

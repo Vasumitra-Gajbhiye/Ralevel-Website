@@ -64,4 +64,7 @@ export type AdminDeck = AdminDeckRow & {
 
 /** A published deck as students see it in lists. */
 export type LiveDeckSummary = DeckDetails & { slug: string; cardCount: number };
-export type LiveDeck = LiveDeckSummary & { cards: Card[] };
+export type LiveDeck = LiveDeckSummary & { id: string; cards: Card[] };
+
+/** A card in a study session, which can mix decks. */
+export type StudyCard = Card & { deckId: string };

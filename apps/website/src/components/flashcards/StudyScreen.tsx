@@ -1,6 +1,8 @@
 "use client";
 
+import EndScreen, { PRIMARY, SECONDARY } from "@/components/flashcards/EndScreen";
 import CardText, { cardSides } from "@/components/flashcards/CardText";
+import { useReviewSync } from "@/components/flashcards/useReviewSync";
 import { plural } from "@/lib/flashcards/browse";
 import {
   countRatings,
@@ -11,10 +13,11 @@ import {
   type Rating,
   type StudySession,
 } from "@/lib/flashcards/session";
-import type { Card } from "@/lib/flashcards/types";
+import type { StudyCard } from "@/lib/flashcards/types";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const RATING_STYLES: Record<Rating, { label: string; className: string }> = {
@@ -23,42 +26,67 @@ const RATING_STYLES: Record<Rating, { label: string; className: string }> = {
   got_it: { label: "Got it", className: "bg-emerald-50 text-emerald-800 hover:bg-emerald-100" },
 };
 
-const PRIMARY =
-  "flex h-14 w-full items-center justify-center rounded-2xl bg-blue-600 font-semibold text-white transition hover:bg-blue-700";
+/** What to offer after the last card: the same cards, another page, or nothing. */
+type Again = "restart" | { href: string; label: string } | null;
 
 function Finished({
   session,
-  exitHref,
+  exit,
+  again,
+  signedIn,
+  unsaved,
+  onSave,
   onRestart,
 }: {
-  session: StudySession;
-  exitHref: string;
+  session: StudySession<StudyCard>;
+  exit: { href: string; label: string };
+  again: Again;
+  signedIn: boolean;
+  unsaved: boolean;
+  onSave: () => void;
   onRestart: () => void;
 }) {
+  const pathname = usePathname();
   const counts = countRatings(session);
+  const detail = [...RATINGS]
+    .reverse()
+    .filter((rating) => counts[rating] > 0)
+    .map((rating) => `${RATING_STYLES[rating].label} ${counts[rating]}`)
+    .join(" · ");
+
   return (
-    <div className="m-auto w-full max-w-sm py-10 text-center">
-      <h1 className="text-2xl font-bold text-slate-900">
-        {plural(session.total, "card")} done
-      </h1>
-      <p className="mt-2 text-slate-500">
-        {[...RATINGS]
-          .reverse()
-          .filter((rating) => counts[rating] > 0)
-          .map((rating) => `${RATING_STYLES[rating].label} ${counts[rating]}`)
-          .join(" · ")}
-      </p>
-      <Link href={exitHref} className={cn(PRIMARY, "mt-8")}>
-        Back to deck
-      </Link>
-      <button
-        type="button"
-        onClick={onRestart}
-        className="mt-4 text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline"
-      >
-        Study again
-      </button>
-    </div>
+    <EndScreen title={`${plural(session.total, "card")} done`} detail={detail} exit={exit}>
+      {again === "restart" ? (
+        <button type="button" onClick={onRestart} className={SECONDARY}>
+          Study again
+        </button>
+      ) : (
+        again && (
+          <Link href={again.href} className={SECONDARY}>
+            {again.label}
+          </Link>
+        )
+      )}
+      {!signedIn && (
+        <p className="text-sm text-slate-500">
+          <Link
+            href={`/sign-in?redirect_url=${encodeURIComponent(pathname)}`}
+            className="font-medium text-blue-600 hover:underline"
+          >
+            Sign in
+          </Link>{" "}
+          to save your progress.
+        </p>
+      )}
+      {unsaved && (
+        <p role="alert" className="text-sm text-rose-700">
+          Your progress wasn&apos;t saved.{" "}
+          <button type="button" onClick={onSave} className="font-medium underline">
+            Try again
+          </button>
+        </p>
+      )}
+    </EndScreen>
   );
 }
 
@@ -66,21 +94,27 @@ function Finished({
 export default function StudyScreen({
   title,
   cards,
-  exitHref,
+  exit,
+  signedIn,
+  again,
 }: {
   title: string;
-  cards: Card[];
-  exitHref: string;
+  cards: StudyCard[];
+  exit: { href: string; label: string };
+  /** Whether ratings are saved. */
+  signedIn: boolean;
+  again: Again;
 }) {
   const [session, setSession] = useState(() => startSession(cards));
   const [revealed, setRevealed] = useState(false);
   const [hintShown, setHintShown] = useState(false);
+  const { add, save, failed } = useReviewSync();
   const cardRef = useRef<HTMLDivElement>(null);
 
   const card = session.queue[0];
   const done = finishedCount(session);
 
-  const show = useCallback((next: StudySession) => {
+  const show = useCallback((next: StudySession<StudyCard>) => {
     setSession(next);
     setRevealed(false);
     setHintShown(false);
@@ -93,6 +127,20 @@ export default function StudyScreen({
     // The button that had focus is about to go; the answer is what to read next.
     cardRef.current?.focus({ preventScroll: true });
   }, []);
+
+  const rate = useCallback(
+    (rating: Rating) => {
+      if (!card) return;
+      const next = rateCard(session, rating);
+      // Repeats are practice; only the first try says when to ask again.
+      if (signedIn && !(card.id in session.first)) {
+        add({ deckId: card.deckId, cardId: card.id, rating, at: Date.now() });
+      }
+      if (signedIn && next.queue.length === 0) void save();
+      show(next);
+    },
+    [card, session, signedIn, add, save, show],
+  );
 
   useEffect(() => {
     if (!card) return;
@@ -107,12 +155,12 @@ export default function StudyScreen({
         const rating = RATINGS[Number(event.key) - 1];
         if (event.key === " " || !rating) return;
         event.preventDefault();
-        show(rateCard(session, rating));
+        rate(rating);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [card, revealed, session, reveal, show]);
+  }, [card, revealed, reveal, rate]);
 
   const sides = card && cardSides(card);
   const hint = card?.type === "basic" ? card.hint : "";
@@ -121,7 +169,7 @@ export default function StudyScreen({
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 tracking-normal">
       <header className="flex items-center gap-4 py-4">
         <Link
-          href={exitHref}
+          href={exit.href}
           aria-label="Stop studying"
           className="-ml-2 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
         >
@@ -148,7 +196,11 @@ export default function StudyScreen({
       {!card || !sides ? (
         <Finished
           session={session}
-          exitHref={exitHref}
+          exit={exit}
+          again={again}
+          signedIn={signedIn}
+          unsaved={failed}
+          onSave={save}
           onRestart={() => show(startSession(cards))}
         />
       ) : (
@@ -187,7 +239,7 @@ export default function StudyScreen({
                     key={rating}
                     type="button"
                     aria-keyshortcuts={String(index + 1)}
-                    onClick={() => show(rateCard(session, rating))}
+                    onClick={() => rate(rating)}
                     className={cn(
                       "flex h-14 items-center justify-center gap-2 rounded-2xl font-semibold transition",
                       RATING_STYLES[rating].className,
