@@ -37,6 +37,7 @@ The defaults already work for the database, site URL, images and Redis. The only
 | Discord | `DISCORD_*`, `BOT_INTERNAL_URL`, `INTERNAL_BOT_SECRET`, `CRON_SECRET` | 2 | Ban-appeal Discord login and bot notifications are off | [discord-bot](08-optional-services/discord-bot.md) |
 | File uploads | `R2_*` | 3 | Form file uploads and resource submissions fail | [r2](08-optional-services/r2.md) (ask the owner first) |
 | Google Drive | `GOOGLE_SERVICE_ACCOUNT_JSON`, `DRIVE_ROOT_FOLDER_ID` | 3 | Only `/api/test-drive` fails | [google-drive](08-optional-services/google-drive.md) |
+| Flashcards MCP server | `FLASHCARDS_AGENT_KEY` | 3 | `/api/agent/v1/flashcards/mcp` refuses every request | Make a throwaway key (see `.env.example`) |
 | QOTD | `QOTD_*` | 3 | `/admin/qotd` shows an empty list | Ask the owner |
 | Dev toggle | `TASKS_DEV_IMPERSONATION` | — | `/tasks` "view as" is off | [07](07-admin-access.md) |
 
