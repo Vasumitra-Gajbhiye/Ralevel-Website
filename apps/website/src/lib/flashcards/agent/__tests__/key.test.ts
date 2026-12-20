@@ -33,18 +33,18 @@ describe("flashcards agent key", () => {
   });
 
   it.each([
-    ["missing", undefined],
-    ["wrong", `Bearer ${WRONG}`],
-    ["a prefix of the key", `Bearer ${KEY.slice(0, -1)}`],
-    ["the wrong scheme", `Basic ${KEY}`],
-    ["no scheme", KEY],
-    ["empty", "Bearer "],
-    ["two values", `Bearer ${KEY} ${KEY}`],
-  ])("refuses a key that is %s, with a plain 401", async (_name, header) => {
+    ["missing", undefined, /^No key sent/],
+    ["wrong", `Bearer ${WRONG}`, /^Wrong key$/],
+    ["a prefix of the key", `Bearer ${KEY.slice(0, -1)}`, /^Wrong key$/],
+    ["sent with the wrong scheme", `Basic ${KEY}`, /^No key sent/],
+    ["sent without a scheme", KEY, /^No key sent/],
+    ["empty", "Bearer ", /^No key sent/],
+    ["two values", `Bearer ${KEY} ${KEY}`, /^No key sent/],
+  ])("refuses a key that is %s, with a plain 401", async (_name, header, message) => {
     const res = await check(header);
     expect(res?.status).toBe(401);
     expect(res?.headers.has("www-authenticate")).toBe(false);
-    expect(await res?.json()).toEqual({ error: "Unauthorized" });
+    expect((await res?.json()).error).toMatch(message);
   });
 
   it.each([
@@ -54,7 +54,11 @@ describe("flashcards agent key", () => {
   ])("refuses everything when the server's key is %s", async (_name, value) => {
     vi.stubEnv("FLASHCARDS_AGENT_KEY", value);
     for (const header of [undefined, "Bearer ", `Bearer ${value}`, `Bearer ${KEY}`]) {
-      expect((await check(header))?.status).toBe(401);
+      const res = await check(header);
+      expect(res?.status).toBe(503);
+      const { error } = await res!.json();
+      expect(error).toMatch(/isn't set on the server/);
+      if (value) expect(error).not.toContain(value);
     }
   });
 

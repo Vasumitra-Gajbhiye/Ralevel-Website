@@ -11,13 +11,18 @@ const MAX_TRACKED_IPS = 5000;
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest();
 
-function hasValidKey(req: Request): boolean {
-  const expected = process.env.FLASHCARDS_AGENT_KEY?.trim() ?? "";
-  if (expected.length < MIN_KEY_LENGTH) return false;
-  const given = /^Bearer +(\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
-  // Hashing first gives both sides the same length, which the compare needs.
-  return given !== undefined && timingSafeEqual(sha256(given), sha256(expected));
+/** The server's key, or null when it's unset or too short to be safe. */
+function serverKey(): string | null {
+  const key = process.env.FLASHCARDS_AGENT_KEY?.trim() ?? "";
+  return key.length >= MIN_KEY_LENGTH ? key : null;
 }
+
+const sentKey = (req: Request) =>
+  /^Bearer +(\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
+
+/** Hashing first gives both sides the same length, which the compare needs. */
+const matches = (given: string, expected: string) =>
+  timingSafeEqual(sha256(given), sha256(expected));
 
 const failures = new Map<string, { count: number; resetAt: number }>();
 
@@ -46,10 +51,19 @@ const refuse = (error: string, status: number) =>
 
 /**
  * Null when the key is right, otherwise the response to send. The key is
- * checked before the limit, so other people's failures never block it.
+ * checked before the limit, so other people's failures never block it. Each
+ * problem gets its own answer, so a setup mistake is easy to find.
  */
 export async function refuseWithoutKey(req: Request): Promise<Response | null> {
-  if (hasValidKey(req)) return null;
+  const expected = serverKey();
+  if (!expected) {
+    return refuse(
+      `FLASHCARDS_AGENT_KEY isn't set on the server, or is under ${MIN_KEY_LENGTH} characters`,
+      503,
+    );
+  }
+  const given = sentKey(req);
+  if (given !== undefined && matches(given, expected)) return null;
 
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
@@ -65,5 +79,8 @@ export async function refuseWithoutKey(req: Request): Promise<Response | null> {
     )) !== null;
 
   // No WWW-Authenticate header: it would send Claude looking for OAuth.
-  return limited ? refuse("Too many failed attempts", 429) : refuse("Unauthorized", 401);
+  if (limited) return refuse("Too many failed attempts", 429);
+  return given === undefined
+    ? refuse("No key sent. Send it as Authorization: Bearer <key>", 401)
+    : refuse("Wrong key", 401);
 }
