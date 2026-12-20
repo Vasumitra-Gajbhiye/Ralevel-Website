@@ -46,6 +46,8 @@ function textProblems(markdown: string): string[] {
 
   const visit = (node: Node) => {
     if (node.type === "raw") {
+      // A closing tag would only repeat the problem.
+      if (node.value?.startsWith("</")) return;
       problems.push(
         `HTML isn't allowed (${node.value?.slice(0, 40)}). Use Markdown, and write a less-than sign as \\< or inside $…$.`,
       );
