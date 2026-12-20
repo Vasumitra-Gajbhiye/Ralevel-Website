@@ -160,15 +160,9 @@ function Outline({ outline }: { outline: OutlineRow }) {
 
 export default function OutlineList({ outlines }: { outlines: OutlineRow[] }) {
   return (
-    <div className="mx-auto max-w-4xl space-y-5 tracking-normal">
+    <section className="space-y-3">
       <div>
-        <Link
-          href="/admin/flashcards"
-          className="text-sm text-slate-500 underline-offset-2 hover:underline"
-        >
-          Flashcards
-        </Link>
-        <h1 className="mt-1 text-xl font-semibold text-slate-900">Duet</h1>
+        <h2 className="font-semibold text-slate-900">Syllabus outlines</h2>
         <p className="mt-1 text-sm text-slate-500">
           Compare each outline with the official syllabus. Once you approve it, Duet can write cards
           for it.
@@ -186,6 +180,6 @@ export default function OutlineList({ outlines }: { outlines: OutlineRow[] }) {
           </ul>
         )}
       </div>
-    </div>
+    </section>
   );
 }

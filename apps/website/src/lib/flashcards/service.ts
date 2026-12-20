@@ -333,7 +333,12 @@ export async function getDeck(id: string): Promise<AdminDeck> {
 
 /* --------------------------------- Writes --------------------------------- */
 
-export async function createDeck(input: DeckInput, actor: DeckActor): Promise<SaveResult> {
+/** `duet` links the deck to a plan topic. Only for server code, never from a request. */
+export async function createDeck(
+  input: DeckInput,
+  actor: DeckActor,
+  duet?: { planId: string; topicId: string },
+): Promise<SaveResult> {
   await connectDB();
   await assertSubject(input.subject);
   const { cards, warnings } = prepareCards(input.cards, new Set());
@@ -348,6 +353,7 @@ export async function createDeck(input: DeckInput, actor: DeckActor): Promise<Sa
         slug: await freeSlug(input.subject, input.title),
         cards,
         cardCount: cards.length,
+        ...(duet ? { duet } : {}),
         createdBy: person(actor),
         updatedBy: person(actor),
         history: [{ type: "created", by: person(actor), via: actor.via, at: new Date() }],

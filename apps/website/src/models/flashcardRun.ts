@@ -10,6 +10,7 @@ const flashcardRunSchema = new mongoose.Schema(
     lastSeenAt: { type: Date, required: true },
     stoppedAt: { type: Date, default: null },
     stopReason: { type: String, default: "" },
+    /** Plan work only. Cards a person asks for in a chat don't count. */
     cardsWritten: { type: Number, default: 0 },
     cardsChecked: { type: Number, default: 0 },
     outlines: { type: Number, default: 0 },

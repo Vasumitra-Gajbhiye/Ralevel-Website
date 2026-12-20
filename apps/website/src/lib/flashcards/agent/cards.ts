@@ -57,7 +57,7 @@ export const cardEditsInput = z
   .min(1)
   .max(MAX_CARDS_PER_CALL);
 
-type NewCard = z.infer<typeof newCardsInput>[number];
+export type NewCard = z.infer<typeof newCardsInput>[number];
 type EditedCard = z.infer<typeof cardEditsInput>[number];
 
 /* --------------------------------- Checks --------------------------------- */
@@ -66,18 +66,19 @@ type EditedCard = z.infer<typeof cardEditsInput>[number];
  * Cards a new one mustn't repeat: working and live ones in the subject, from
  * decks with the same board or none. A deck with no board is for every board.
  */
-async function cardsToCompare(
+export async function cardsToCompare(
   deck: Pick<AdminDeck, "id" | "subject" | "board">,
-  replacedIds: ReadonlySet<string>,
-): Promise<ExistingCard[]> {
+  replacedIds: ReadonlySet<string> = new Set(),
+): Promise<(ExistingCard & { card: Card; deckTopic: string })[]> {
   const fits = (board: string | undefined) => !deck.board || !board || board === deck.board;
   const docs = await FlashcardDeck.find(
     { subject: deck.subject },
-    { title: 1, board: 1, cards: 1, "live.board": 1, "live.cards": 1 },
+    { title: 1, topic: 1, board: 1, cards: 1, "live.board": 1, "live.cards": 1 },
   ).lean<
     {
       _id: unknown;
       title: string;
+      topic?: string;
       board?: string;
       cards: Card[];
       live?: { board?: string; cards: Card[] } | null;
@@ -94,14 +95,12 @@ async function cardsToCompare(
         const key = `${card.id} ${cardVersion(card)}`;
         return seen.size !== seen.add(key).size;
       })
-      .map((card) => ({ card, deckId, deckTitle: doc.title }));
+      .map((card) => ({ card, deckId, deckTitle: doc.title, deckTopic: doc.topic ?? "" }));
   });
 }
 
-async function loadForWriting(deckId: string, outlineId: string) {
-  const outline = await requireApprovedOutline(outlineId);
-  const deck = await getDeck(deckId);
-  const editable = canEdit(
+const agentCanEdit = (deck: AdminDeck) =>
+  canEdit(
     {
       status: deck.status,
       isLive: deck.isLive,
@@ -111,14 +110,24 @@ async function loadForWriting(deckId: string, outlineId: string) {
     },
     DUET_ACTOR,
   );
-  if (!editable) {
+
+type Syllabus = { subject: string; board: string; level: string };
+const fitsSyllabus = (deck: AdminDeck, syllabus: Syllabus) =>
+  deck.subject === syllabus.subject &&
+  (!deck.board || deck.board === syllabus.board) &&
+  (!deck.level || deck.level === syllabus.level);
+
+/** Whether cards for this syllabus can go in the deck now. */
+export const takesCards = (deck: AdminDeck, syllabus: Syllabus) =>
+  agentCanEdit(deck) && fitsSyllabus(deck, syllabus);
+
+async function loadForWriting(deckId: string, outlineId: string) {
+  const outline = await requireApprovedOutline(outlineId);
+  const deck = await getDeck(deckId);
+  if (!agentCanEdit(deck)) {
     throw new FlashcardError(403, "This deck is in review, so it can't be edited right now.");
   }
-  if (
-    deck.subject !== outline.subject ||
-    (deck.board && deck.board !== outline.board) ||
-    (deck.level && deck.level !== outline.level)
-  ) {
+  if (!fitsSyllabus(deck, outline)) {
     throw new FlashcardError(
       400,
       `This deck is for ${[deck.subject, deck.board, deck.level].filter(Boolean).join(" ")}, but the outline is for ${outline.subject} ${outline.board} ${outline.level}. Use an outline that matches.`,
@@ -129,10 +138,11 @@ async function loadForWriting(deckId: string, outlineId: string) {
 }
 
 /** Refuses the call if any card has a problem. Returns close matches as warnings. */
-async function checkCards(
+export async function checkCards(
   cards: { card: CardInput; points: string[] }[],
   pointIds: ReadonlySet<string>,
   existing: ExistingCard[],
+  pointsFrom = "the outline",
 ): Promise<string[]> {
   const duplicates = findDuplicates(
     cards.map(({ card }) => card),
@@ -141,7 +151,7 @@ async function checkCards(
   const problems = cards.flatMap(({ card, points }, index) => {
     const found = renderProblems(card);
     const unknown = points.filter((point) => !pointIds.has(point));
-    if (unknown.length) found.push(`points: ${unknown.join(", ")} isn't in the outline.`);
+    if (unknown.length) found.push(`points: ${unknown.join(", ")} isn't in ${pointsFrom}.`);
     const { same } = duplicates[index];
     if (same) found.push(`it asks the same thing as ${same}. Leave it out or ask something else.`);
     return found.map((problem) => `- Card ${index + 1}, ${problem}`);
@@ -158,7 +168,7 @@ async function checkCards(
 }
 
 /** Splits what the tool was sent into the card itself and what we note about it. */
-function readCard({ points, ...card }: NewCard): { card: CardInput; points: string[] } {
+export function readCard({ points, ...card }: NewCard): { card: CardInput; points: string[] } {
   return {
     card: mapCardText<CardInput>(card, (text) => normalizeMath(text).trim()),
     points: [...new Set(points)],
@@ -226,26 +236,35 @@ export async function addCardsForAgent(input: {
 }) {
   const { deck, pointIds } = await loadForWriting(input.deckId, input.outlineId);
   const cards = input.cards.map(readCard);
-  const warnings = await checkCards(cards, pointIds, await cardsToCompare(deck, new Set()));
+  const warnings = await checkCards(cards, pointIds, await cardsToCompare(deck));
+  return saveNewCards(deck.id, input, cards, warnings);
+}
 
+/** Saves cards that have been checked. */
+export async function saveNewCards(
+  deckId: string,
+  write: { runId: string; outlineId: string },
+  cards: { card: CardInput; points: string[] }[],
+  warnings: string[],
+) {
   const ids = cards.map(() => randomUUID() as string);
   const versions = cards.map(({ card }) => versionOf(card));
   await recordWrites(
-    deck.id,
-    input,
+    deckId,
+    write,
     cards.map(({ points }, i) => ({ cardId: ids[i], hash: versions[i], points, baseHash: null })),
   );
   try {
     const result = await addCards(
-      deck.id,
+      deckId,
       { cards: cards.map(({ card }) => card), source: "ai" },
       DUET_ACTOR,
       ids,
     );
-    return saved(deck.id, result, versions, warnings);
+    return saved(deckId, result, versions, warnings);
   } catch (error) {
     // Only when we know nothing was saved. After a lost connection it may have been.
-    if (error instanceof FlashcardError) await forgetNewCards(deck.id, ids);
+    if (error instanceof FlashcardError) await forgetNewCards(deckId, ids);
     throw error;
   }
 }

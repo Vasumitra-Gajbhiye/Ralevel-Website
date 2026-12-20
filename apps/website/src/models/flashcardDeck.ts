@@ -72,6 +72,13 @@ const flashcardDeckSchema = new mongoose.Schema(
 
     live: { type: liveSchema, default: null },
     firstPublishedAt: { type: Date, default: null },
+    /** The plan topic the agent made this deck for. Never copied to `live`. */
+    duet: {
+      type: new mongoose.Schema(
+        { planId: { type: String, required: true }, topicId: { type: String, required: true } },
+        { _id: false },
+      ),
+    },
 
     /** Goes up on every change, so stale saves and approvals are refused. */
     revision: { type: Number, default: 0 },
@@ -86,6 +93,11 @@ const flashcardDeckSchema = new mongoose.Schema(
 flashcardDeckSchema.index({ subject: 1, slug: 1 }, { unique: true });
 flashcardDeckSchema.index({ status: 1, updatedAt: -1 });
 flashcardDeckSchema.index({ updatedAt: -1 });
+// One deck per plan topic, even if two calls create it at once.
+flashcardDeckSchema.index(
+  { "duet.planId": 1, "duet.topicId": 1 },
+  { unique: true, partialFilterExpression: { "duet.planId": { $exists: true } } },
+);
 
 export default mongoose.models.FlashcardDeck ||
   mongoose.model("FlashcardDeck", flashcardDeckSchema);
