@@ -6,7 +6,7 @@ import { getDeck, listDecks, type DeckFilters } from "../service";
 import type { AdminDeckRow } from "../types";
 import { cardVersion } from "../version";
 import { DUET_ACTOR } from "./actor";
-import { cardPoints, getCardRecords } from "./records";
+import { cardPoints, cardState, failureNote, getCardRecords } from "./records";
 import { markDeckSeen } from "./runs";
 import { requireSubject } from "./subjects";
 
@@ -51,6 +51,7 @@ export async function getDeckForAgent(runId: string, deckId: string, page = 1) {
   await markDeckSeen(runId, deck.id);
   const records = await getCardRecords(deck.id);
 
+  const live = new Map(deck.live?.cards.map((card) => [card.id, cardVersion(card)]));
   const start = (page - 1) * CARDS_PER_PAGE;
   return {
     ...summary(deck),
@@ -71,6 +72,7 @@ export async function getDeckForAgent(runId: string, deckId: string, page = 1) {
     cards: deck.cards.slice(start, start + CARDS_PER_PAGE).map((saved, index) => {
       const { id, ...card } = saved;
       const version = cardVersion(saved);
+      const check = cardState(records.get(id), version, live.get(id));
       return {
         number: start + index + 1,
         cardId: id,
@@ -78,6 +80,8 @@ export async function getDeckForAgent(runId: string, deckId: string, page = 1) {
         ...card,
         /** Syllabus points. Empty for cards staff wrote. */
         points: cardPoints(records.get(id), version),
+        check,
+        ...(check === "failed" ? { problem: failureNote(records.get(id)) } : {}),
       };
     }),
   };

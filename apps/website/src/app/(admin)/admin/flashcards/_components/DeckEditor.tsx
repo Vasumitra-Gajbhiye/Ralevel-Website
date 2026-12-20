@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import type { DeckChecks } from "@/lib/flashcards/agent/review";
 import { errorMessage, flashcardsApi } from "@/lib/flashcards/client";
 import { diffCards } from "@/lib/flashcards/diff";
 import { canAct, canDelete, canEdit, type DeckState, type DeckViewer } from "@/lib/flashcards/rules";
@@ -95,10 +96,12 @@ const DONE: Record<DeckAction, string> = {
 export default function DeckEditor({
   deck,
   subjects,
+  checks,
   viewer,
 }: {
   deck: AdminDeck;
   subjects: { slug: string; name: string }[];
+  checks: DeckChecks | null;
   viewer: DeckViewer;
 }) {
   const router = useRouter();
@@ -349,7 +352,7 @@ export default function DeckEditor({
           />
         </div>
         <DeckStatusBadge status={status} isLive={state.isLive} />
-        <SourceLabel source={deck.source} />
+        <SourceLabel source={deck.source} duet={checks !== null} />
         <div className="flex gap-2 max-sm:order-1">
           {editable && (dirty || !reviewing) && (
             <Button variant="outline" onClick={saveOnly} disabled={busy || !dirty}>
@@ -495,7 +498,12 @@ export default function DeckEditor({
       </div>
 
       {!editable || tab === "preview" ? (
-        <DeckPreview cards={content} live={deck.live?.cards ?? null} />
+        <DeckPreview
+          cards={content}
+          live={deck.live?.cards ?? null}
+          checks={checks}
+          checkedCards={deck.cards}
+        />
       ) : (
         <div className="space-y-3">
           {cards.length > 0 && (

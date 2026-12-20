@@ -1,5 +1,6 @@
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { canAccessSection } from "@/lib/admin-access/server";
+import { decksWithAgentCards } from "@/lib/flashcards/agent/review";
 import { DECK_VIEWS, listDecks, listSubjects, type DeckView } from "@/lib/flashcards/service";
 import { getAuthSession } from "@/lib/getAuthSession";
 import DecksClient from "./_components/DecksClient";
@@ -25,6 +26,8 @@ export default async function AdminFlashcardsPage({ searchParams }: { searchPara
     canAccessSection(session?.userData.roles, "flashcard-duet"),
   ]);
 
+  const duetIds = await decksWithAgentCards(decks.data.map(({ id }) => id));
+
   return (
     <DecksClient
       key={`${q}|${view}|${page}`}
@@ -35,6 +38,7 @@ export default async function AdminFlashcardsPage({ searchParams }: { searchPara
       view={view}
       canPublish={canPublish}
       canOpenDuet={canOpenDuet}
+      duetIds={duetIds}
     />
   );
 }

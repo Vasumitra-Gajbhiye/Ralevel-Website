@@ -13,6 +13,11 @@ const PNG_PATH = "/flashcard_images/test.png";
 const SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><text x="20" y="50">λ</text></svg>';
 
+const PASS = (cardId: string) => {
+  const passed = { passed: true, note: "" };
+  return { cardId, answer: passed, single_answer: passed, syllabus: passed, wording: passed };
+};
+
 const OUTLINE = {
   subject: SUBJECT,
   board: "CAIE",
@@ -169,10 +174,13 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
       "next_task",
       "pause_runs",
       "preview_diagram",
+      "record_blind_checks",
       "resume_runs",
       "run_status",
       "start_run",
       "stop_run",
+      "submit_blind_answers",
+      "submit_for_review",
       "submit_outline",
       "update_cards",
     ]);
@@ -197,7 +205,7 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
     await Run.updateOne({ _id: stopped }, { $set: { stoppedAt: new Date() } });
     const { tools } = await client.listTools();
     const withRun = tools.filter((tool) => "runId" in (tool.inputSchema.properties ?? {}));
-    expect(withRun).toHaveLength(13);
+    expect(withRun).toHaveLength(16);
     for (const { name } of withRun) {
       const card = { type: "basic", question: "Q", answer: "A", points: ["1"] };
       const args = {
@@ -208,6 +216,8 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
         topicId: "1",
         title: "T",
         cards: [{ ...card, cardId: "x", version: "y" }],
+        answers: [{ cardId: "x", answer: "A" }],
+        checks: [PASS("x")],
         ...OUTLINE,
       };
       for (const runId of ["run_aaaaaaaaaaaa", "nope"]) {
@@ -459,6 +469,109 @@ describe.skipIf(!enabled)("Flashcards MCP server (test database)", () => {
       expect(await live(), name).toEqual(before);
     }
     expect(await service.getDeck(id)).toMatchObject({ status: "draft", cardCount: 2 });
+  });
+
+  // The promise the whole design rests on: whatever Duet calls, and whatever
+  // state the deck is in, only a person changes what students see.
+  it.each(["draft", "in_review", "changes_requested", "published"] as const)(
+    "never changes the live copy of a deck that is %s",
+    async (status) => {
+      const { id } = await makeDeck("Waves", { board: "CAIE", level: "AS" });
+      const act = async (action: "publish" | "submit" | "request_changes", who = head) =>
+        service.runDeckAction(
+          id,
+          { action, revision: (await service.getDeck(id)).revision, note: "Fix it" },
+          who,
+        );
+      await act("publish");
+      const writer = await start();
+      const { outlineId } = await read("submit_outline", { runId: writer, ...OUTLINE });
+      const { reviewOutline } = await import("../outlines");
+      await reviewOutline(outlineId, { action: "approve", revision: 1, note: "" }, head);
+      const card = { type: "basic", question: "Define a wave", answer: "SECRET", points: ["7.1.1"] };
+      const added = await read("add_cards", { runId: writer, deckId: id, outlineId, cards: [card] });
+      const { cardId, version } = added.cards[0];
+      if (status === "in_review" || status === "changes_requested") await act("submit", staff);
+      if (status === "changes_requested") await act("request_changes");
+      if (status === "published") await act("publish");
+      const before = (await service.getDeck(id)).live;
+
+      const runId = await start();
+      const args = (name: string): Record<string, unknown> => ({
+        ...OUTLINE,
+        runId,
+        deckId: id,
+        outlineId,
+        topicId: "7",
+        title: "T",
+        svg: SVG,
+        cards: [
+          name === "update_cards"
+            ? { ...card, question: "Define a transverse wave", cardId, version }
+            : { ...card, question: "Define frequency" },
+        ],
+        answers: [{ cardId, answer: "Mine" }],
+        checks: [PASS(cardId)],
+      });
+      const { tools } = await client.listTools();
+      const ending = ["pause_runs", "resume_runs", "stop_run"];
+      const names = tools.map(({ name }) => name).filter((name) => !ending.includes(name));
+      // First in the order a run would use them, then everything.
+      const order = ["next_task", "submit_blind_answers", "record_blind_checks", "submit_for_review"];
+      for (const name of [...order, ...names, ...ending]) {
+        await call(name, args(name));
+        expect((await service.getDeck(id)).live, name).toEqual(before);
+      }
+    },
+  );
+
+  it("checks cards blind through the tools, with diagrams as images", async () => {
+    const writer = await start();
+    const { outlineId } = await read("submit_outline", { runId: writer, ...OUTLINE });
+    const { reviewOutline } = await import("../outlines");
+    await reviewOutline(outlineId, { action: "approve", revision: 1, note: "" }, head);
+    const { deckId } = await read("create_deck", {
+      runId: writer,
+      outlineId,
+      topicId: "7",
+      title: "Waves",
+    });
+    await call("preview_diagram", { runId: writer, svg: SVG, alt: "A symbol", save: true });
+    const { cards } = await read("add_cards", {
+      runId: writer,
+      deckId,
+      outlineId,
+      cards: [
+        {
+          type: "basic",
+          question: `Name this symbol ![A symbol](${PNG_PATH})`,
+          answer: "SECRET",
+          points: ["7.1.1"],
+        },
+      ],
+    });
+    const { cardId } = cards[0];
+    expect((await read("submit_for_review", { runId: writer, deckId })).submitted).toBe(false);
+
+    const runId = await start();
+    const task = await call("next_task", { runId });
+    expect(task.content.map(({ type }) => type)).toEqual(["text", "text", "image"]);
+    expect(JSON.stringify(task.content)).not.toMatch(/SECRET|7\.1\.1|describe waves/);
+    const shown = await read("submit_blind_answers", {
+      runId,
+      deckId,
+      answers: [{ cardId, answer: "Lambda" }],
+    });
+    expect(shown.answered[0]).toMatchObject({ yourAnswer: "Lambda", stored: { answer: "SECRET" } });
+    const verdict = { passed: true };
+    const check = { ...PASS(cardId), diagram: verdict };
+    const failed = { ...check, wording: { passed: false } };
+    expect((await call("record_blind_checks", { runId, deckId, checks: [failed] })).text).toMatch(/Say what/);
+    expect(await read("record_blind_checks", { runId, deckId, checks: [check] })).toMatchObject({
+      results: [{ result: "passed" }],
+      deckSubmitted: true,
+    });
+    expect((await service.getDeck(deckId)).status).toBe("in_review");
   });
 
   it("changes nothing on a deck in review", async () => {

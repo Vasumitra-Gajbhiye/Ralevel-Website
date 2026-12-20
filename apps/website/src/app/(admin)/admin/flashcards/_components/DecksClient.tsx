@@ -27,6 +27,7 @@ export default function DecksClient({
   view,
   canPublish,
   canOpenDuet,
+  duetIds,
 }: {
   rows: AdminDeckRow[];
   pagination: PaginationMeta;
@@ -35,6 +36,8 @@ export default function DecksClient({
   view: DeckView;
   canPublish: boolean;
   canOpenDuet: boolean;
+  /** Decks with cards that Duet wrote or edited. */
+  duetIds: string[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -82,7 +85,7 @@ export default function DecksClient({
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2">
                       <span className="truncate font-medium text-slate-900">{deck.title}</span>
-                      <SourceLabel source={deck.source} />
+                      <SourceLabel source={deck.source} duet={duetIds.includes(deck.id)} />
                     </p>
                     <p className="truncate text-xs text-slate-500">
                       {[

@@ -8,6 +8,7 @@ import FlashcardDiagram from "@/models/flashcardDiagram";
 import { SaxesParser } from "saxes";
 import sharp from "sharp";
 import { FlashcardError } from "../errors";
+import { isFlashcardImage } from "../text";
 
 const MAX_BYTES = 100 * 1024;
 const MAX_ELEMENTS = 1000;
@@ -188,6 +189,29 @@ export async function renderSvg({ svg, width, height }: CleanSvg) {
       `it couldn't be drawn (${error instanceof Error ? error.message.split("\n")[0] : "unknown error"}).`,
     );
   }
+}
+
+/** An image on a card, for the agent to look at. */
+export async function diagramPreview(path: string): Promise<Buffer> {
+  await connectDB();
+  const drawn = await FlashcardDiagram.findOne({ path }, { svg: 1 }).lean<{ svg: string } | null>();
+  if (drawn) return (await renderSvg(cleanSvg(drawn.svg))).preview;
+
+  // One that staff uploaded. The path was checked when the card was saved.
+  if (!isFlashcardImage(path)) throw new Error(`Not one of our images: ${path}`);
+  const { cldImage } = await import("@/lib/cloudinary");
+  const res = await fetch(cldImage(path), { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`Image ${path} answered ${res.status}`);
+  return sharp(Buffer.from(await res.arrayBuffer()))
+    .resize({
+      width: MAX_PREVIEW_SIDE,
+      height: MAX_PREVIEW_SIDE,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .flatten({ background: "#ffffff" })
+    .png()
+    .toBuffer();
 }
 
 export type DiagramUploader = (png: Buffer) => Promise<{ path: string }>;

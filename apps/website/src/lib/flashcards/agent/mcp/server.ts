@@ -16,10 +16,19 @@ import {
   newCardsInput,
   updateCardsForAgent,
 } from "../cards";
+import {
+  blindAnswersInput,
+  blindChecksInput,
+  recordBlindChecks,
+  submitBlindAnswers,
+  type Picture,
+} from "../checks";
 import { getDeckForAgent, listDecksForAgent } from "../decks";
 import { previewDiagram } from "../diagrams";
 import { getOutlineForAgent, outlineFields, outlineInput } from "../outlines";
+import { addCardsForRevision, updateCardsForTask } from "../revise";
 import { requireRun, setPaused, startRun, stopRun } from "../runs";
+import { submitForReview } from "../submit";
 import {
   addCardsForTask,
   finishInput,
@@ -50,6 +59,20 @@ const text = (value: string) => ({ type: "text" as const, text: value });
 const json = (value: unknown): CallToolResult => ({
   content: [text(JSON.stringify(value, null, 2))],
 });
+
+/** Pictures follow the JSON as images, each after a line saying what it is. */
+function withPictures<T extends object>(value: T): CallToolResult {
+  const { pictures = [], ...rest } = value as T & { pictures?: Picture[] };
+  return {
+    content: [
+      text(JSON.stringify(rest, null, 2)),
+      ...pictures.flatMap(({ label, png }) => [
+        text(label),
+        { type: "image" as const, data: png.toString("base64"), mimeType: "image/png" },
+      ]),
+    ],
+  };
+}
 
 /** Expected problems are told to Claude; anything else is only logged. */
 async function run(fn: () => Promise<CallToolResult>): Promise<CallToolResult> {
@@ -271,7 +294,7 @@ export function buildFlashcardsMcpServer(): McpServer {
     {
       title: "Add cards",
       description:
-        "Add 1 to 10 cards to the end of a deck. All are saved or none: if any has a problem, you get the list of what to fix. For a write task, send its taskId and no deckId or outlineId: the server makes the deck. Otherwise send deckId and outlineId.",
+        "Add 1 to 10 cards to the end of a deck. All are saved or none: if any has a problem, you get the list of what to fix. For a write task, send its taskId and no deckId or outlineId: the server makes the deck. For a revise task, or when a person asks in a chat, send deckId and outlineId; for a revise task add its taskId.",
       inputSchema: {
         runId,
         taskId: taskId.optional(),
@@ -290,6 +313,9 @@ export function buildFlashcardsMcpServer(): McpServer {
         if (!taskId && deckId && outlineId) {
           return json(await addCardsForAgent({ runId, deckId, outlineId, cards }));
         }
+        if (taskId && deckId && outlineId) {
+          return json(await addCardsForRevision({ runId, taskId, deckId, outlineId, cards }));
+        }
         throw new FlashcardError(
           400,
           "Nothing was saved. Send either a taskId on its own, or both deckId and outlineId.",
@@ -302,14 +328,16 @@ export function buildFlashcardsMcpServer(): McpServer {
     {
       title: "Edit cards",
       description:
-        "Replace 1 to 10 cards with new content. Send each card in full, with the version get_deck gave you. All are saved or none. Students keep seeing the approved copy of a live deck.",
-      inputSchema: { runId, deckId, outlineId, cards: cardEditsInput },
+        "Replace 1 to 10 cards with new content. Send each card in full, with the version get_deck gave you. All are saved or none. For a revise task, send its taskId too. Students keep seeing the approved copy of a live deck.",
+      inputSchema: { runId, taskId: taskId.optional(), deckId, outlineId, cards: cardEditsInput },
       annotations: WRITE,
     },
-    (input) =>
+    ({ taskId, ...input }) =>
       run(async () => {
         await requireRun(input.runId, { writes: true });
-        return json(await updateCardsForAgent(input));
+        return json(
+          taskId ? await updateCardsForTask({ ...input, taskId }) : await updateCardsForAgent(input),
+        );
       }),
   );
 
@@ -318,14 +346,14 @@ export function buildFlashcardsMcpServer(): McpServer {
     {
       title: "Get the next task",
       description:
-        "For the routine: what this run should do next. Write cards for a topic, submit an outline, or done. A task you haven't finished comes back first.",
+        "For the routine: what this run should do next. Fix cards, check cards blind, write cards for a topic, submit an outline, or done. A task you haven't finished comes back first.",
       inputSchema: { runId },
       annotations: WRITE,
     },
     ({ runId }) =>
       run(async () => {
         await requireRun(runId);
-        return json(await nextTask(runId));
+        return withPictures(await nextTask(runId));
       }),
   );
 
@@ -334,7 +362,7 @@ export function buildFlashcardsMcpServer(): McpServer {
     {
       title: "Finish a task",
       description:
-        "Say which points of a write task an existing card already covers, and which have nothing more worth asking. The topic closes when every point has a card or is covered or skipped, and the target is met. For an outline task, says you couldn't make it.",
+        "Say which points of a write task an existing card already covers, and which have nothing more worth asking. The topic closes when every point has a card or is covered or skipped, and the target is met. For a revise task, says it's finished, with notes for the reviewer and any cards to drop. For an outline task, says you couldn't make it.",
       inputSchema: { runId, taskId, ...finishInput },
       annotations: WRITE,
     },
@@ -346,11 +374,59 @@ export function buildFlashcardsMcpServer(): McpServer {
   );
 
   server.registerTool(
+    "submit_blind_answers",
+    {
+      title: "Answer cards blind",
+      description:
+        "For a blind_check task: lock in your own answers, up to 10. They can't be changed. Returns the stored answers and syllabus points to judge.",
+      inputSchema: { runId, deckId, answers: blindAnswersInput },
+      annotations: WRITE,
+    },
+    (input) =>
+      run(async () => {
+        await requireRun(input.runId, { writes: true });
+        return withPictures(await submitBlindAnswers(input));
+      }),
+  );
+
+  server.registerTool(
+    "record_blind_checks",
+    {
+      title: "Record blind checks",
+      description:
+        "For cards you've answered blind: pass or fail each check, with a note when it fails. A deck whose cards have all passed is sent for review by itself.",
+      inputSchema: { runId, deckId, checks: blindChecksInput },
+      annotations: WRITE,
+    },
+    (input) =>
+      run(async () => {
+        await requireRun(input.runId, { writes: true });
+        return json(await recordBlindChecks(input));
+      }),
+  );
+
+  server.registerTool(
+    "submit_for_review",
+    {
+      title: "Send a deck for review",
+      description:
+        "Only when the person asks this chat to. Sends the whole deck, with any unfinished edits by staff, to a person to review, and locks it. If cards you or another run wrote still need a blind check, it's sent once they pass. Plan decks are sent without this.",
+      inputSchema: { runId, deckId },
+      annotations: WRITE,
+    },
+    ({ runId, deckId }) =>
+      run(async () => {
+        await requireRun(runId, { writes: true });
+        return json(await submitForReview(deckId));
+      }),
+  );
+
+  server.registerTool(
     "run_status",
     {
       title: "Status",
       description:
-        "Whether runs are paused, what this run has written and has left, decks waiting for a person, and how far each plan is.",
+        "Whether runs are paused, what this run has written and checked and has left, decks waiting for a person, and how far each plan is.",
       inputSchema: { runId },
       annotations: READ,
     },

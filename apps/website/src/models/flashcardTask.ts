@@ -1,18 +1,24 @@
 import mongoose from "mongoose";
 
-// One piece of plan work that a run leases: a topic to write, or an outline to
-// submit. The fixed key and its unique index settle which run gets it.
+// One piece of work that a run leases: a topic to write, an outline to submit,
+// or a deck to revise. The fixed key and its unique index settle which run gets it.
 
-export const TASK_KINDS = ["write", "outline"] as const;
+export const TASK_KINDS = ["write", "outline", "revise"] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
 
 const flashcardTaskSchema = new mongoose.Schema(
   {
-    /** "write:<planId>:<topicId>" or "outline:<planId>". */
+    /**
+     * "write:<planId>:<topicId>", "outline:<planId>", "revise:<deckId>:<time>"
+     * for one request for changes, or "fix:<deckId>" for failed checks.
+     */
     key: { type: String, required: true },
     kind: { type: String, enum: TASK_KINDS, required: true },
-    planId: { type: String, required: true },
+    /** Empty when revising a deck that isn't part of a plan. */
+    planId: { type: String, default: "" },
     topicId: { type: String, default: "" },
+    /** Only for revising. A topic's deck is found by the link on the deck. */
+    deckId: { type: String, default: "" },
     /** The last run to hold it. Stays after the lease ends, until another takes over. */
     runId: { type: String, default: "" },
     leaseUntil: { type: Date, default: null },

@@ -1,11 +1,10 @@
-// What a run on the routine does next. Work is leased, never assigned for
-// good: whatever a run leaves behind, the next one picks up.
+// What a run on the routine does next, and writing cards for a plan.
 
 import connectDB from "@/lib/mongodb";
 import { deckInputSchema } from "@/lib/validation/flashcards";
 import FlashcardCardRecord from "@/models/flashcardCardRecord";
 import FlashcardDeck from "@/models/flashcardDeck";
-import FlashcardTask, { type TaskKind } from "@/models/flashcardTask";
+import FlashcardTask from "@/models/flashcardTask";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { FlashcardError } from "../errors";
@@ -19,6 +18,16 @@ import {
   saveNewCards,
   type NewCard,
 } from "./cards";
+import { blindCheckTask, claimedCards } from "./checks";
+import {
+  afterSave,
+  claimable,
+  claimTask,
+  closeTask,
+  holdTask,
+  releaseTask,
+  type TaskDoc,
+} from "./leases";
 import {
   countOutlinesWaiting,
   findOutlineFor,
@@ -44,89 +53,22 @@ import {
   getControl,
   haltMessage,
   LEASE_MINUTES,
-  leaseEnd,
   MAX_CARDS_PER_RUN,
+  MAX_CHECKS_PER_RUN,
   MAX_OUTLINES_PER_RUN,
   releaseTasks,
   reserveCards,
   returnCards,
   type RunDoc,
 } from "./runs";
+import { finishRevision, reviseTask } from "./revise";
+import { listHeldDecks, openDecks, settleDeck, trackDeck, type TrackedDeck } from "./submit";
 import { findTopicDeck, topicProgress, type Settled, type TopicProgress } from "./topics";
 
 const MAX_QUESTIONS_SHOWN = 300;
 const MAX_NOTES_SHOWN = 5;
 
-type TaskDoc = Settled & {
-  _id: mongoose.Types.ObjectId;
-  key: string;
-  kind: TaskKind;
-  planId: string;
-  topicId: string;
-  runId: string;
-  leaseUntil: Date | null;
-  state: "open" | "done";
-  notes: string;
-};
-
 const isDuplicateKey = (error: unknown) => (error as { code?: number } | null)?.code === 11000;
-
-/* --------------------------------- Claiming ------------------------------- */
-
-const claimable = (runId: string) => ({
-  state: "open",
-  $or: [{ leaseUntil: null }, { leaseUntil: { $lte: new Date() } }, { runId }],
-});
-
-/**
- * Leases a task to this run, making it if it's new. Null when another run has
- * it or it's done: the upsert then hits the unique key.
- */
-async function claim(
-  runId: string,
-  plan: PlanDoc,
-  kind: TaskKind,
-  topicId = "",
-): Promise<TaskDoc | null> {
-  const planId = String(plan._id);
-  const key = kind === "write" ? writeKey(planId, topicId) : outlineKey(planId);
-  let task: TaskDoc | null;
-  try {
-    task = await FlashcardTask.findOneAndUpdate(
-      { key, ...claimable(runId) },
-      { $set: { runId, leaseUntil: leaseEnd() }, $setOnInsert: { kind, planId, topicId } },
-      { upsert: true, returnDocument: "after" },
-    ).lean<TaskDoc>();
-  } catch (error) {
-    if (isDuplicateKey(error)) return null;
-    throw error;
-  }
-  // A pause ends leases after setting its switch, so one taken in between is
-  // only seen by looking again.
-  if ((await haltMessage(runId)) || !(await findActivePlan(planId))) {
-    await releaseTasks({ runId });
-    return null;
-  }
-  return task;
-}
-
-/** The run's own task, with a fresh lease. Refuses one that another run has taken over. */
-async function holdTask(runId: string, taskId: string, kind?: TaskKind): Promise<TaskDoc> {
-  const task = mongoose.Types.ObjectId.isValid(taskId)
-    ? await FlashcardTask.findOneAndUpdate(
-        { _id: taskId, runId, state: "open", ...(kind ? { kind } : {}) },
-        { $set: { leaseUntil: leaseEnd() } },
-        { returnDocument: "after" },
-      ).lean<TaskDoc | null>()
-    : null;
-  if (!task) {
-    throw new FlashcardError(
-      409,
-      "Nothing was saved. This run doesn't have that task: it's finished, or another run has taken it over. Call next_task.",
-    );
-  }
-  return task;
-}
 
 /** Everything about a write task that has to be true before a card is saved. */
 async function loadTopic(task: TaskDoc) {
@@ -143,19 +85,12 @@ async function loadTopic(task: TaskDoc) {
   return { plan, outline, topic };
 }
 
-/** Closes a finished topic, unless another run has taken it meanwhile. */
-const closeTask = (runId: string, task: TaskDoc) =>
-  FlashcardTask.updateOne(
-    { _id: task._id, ...claimable(runId) },
-    { $set: { state: "done", leaseUntil: null } },
-  );
-
 /* --------------------------------- next_task ------------------------------ */
 
 const done = (reasons: string[]) => ({
   task: "done" as const,
   reasons,
-  next: "There's nothing more for this run. Write a short report of what you wrote and submitted, and end the run.",
+  next: "There's nothing more for this run. Write a short report of what you wrote, checked, fixed and submitted, and end the run.",
 });
 
 export async function nextTask(runId: string) {
@@ -171,38 +106,77 @@ export async function nextTask(runId: string) {
     ),
   );
 
-  // An outline it hasn't sent yet comes before anything new.
-  const held = await FlashcardTask.findOne(
-    { kind: "outline", runId, state: "open", leaseUntil: { $gt: new Date() } },
-    { planId: 1 },
-  ).lean<{ planId: string } | null>();
-  const heldPlans = plans.filter((plan) => String(plan._id) === held?.planId);
+  // Server work first, so a run that was cut off can't leave a finished deck behind.
+  const decks = await settledDecks(new Set(outlines.keys()));
 
-  // Revise tasks and blind checks (Phase 4) go here, ahead of writing.
+  // What the run already has comes before anything new.
+  const held = await FlashcardTask.findOne({
+    runId,
+    state: "open",
+    leaseUntil: { $gt: new Date() },
+  })
+    .sort({ updatedAt: -1 })
+    .lean<TaskDoc | null>();
+  const heldPlans = plans.filter((plan) => String(plan._id) === held?.planId);
+  const heldDecks = decks.filter(({ deck }) => deck.id === held?.deckId);
+
   const task =
-    (await outlineTask(runId, run, heldPlans, outlines)) ??
+    (await claimedCards(runId)) ??
+    (held?.kind === "outline" ? await outlineTask(runId, run, heldPlans, outlines) : null) ??
+    (held?.kind === "revise" ? await reviseTask(runId, cardsAllowed, heldDecks) : null) ??
+    (held?.kind === "write"
+      ? await writeTask(runId, cardsAllowed, heldPlans, outlines, held.topicId)
+      : null) ??
+    (await reviseTask(runId, cardsAllowed, decks)) ??
+    (await blindCheckTask(runId, run, decks)) ??
     (await writeTask(runId, cardsAllowed, plans, outlines)) ??
     (await outlineTask(runId, run, plans, outlines));
   if (task) return task;
 
   // Whatever it still holds is for the next run.
   await releaseTasks({ runId });
-  return done(await whyDone(runId, run, plans, outlines));
+  return done(await whyDone(runId, run, plans, outlines, decks));
+}
+
+/** Decks to check or fix, after sending off the finished ones. Leaves out paused plans. */
+async function settledDecks(activePlanIds: ReadonlySet<string>): Promise<TrackedDeck[]> {
+  const decks: TrackedDeck[] = [];
+  for (const tracked of await openDecks()) {
+    const { submitted, changed } = await settleDeck(tracked);
+    const { planId } = tracked.duet;
+    if (submitted || (planId && !activePlanIds.has(planId))) continue;
+    const current = changed ? await trackDeck(tracked.deck.id) : tracked;
+    if (current) decks.push(current);
+  }
+  return decks;
 }
 
 type Outlines = Map<string, OutlineDoc | null>;
 
-async function writeTask(runId: string, cardsAllowed: number, plans: PlanDoc[], outlines: Outlines) {
+async function writeTask(
+  runId: string,
+  cardsAllowed: number,
+  plans: PlanDoc[],
+  outlines: Outlines,
+  onlyTopicId?: string,
+) {
   /** Hands the topic over, closes it if it's finished, or passes when it's taken or blocked. */
   const offer = async (plan: PlanDoc, outline: OutlineDoc, topic: OutlineTopic) => {
-    const task = await claim(runId, plan, "write", topic.id);
+    const task = await claimTask(runId, {
+      key: writeKey(String(plan._id), topic.id),
+      kind: "write",
+      planId: String(plan._id),
+      topicId: topic.id,
+    });
     if (!task) return null;
     const progress = await topicProgress(plan, topic, task);
     if (!progress.blocked && progress.cardsLeft > 0 && cardsAllowed > 0) {
       return describeTopic(plan, outline, topic, task, progress, cardsAllowed);
     }
-    if (progress.cardsLeft === 0) await closeTask(runId, task);
-    else await FlashcardTask.updateOne({ _id: task._id, runId }, { $set: { leaseUntil: new Date() } });
+    if (progress.cardsLeft === 0) {
+      await closeTask(runId, task);
+      if (progress.deck) await settleDeck(await trackDeck(progress.deck.id));
+    } else await releaseTask(runId, task);
     return null;
   };
 
@@ -215,6 +189,7 @@ async function writeTask(runId: string, cardsAllowed: number, plans: PlanDoc[], 
   const started = await FlashcardTask.find({
     kind: "write",
     planId: { $in: approved.map(({ plan }) => String(plan._id)) },
+    ...(onlyTopicId ? { topicId: onlyTopicId } : {}),
     ...claimable(runId),
   })
     .sort({ updatedAt: 1 })
@@ -227,7 +202,7 @@ async function writeTask(runId: string, cardsAllowed: number, plans: PlanDoc[], 
     if (offered) return offered;
   }
 
-  if (cardsAllowed <= 0 || (await countDecksWaiting()) >= MAX_DECKS_WAITING) return null;
+  if (onlyTopicId || cardsAllowed <= 0 || (await countDecksWaiting()) >= MAX_DECKS_WAITING) return null;
   const taken = new Set(await FlashcardTask.distinct("key", { kind: "write" }));
   for (const { plan, outline } of approved) {
     for (const topic of outline.topics) {
@@ -244,11 +219,11 @@ async function describeTopic(
   outline: OutlineDoc,
   topic: OutlineTopic,
   task: TaskDoc,
-  { deck, counts, cardsLeft }: TopicProgress,
+  { deck, counts, cardsLeft, dropped }: TopicProgress,
   cardsAllowed: number,
 ) {
   const covered = new Set(task.covered.map(({ pointId }) => pointId));
-  const skipped = new Set(task.skipped.map(({ pointId }) => pointId));
+  const skipped = new Set([...task.skipped.map(({ pointId }) => pointId), ...dropped.keys()]);
   const batch = Math.min(MAX_CARDS_PER_CALL, cardsLeft, cardsAllowed);
   const [questions, reviewerNotes] = await Promise.all([
     topicQuestions(plan, outline, topic, deck?.id ?? ""),
@@ -336,7 +311,11 @@ async function outlineTask(runId: string, run: RunDoc, plans: PlanDoc[], outline
   if (run.outlines >= MAX_OUTLINES_PER_RUN) return null;
   for (const plan of plans) {
     if (!needsOutline(outlines.get(String(plan._id)))) continue;
-    const task = await claim(runId, plan, "outline");
+    const task = await claimTask(runId, {
+      key: outlineKey(String(plan._id)),
+      kind: "outline",
+      planId: String(plan._id),
+    });
     if (!task) continue;
     // Another run may have submitted it just before we took the task.
     const outline = await findOutlineFor(plan);
@@ -358,11 +337,24 @@ async function outlineTask(runId: string, run: RunDoc, plans: PlanDoc[], outline
   return null;
 }
 
-async function whyDone(runId: string, run: RunDoc, plans: PlanDoc[], outlines: Outlines) {
+async function whyDone(
+  runId: string,
+  run: RunDoc,
+  plans: PlanDoc[],
+  outlines: Outlines,
+  decks: TrackedDeck[],
+) {
   const halted = await haltMessage(runId);
   if (halted) return [halted];
-  if (plans.length === 0) return ["There are no active plans."];
   const reasons: string[] = [];
+  if (plans.length === 0) reasons.push("There are no active plans.");
+  if (run.cardsChecked >= MAX_CHECKS_PER_RUN) {
+    reasons.push(`This run has checked its ${MAX_CHECKS_PER_RUN} cards.`);
+  }
+  const open = decks.flatMap(({ cards }) => cards).filter(({ held }) => !held);
+  if (open.some(({ state }) => state === "unchecked" || state === "failed")) {
+    reasons.push("Some cards are waiting for a different run to check or fix them.");
+  }
   if (run.cardsWritten >= MAX_CARDS_PER_RUN) {
     reasons.push(`This run has written its ${MAX_CARDS_PER_RUN} cards.`);
   }
@@ -402,18 +394,6 @@ async function ensureTopicDeck(plan: PlanDoc, topic: OutlineTopic): Promise<stri
     if (deck) return deck.id;
     throw error;
   }
-}
-
-/** A short "what now" for after a save. Ends the run's leases if it has to stop. */
-async function afterSave(runId: string, planId: string, otherwise: string): Promise<string> {
-  const halted = await haltMessage(runId);
-  if (halted) {
-    await releaseTasks({ runId });
-    return halted;
-  }
-  if (await findActivePlan(planId)) return otherwise;
-  await releaseTasks({ planId });
-  return "This plan was paused. Call next_task.";
 }
 
 export async function addCardsForTask(input: { runId: string; taskId: string; cards: NewCard[] }) {
@@ -497,7 +477,16 @@ export const finishInput = {
     .trim()
     .max(2000)
     .default("")
-    .describe("Anything a person should know, such as why an outline couldn't be made."),
+    .describe(
+      "Anything a person should know, such as why an outline couldn't be made. After a reviewer's request, what you changed.",
+    ),
+  dropCards: z
+    .array(z.object({ cardId: z.string().min(1).max(64), version: z.string().min(1).max(64) }))
+    .max(MAX_CARDS_PER_CALL)
+    .default([])
+    .describe(
+      "Only for a revise task: cards to take out. They must be ones you made that students have never seen.",
+    ),
 };
 type FinishInput = z.infer<z.ZodObject<typeof finishInput>>;
 
@@ -513,13 +502,19 @@ export async function finishTask({
   covered,
   skipped,
   notes,
-}: FinishInput & { runId: string; taskId: string }) {
+  dropCards = [],
+}: Omit<FinishInput, "dropCards"> & Partial<Pick<FinishInput, "dropCards">> & { runId: string; taskId: string }) {
   // The last batch can close a topic before this call, or the call can repeat.
   if (mongoose.Types.ObjectId.isValid(taskId)) {
     const closed = await FlashcardTask.exists({ _id: taskId, runId, state: "done" });
     if (closed) return { finished: true, next: "Call next_task." };
   }
   const task = await holdTask(runId, taskId);
+
+  if (task.kind === "revise") return finishRevision(runId, taskId, { notes, dropCards });
+  if (dropCards.length) {
+    throw new FlashcardError(400, "Nothing was saved. Cards can only be dropped in a revise task.");
+  }
 
   if (task.kind === "outline") {
     // Given up on for this run; another will try, and the plan shows the notes.
@@ -564,8 +559,11 @@ export async function finishTask({
   if (matchedCount === 0) {
     throw new FlashcardError(409, "Nothing was saved. Another run has taken this task over. Call next_task.");
   }
-  const { cardsLeft, missing } = await topicProgress(plan, topic, settled);
-  if (cardsLeft === 0) await closeTask(runId, task);
+  const { cardsLeft, missing, deck } = await topicProgress(plan, topic, settled);
+  if (cardsLeft === 0) {
+    await closeTask(runId, task);
+    if (deck) await settleDeck(await trackDeck(deck.id));
+  }
   return {
     finished: cardsLeft === 0,
     cardsLeftOnTopic: cardsLeft,
@@ -615,19 +613,23 @@ export async function queueStatus() {
 }
 
 export async function runStatus(runId: string) {
-  const [run, queue, duetDecksWaiting, plans] = await Promise.all([
+  const [run, queue, duetDecksWaiting, plans, held] = await Promise.all([
     findRun(runId),
     queueStatus(),
     countDecksWaiting(),
     listPlans(),
+    listHeldDecks(),
   ]);
   return {
     ...queue,
     duetDecksWaiting,
     newTopicsStopAt: MAX_DECKS_WAITING,
+    decksHeldForAPerson: held.map(({ title, reason }) => ({ title, reason })),
     thisRun: {
       cardsWrittenForPlans: run.cardsWritten,
       cardsLeft: Math.max(0, MAX_CARDS_PER_RUN - run.cardsWritten),
+      cardsChecked: run.cardsChecked,
+      checksLeft: Math.max(0, MAX_CHECKS_PER_RUN - run.cardsChecked),
       outlinesSubmitted: run.outlines,
       outlinesLeft: Math.max(0, MAX_OUTLINES_PER_RUN - run.outlines),
     },

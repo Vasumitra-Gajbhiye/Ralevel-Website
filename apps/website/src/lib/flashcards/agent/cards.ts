@@ -28,7 +28,7 @@ import { cardVersion } from "../version";
 import { DUET_ACTOR } from "./actor";
 import { requireApprovedOutline } from "./outlines";
 import { findDuplicates, renderProblems, type ExistingCard } from "./quality";
-import { forgetNewCards, recordWrites } from "./records";
+import { cardPoints, forgetNewCards, getCardRecords, isStaffCard, recordWrites } from "./records";
 
 export const MAX_CARDS_PER_CALL = 10;
 
@@ -58,7 +58,7 @@ export const cardEditsInput = z
   .max(MAX_CARDS_PER_CALL);
 
 export type NewCard = z.infer<typeof newCardsInput>[number];
-type EditedCard = z.infer<typeof cardEditsInput>[number];
+export type EditedCard = z.infer<typeof cardEditsInput>[number];
 
 /* --------------------------------- Checks --------------------------------- */
 
@@ -284,7 +284,15 @@ export async function updateCardsForAgent(input: {
     ...readCard(card as NewCard),
   }));
   const versions = edits.map(({ card }) => versionOf(card));
-  const same = edits.findIndex(({ version }, i) => version === versions[i]);
+  const records = await getCardRecords(deck.id);
+  const samePoints = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
+  const same = edits.findIndex(
+    ({ cardId, version, points }, i) =>
+      version === versions[i] &&
+      // Points are only kept for cards the agent wrote.
+      (isStaffCard(records.get(cardId), version) ||
+        samePoints(points, cardPoints(records.get(cardId), version))),
+  );
   if (same >= 0) {
     throw new FlashcardError(400, `Card ${same + 1} is the same as it is now. Leave it out.`);
   }
