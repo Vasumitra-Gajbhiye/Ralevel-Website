@@ -1,4 +1,5 @@
 import { getAuthSession } from "@/lib/getAuthSession";
+import { MINECRAFT_SEASON } from "@/lib/minecraftCampaign";
 import { getStripeServer } from "@/lib/stripe";
 import { NextResponse } from "next/server";
 
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
           price_data: {
             currency: "usd",
             product_data: {
-              name: `r/alevel Minecraft Season 2: ${
+              name: `r/alevel Minecraft Season ${MINECRAFT_SEASON}: ${
                 tierLabel || "Custom Contribution"
               }`,
             },

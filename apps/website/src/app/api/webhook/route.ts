@@ -37,6 +37,7 @@
 //   return new NextResponse("Webhook received", { status: 200 });
 // }
 
+import { MINECRAFT_CAMPAIGN_NAME } from "@/lib/minecraftCampaign";
 import connectDB from "@/lib/mongodb";
 import { getStripeServer } from "@/lib/stripe";
 import { Campaign } from "@/models/Campaign";
@@ -88,7 +89,7 @@ export async function POST(req: Request) {
 
     // 2. Update the global campaign stats
     await Campaign.findOneAndUpdate(
-      { name: "minecraft-s2" },
+      { name: MINECRAFT_CAMPAIGN_NAME },
       { $inc: { raised: amountPaid, noContributors: 1 } },
       { upsert: true, new: true },
     );

@@ -1,5 +1,6 @@
 "use client";
 
+import { MINECRAFT_SEASON } from "@/lib/minecraftCampaign";
 import getStripe from "@/lib/stripe-client";
 import { useUser } from "@clerk/nextjs";
 import { useState } from "react";
@@ -45,6 +46,131 @@ function ProgressBar({
   );
 }
 
+// ── Perks ─────────────────────────────────────────────────────────────────────
+type Perk = { text: string; command?: string; planned?: boolean };
+
+const BOOSTER_PERKS: Perk[] = [
+  { text: "Booster prefix for chat and tab in game" },
+  { text: "Booster Discord role" },
+  { text: "Donator-exclusive Discord channel" },
+  { text: "Cosmetic particle trails", command: "/trails" },
+  { text: "Be able to post GIFs in the Discord" },
+];
+
+const TIERS: {
+  amount: number;
+  label: string;
+  icon: string;
+  accent: string;
+  perks: Perk[];
+}[] = [
+  {
+    amount: 3,
+    label: "Wooden Pickaxe",
+    icon: "🪵",
+    accent: "border-amber-200",
+    perks: [
+      { text: "Donator prefix for chat and tab in game" },
+      { text: "Donator | Wood Discord role" },
+      { text: "Donator-exclusive plaza in game", planned: true },
+      { text: "Donator-exclusive Discord channel" },
+      { text: "Cosmetic particle trails", command: "/trails" },
+      { text: "Be able to post GIFs in the Discord" },
+      { text: "Name in the spawn credits hall", planned: true },
+    ],
+  },
+  {
+    amount: 10,
+    label: "Stone Pickaxe",
+    icon: "🪨",
+    accent: "border-gray-300",
+    perks: [
+      { text: "Everything in Wooden Pickaxe" },
+      { text: "Donator | Stone Discord role" },
+      {
+        text: "Customizable join and leave messages",
+        command: "/joinmsg, /leavemsg",
+      },
+      { text: "Cosmetic immortal pets", command: "/pets" },
+      { text: "1 custom server emoji of your choice" },
+    ],
+  },
+  {
+    amount: 25,
+    label: "Iron Pickaxe",
+    icon: "⚔️",
+    accent: "border-teal-300",
+    perks: [
+      { text: "Everything in Stone Pickaxe" },
+      { text: "Donator | Iron Discord role" },
+      {
+        text: "Customizable kill and death messages",
+        command: "/killmsg, /deathmsg",
+      },
+      {
+        text: "A statue of your Minecraft character in the plaza",
+        planned: true,
+      },
+      { text: "Exclusive sneak peeks for the SMP", planned: true },
+      {
+        text: "A selection of cosmetic tool skins and armour skins",
+        planned: true,
+      },
+      {
+        text: "Send highlighted messages that notify everyone",
+        command: "/shout",
+      },
+    ],
+  },
+  {
+    amount: 50,
+    label: "Diamond Pickaxe",
+    icon: "💎",
+    accent: "border-cyan-400",
+    perks: [
+      { text: "Everything in Iron Pickaxe" },
+      { text: "Custom in-game prefix and colour", command: "/prefix" },
+      { text: "Donator | Diamond Discord role" },
+      { text: "Custom Discord role and colour" },
+      { text: "A build of your choice at spawn", planned: true },
+      { text: "Rename your Minecraft character", command: "/nick" },
+      { text: "Rename your items", command: "/itemname" },
+      {
+        text: "Three 20-minute Double XP Bombs each week, giving the whole server Double XP while active",
+        command: "/xpbomb",
+      },
+      { text: "3 total custom server emojis of your choice" },
+    ],
+  },
+];
+
+function PerkItem({ perk }: { perk: Perk }) {
+  return (
+    <li className="flex items-start gap-2 text-sm text-gray-700">
+      <svg
+        className="w-4 h-4 mt-0.5 shrink-0 text-teal-500"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2.5}
+      >
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span>
+        {perk.text}
+        {perk.command && (
+          <span className="text-gray-500"> ({perk.command})</span>
+        )}
+        {perk.planned && (
+          <span className="ml-1.5 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+            Planned
+          </span>
+        )}
+      </span>
+    </li>
+  );
+}
+
 // ── Tier card ─────────────────────────────────────────────────────────────────
 function TierCard({
   amount,
@@ -56,7 +182,7 @@ function TierCard({
 }: {
   amount: number;
   label: string;
-  perks: string[];
+  perks: Perk[];
   accent: string;
   icon: string;
   onCheckout: (amount: number, label: string) => void;
@@ -75,23 +201,8 @@ function TierCard({
         </div>
       </div>
       <ul className="space-y-2 flex-1">
-        {perks.map((perk, i) => (
-          <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
-            <svg
-              className="w-4 h-4 mt-0.5 shrink-0 text-teal-500"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.5}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
-            {perk}
-          </li>
+        {perks.map((perk) => (
+          <PerkItem key={perk.text} perk={perk} />
         ))}
       </ul>
       <button
@@ -213,8 +324,8 @@ export default function FundPageClient({
             </span>
 
             <h1 className="text-4xl md:text-5xl font-bold leading-relaxed text-gray-900 tracking-wide">
-              Help us start the <span className="text-[#0891b2]">r/alevel</span>{" "}
-              Minecraft Season 2!
+              Help us keep the <span className="text-[#0891b2]">r/alevel</span>{" "}
+              Minecraft Season {MINECRAFT_SEASON} running!
             </h1>
 
             <p className="text-gray-600 text-lg leading-relaxed">
@@ -296,7 +407,7 @@ export default function FundPageClient({
 
       {/* ── Tiers ── */}
       <section id="tiers" className="bg-gray-50 border-y border-gray-100 py-16">
-        <div className="max-w-5xl mx-auto px-6">
+        <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-10">
             <h2 className="text-2xl font-bold text-gray-900">
               Choose your contribution
@@ -306,38 +417,39 @@ export default function FundPageClient({
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <TierCard
-              amount={3}
-              label="Wooden Pickaxe"
-              icon="🪵"
-              accent="border-amber-200"
-              perks={["Name in server credits", "Warm fuzzy feeling"]}
-              onCheckout={handleCheckout}
-            />
-            <TierCard
-              amount={10}
-              label="Stone Pickaxe"
-              icon="🪨"
-              accent="border-gray-300"
-              perks={["Name in server credits", "Supporter Discord role"]}
-              onCheckout={handleCheckout}
-            />
-            <TierCard
-              amount={25}
-              label="Iron Pickaxe"
-              icon="⚔️"
-              accent="border-teal-300"
-              perks={["Everything in Stone", "In-game donor rank"]}
-              onCheckout={handleCheckout}
-            />
-            <TierCard
-              amount={50}
-              label="Diamond Pickaxe"
-              icon="💎"
-              accent="border-cyan-400"
-              perks={["Everything in Iron", "Custom in-game title"]}
-              onCheckout={handleCheckout}
-            />
+            {TIERS.map((tier) => (
+              <TierCard
+                key={tier.label}
+                {...tier}
+                onCheckout={handleCheckout}
+              />
+            ))}
+          </div>
+
+          {/* Booster perks */}
+          <div className="mt-4 rounded-2xl border-2 border-fuchsia-200 bg-white p-6 flex flex-col gap-5 md:flex-row md:items-center">
+            <div className="flex items-center gap-3 md:w-56 shrink-0">
+              <span className="text-3xl">🚀</span>
+              <div>
+                <p className="text-xl font-bold text-gray-900">Booster Perks</p>
+                <p className="text-sm text-gray-500">
+                  For boosting our Discord server
+                </p>
+              </div>
+            </div>
+            <ul className="grid flex-1 gap-2 sm:grid-cols-2">
+              {BOOSTER_PERKS.map((perk) => (
+                <PerkItem key={perk.text} perk={perk} />
+              ))}
+            </ul>
+            <a
+              href="https://discord.gg/alevel"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded-xl bg-[#0891b2] px-6 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-[#0e7490]"
+            >
+              Boost on Discord
+            </a>
           </div>
 
           {/* Custom amount */}
@@ -466,16 +578,8 @@ export default function FundPageClient({
           </h2>
           <div>
             <FAQItem
-              q="What version of Minecraft will the server run?"
-              a="We plan to launch on the latest stable Java Edition release. Bedrock cross-play is on our roadmap depending on funding."
-            />
-            <FAQItem
-              q="When will the server launch?"
-              a="Once we hit 60% of our goal we'll spin up a beta and invite our earliest supporters first. Full launch follows at 100%."
-            />
-            <FAQItem
-              q="What if the goal isn't reached?"
-              a="If we don't hit the goal, all contributors will be fully refunded. No exceptions."
+              q="Which edition of Minecraft do I need?"
+              a="You'll need Java Edition. Bedrock cross-play is on our roadmap depending on funding."
             />
             <FAQItem
               q="Can I contribute if I'm not an A Level student?"
@@ -496,7 +600,7 @@ export default function FundPageClient({
             Ready to join the adventure?
           </h2>
           <p className="text-cyan-100 text-base">
-            Help us build something special for the r/alevel community.
+            Help us keep something special going for the r/alevel community.
           </p>
           <a
             href="#tiers"
