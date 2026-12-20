@@ -251,7 +251,7 @@ export default function ResourceClient({ resource, flashcards }: Props) {
                 {flashcards && (
                   <Link
                     href={`/flashcards/${resource.slug}`}
-                    className="px-4 py-2 text-center text-[var(--primary-accent)] rounded-full shadow-sm hover:shadow transition max-lg:text-sm"
+                    className="px-4 py-2 text-center border text-[var(--primary-accent)] rounded-full shadow-sm hover:shadow transition max-lg:text-sm"
                   >
                     Flashcards
                   </Link>

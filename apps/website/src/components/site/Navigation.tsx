@@ -126,7 +126,7 @@ function HeroNavigation({
               />
             </Link>
             <span
-              className={`hidden sm:block font-semibold text-lg transition-colors duration-300 ${
+              className={`hidden sm:block lg:hidden xl:block font-semibold text-lg transition-colors duration-300 ${
                 scrolled ? "text-black" : "text-white"
               }`}
             >
@@ -134,7 +134,7 @@ function HeroNavigation({
             </span>
           </motion.div>
 
-          <div className="hidden lg2:flex items-center gap-5 xl:gap-8">
+          <div className="hidden lg:flex items-center gap-4 tracking-normal xl:gap-8 xl:tracking-widest">
             {navListItems.map((item, i) => {
               const isCurrent = isNavItemActive(pathname, item.href);
               return (
@@ -213,7 +213,7 @@ function HeroNavigation({
             )}
           </div>
 
-          <div className="hidden lg2:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-4">
             <DesktopAuthButtons
               isSignedIn={isSignedIn}
               user={user}
@@ -226,7 +226,7 @@ function HeroNavigation({
             whileTap={{ scale: 0.9 }}
             onClick={() => setIsActive(true)}
             aria-label="Open menu"
-            className="lg2:hidden p-2 rounded-md hover:bg-gray-100 transition"
+            className="lg:hidden p-2 rounded-md hover:bg-gray-100 transition"
           >
             <Menu size={22} color={scrolled ? "#000000" : "#ffffff"} />
           </motion.button>
@@ -282,12 +282,12 @@ function DefaultNavigation({
               width={56}
               height={56}
             />
-            <span className="hidden sm:block font-semibold text-lg text-gray-800">
+            <span className="hidden sm:block lg:hidden xl:block font-semibold text-lg text-gray-800">
               r/alevel
             </span>
           </Link>
 
-          <div className="hidden lg2:flex items-center gap-5 xl:gap-8">
+          <div className="hidden lg:flex items-center gap-4 tracking-normal xl:gap-8 xl:tracking-widest">
             {navListItems.map((item) => {
               const isCurrent = isNavItemActive(pathname, item.href);
               return (
@@ -338,7 +338,7 @@ function DefaultNavigation({
             )}
           </div>
 
-          <div className="hidden lg2:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-4">
             <DesktopAuthButtons
               isSignedIn={isSignedIn}
               user={user}
@@ -349,7 +349,7 @@ function DefaultNavigation({
           <button
             onClick={() => setIsActive(true)}
             aria-label="Open menu"
-            className="lg2:hidden p-2 rounded-md hover:bg-gray-100 transition"
+            className="lg:hidden p-2 rounded-md hover:bg-gray-100 transition"
           >
             <Menu size={22} />
           </button>
