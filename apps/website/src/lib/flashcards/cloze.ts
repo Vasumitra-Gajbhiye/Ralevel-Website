@@ -88,7 +88,8 @@ export function clozeToMarkdown(text: string, revealed: boolean): string {
           ? `\\boxed{${part.answer}}`
           : `\\boxed{\\text{${part.hint.replace(/[\\{}$]/g, "") || "?"}}}`;
       }
-      const shown = revealed ? part.answer : part.hint || "…";
+      // Brackets, so a hint can't be mistaken for the answer.
+      const shown = revealed ? part.answer : part.hint ? `[${part.hint}]` : "…";
       return `[${linkText(oneLine(shown))}](${BLANK_HREF})`;
     })
     .join("");

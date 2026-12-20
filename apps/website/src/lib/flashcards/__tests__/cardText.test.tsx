@@ -36,6 +36,13 @@ describe("CardText", () => {
     );
   });
 
+  it("shows a blank's hint in brackets", async () => {
+    const { clozeToMarkdown } = await import("../cloze");
+    expect(render(clozeToMarkdown("Water is {{c1::wet::a state}}", false))).toContain(
+      ">[a state]</span>",
+    );
+  });
+
   it("styles blanks", () => {
     const html = render("Speed is [letter](#blank)");
     expect(html).toContain("letter</span>");
