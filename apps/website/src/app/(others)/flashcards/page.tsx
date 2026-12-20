@@ -1,3 +1,4 @@
+import DueCards from "@/components/flashcards/DueCards";
 import SubjectPicker from "@/components/flashcards/SubjectPicker";
 import { getFlashcardSubjects } from "@/lib/flashcards/public";
 import type { Metadata } from "next";
@@ -17,6 +18,7 @@ export default async function FlashcardsPage() {
       <h1 className="mb-12 mt-32 text-center text-4xl font-bold sm:text-5xl md:text-6xl">
         Flashcards
       </h1>
+      <DueCards />
       {subjects.length > 0 ? (
         <SubjectPicker subjects={subjects} />
       ) : (
