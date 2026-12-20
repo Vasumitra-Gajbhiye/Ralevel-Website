@@ -134,7 +134,7 @@ function HeroNavigation({
             </span>
           </motion.div>
 
-          <div className="hidden lg2:flex items-center gap-8">
+          <div className="hidden lg2:flex items-center gap-5 xl:gap-8">
             {navListItems.map((item, i) => {
               const isCurrent = isNavItemActive(pathname, item.href);
               return (
@@ -287,7 +287,7 @@ function DefaultNavigation({
             </span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden lg2:flex items-center gap-5 xl:gap-8">
             {navListItems.map((item) => {
               const isCurrent = isNavItemActive(pathname, item.href);
               return (
@@ -338,7 +338,7 @@ function DefaultNavigation({
             )}
           </div>
 
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden lg2:flex items-center gap-4">
             <DesktopAuthButtons
               isSignedIn={isSignedIn}
               user={user}
@@ -349,7 +349,7 @@ function DefaultNavigation({
           <button
             onClick={() => setIsActive(true)}
             aria-label="Open menu"
-            className="md:hidden p-2 rounded-md hover:bg-gray-100 transition"
+            className="lg2:hidden p-2 rounded-md hover:bg-gray-100 transition"
           >
             <Menu size={22} />
           </button>

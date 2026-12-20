@@ -2,6 +2,7 @@ export const navListItems = [
   { title: "Home", href: "/" },
   { title: "Certificates", href: "/certificates" },
   { title: "Resources", href: "/resources" },
+  { title: "Flashcards", href: "/flashcards" },
   { title: "Scholarships", href: "/scholarships" },
   { title: "Blogs", href: "/blogs" },
   { title: "Apply", href: "/apply" },

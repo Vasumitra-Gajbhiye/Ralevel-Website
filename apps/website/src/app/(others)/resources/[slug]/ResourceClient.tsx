@@ -3,6 +3,7 @@
 import { cldImage } from "@/lib/cloudinary";
 import { motion } from "framer-motion";
 import Image, { type ImageProps } from "next/image";
+import Link from "next/link";
 import posthog from "posthog-js";
 import { useMemo, useState } from "react";
 
@@ -65,9 +66,11 @@ function IconCard({ icon, title, subtitle, onClick, border }: IconCardProps) {
 
 interface Props {
   resource: any;
+  /** Whether this subject has live flashcard decks. */
+  flashcards: boolean;
 }
 
-export default function ResourceClient({ resource }: Props) {
+export default function ResourceClient({ resource, flashcards }: Props) {
   const [query, setQuery] = useState("");
   const [filterBoard, setFilterBoard] = useState<string | null>(null);
   const [showContribute, setShowContribute] = useState(false);
@@ -245,6 +248,14 @@ export default function ResourceClient({ resource }: Props) {
                 >
                   Past Papers
                 </button>
+                {flashcards && (
+                  <Link
+                    href={`/flashcards/${resource.slug}`}
+                    className="px-4 py-2 text-center text-[var(--primary-accent)] rounded-full shadow-sm hover:shadow transition max-lg:text-sm"
+                  >
+                    Flashcards
+                  </Link>
+                )}
 
                 <a
                   href="https://forms.gle/hAaHLimxKMB5WN4w9"
