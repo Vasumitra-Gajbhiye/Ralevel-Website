@@ -61,7 +61,7 @@ Same as before (`MONGODB_URI`, all `NEXT_PUBLIC_*`).
 
 | Variable | Required | Notes |
 |----------|----------|-------|
-| `FLASHCARDS_AGENT_KEY` | For Claude Duet | Key for `/api/agent/v1/flashcards/mcp`. Create with `openssl rand -hex 32` (32 characters or more). Without it every request gets a 401 |
+| `FLASHCARDS_AGENT_KEY` | For Claude Duet | Key for `/api/agent/v1/flashcards/mcp`. Create with `openssl rand -hex 32` (32 characters or more). Without it every request gets a 503; a wrong or missing key in the request gets a 401 |
 
 **Do not put `DISCORD_BOT_TOKEN` on the website** — it belongs on the bot app.
 
