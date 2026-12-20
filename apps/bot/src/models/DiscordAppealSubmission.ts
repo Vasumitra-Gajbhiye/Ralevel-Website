@@ -30,6 +30,10 @@ const DiscordAppealSubmissionSchema = new mongoose.Schema(
       username: String,
     },
     reviewedAt: { type: Date },
+    banApprovalClaim: {
+      token: String,
+      expiresAt: Date,
+    },
     discordMessageId: { type: String },
     submittedAt: { type: Date, default: Date.now, index: true },
   },
