@@ -1,7 +1,7 @@
 "use client";
 
 import { loadReadings, saveReading } from "@/lib/course/reading";
-import { isSectionId } from "@/lib/course/urls";
+import { isSectionId, type LessonView } from "@/lib/course/urls";
 import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 
@@ -30,12 +30,14 @@ export default function LessonPosition({
   courseId,
   topicId,
   title,
+  view,
   sections,
   children,
 }: {
   courseId: string;
   topicId: string;
   title: string;
+  view: LessonView;
   sections: Section[];
   children: ReactNode;
 }) {
@@ -43,6 +45,7 @@ export default function LessonPosition({
   const known = JSON.stringify(sections);
   const [position, setPosition] = useState<Position>({ active: null, resume: null, missing: false });
   const active = useRef<string | null>(null);
+  const shown = useRef<LessonView | null>(null);
 
   useEffect(() => {
     const list: Section[] = JSON.parse(known);
@@ -54,7 +57,10 @@ export default function LessonPosition({
 
     function remember(section: Section | null) {
       const syllabus = new URLSearchParams(window.location.search).get("syllabus");
-      const query = syllabus ? `?syllabus=${encodeURIComponent(syllabus)}` : "";
+      const params = new URLSearchParams();
+      if (syllabus) params.set("syllabus", syllabus);
+      if (view === "quick") params.set("view", view);
+      const query = params.size ? `?${params}` : "";
       saveReading(courseId, {
         path: path + query + (section ? `#${section.id}` : ""),
         title: `${topicId} ${title}`,
@@ -73,9 +79,16 @@ export default function LessonPosition({
     // Opening the lesson at the top doesn't lose the place reached before.
     remember(named ?? last);
 
+    // Back and Forward between views restore a scroll position measured on the
+    // other view, which can land in the wrong section.
+    if (shown.current && shown.current !== view && named) document.getElementById(named.id)?.scrollIntoView();
+    shown.current = view;
+
     let frame = 0;
     function follow() {
       frame = 0;
+      // The address already names the other view, so its section isn't ours to change.
+      if ((new URLSearchParams(window.location.search).get("view") === "quick") !== (view === "quick")) return;
       const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
       let current: Section | null = null;
       for (const section of list) {
@@ -97,7 +110,7 @@ export default function LessonPosition({
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [courseId, topicId, title, path, known]);
+  }, [courseId, topicId, title, view, path, known]);
 
   return <PositionContext value={position}>{children}</PositionContext>;
 }

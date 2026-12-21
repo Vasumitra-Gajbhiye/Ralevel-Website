@@ -25,7 +25,9 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
   const [note, setNote] = useState("");
   const [missing, setMissing] = useState(false);
   const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | "error" | "limit">(false);
+  // State is a render behind, so a quick second tap checks this instead.
+  const busy = useRef(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const firstRadio = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -46,12 +48,13 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
   }
 
   async function send() {
-    if (sending) return;
+    if (busy.current) return;
     if (!category) {
       setMissing(true);
       firstRadio.current?.focus();
       return;
     }
+    busy.current = true;
     setSending(true);
     setFailed(false);
     try {
@@ -60,18 +63,21 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ course, topicId, section, revision, view, category, note: note.trim() }),
       });
+      if (res.status === 429) return setFailed("limit");
       if (res.status !== 201) throw new Error(String(res.status));
       const { id } = (await res.json()) as { id: string };
       setReceipt({ id, withdrawn: false });
     } catch {
-      setFailed(true);
+      setFailed("error");
     } finally {
+      busy.current = false;
       setSending(false);
     }
   }
 
   async function withdraw() {
-    if (!receipt || sending) return;
+    if (!receipt || busy.current) return;
+    busy.current = true;
     setSending(true);
     setFailed(false);
     try {
@@ -83,8 +89,9 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
       if (!res.ok) throw new Error(String(res.status));
       setReceipt({ ...receipt, withdrawn: true });
     } catch {
-      setFailed(true);
+      setFailed("error");
     } finally {
+      busy.current = false;
       setSending(false);
     }
   }
@@ -201,7 +208,9 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
 
             {failed && (
               <p role="alert" className="text-sm text-red-700">
-                Couldn’t send. Your report is still here, so you can try again.
+                {failed === "limit"
+                  ? "Too many reports were sent from your network. Your report is still here, so try again in 10 minutes."
+                  : "Couldn’t send. Your report is still here, so you can try again."}
               </p>
             )}
 

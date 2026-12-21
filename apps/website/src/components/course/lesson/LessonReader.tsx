@@ -38,7 +38,7 @@ export default function LessonReader({
   const lessonTitle = `${lesson.topicId} ${lesson.title}`;
   const place = { course: lesson.course, topicId: lesson.topicId, revision: revision.revision };
   return (
-    <LessonPosition courseId={courseId} topicId={lesson.topicId} title={lesson.title} sections={rail.sections}>
+    <LessonPosition courseId={courseId} topicId={lesson.topicId} title={lesson.title} view={view} sections={rail.sections}>
       <div className="mx-auto grid w-full max-w-[1200px] px-5 pb-16 pt-8 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-x-14 lg:px-8">
         <aside className="hidden lg:block">
           <div className="sticky top-[97px] max-h-[calc(100dvh-121px)] overflow-y-auto pb-4">
