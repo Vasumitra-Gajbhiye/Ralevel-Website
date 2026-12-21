@@ -617,7 +617,7 @@ Below the axis: $\tfrac{1}{2} \times 2 \times (-2) = -2\ \text{m}$`,
         misconception: "gradient-for-area",
       },
     ],
-    otherwise: md`Displacement is the signed area. The line is below the axis for 4 s, which gives $-8\ \text{m}$, and above it for 2 s, which gives $+2\ \text{m}$.`,
+    otherwise: md`Displacement is the area above the axis minus the area below it. The line is below the axis for 4 s, which gives $-8\ \text{m}$, and above it for 2 s, which gives $+2\ \text{m}$.`,
     hint: "The line crosses the time axis at 4 s. Find the area on each side, with its sign.",
     right: md`It flies 8 m backwards, then 2 m forwards: $-8 + 2 = -6\ \text{m}$.`,
     solution: [

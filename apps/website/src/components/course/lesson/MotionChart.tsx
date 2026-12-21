@@ -157,7 +157,7 @@ export function ChartValues({ charts, names }: { charts: readonly Chart[]; names
   return (
     <details className="mt-1">
       <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-medium text-sky-700 hover:underline">
-        {charts.length > 1 ? "Values for each graph" : "Values table"}
+        {charts.length > 1 ? "Show the values for each graph" : "Show the values"}
       </summary>
       <table className="mt-1 w-full max-w-sm text-sm tabular-nums text-slate-700">
         <caption className="pb-1 text-left text-slate-600">

@@ -9,7 +9,7 @@ export default function MotionReadings({ graph, compare = null }: { graph: Motio
   return (
     <details className="mt-1">
       <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-medium text-sky-700 hover:underline">
-        Values table
+        Show the values
       </summary>
       <table className="mt-1 w-full max-w-xs text-sm tabular-nums">
         <caption className="sr-only">Velocity at each second</caption>
