@@ -3,6 +3,7 @@
 // push a deck past 100%.
 
 import connectDB from "@/lib/mongodb";
+import FlashcardDeck from "@/models/flashcardDeck";
 import FlashcardProgress from "@/models/flashcardProgress";
 import { dueBy } from "./schedule";
 import type { Rating } from "./session";
@@ -87,4 +88,34 @@ export async function getSubjectProgress(
       return progress.started ? [[deck.slug, progress]] : [];
     }),
   );
+}
+
+/** Rows looked at for the next due card, in case some are no longer live. */
+const NEXT_DUE_ROWS = 20;
+
+/**
+ * When the student's next live card becomes due, after those due now. Reads a
+ * few rows from the start of the { userId, due } index.
+ */
+export async function getNextDue(userId: string, now = new Date()): Promise<Date | null> {
+  await connectDB();
+  const rows = await FlashcardProgress.find(
+    { userId, due: { $gt: dueBy(now) } },
+    { _id: 0, deckId: 1, cardId: 1, due: 1 },
+  )
+    .sort({ due: 1 })
+    .limit(NEXT_DUE_ROWS)
+    .lean<{ deckId: unknown; cardId: string; due: Date }[]>();
+  if (rows.length === 0) return null;
+  const decks = await FlashcardDeck.find(
+    {
+      _id: { $in: [...new Set(rows.map((row) => String(row.deckId)))] },
+      live: { $ne: null },
+    },
+    { "live.cards.id": 1 },
+  ).lean<{ _id: unknown; live: { cards: { id: string }[] } }[]>();
+  const live = new Set(
+    decks.flatMap((deck) => deck.live.cards.map((card) => `${deck._id}:${card.id}`)),
+  );
+  return rows.find((row) => live.has(`${row.deckId}:${row.cardId}`))?.due ?? null;
 }

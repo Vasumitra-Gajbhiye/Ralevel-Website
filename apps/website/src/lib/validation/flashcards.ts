@@ -136,6 +136,8 @@ export const reviewsInputSchema = z.object({
     )
     .min(1)
     .max(MAX_REVIEWS_PER_REQUEST),
+  /** The browser's IANA time zone, for counting study days. */
+  timeZone: z.string().max(64).optional(),
 });
 export type ReviewInput = z.infer<typeof reviewsInputSchema>["reviews"][number];
 

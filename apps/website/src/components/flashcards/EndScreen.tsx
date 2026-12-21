@@ -9,11 +9,14 @@ export const SECONDARY = "text-sm font-medium text-slate-600 hover:text-slate-90
 export default function EndScreen({
   title,
   detail,
+  summary,
   exit,
   children,
 }: {
   title: string;
   detail?: string;
+  /** Shown between the detail and the way out. */
+  summary?: ReactNode;
   exit: { href: string; label: string };
   children?: ReactNode;
 }) {
@@ -21,6 +24,7 @@ export default function EndScreen({
     <div className="m-auto w-full max-w-sm py-10 text-center">
       <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
       {detail && <p className="mt-2 text-slate-500">{detail}</p>}
+      {summary && <div className="mt-6">{summary}</div>}
       <Link href={exit.href} className={`${PRIMARY} mt-8`}>
         {exit.label}
       </Link>

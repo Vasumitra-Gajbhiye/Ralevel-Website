@@ -91,13 +91,15 @@ export async function getDeckCards(userId: string, deck: LiveDeck): Promise<Stud
 
 /**
  * Saves a batch of ratings. Safe to repeat: a rating that was already counted
- * is ignored, and so is one for a card that is no longer live.
+ * is ignored, and so is one for a card that is no longer live. Returns when
+ * each rating that moved a schedule was given, for counting activity: a
+ * retried batch returns nothing.
  */
 export async function saveReviews(
   userId: string,
   reviews: ReviewInput[],
   now = new Date(),
-): Promise<void> {
+): Promise<Date[]> {
   await connectDB();
   const live = await findLiveCardKeys(reviews.map((review) => review.deckId));
   const valid = reviews
@@ -108,7 +110,7 @@ export async function saveReviews(
       at: new Date(Math.min(now.getTime(), Math.max(now.getTime() - DAY, review.at))),
     }))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
-  if (valid.length === 0) return;
+  if (valid.length === 0) return [];
 
   const rows = await FlashcardProgress.find({
     userId,
@@ -119,15 +121,29 @@ export async function saveReviews(
 
   const next = new Map<
     string,
-    { deckId: string; cardId: string; schedule: Schedule; rating: Rating }
+    {
+      deckId: string;
+      cardId: string;
+      schedule: Schedule;
+      rating: Rating;
+      ats: Date[];
+    }
   >();
   for (const { deckId, cardId, rating, at } of valid) {
     const key = keyOf(deckId, cardId);
-    const current: Schedule | null = next.get(key)?.schedule ?? saved.get(key) ?? null;
+    const pending = next.get(key);
+    const current: Schedule | null = pending?.schedule ?? saved.get(key) ?? null;
     const schedule = applyRating(current, rating, at);
-    if (schedule !== current) next.set(key, { deckId, cardId, schedule, rating });
+    if (schedule === current) continue;
+    next.set(key, {
+      deckId,
+      cardId,
+      schedule,
+      rating,
+      ats: [...(pending?.ats ?? []), at],
+    });
   }
-  if (next.size === 0) return;
+  if (next.size === 0) return [];
 
   // If another tab saved the same card first, its rating stands: the update
   // matches nothing, or the insert hits the unique index.
@@ -143,12 +159,28 @@ export async function saveReviews(
         }
       : { insertOne: { document: { userId, deckId, cardId, ...fields } } };
   });
+  const ats = [...next.values()].map((write) => write.ats);
+  const updates = writes.flatMap((write, index) => ("updateOne" in write ? [index] : []));
+  let failed = new Set<number>();
+  let matched: number;
   try {
-    await FlashcardProgress.bulkWrite(writes, { ordered: false });
+    matched = (await FlashcardProgress.bulkWrite(writes, { ordered: false })).matchedCount;
   } catch (error) {
     if (!onlyDuplicates(error)) throw error;
+    const bulkError = error as mongoose.mongo.MongoBulkWriteError;
+    failed = new Set([bulkError.writeErrors].flat().map((writeError) => writeError.index));
+    matched = bulkError.result.matchedCount;
   }
+  // Which update lost a race isn't reported, only how many, so take the
+  // latest ratings among the updates off the count.
+  const missed = updates.length - matched;
+  const lost = new Set(
+    updates.toSorted((a, b) => latest(ats[b]) - latest(ats[a])).slice(0, Math.max(0, missed)),
+  );
+  return ats.flatMap((times, index) => (failed.has(index) || lost.has(index) ? [] : times));
 }
+
+const latest = (times: Date[]) => Math.max(...times.map((at) => at.getTime()));
 
 function onlyDuplicates(error: unknown): boolean {
   if (!(error instanceof mongoose.mongo.MongoBulkWriteError)) return false;
