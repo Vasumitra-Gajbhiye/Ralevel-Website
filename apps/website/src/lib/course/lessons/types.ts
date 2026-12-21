@@ -1,0 +1,47 @@
+import type { CourseKey } from "../ids";
+import type { Review } from "../types";
+
+// A lesson revision: ordered sections of typed blocks, written once and shown
+// as full notes or quick revision. Text is Markdown with $maths$. A glossary
+// term is written [displacement](glossary:displacement).
+
+export type FigureId = "journey" | "secant-tangent" | "free-fall-apparatus" | "projectile";
+
+/** Straight-line velocity change. Velocities in m/s, duration in seconds. */
+export type MotionGraph = { start: number; end: number; duration: number };
+
+export type Step = { title: string; md: string };
+
+export type LessonBlock =
+  | { kind: "text"; md: string }
+  | { kind: "formula"; tex: string; /** Read aloud in place of the symbols. */ spoken: string; condition: string }
+  | { kind: "trap"; title: string; md: string }
+  | { kind: "steps"; title: string; md?: string; steps: readonly Step[] }
+  | { kind: "example"; title: string; question: string; graph?: MotionGraph; steps: readonly Step[]; answer: string }
+  | { kind: "figure"; id: FigureId; caption: string }
+  | { kind: "motion-graph"; graph: MotionGraph };
+
+export type QuickSection = {
+  /** Relationships with their conditions and units. */
+  points: readonly string[];
+  trap: string;
+  recall: { prompt: string; answer: string };
+};
+
+export type LessonRevisionSection = {
+  /** A section ID from the lesson plan. */
+  id: string;
+  blocks: readonly LessonBlock[];
+  quick: QuickSection;
+};
+
+export type LessonRevision = {
+  course: CourseKey;
+  topicId: string;
+  /** Goes up with every content change. Saved sections and reports keep it. */
+  revision: number;
+  /** A question the student can answer by the end. */
+  opening: string;
+  sections: readonly LessonRevisionSection[];
+  review: Review;
+};
