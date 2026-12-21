@@ -289,6 +289,7 @@ function Answered({ answer, today, linked }: { answer: NotebookAnswer; today: st
             label="Velocity–time graph"
             description={describeMotion(answer.graph)}
           />
+          <p className="text-center text-xs text-slate-600">Time / s</p>
         </div>
       )}
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">

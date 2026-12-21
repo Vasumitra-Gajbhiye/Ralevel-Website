@@ -28,8 +28,10 @@ it("shows the same goal and streak on the dashboard and after a session", () => 
   );
   for (const html of [dashboard, summary]) {
     expect(html).toContain("12 of 20 today");
-    expect(html).toContain("3-day streak");
+    // Dashboard names it a study streak, because practice counts as well as cards.
+    expect(html).toMatch(/3-day (study )?streak/);
   }
+  expect(dashboard).toContain("3-day study streak");
   expect(dashboard).toContain("Next cards due tomorrow");
   expect(dashboard).toContain("Change goal");
   expect(summary).toContain('href="/flashcards/review"');

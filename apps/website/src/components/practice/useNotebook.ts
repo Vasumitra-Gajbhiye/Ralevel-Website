@@ -5,7 +5,7 @@ import { loadLog, localToday } from "@/lib/course/practice/log";
 import type { Notebook } from "@/lib/course/practice/notebook-types";
 import { clientNow } from "@/lib/study/clock";
 import { SYNCED_EVENT } from "@/lib/study/device";
-import { browserTimeZone } from "@/lib/study/owner";
+import { browserTimeZone, type Owner } from "@/lib/study/owner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { post } from "./usePracticeSession";
 
@@ -21,7 +21,9 @@ export function useNotebook(
   { detail, explicitEdition, initial = null }: { detail?: boolean; explicitEdition?: boolean; initial?: Notebook | null } = {},
 ) {
   const { owner, ready, synced } = useStudy();
-  const [notebook, setNotebook] = useState(initial);
+  // Kept with whose it is, so switching account never shows the last student's.
+  const [held, setHeld] = useState<{ owner: Owner; notebook: Notebook } | null>(null);
+  const notebook = held ? (held.owner === owner ? held.notebook : null) : initial;
   const [failed, setFailed] = useState(false);
   const latest = useRef(initial);
   /** Only the newest request may change the page. */
@@ -32,7 +34,7 @@ export function useNotebook(
     const mine = ++turn.count;
     const settle = (next: Notebook | null, failed = false) => {
       if (mine !== turn.count) return;
-      if (next) setNotebook((latest.current = next));
+      if (next) setHeld({ owner, notebook: (latest.current = next) });
       setFailed(failed);
     };
     const today = localToday(clientNow());
