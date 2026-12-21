@@ -5,7 +5,7 @@ import type { Feedback, LessonRef } from "@/lib/course/practice/types";
 import { setupHref } from "@/lib/course/practice/urls";
 import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
 import Link from "next/link";
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import Question, { primary, quiet, secondary } from "./Question";
 import type { Practice } from "./usePracticeSession";
 
@@ -69,8 +69,14 @@ export default function PracticeResults({
   // Names the mix-up and what to read. A few small requests, only for misses.
   const wanted = r.missed.map((item) => item.ref.id).filter((id) => !feedback[id]).join();
   const ready = practice.busy !== "questions";
+  const asked = useRef(new Set<string>());
   useEffect(() => {
-    if (ready && wanted) for (const id of wanted.split(",")) void explain(id);
+    if (!ready || !wanted) return;
+    for (const id of wanted.split(",")) {
+      if (asked.current.has(id)) continue;
+      asked.current.add(id);
+      void explain(id);
+    }
   }, [wanted, ready, explain]);
 
   const missed = r.missed.map((item) => feedback[item.ref.id]).filter((f): f is Feedback => !!f);

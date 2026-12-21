@@ -47,7 +47,7 @@ const LEAVE = "Your browser isn’t saving this set, so leaving will lose your a
 export default function PracticeSession({ start }: { start: Start | null }) {
   const wanted = useSearchParams().get("id");
   const practice = usePracticeSession({
-    load: () => (practice.session ? loadSession(practice.session.id) : null),
+    load: loadSession,
     save: storeSession,
   });
   const { session, begin, open, update, explain } = practice;

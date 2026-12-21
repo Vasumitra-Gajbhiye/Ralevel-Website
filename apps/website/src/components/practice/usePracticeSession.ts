@@ -53,7 +53,11 @@ export async function post<T>(path: "set" | "similar" | "questions" | "check", b
   return res.json();
 }
 
-type Store = { load: () => PracticeSession | null; save: (session: PracticeSession) => boolean };
+type Store = {
+  load: (id: string) => PracticeSession | null;
+  /** `created` is true only for a set that has just been made. */
+  save: (session: PracticeSession, created?: boolean) => boolean;
+};
 
 export type Invalid = { field: "choice" | "text" | "unit"; message: string };
 /** `limit` means too many requests from one network. */
@@ -80,6 +84,8 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
   // State is a render behind, so a quick second tap checks these instead.
   const latest = useRef<PracticeSession | null>(first);
   const working = useRef(false);
+  /** Whether the last save worked. If not, what is stored is out of date. */
+  const kept = useRef(true);
   const stored = useRef(store);
   useEffect(() => {
     stored.current = store;
@@ -90,31 +96,36 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
     setSession(next);
   }, []);
 
+  const save = useCallback((next: PracticeSession, created?: boolean) => {
+    kept.current = stored.current.save(next, created);
+    setSaving(kept.current);
+  }, []);
+
   const update = useCallback(
     (change: (session: PracticeSession) => PracticeSession) => {
       const mine = latest.current;
       if (!mine) return null;
-      const saved = stored.current.load();
-      const base = saved?.id === mine.id ? rebase(saved, mine) : mine;
+      const saved = kept.current ? stored.current.load(mine.id) : null;
+      const base = saved ? rebase(saved, mine) : mine;
       const next = change(base);
       if (next !== base) {
         const dated = { ...next, updatedAt: Date.now() };
-        setSaving(stored.current.save(dated));
+        save(dated);
         show(dated);
         return dated;
       }
       show(base);
       return base;
     },
-    [show],
+    [save, show],
   );
 
   // Another tab answered something.
   useEffect(() => {
     const sync = () => {
-      const saved = stored.current.load();
       const mine = latest.current;
-      if (saved && mine && saved.id === mine.id && JSON.stringify(saved.items) !== JSON.stringify(mine.items)) {
+      const saved = mine && stored.current.load(mine.id);
+      if (saved && JSON.stringify(saved.items) !== JSON.stringify(mine.items)) {
         show(rebase(saved, mine));
       }
     };
@@ -131,10 +142,10 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
   const begin = useCallback(
     (next: PracticeSession, response?: SetResponse) => {
       if (response) receive(response);
-      setSaving(stored.current.save(next));
+      save(next, true);
       show(next);
     },
-    [receive, show],
+    [receive, save, show],
   );
 
   /** Fetches the text of a saved set. Withdrawn questions stop counting. */
@@ -203,6 +214,13 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
     // Saved before sending, so trying again repeats this submission.
     const started = update((s) => startSubmission(saveIfNew(s, id, answer), id, uuid()));
     const submission = started?.items.find((item) => item.ref.id === id)?.submission;
+    /** Changes this set, even if the student has gone Back to another one. */
+    const settle = (change: (session: PracticeSession) => PracticeSession) => {
+      if (!started || latest.current?.id === started.id) return update(change);
+      const saved = stored.current.load(started.id);
+      if (saved) save(change(saved));
+      return null;
+    };
     try {
       // Another tab may have answered it already.
       if (!submission) return await explain(id);
@@ -212,13 +230,13 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
         return;
       }
       const now = Date.now();
-      const next = update((s) => recordAttempt(s, id, { answer, submission, feedback: result.feedback }, now));
+      const next = settle((s) => recordAttempt(s, id, { answer, submission, feedback: result.feedback }, now));
       markSeen(id, now);
-      const kept = next?.items.find((item) => item.ref.id === id)?.attempt;
-      if (kept?.submission === submission) setFeedback((known) => ({ ...known, [id]: result.feedback }));
+      const attempt = next?.items.find((item) => item.ref.id === id)?.attempt;
+      if (!next || attempt?.submission === submission) setFeedback((known) => ({ ...known, [id]: result.feedback }));
       else await explain(id);
     } catch (error) {
-      if (error instanceof PracticeError && error.status === 410) update((s) => withdraw(s, [id]));
+      if (error instanceof PracticeError && error.status === 410) settle((s) => withdraw(s, [id]));
       else setFailed(failure(error, "check"));
     } finally {
       working.current = false;
@@ -247,7 +265,8 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
         return false;
       }
       receive({ ...response, lessons: [] });
-      update((s) => addRetry(s, id, response.items[0]));
+      // Not if the student has moved on in the meantime.
+      update((s) => (s.items[s.index]?.ref.id === id ? addRetry(s, id, response.items[0]) : s));
       return true;
     } catch (error) {
       setFailed(failure(error, "similar"));
@@ -277,11 +296,13 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
     similar,
     explain,
     draft: (id: string, answer: AnswerInput) => {
+      // What is being marked can't change until it comes back.
+      if (working.current) return;
       setInvalid(null);
       setFailed(null);
       update((s) => saveDraft(s, id, answer));
     },
-    hint: (id: string) => update((s) => openHint(s, id)),
+    hint: (id: string) => !working.current && update((s) => openHint(s, id)),
     clear: () => {
       setInvalid(null);
       setFailed(null);

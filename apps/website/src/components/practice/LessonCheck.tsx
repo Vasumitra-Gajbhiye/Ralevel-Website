@@ -9,7 +9,7 @@ import {
 import type { PublicQuestion } from "@/lib/course/practice/types";
 import { startHref } from "@/lib/course/practice/urls";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Question, { primary, quiet, SimilarButton } from "./Question";
 import { usePracticeSession } from "./usePracticeSession";
 
@@ -37,8 +37,14 @@ export default function LessonCheck({
       0,
     ),
   );
+  // An answer to an older version of the question no longer means anything.
+  const load = useCallback(() => {
+    const saved = loadCheck(place);
+    const asked = saved?.items[0].ref;
+    return asked?.id === id && asked.revision === revision ? saved : null;
+  }, [place, id, revision]);
   const practice = usePracticeSession(
-    { load: () => loadCheck(place), save: (session) => storeCheck(place, session) },
+    { load, save: (session) => storeCheck(place, session) },
     [question],
     first,
   );
@@ -47,13 +53,11 @@ export default function LessonCheck({
 
   const { adopt, open } = practice;
   useEffect(() => {
-    const saved = loadCheck(place);
-    const same = saved?.items[0].ref;
-    // An answer to an older version of the question no longer means anything.
-    if (!saved || same?.id !== id || same.revision !== revision) return;
+    const saved = load();
+    if (!saved) return;
     if (saved.index === 0) adopt(saved);
     else void open(saved);
-  }, [adopt, open, place, id, revision]);
+  }, [adopt, open, load]);
 
   const session = practice.session!;
   const item = session.items[session.index] ?? session.items[0];

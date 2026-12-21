@@ -401,15 +401,23 @@ describe("storage on the device", () => {
     expect(dispatched).toEqual([PRACTICE_EVENT]);
   });
 
+  it("never drops another tab's set when saving progress in this one", () => {
+    store();
+    storeSession({ ...make(["a"], "first"), updatedAt: 1 }, true);
+    storeSession({ ...make(["a"], "second"), updatedAt: 2 }, true);
+    storeSession({ ...make(["a"], "first"), updatedAt: 3 });
+    expect(loadSessions().map((s) => s.id)).toEqual(["first", "second"]);
+  });
+
   it("replaces an unfinished set about the same thing, but keeps a finished one", () => {
     store();
     storeSession({ ...make(["a"], "first"), updatedAt: 1 });
-    storeSession({ ...make(["a"], "second"), updatedAt: 2 });
+    storeSession({ ...make(["a"], "second"), updatedAt: 2 }, true);
     expect(loadSessions().map((s) => s.id)).toEqual(["second"]);
     storeSession({ ...answer(make(["a"], "done"), "a", true), index: 1, updatedAt: 3 });
-    storeSession({ ...make(["a"], "third"), updatedAt: 4 });
+    storeSession({ ...make(["a"], "third"), updatedAt: 4 }, true);
     expect(loadSessions().map((s) => s.id)).toEqual(["third", "done"]);
-    storeSession({ ...make(["a"], "other", { topics: ["2.2"] }), updatedAt: 5 });
+    storeSession({ ...make(["a"], "other", { topics: ["2.2"] }), updatedAt: 5 }, true);
     expect(loadSessions().map((s) => s.id)).toEqual(["other", "third", "done"]);
   });
 

@@ -313,9 +313,9 @@ function write(key: string, value: unknown): boolean {
 export const loadSessions = () => parseSessions(read(SESSIONS_KEY));
 export const loadSession = (id: string) => loadSessions().find((s) => s.id === id) ?? null;
 
-/** Saves a set. A new one replaces an unfinished one about the same thing. */
-export function storeSession(session: PracticeSession) {
-  const others = loadSessions().filter((s) => s.id !== session.id && (finished(s) || !sameScope(s, session)));
+/** Saves a set. One just `created` replaces an unfinished one about the same thing. */
+export function storeSession(session: PracticeSession, created = false) {
+  const others = loadSessions().filter((s) => s.id !== session.id && (!created || finished(s) || !sameScope(s, session)));
   return write(SESSIONS_KEY, [session, ...others].slice(0, MAX_SESSIONS));
 }
 
