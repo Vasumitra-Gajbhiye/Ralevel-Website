@@ -1,4 +1,5 @@
 import { FullSection, QuickSectionBody } from "@/components/course/lesson/LessonBlocks";
+import { Units } from "@/components/course/lesson/Units";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import type { QuestionBody, SectionBody } from "@/lib/course/content/types";
 import { describeMotion } from "@/lib/course/motion-graph";
@@ -62,9 +63,11 @@ export function QuestionView({ body: q, mixUps = {} }: { body: QuestionBody; mix
             <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-slate-900">
               <Md>{q.answer.md}</Md>
               <p className="mt-1 text-xs text-slate-600">
-                Marks {q.answer.value} {UNITS[q.answer.unit].label} as right, give or take {q.answer.tolerance}
-                {q.answer.figures ? `, with at least ${plural(q.answer.figures, "significant figure")}` : ""}. Units offered:{" "}
-                {q.units.map((u) => UNITS[u].label).join(", ")}.
+                <Units>
+                  {`Marks ${q.answer.value} ${UNITS[q.answer.unit].label} as right, give or take ${q.answer.tolerance}${
+                    q.answer.figures ? `, with at least ${plural(q.answer.figures, "significant figure")}` : ""
+                  }. Units offered: ${q.units.map((u) => UNITS[u].label).join(", ")}.`}
+                </Units>
               </p>
             </div>
           </Part>
@@ -73,7 +76,7 @@ export function QuestionView({ body: q, mixUps = {} }: { body: QuestionBody; mix
               {q.slips.map((s) => (
                 <li key={s.value} className="px-4 py-3 text-sm">
                   <p className="font-semibold text-slate-900">
-                    {Number(s.value.toPrecision(4))} {UNITS[q.answer.unit].label}
+                    <Units>{`${Number(s.value.toPrecision(4))} ${UNITS[q.answer.unit].label}`}</Units>
                   </p>
                   <Md>{s.reply}</Md>
                   {mixUp(s.misconception)}

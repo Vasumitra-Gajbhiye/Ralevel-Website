@@ -81,7 +81,7 @@ export function Filters({ label, options, current }: { label: string; options: {
           }`}
         >
           {o.label}
-          {o.count !== undefined && <span className="tabular-nums opacity-70">{o.count}</span>}
+          {o.count !== undefined && <span className="tabular-nums">{o.count}</span>}
         </Link>
       ))}
     </nav>
