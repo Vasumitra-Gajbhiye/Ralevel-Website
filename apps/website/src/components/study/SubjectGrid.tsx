@@ -56,8 +56,7 @@ export function SubjectIcon({ slug }: { slug: string }) {
   );
 }
 
-const storageKey = "ralevel.savedSubjects";
-export function useSaved() {
+export function useSaved(storageKey = "ralevel.savedSubjects") {
   const [saved, setSaved] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -75,7 +74,7 @@ export function useSaved() {
     read();
     window.addEventListener("storage", read);
     return () => window.removeEventListener("storage", read);
-  }, []);
+  }, [storageKey]);
   function toggle(slug: string) {
     const next = saved.includes(slug)
       ? saved.filter((s) => s !== slug)

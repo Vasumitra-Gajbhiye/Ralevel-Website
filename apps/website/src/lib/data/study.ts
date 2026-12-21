@@ -6,6 +6,7 @@ import {
   formatSubjectLabel,
 } from "@/lib/curriculum-labels";
 import { topicPath } from "@/lib/curriculum-routes";
+import { getCachedResourceSubjects } from "./resources-homepage";
 import { FLASHCARDS_TAG } from "@/lib/flashcards/types";
 import type { StudySubject, StudyCatalogue } from "@/lib/study-catalogue";
 import resources2Data from "@/models/resources2Data";
@@ -129,44 +130,65 @@ export function getStudyTopics() {
 type DeckRow = {
   subject: string;
   slug: string;
-  live: { title: string; topic?: string; level?: string; board?: string };
+  live: {
+    title: string;
+    topic?: string;
+    level?: string;
+    board?: string;
+    cardCount: number;
+  };
 };
-export function getStudyDecks() {
-  return cachedQuery(
-    ["study", "decks"],
-    async () => {
-      await connectDB();
-      const rows = await FlashcardDeck.find(
-        { live: { $ne: null } },
-        {
-          _id: 0,
-          subject: 1,
-          slug: 1,
-          "live.title": 1,
-          "live.topic": 1,
-          "live.level": 1,
-          "live.board": 1,
-        },
-      )
-        .sort({ "live.title": 1 })
-        .lean<DeckRow[]>();
-      return rows.map(({ live, subject, slug }) => ({
+
+export async function getStudyDecks() {
+  const [subjects, rows] = await Promise.all([
+    getCachedResourceSubjects(),
+    cachedQuery(
+      ["study", "deck-library"],
+      async () => {
+        await connectDB();
+        return FlashcardDeck.find(
+          { live: { $ne: null } },
+          {
+            _id: 0,
+            subject: 1,
+            slug: 1,
+            "live.title": 1,
+            "live.topic": 1,
+            "live.level": 1,
+            "live.board": 1,
+            "live.cardCount": 1,
+          },
+        )
+          .sort({ "live.title": 1 })
+          .lean<DeckRow[]>();
+      },
+      { revalidate: 3600, tags: [FLASHCARDS_TAG] },
+    ),
+  ]);
+  const names = new Map(subjects.map((s) => [s.slug, s.subject]));
+  return rows.flatMap(({ subject, slug, live }) => {
+    const name = names.get(subject);
+    if (!name) return [];
+    return [
+      {
+        subject,
+        slug,
+        name,
+        board: live.board ?? "",
+        level: live.level ?? "",
+        cardCount: live.cardCount,
         title: live.title,
-        detail: [
-          formatSubjectLabel(subject),
-          "Flashcards",
-          live.board,
-          live.level,
-        ]
+        detail: [name, "Flashcards", live.board, live.level]
           .filter(Boolean)
           .join(" · "),
         keywords: live.topic ?? "",
         href: "/flashcards/" + subject + "/" + slug,
-      }));
-    },
-    { revalidate: 3600, tags: [FLASHCARDS_TAG] },
-  );
+      },
+    ];
+  });
 }
+
+export type LibraryDeck = Awaited<ReturnType<typeof getStudyDecks>>[number];
 
 export async function getStudyCatalogue(): Promise<StudyCatalogue> {
   const [subjects, topics, decks] = await Promise.all([
@@ -174,5 +196,14 @@ export async function getStudyCatalogue(): Promise<StudyCatalogue> {
     getStudyTopics(),
     getStudyDecks(),
   ]);
-  return { subjects, topics, decks };
+  return {
+    subjects,
+    topics,
+    decks: decks.map(({ title, detail, keywords, href }) => ({
+      title,
+      detail,
+      keywords,
+      href,
+    })),
+  };
 }

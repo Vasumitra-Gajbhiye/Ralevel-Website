@@ -92,29 +92,6 @@ export function Choice({
   );
 }
 
-export function LinkBrowser({
-  items,
-  label,
-}: {
-  items: StudyLink[];
-  label: string;
-}) {
-  const [query, setQuery] = useState("");
-  const results = items.filter((i) =>
-    matchesStudyQuery([i.title, i.detail, i.keywords].join(" "), query),
-  );
-  return (
-    <div className="space-y-5">
-      <StudyFilter query={query} setQuery={setQuery} placeholder={label} />
-      {results.length ? (
-        <LinkList items={results} />
-      ) : (
-        <p role="status">No matches. Try a shorter search.</p>
-      )}
-    </div>
-  );
-}
-
 export default function Library({
   subjects,
   mode = "resources",
