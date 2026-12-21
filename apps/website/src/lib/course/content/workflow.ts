@@ -135,7 +135,7 @@ export function requestChanges(
     reasons,
     ...(seconds !== undefined && { seconds }),
   });
-  return hide && !isHidden(next) ? hideItem(next, actor, { reason: note }, at) : next;
+  return hide && shownRevision(next) && !isHidden(next) ? hideItem(next, actor, { reason: note }, at) : next;
 }
 
 /** Approves exactly this revision and gives it to students. */

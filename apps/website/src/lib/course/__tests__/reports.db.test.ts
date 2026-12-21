@@ -86,9 +86,9 @@ describe.skipIf(!enabled)("lesson report route (test database)", () => {
     const { id } = await res.json();
     const rows = await db.collection("lessonreports").find({}).toArray();
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ publicId: id, section: "motion-graphs", category: "typo", revision: 1 });
+    expect(rows[0]).toMatchObject({ publicId: id, section: "motion-graphs", category: "typo", revision: 1, status: "open" });
     expect(Object.keys(rows[0]).sort()).toEqual(
-      ["__v", "_id", "category", "course", "createdAt", "note", "publicId", "revision", "section", "topicId", "updatedAt", "view"].sort(),
+      ["__v", "_id", "category", "course", "createdAt", "note", "publicId", "revision", "section", "status", "topicId", "updatedAt", "view"].sort(),
     );
   });
 

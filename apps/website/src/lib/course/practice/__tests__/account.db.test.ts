@@ -21,16 +21,19 @@ vi.mock("@/lib/getAuthSession", () => ({ getAuthSession: async () => env.session
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name === "ralevel_test_days" && env.days ? { name, value: String(env.days) } : undefined) }),
 }));
-vi.mock("@/lib/course/questions", async (original) => {
-  const real = await original<typeof import("@/lib/course/questions")>();
+vi.mock("@/lib/course/content/live", async (original) => {
+  const real = await original<typeof import("@/lib/course/content/live")>();
   return {
     ...real,
-    questionBanks: (course: Parameters<typeof real.questionBanks>[0]) =>
-      real.questionBanks(course).map((bank) =>
-        env.withdrawn.size
-          ? { ...bank, questions: bank.questions.map((q) => (env.withdrawn.has(q.id) ? { ...q, withdrawn: { reason: "test", at: "2026-12-21" } } : q)) }
-          : bank,
-      ),
+    liveCourse: async (entry: Parameters<typeof real.liveCourse>[0]) => {
+      const live = await real.liveCourse(entry);
+      if (!env.withdrawn.size) return live;
+      const banks = live.banks.map((bank) => ({
+        ...bank,
+        questions: bank.questions.map((q) => (env.withdrawn.has(q.id) ? { ...q, withdrawn: { reason: "test", at: "2026-12-21" } } : q)),
+      }));
+      return { ...live, banks };
+    },
   };
 });
 
@@ -126,6 +129,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
     notebookLib = await import("../notebook");
     bank = await import("../bank");
     record = await import("../record");
+    await mongoose.connection.collection("courseitems").deleteMany({});
     await Promise.all([Attempt.init(), FollowUp.init(), Activity.init(), Settings.init(), Cards.init()]);
   });
 
@@ -964,7 +968,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
       await answer("p21-robot", true, { extra: true });
       const other = newSignedIn();
       await send(body("p21-swimmer", rightAnswer("p21-swimmer"), { account: `clerk_${other}` }));
-      const entry = bank.practiceEntry(COURSE)!;
+      const entry = (await bank.practiceCourse(COURSE))!;
       expect((await record.readAttempts(student, COURSE)).map((a) => a.question)).toEqual(["p21-ball-slope", "p21-robot"]);
       expect(await record.seenQuestions(student, COURSE)).toEqual(["p21-ball-slope", "p21-robot"]);
       expect(await record.seenQuestions(other, COURSE)).toEqual(["p21-swimmer"]);
@@ -976,7 +980,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
     it("keeps practising from the device's list when the account can't be read", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       vi.spyOn(Attempt, "aggregate").mockRejectedValueOnce(new Error("down") as never);
-      const entry = bank.practiceEntry(COURSE)!;
+      const entry = (await bank.practiceCourse(COURSE))!;
       expect(await record.withAccount(student, entry, ["p21-lift"])).toEqual(["p21-lift"]);
     });
 
@@ -985,7 +989,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
       await answer("p21-robot", true, { extra: true });
       env.days = 1;
       await answer("p21-drone", false, { set: uuid() });
-      const gaps = await notebookLib.contentGaps(bank.practiceEntry(COURSE)!);
+      const gaps = await notebookLib.contentGaps((await bank.practiceCourse(COURSE))!);
       expect(gaps).toEqual([{ skill: "signed-area", title: expect.any(String), students: 1 }]);
       expect(JSON.stringify(gaps)).not.toContain(student);
     });

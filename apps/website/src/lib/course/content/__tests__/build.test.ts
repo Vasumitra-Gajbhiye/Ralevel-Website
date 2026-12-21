@@ -1,0 +1,189 @@
+import { describe, expect, it, vi } from "vitest";
+import { questionBanks } from "../../questions";
+import type { Question } from "../../questions/types";
+import { findEntry } from "../../registry";
+import { buildLive, servedRevisions, type ItemState } from "../build";
+import { itemId, seedItems } from "../seeds";
+import type { Item, Origin, QuestionBody } from "../types";
+import { ann, at, seedCourse } from "./helpers";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/mongodb", () => ({ default: async () => {} }));
+
+const KEY = "cambridge/physics/9702/2025-2027" as const;
+const entry = findEntry(KEY)!;
+const ID = "p21-cyclist";
+const seeds = seedItems(KEY);
+const seed = seeds.find((i) => i.kind === "question" && i.ref === ID)!;
+const original = seed.revisions[0].body as QuestionBody;
+const plan = entry.associations.lessons.find((l) => l.topicId === "2.1")!;
+const firstSection = seeds.find((i) => i.kind === "section" && i.ref === plan.sections[0].id)!;
+
+const rev = (revision: number, origin: Origin = "person") => ({
+  revision,
+  body: { ...original, prompt: `Prompt ${revision}`, sum: "(600-200)/80" } as QuestionBody,
+  by: ann,
+  at: at(revision),
+  origin,
+  note: "",
+  source: "",
+});
+const ok = (...revisions: number[]) => revisions.map((revision) => ({ revision, by: ann, at: at(revision) }));
+const hide = (revision: number, reason = "wrong") => ({ revision, reason, by: ann, at: at(99) });
+
+function course(patch: Partial<Item>, { drafts = false, base = seed }: { drafts?: boolean; base?: Item } = {}) {
+  const items = seeds.map((i) => (i._id === base._id ? { ...base, ...patch } : i));
+  const body = (item: ItemState, revision: number) => items.find((i) => i._id === item._id)!.revisions.find((r) => r.revision === revision)!.body;
+  return buildLive(entry, questionBanks(KEY), items, body, { drafts });
+}
+const served = (live: ReturnType<typeof course>): Question[] => live.banks.flatMap((b) => b.questions).filter((q) => q.id === ID);
+const numbers = (live: ReturnType<typeof course>) => served(live).map((q) => q.revision);
+
+const state = (revisions: [number, Origin][], approved: number[] = []): ItemState => ({
+  ...seed,
+  revisions: revisions.map(([revision, origin]) => ({ revision, origin, at: at(revision) })),
+  approvals: ok(...approved),
+  hidden: [],
+});
+
+describe("servedRevisions", () => {
+  it("is every approved revision, oldest first", () => {
+    expect(servedRevisions(state([[1, "code"], [2, "person"], [3, "person"]], [3, 1]), false)).toEqual([1, 3]);
+  });
+
+  it("never has an unapproved edit or AI revision, with drafts on or off", () => {
+    const item = state([[1, "code"], [2, "person"], [3, "ai"]]);
+    expect(servedRevisions(item, false)).toEqual([]);
+    expect(servedRevisions(item, true)).toEqual([1]);
+  });
+
+  it("adds only our first draft while drafts are on, once", () => {
+    expect(servedRevisions(state([[1, "code"]], [1]), true)).toEqual([1]);
+    expect(servedRevisions(state([[1, "person"]]), true)).toEqual([]);
+    expect(servedRevisions(state([[1, "code"], [2, "person"]], [2]), true)).toEqual([1, 2]);
+  });
+});
+
+describe("a course with nothing reviewed", () => {
+  it("serves no question and no lesson with drafts off", () => {
+    const live = seedCourse(KEY, { drafts: false });
+    expect(live.banks.flatMap((b) => b.questions)).toEqual([]);
+    expect(live.lessons).toEqual([]);
+  });
+
+  it("serves only our first drafts with drafts on, none of them approved", () => {
+    const live = seedCourse(KEY);
+    const all = live.banks.flatMap((b) => b.questions);
+    expect(all.length).toBe(questionBanks(KEY).flatMap((b) => b.questions).filter((q) => q.revision === 1).length);
+    expect(all.every((q) => q.revision === 1 && q.review.status !== "approved")).toBe(true);
+    expect(live.lessons.map((l) => l.topicId)).toEqual(["2.1"]);
+    expect(live.lessons[0].review.status).not.toBe("approved");
+  });
+
+  it("keeps the bank's skills, checks and reserves", () => {
+    const [frame] = questionBanks(KEY);
+    const [bank] = seedCourse(KEY).banks;
+    expect({ ...bank, questions: [] }).toEqual({ ...frame, questions: [] });
+  });
+});
+
+describe("questions", () => {
+  it("never serves an edit or an AI revision before a person approves it", () => {
+    const revisions = [rev(1, "code"), rev(2, "person"), rev(3, "ai")];
+    expect(numbers(course({ revisions }))).toEqual([]);
+    expect(numbers(course({ revisions }, { drafts: true }))).toEqual([1]);
+    expect(numbers(course({ revisions, approvals: ok(1) }))).toEqual([1]);
+  });
+
+  it("serves a revision, with the approver's name, once it is approved", () => {
+    const [q] = served(course({ revisions: [rev(1), rev(2)], approvals: ok(2) }));
+    expect(q).toMatchObject({ id: ID, revision: 2, course: KEY, topicId: "2.1", prompt: "Prompt 2", review: { status: "approved", reviewer: "Ann", reference: "Revision 2" } });
+    expect(q).not.toHaveProperty("withdrawn");
+  });
+
+  it("marks a hidden revision as withdrawn, and every older one", () => {
+    const live = course({ revisions: [rev(1), rev(2), rev(3)], approvals: ok(1, 2, 3), hidden: [hide(2, "mistake")] });
+    expect(numbers(live)).toEqual([1, 2, 3]);
+    const [one, two, three] = served(live);
+    expect(one.withdrawn).toMatchObject({ reason: "mistake" });
+    expect(two.withdrawn).toEqual({ reason: "mistake", at: at(99).toISOString() });
+    expect(three).not.toHaveProperty("withdrawn");
+  });
+
+  it("withdraws everything when the newest is hidden", () => {
+    const live = course({ revisions: [rev(1), rev(2)], approvals: ok(1, 2), hidden: [hide(2)] });
+    expect(served(live).every((q) => q.withdrawn)).toBe(true);
+  });
+
+  it("withdraws our first draft when it is hidden", () => {
+    const [q] = served(course({ hidden: [hide(1, "bad")] }, { drafts: true }));
+    expect(q.withdrawn).toMatchObject({ reason: "bad" });
+  });
+
+  it("makes a restored revision the current one, with the older approved ones still findable", () => {
+    const restored = { ...rev(3), body: rev(1).body, restores: 1 };
+    const live = course({ revisions: [rev(1), rev(2), restored], approvals: ok(1, 2, 3) });
+    const qs = served(live);
+    expect(qs.map((q) => q.revision)).toEqual([1, 2, 3]);
+    expect(Math.max(...numbers(live))).toBe(3);
+    expect(qs.map((q) => q.prompt)).toEqual(["Prompt 1", "Prompt 2", "Prompt 1"]);
+    expect(qs.some((q) => q.withdrawn)).toBe(false);
+  });
+
+  it("never lets the staff-only sum reach a bank", () => {
+    const live = course({ revisions: [rev(1)], approvals: ok(1) });
+    expect(served(live)[0]).not.toHaveProperty("sum");
+    expect(JSON.stringify(live.banks)).not.toMatch(/"sum":/);
+    expect(JSON.stringify(live)).not.toContain("(600-200)/80");
+  });
+
+  it("leaves every other question as it was", () => {
+    const ids = (live: ReturnType<typeof course>) => live.banks.flatMap((b) => b.questions.map((q) => `${q.id}@${q.revision}`)).sort();
+    expect(ids(course({ revisions: [rev(1)], approvals: ok(1) }, { drafts: true }))).toEqual(ids(seedCourse(KEY)));
+  });
+});
+
+describe("lessons", () => {
+  const others = plan.sections.slice(1).length;
+
+  it("leaves a hidden section out of the lesson", () => {
+    const live = course({ hidden: [hide(1)] }, { drafts: true, base: firstSection });
+    expect(live.lessons[0].sections.map((s) => s.id)).toEqual(plan.sections.slice(1).filter((s) => seeds.some((i) => i.ref === s.id && i.revisions.length)).map((s) => s.id));
+    expect(live.lessons[0].sections).toHaveLength(seedCourse(KEY).lessons[0].sections.length - 1);
+    expect(others).toBeGreaterThan(0);
+  });
+
+  it("brings the section back with a newer approved revision", () => {
+    const section = firstSection.revisions[0];
+    const next = { ...section, revision: 2, origin: "person" as const, at: at(2) };
+    const live = course({ revisions: [section, next], approvals: ok(2), hidden: [hide(1)] }, { drafts: true, base: firstSection });
+    const found = live.lessons[0].sections.find((s) => s.id === firstSection.ref)!;
+    expect(found.revision).toBe(2);
+    expect(found.review?.status).toBe("approved");
+  });
+
+  it("serves only an approved section with drafts off, as approved", () => {
+    const live = course({ approvals: ok(1) }, { base: firstSection });
+    expect(live.lessons).toHaveLength(1);
+    expect(live.lessons[0].sections.map((s) => s.id)).toEqual([firstSection.ref]);
+    expect(live.lessons[0].review.status).toBe("approved");
+    expect(live.lessons[0].revision).toBe(1);
+  });
+
+  it("is not approved while any section in it isn't", () => {
+    expect(seedCourse(KEY).lessons[0].sections.every((s) => s.review?.status !== "approved")).toBe(true);
+    const live = course({ approvals: ok(1) }, { base: firstSection, drafts: true });
+    expect(live.lessons[0].review.status).not.toBe("approved");
+  });
+
+  it("has no lesson when every section is hidden", () => {
+    const written = seeds.filter((i) => i.kind === "section" && i.topicId === "2.1" && i.revisions.length);
+    const items = seeds.map((i) => (written.includes(i) ? { ...i, hidden: [hide(1)] } : i));
+    const live = buildLive(entry, questionBanks(KEY), items, (item, r) => items.find((i) => i._id === item._id)!.revisions.find((x) => x.revision === r)!.body, { drafts: true });
+    expect(live.lessons).toEqual([]);
+  });
+
+  it("takes a section's ids from the plan", () => {
+    expect(itemId(KEY, "section", firstSection.ref, "2.1")).toBe(firstSection._id);
+  });
+});

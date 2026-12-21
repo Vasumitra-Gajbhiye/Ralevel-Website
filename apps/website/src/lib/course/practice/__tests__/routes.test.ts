@@ -10,6 +10,7 @@ vi.mock("@/lib/mongodb", () => ({ default: db.connect }));
 vi.mock("@/lib/getAuthSession", () => ({ getAuthSession: async () => null }));
 const limited = vi.hoisted(() => ({ enforceRateLimit: vi.fn<() => Promise<Response | null>>(async () => null) }));
 vi.mock("@/lib/rateLimit", () => limited);
+vi.mock("@/lib/course/content/live", async () => (await import("../../content/__tests__/helpers")).mockLive("cambridge/physics/9702/2025-2027"));
 
 import { POST as checkRoute } from "@/app/api/practice/check/route";
 import { POST as questionsRoute } from "@/app/api/practice/questions/route";

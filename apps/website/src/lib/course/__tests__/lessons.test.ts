@@ -1,6 +1,6 @@
 import katex from "katex";
 import { describe, expect, it, vi } from "vitest";
-import { lessonRevision } from "../lessons";
+import { lessonRevisions } from "../lessons";
 import { sortBySyllabusId } from "../ids";
 import { motion, V_MAX, T_MAX } from "../motion-graph";
 import { lessonNeighbours, publishedView } from "../view";
@@ -8,7 +8,8 @@ import { entry, KEY } from "./fixtures";
 
 vi.mock("server-only", () => ({}));
 
-const lesson = lessonRevision(KEY, "2.1")!;
+const lessonOf = (key: string, topic: string) => lessonRevisions(key as typeof KEY).find((l) => l.topicId === topic) ?? null;
+const lesson = lessonOf(KEY, "2.1")!;
 const plan = entry.associations.lessons.find((l) => l.topicId === "2.1")!;
 /** Every string in the revision, wherever it is nested. */
 const strings = (value: unknown): string[] =>
@@ -17,8 +18,8 @@ const strings = (value: unknown): string[] =>
 describe("the 2.1 lesson revision", () => {
   it("is found only for its own edition and topic", () => {
     expect(lesson.course).toBe(KEY);
-    expect(lessonRevision("cambridge/physics/9702/2028-2030", "2.1")).toBeNull();
-    expect(lessonRevision(KEY, "2.2")).toBeNull();
+    expect(lessonOf("cambridge/physics/9702/2028-2030", "2.1")).toBeNull();
+    expect(lessonOf(KEY, "2.2")).toBeNull();
   });
 
   it("has the planned sections in order, so anchors and bookmarks work", () => {
