@@ -23,6 +23,8 @@ export type AttemptFacts = {
   at: number;
   /** The student's local day when they answered, as YYYY-MM-DD. */
   day: string;
+  /** Worked out from the answers before it. */
+  kind?: AttemptKind;
 };
 
 export type FollowUp = {
@@ -41,8 +43,10 @@ export type FollowUp = {
 /**
  * The state of one skill after these answers. A miss opens it, however many
  * there are, and sets the check for the next day. Only a new question, answered
- * right without the hint on a later day, clears it. `withdrawn` questions had a
- * mistake, so missing one says nothing about the student.
+ * right without the hint once the check is due, clears it. An extra question
+ * straight after a miss never does, whenever it is answered. `withdrawn`
+ * questions had a mistake, so missing one says nothing about the student. One
+ * they got right still counts, because our mistake shouldn't cost them.
  */
 export function followUp(
   attempts: readonly AttemptFacts[],
@@ -61,7 +65,7 @@ export function followUp(
         due: addDays(a.day, 1),
         ...(a.misconception && { misconception: a.misconception }),
       };
-    } else if (state?.status === "open" && fresh && a.day > state.missedOn) {
+    } else if (state?.status === "open" && fresh && a.kind !== "retry" && a.day >= state.due) {
       state = a.hint
         ? { ...state, due: addDays(a.day, 1), hinted: true }
         : { ...state, status: "cleared", clearedOn: a.day };

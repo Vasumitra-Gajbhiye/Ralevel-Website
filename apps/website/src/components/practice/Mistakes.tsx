@@ -216,7 +216,7 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
         <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3.5 hover:bg-slate-50 sm:px-5 [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h3 className="font-semibold tracking-tight text-slate-900">{capital(title)}</h3>
+              <span className="font-semibold tracking-tight text-slate-900">{capital(title)}</span>
               <When item={item} today={today} />
             </span>
             <span className="mt-1 block text-sm text-slate-600">
@@ -241,16 +241,16 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
               <ArrowUpRight aria-hidden size={16} />
             </Link>
           </div>
-          {status === "later" && action && !item.hinted && (
+          {status === "later" && action && (
             <p className="mt-1 text-sm text-slate-600">Extra practice now won’t clear it. Your check is ready {dueDayWording(item.due, today)}.</p>
           )}
           {answers.length > 0 && (
             <>
-              <h4 className="mt-5 text-sm font-semibold text-slate-900">Your answers</h4>
+              <h3 className="mt-5 text-sm font-semibold text-slate-900">Your answers</h3>
               <ol className="ph-no-capture mt-2 space-y-3">
-                {answers.map((answer) => (
+                {answers.map((answer, index) => (
                   <Answered
-                    key={`${answer.question} ${answer.day} ${answer.kind}`}
+                    key={`${answer.question} ${index}`}
                     answer={answer}
                     today={today}
                     linked={answer.explain.href === explain.href}

@@ -24,7 +24,8 @@ export function useNotebook(
   // Kept with whose it is, so switching account never shows the last student's.
   const [held, setHeld] = useState<{ owner: Owner; notebook: Notebook } | null>(null);
   const notebook = held ? (held.owner === owner ? held.notebook : null) : initial;
-  const [failed, setFailed] = useState(false);
+  const [failedFor, setFailedFor] = useState<Owner | undefined>();
+  const failed = failedFor === owner;
   const latest = useRef(initial);
   /** Only the newest request may change the page. */
   const [turn] = useState({ count: 0 });
@@ -35,7 +36,7 @@ export function useNotebook(
     const settle = (next: Notebook | null, failed = false) => {
       if (mine !== turn.count) return;
       if (next) setHeld({ owner, notebook: (latest.current = next) });
-      setFailed(failed);
+      setFailedFor(failed ? owner : undefined);
     };
     const today = localToday(clientNow());
     try {
