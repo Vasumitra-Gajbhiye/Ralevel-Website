@@ -19,6 +19,7 @@ const HEAD = { userId: "maeve", name: "Maeve", canPublish: true, via: "web" as c
 describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
   let service: typeof import("../service");
   let progress: typeof import("../progress");
+  let stats: typeof import("../stats");
   let pub: typeof import("../public");
   let api: typeof import("@/app/api/flashcards/reviews/route");
   let Deck: typeof import("@/models/flashcardDeck").default;
@@ -32,11 +33,11 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
     const { revision } = await service.getDeck(id);
     await service.runDeckAction(id, { action: "publish", revision, note: "" }, HEAD);
   };
-  const makeDeck = async (count: number) => {
+  const makeDeck = async (count: number, title = "Waves") => {
     const { id, cardIds } = await service.createDeck(
       {
         subject: SUBJECT,
-        title: "Waves",
+        title,
         description: "",
         board: "",
         level: "",
@@ -74,6 +75,7 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
     process.env.MONGODB_URI = "mongodb://127.0.0.1:27028/ralevel_test";
     service = await import("../service");
     progress = await import("../progress");
+    stats = await import("../stats");
     pub = await import("../public");
     api = await import("@/app/api/flashcards/reviews/route");
     Deck = (await import("@/models/flashcardDeck")).default;
@@ -190,5 +192,114 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
     session.current = { userId: "clerk_student", userData: { id: student } };
     expect((await post(good)).status).toBe(200);
     expect(await Progress.countDocuments({ userId: student })).toBe(1);
+  });
+
+  it("counts learned and due cards in a deck, live cards only", async () => {
+    const { id, cardIds } = await makeDeck(5);
+    const deck = async () => (await pub.findLiveDeck(SUBJECT, "waves"))!;
+    expect(await stats.getDeckProgress(student, await deck())).toEqual({
+      started: false,
+      learned: 0,
+      due: 0,
+      total: 5,
+    });
+
+    await rate(id, cardIds[0], "got_it");
+    await rate(id, cardIds[1], "almost");
+    await rate(id, cardIds[2], "forgot", now - 48 * HOUR);
+    await rate(id, cardIds[3], "got_it", now - 96 * HOUR);
+    await rate(id, cardIds[3], "forgot", now - 24 * HOUR);
+    const row = await Progress.findOne({ cardId: cardIds[3] }).lean<{ lastRating: string } | null>();
+    expect(row?.lastRating).toBe("forgot");
+    expect(await stats.getDeckProgress(student, await deck(), new Date(now))).toEqual({
+      started: true,
+      learned: 2,
+      due: 2,
+      total: 5,
+    });
+
+    await editCards(id, (cards) => cards.filter((card) => card.id !== cardIds[1]));
+    expect(await stats.getDeckProgress(student, await deck(), new Date(now))).toMatchObject({
+      learned: 1,
+      total: 4,
+    });
+  });
+
+  it("judges rows saved before lastRating by their interval", async () => {
+    const { id, cardIds } = await makeDeck(2);
+    await rate(id, cardIds[0], "got_it");
+    await rate(id, cardIds[1], "forgot");
+    await Progress.updateMany({ userId: student }, { $unset: { lastRating: 1 } });
+    const progressNow = await stats.getDeckProgress(
+      student,
+      (await pub.findLiveDeck(SUBJECT, "waves"))!,
+    );
+    expect(progressNow.learned).toBe(1);
+  });
+
+  it("gives each started deck of a subject its progress, by slug", async () => {
+    const waves = await makeDeck(3);
+    await makeDeck(2, "Optics");
+    await rate(waves.id, waves.cardIds[0], "got_it");
+    const decks = await pub.findLiveCardIds(SUBJECT);
+    expect(decks).toHaveLength(2);
+    expect(await stats.getSubjectProgress(student, decks)).toEqual({
+      waves: { started: true, learned: 1, due: 0, total: 3 },
+    });
+    expect(await stats.getSubjectProgress(student, [])).toEqual({});
+  });
+
+  it("stays fast for a student with 10,000 progress rows", async () => {
+    const { id, cardIds } = await makeDeck(200);
+    const optics = await makeDeck(200, "Optics");
+    const row = (deckId: unknown, cardId: string, i: number) => ({
+      userId: new mongoose.Types.ObjectId(student),
+      deckId,
+      cardId,
+      due: new Date(now + (i % 30) * 24 * HOUR),
+      lastReview: new Date(now - 24 * HOUR),
+      interval: (i % 5) + 1,
+      stability: 3,
+      difficulty: 5,
+      reps: 1,
+      lapses: 0,
+      state: 2,
+      lastRating: i % 4 === 0 ? "forgot" : "got_it",
+    });
+    // Rows in 48 other decks, plus every card of the two decks here.
+    const other = Array.from({ length: 9600 }, (_, i) =>
+      row(new mongoose.Types.ObjectId(), `c${i}`, i),
+    );
+    await Progress.insertMany(
+      [
+        ...other,
+        ...cardIds.map((cardId, i) => row(new mongoose.Types.ObjectId(id), cardId, i)),
+        ...optics.cardIds.map((cardId, i) => row(new mongoose.Types.ObjectId(optics.id), cardId, i)),
+      ],
+      { lean: true },
+    );
+    const deck = (await pub.findLiveDeck(SUBJECT, "waves"))!;
+    const decks = await pub.findLiveCardIds(SUBJECT);
+    await stats.getDeckProgress(student, deck); // warm up
+
+    const time = async (fn: () => Promise<unknown>) => {
+      const start = performance.now();
+      await fn();
+      return performance.now() - start;
+    };
+    expect(await stats.getDeckProgress(student, deck, new Date(now))).toMatchObject({
+      learned: 150,
+      total: 200,
+    });
+    const deckMs = await time(() => stats.getDeckProgress(student, deck));
+    const subjectMs = await time(() => stats.getSubjectProgress(student, decks));
+    console.info(`10,000 rows: deck ${deckMs.toFixed(1)} ms, subject ${subjectMs.toFixed(1)} ms`);
+    expect(deckMs).toBeLessThan(100);
+    expect(subjectMs).toBeLessThan(100);
+
+    const plan = await Progress.find({ deckId: { $in: decks.map((d) => d.id) }, userId: student })
+      .explain("executionStats");
+    const { executionStats } = plan as unknown as { executionStats: { totalDocsExamined: number } };
+    expect(executionStats.totalDocsExamined).toBe(400);
   });
 });

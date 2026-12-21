@@ -7,6 +7,7 @@ import connectDB from "@/lib/mongodb";
 import FlashcardDeck from "@/models/flashcardDeck";
 import type { ResourceSubjectSummary } from "@/types/resources2";
 import { toCard } from "./cards";
+import type { DeckCardIds } from "./stats";
 import { FLASHCARDS_TAG, type Card, type DeckDetails, type LiveDeck, type LiveDeckSummary } from "./types";
 
 const CACHE = { revalidate: 3600, tags: [FLASHCARDS_TAG] };
@@ -63,6 +64,20 @@ export async function findLiveDeck(subject: string, slug: string): Promise<LiveD
   return doc && { ...toSummary(doc), id: String(doc._id), cards: doc.live.cards.map(toCard) };
 }
 
+/** Each live deck's id and card ids, for counting a student's progress. */
+export async function findLiveCardIds(subject: string): Promise<DeckCardIds[]> {
+  await connectDB();
+  const docs = await FlashcardDeck.find(
+    { subject, ...LIVE },
+    { slug: 1, "live.cards.id": 1 },
+  ).lean<{ _id: unknown; slug: string; live: { cards: { id: string }[] } }[]>();
+  return docs.map((doc) => ({
+    id: String(doc._id),
+    slug: doc.slug,
+    cardIds: doc.live.cards.map((card) => card.id),
+  }));
+}
+
 /* ---------------------------------- Pages --------------------------------- */
 
 export type FlashcardSubject = ResourceSubjectSummary & { decks: number };
@@ -104,6 +119,10 @@ export async function getSubjectDecks(
   const decks = await cachedQuery(["flashcards", "decks", slug], () => findLiveDecks(slug), CACHE);
   return { subject, decks };
 }
+
+/** Call only for a subject getSubjectDecks has found. */
+export const getSubjectCardIds = (slug: string) =>
+  cachedQuery(["flashcards", "card-ids", slug], () => findLiveCardIds(slug), CACHE);
 
 export async function getLiveDeck(
   subjectSlug: string,

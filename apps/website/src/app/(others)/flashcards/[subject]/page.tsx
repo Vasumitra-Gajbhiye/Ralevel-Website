@@ -1,8 +1,10 @@
 import BackLink from "@/components/flashcards/BackLink";
 import DeckList from "@/components/flashcards/DeckList";
+import SubjectDeckList from "@/components/flashcards/SubjectDeckList";
 import { getSubjectDecks } from "@/lib/flashcards/public";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 type Props = { params: Promise<{ subject: string }> };
 
@@ -26,7 +28,9 @@ export default async function SubjectFlashcardsPage({ params }: Props) {
       <BackLink href="/flashcards">All subjects</BackLink>
       <h1 className="mb-8 mt-3 text-3xl font-bold sm:text-4xl">{subject.subject} flashcards</h1>
       {decks.length > 0 ? (
-        <DeckList subject={subject.slug} decks={decks} />
+        <Suspense fallback={<DeckList subject={subject.slug} decks={decks} />}>
+          <SubjectDeckList subject={subject.slug} decks={decks} />
+        </Suspense>
       ) : (
         <p className="text-slate-500">No decks for {subject.subject} yet. Check back soon.</p>
       )}

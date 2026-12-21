@@ -9,6 +9,7 @@ import FlashcardProgress from "@/models/flashcardProgress";
 import mongoose from "mongoose";
 import { toCard } from "./cards";
 import { applyRating, dueBy, type Schedule } from "./schedule";
+import type { Rating } from "./session";
 import type { LiveDeck, StudyCard } from "./types";
 
 /** New cards introduced in one sitting. */
@@ -116,27 +117,31 @@ export async function saveReviews(
   }).lean<Row[]>();
   const saved = new Map(rows.map((row) => [keyOf(row.deckId, row.cardId), row]));
 
-  const next = new Map<string, { deckId: string; cardId: string; schedule: Schedule }>();
+  const next = new Map<
+    string,
+    { deckId: string; cardId: string; schedule: Schedule; rating: Rating }
+  >();
   for (const { deckId, cardId, rating, at } of valid) {
     const key = keyOf(deckId, cardId);
     const current: Schedule | null = next.get(key)?.schedule ?? saved.get(key) ?? null;
     const schedule = applyRating(current, rating, at);
-    if (schedule !== current) next.set(key, { deckId, cardId, schedule });
+    if (schedule !== current) next.set(key, { deckId, cardId, schedule, rating });
   }
   if (next.size === 0) return;
 
   // If another tab saved the same card first, its rating stands: the update
   // matches nothing, or the insert hits the unique index.
-  const writes = [...next].map(([key, { deckId, cardId, schedule }]) => {
+  const writes = [...next].map(([key, { deckId, cardId, schedule, rating }]) => {
     const row = saved.get(key);
+    const fields = { ...schedule, lastRating: rating };
     return row
       ? {
           updateOne: {
             filter: { _id: row._id, lastReview: row.lastReview },
-            update: { $set: schedule },
+            update: { $set: fields },
           },
         }
-      : { insertOne: { document: { userId, deckId, cardId, ...schedule } } };
+      : { insertOne: { document: { userId, deckId, cardId, ...fields } } };
   });
   try {
     await FlashcardProgress.bulkWrite(writes, { ordered: false });

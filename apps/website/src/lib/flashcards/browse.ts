@@ -35,3 +35,10 @@ export function groupByTopic(
       : a.topic.localeCompare(b.topic, "en", { numeric: true, sensitivity: "base" }),
   );
 }
+
+/** "12 of 20 learned · 5 due", leaving out due when nothing is. */
+export function progressLine({ learned, total, due }: { learned: number; total: number; due: number }) {
+  const parts = [`${learned} of ${total} learned`];
+  if (due > 0) parts.push(`${due} due`);
+  return parts.join(" · ");
+}
