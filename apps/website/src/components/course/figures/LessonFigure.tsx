@@ -3,11 +3,14 @@ import FreeFallApparatusFigure from "./FreeFallApparatusFigure";
 import JourneyFigure from "./JourneyFigure";
 import ProjectileFigure from "./ProjectileFigure";
 import SecantTangentFigure from "./SecantTangentFigure";
+import ThreeGraphsFigure from "./ThreeGraphsFigure";
 
 export default function LessonFigure({ id }: { id: FigureId }) {
   switch (id) {
     case "journey":
       return <JourneyFigure />;
+    case "three-graphs":
+      return <ThreeGraphsFigure />;
     case "secant-tangent":
       return <SecantTangentFigure />;
     case "free-fall-apparatus":

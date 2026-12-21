@@ -54,7 +54,8 @@ describe("words and numbers", () => {
   it("describes direction and turning points", () => {
     expect(describeMotion({ start: 6, end: -2, duration: 4 })).toContain("forwards, stops for an instant at 3 seconds, then moves backwards");
     expect(describeMotion({ start: -2, end: -6, duration: 4 })).toContain("backwards throughout");
-    expect(describeMotion({ start: 0, end: 6, duration: 1 })).toContain("in 1 second. The object moves forwards throughout");
+    expect(describeMotion({ start: 0, end: 6, duration: 1 })).toContain("in 1 second. The object starts from rest and moves forwards.");
+    expect(describeMotion({ start: -6, end: 0, duration: 2 })).toContain("moves backwards until it stops");
     expect(describeMotion({ start: 0, end: 0, duration: 4 })).toBe("The object stays still for 4 seconds.");
   });
 

@@ -1,4 +1,5 @@
 import "katex/dist/katex.min.css";
+import { Children, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -6,6 +7,15 @@ import remarkMath from "remark-math";
 import GlossaryTerm from "./GlossaryTerm";
 
 export type Glossary = { href: string; terms: Record<string, { term: string; definition: string }> };
+
+// Table headings use plain text, which screen readers announce more reliably
+// than maths. The site font draws ² too small, so set it as a superscript.
+const squares = (children: ReactNode) =>
+  Children.toArray(children).flatMap((child): ReactNode[] =>
+    typeof child === "string"
+      ? child.split("²").flatMap((part, i) => (i ? [<sup key={`${i}${part}`} className="text-[0.72em] leading-none">2</sup>, part] : [part]))
+      : [child],
+  );
 
 const TERM = "glossary:";
 
@@ -37,15 +47,15 @@ const components = (glossary: Glossary): Components => ({
     );
   },
   table: ({ children }) => (
-    <table className="my-6 w-full border-collapse text-[15px] leading-snug sm:text-base">{children}</table>
+    <table className="my-6 w-full border-collapse text-[13px] leading-snug min-[360px]:text-[15px] sm:text-base">{children}</table>
   ),
   th: ({ children }) => (
-    <th className="border-b border-slate-300 py-2 pr-3 text-left align-bottom text-sm font-semibold text-slate-900 last:pr-0">
-      {children}
+    <th className="border-b border-slate-300 py-2 pr-1 text-left align-bottom min-[360px]:pr-3 sm:text-sm font-semibold text-slate-900 last:pr-0">
+      {squares(children)}
     </th>
   ),
   td: ({ children }) => (
-    <td className="border-b border-slate-100 py-2.5 pr-3 align-top last:pr-0 [&:first-child]:text-slate-900">
+    <td className="border-b border-slate-100 py-2.5 pr-1 align-top min-[360px]:pr-3 last:pr-0 [&:first-child]:text-slate-900">
       {children}
     </td>
   ),

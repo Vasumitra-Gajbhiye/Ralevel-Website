@@ -6,6 +6,7 @@ import {
   describeMotion,
   formatExact,
   formatValue,
+  isRounded,
   motion,
   readings,
   T_MAX,
@@ -23,6 +24,7 @@ const link = "inline-flex min-h-11 items-center text-sm font-medium text-sky-700
 const strong = "font-semibold text-slate-900";
 
 const PRESETS: { label: string; graph: MotionGraph }[] = [
+  { label: "At rest", graph: { start: 0, end: 0, duration: 4 } },
   { label: "Steady", graph: { start: 4, end: 4, duration: 4 } },
   { label: "Always backwards", graph: { start: -2, end: -6, duration: 4 } },
   { label: "From rest", graph: { start: 0, end: 6, duration: 4 } },
@@ -63,6 +65,7 @@ function Results({ graph, compare }: { graph: MotionGraph; compare: MotionGraph 
             </th>
             {graphs.map((g, i) => (
               <td key={i} className="whitespace-nowrap py-2 pl-3 text-right font-semibold tabular-nums text-slate-900">
+                {isRounded(motion(g)[key]) && "≈ "}
                 {formatValue(motion(g)[key])} <span className="font-normal text-slate-600"><Units>{unit}</Units></span>
               </td>
             ))}
@@ -124,7 +127,7 @@ function Working({ graph, show }: { graph: MotionGraph; show: Shown }) {
     return (
       <p>
         <strong className={strong}>Gradient is acceleration.</strong> Change in velocity ÷ time ={" "}
-        <Units>{`${formatValue(change)} ÷ ${graph.duration} = ${formatValue(m.acceleration)} m s⁻².`}</Units>
+        <Units>{`${formatValue(change)} ÷ ${graph.duration} ${isRounded(m.acceleration) ? "≈" : "="} ${formatValue(m.acceleration)} m s⁻².`}</Units>
       </p>
     );
   }
@@ -133,7 +136,10 @@ function Working({ graph, show }: { graph: MotionGraph; show: Shown }) {
     <p>
       <strong className={strong}>Area is displacement.</strong>{" "}
       {m.zeroAt !== null
-        ? `${out} m above the axis is forwards. ${back} m below is backwards. Displacement = ${out} − ${back} = ${formatValue(m.displacement)} m. Distance = ${out} + ${back} = ${formatValue(m.distance)} m.`
+        ? isRounded(m.forwards) || isRounded(m.backwards)
+          ? // Rounded areas may not add up to the rounded total, so don't show the sum.
+            `About ${out} m above the axis is forwards. About ${back} m below is backwards. Displacement is the difference, ${formatValue(m.displacement)} m. Distance is the total, ${formatExact(m.distance)} m.`
+          : `${out} m above the axis is forwards. ${back} m below is backwards. Displacement = ${out} − ${back} = ${formatValue(m.displacement)} m. Distance = ${out} + ${back} = ${formatValue(m.distance)} m.`
         : m.displacement < 0
           ? "It’s all below the axis, so the displacement is negative. The distance has the same size."
           : m.displacement > 0

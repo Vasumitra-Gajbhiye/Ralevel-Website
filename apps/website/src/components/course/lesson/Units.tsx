@@ -7,7 +7,9 @@ const POWER = /⁻([¹²])/;
 const digit = (power: string) => (power === "¹" ? "−1" : "−2");
 
 function split(text: string, render: (power: string, key: number) => ReactNode) {
-  return text.split(POWER).map((part, i) => (i % 2 ? render(digit(part), i) : part));
+  // A number and its whole unit stay on one line.
+  const joined = text.replace(/(\d) (m|s)\b/g, "$1\u00a0$2").replace(/m s⁻/g, "m\u00a0s⁻");
+  return joined.split(POWER).map((part, i) => (i % 2 ? render(digit(part), i) : part));
 }
 
 /** Text that may contain m s⁻¹ or m s⁻². */

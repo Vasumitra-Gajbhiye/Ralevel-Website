@@ -46,6 +46,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
   }
 
   async function send() {
+    if (sending) return;
     if (!category) {
       setMissing(true);
       firstRadio.current?.focus();
@@ -70,7 +71,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
   }
 
   async function withdraw() {
-    if (!receipt) return;
+    if (!receipt || sending) return;
     setSending(true);
     setFailed(false);
     try {
@@ -127,8 +128,8 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
                 <button
                   type="button"
                   onClick={withdraw}
-                  disabled={sending}
-                  className={`${button} text-slate-500 hover:text-sky-700 disabled:opacity-60`}
+                  aria-disabled={sending}
+                  className={`${button} text-slate-500 hover:text-sky-700 aria-disabled:opacity-60`}
                 >
                   {sending ? "Withdrawing…" : "Withdraw report"}
                 </button>
@@ -214,8 +215,8 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
               </button>
               <button
                 type="submit"
-                disabled={sending}
-                className={`${button} bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-60`}
+                aria-disabled={sending}
+                className={`${button} bg-sky-700 text-white hover:bg-sky-800 aria-disabled:opacity-60`}
               >
                 {sending ? "Sending…" : "Send report"}
               </button>

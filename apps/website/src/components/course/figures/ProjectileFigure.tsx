@@ -60,14 +60,10 @@ export default function ProjectileFigure() {
         Horizontal projectile trajectory showing independent horizontal and vertical motion
       </title>
       <desc id="fig-projectile-desc">
-        A ball launched horizontally at 4 m s⁻¹ from a height of 5 m with g equal to 10 m s⁻²
-        and no air resistance. Five dots mark equal 0.25 s intervals at t equals 0, 0.25, 0.5,
-        0.75, and 1.0 s along the parabolic path, drawn to the same scale horizontally and
-        vertically. Vertical dashed guides down to the horizontal axis show equal 1 m steps across,
-        while horizontal ticks on the vertical axis show increasing steps down of 0.31 m, 0.94 m,
-        1.56 m, and 2.19 m. At t equals 0.5 s, a cyan horizontal arrow of length 4 units represents
-        constant horizontal velocity 4 m s⁻¹ and an amber downward arrow of length 5 units
-        represents vertical velocity 5 m s⁻¹.
+        A ball leaves horizontally and follows a curve down to the ground. Five dots mark its
+        position at equal time intervals. Dashed guides show equal steps across and steps down that
+        get bigger. At the middle dot, one arrow points across for the horizontal velocity and a
+        slightly longer arrow points down for the vertical velocity.
       </desc>
 
       <defs>

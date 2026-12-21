@@ -52,7 +52,7 @@ export function formatValue(value: number, { plus = false } = {}) {
   return sign + String(Math.abs(rounded));
 }
 
-const isRounded = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) > 1e-9;
+export const isRounded = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) > 1e-9;
 
 /** "2.67" becomes "about 2.67" when the exact value has more digits. */
 export const formatExact = (value: number) => (isRounded(value) ? "about " : "") + formatValue(value);
@@ -76,7 +76,9 @@ export function describeMotion(graph: MotionGraph) {
     const [first, then] = start > 0 ? ["forwards", "backwards"] : ["backwards", "forwards"];
     return `${change} The object moves ${first}, stops for an instant at ${formatExact(zeroAt)} seconds, then moves ${then}.`;
   }
-  return `${change} The object moves ${start > 0 || end > 0 ? "forwards" : "backwards"} throughout.`;
+  const way = start > 0 || end > 0 ? "forwards" : "backwards";
+  if (start === 0) return `${change} The object starts from rest and moves ${way}.`;
+  return `${change} The object moves ${way} ${end === 0 ? "until it stops" : "throughout"}.`;
 }
 
 /** What two graphs share and where they differ. */

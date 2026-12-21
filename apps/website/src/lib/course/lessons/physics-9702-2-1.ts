@@ -14,7 +14,7 @@ export const EQUATIONS_OF_MOTION: LessonRevision = {
   revision: 1,
   review: { status: "unverified", note: "Draft. Awaiting a Physics reviewer." },
   opening:
-    "A car drives forwards, stops, then reverses. Its velocity–time graph dips below zero. Is the car still getting further from where it started?",
+    "A car drives forwards, stops, then starts to reverse. Its velocity–time graph dips below zero. Is the car still getting further from where it started?",
   sections: [
     {
       id: "quantities",
@@ -23,12 +23,12 @@ export const EQUATIONS_OF_MOTION: LessonRevision = {
           kind: "text",
           md: md`**[Distance](glossary:distance)** is the whole length of the path you take. **[Displacement](glossary:displacement)** is your change in position: how far you end up from the start, and in which direction.
 
-Distance travelled can only go up. Displacement can go up, come back down, reach zero or go negative.`,
+Distance travelled never goes down. Displacement can go up, come back down, reach zero or go negative.`,
         },
         {
           kind: "figure",
           id: "journey",
-          caption: "Walking 12 m out and 4 m back covers a distance of 16 m. The displacement is only 8 m from the start.",
+          caption: "Walking 12 m out and 4 m back covers a distance of 16 m. The displacement is only 8 m, in the direction you set out.",
         },
         {
           kind: "text",
@@ -37,8 +37,8 @@ Distance travelled can only go up. Displacement can go up, come back down, reach
 | Quantity | Definition | Unit |
 |---|---|---|
 | Distance | Total length of the path | $\text{m}$ |
-| Displacement | Change in position, with its direction | $\text{m}$ |
-| Speed | Rate of change of distance | $\text{m s}^{-1}$ |
+| Displacement | Straight-line distance in a stated direction | $\text{m}$ |
+| Speed | Distance travelled per unit time | $\text{m s}^{-1}$ |
 | Velocity | Rate of change of displacement | $\text{m s}^{-1}$ |
 | Acceleration | Rate of change of velocity | $\text{m s}^{-2}$ |
 
@@ -46,8 +46,8 @@ Distance and speed are [scalars](glossary:scalar): they have size only. Displace
         },
         {
           kind: "formula",
-          tex: md`\text{average velocity} = \frac{\Delta s}{\Delta t} \qquad a = \frac{\Delta v}{\Delta t}`,
-          condition: "These give the average over the time interval. The average is also the value at every instant only if the quantity stays constant.",
+          tex: md`\begin{aligned} \text{average speed} &= \frac{d}{\Delta t} \\[8pt] \text{average velocity} &= \frac{\Delta s}{\Delta t} \\[8pt] a &= \frac{\Delta v}{\Delta t} \end{aligned}`,
+          condition: md`Each gives an average over the time $\Delta t$. Here $d$ is distance, $s$ is displacement, $v$ is velocity, $a$ is acceleration and $\Delta$ means “change in”. The average is also the value at every instant only if that quantity stays constant.`,
         },
         {
           kind: "example",
@@ -58,13 +58,13 @@ Distance and speed are [scalars](glossary:scalar): they have size only. Displace
               title: "Average speed uses distance",
               md: md`Distance $= 12 + 4 = 16\ \text{m}$
 
-$$\text{average speed} = \frac{16}{20} = 0.80\ \text{m s}^{-1}$$`,
+$$\begin{aligned} &\text{average speed} \\ &= \frac{16}{20} \\[4pt] &= 0.80\ \text{m s}^{-1} \end{aligned}$$`,
             },
             {
               title: "Average velocity uses displacement",
               md: md`Take forwards as positive. Displacement $= 12 - 4 = +8\ \text{m}$
 
-$$\text{average velocity} = \frac{+8}{20} = +0.40\ \text{m s}^{-1}$$`,
+$$\begin{aligned} &\text{average velocity} \\ &= \frac{+8}{20} \\[4pt] &= +0.40\ \text{m s}^{-1} \end{aligned}$$`,
             },
           ],
           answer: md`Average speed $0.80\ \text{m s}^{-1}$. Average velocity $0.40\ \text{m s}^{-1}$ forwards. They differ because you turned round.`,
@@ -78,14 +78,14 @@ $$\text{average velocity} = \frac{+8}{20} = +0.40\ \text{m s}^{-1}$$`,
       quick: {
         points: [
           md`**Distance** is path length. **Displacement** is change in position, with a direction.`,
-          md`**Speed** is the rate of change of distance. **Velocity** is the rate of change of displacement. Both use $\text{m s}^{-1}$.`,
+          md`**Speed** is distance travelled per unit time. **Velocity** is the rate of change of displacement. Both use $\text{m s}^{-1}$.`,
           md`**Acceleration** is the rate of change of velocity: $a = \dfrac{\Delta v}{\Delta t}$, in $\text{m s}^{-2}$.`,
           md`Displacement, velocity and acceleration are vectors. Choose a positive direction first.`,
         ],
         trap: md`Negative acceleration doesn’t always mean slowing down. Compare its sign with the sign of the velocity.`,
         recall: {
           prompt: "You run one full lap of a 400 m track in 80 s. What are your average speed and average velocity?",
-          answer: md`Average speed is $400 \div 80 = 5.0\ \text{m s}^{-1}$. You finish where you began, so displacement and average velocity are both zero.`,
+          answer: md`Average speed is $400 \div 80 = 5.0\ \text{m s}^{-1}$. You finish where you began, so your displacement is zero, and so is your average velocity.`,
         },
       },
     },
@@ -109,24 +109,33 @@ Try both on one graph.`,
           kind: "text",
           md: md`On a velocity–time graph, the line’s height tells you which way the object is moving, not where it is. Above the axis it moves forwards. Below the axis it moves backwards, so that area counts as **negative** displacement.
 
-- **On the axis:** at rest.
-- **Flat, but not on the axis:** steady velocity, zero acceleration.
-- **Straight slope:** constant acceleration.
-- **Curve:** changing acceleration.
+The same shape means different things on different graphs.
 
-On a displacement–time graph the same shapes mean something else. Flat means at rest, a straight slope means steady velocity, and a curve means the velocity is changing.
-
-Distance–time and speed–time graphs follow the same rules without direction. Gradient gives speed, area gives distance, and neither line goes below zero.`,
+| Shape | Displacement–time | Velocity–time |
+|---|---|---|
+| Flat | At rest | Steady velocity, or at rest on the axis |
+| Slopes up | Moving forwards | Positive acceleration |
+| Slopes down | Moving backwards | Negative acceleration |
+| Curve | Velocity is changing | Acceleration is changing |`,
+        },
+        {
+          kind: "figure",
+          id: "three-graphs",
+          caption: md`One journey, drawn three ways. The gradient of each graph gives the height of the one below it. The shaded area, $16\ \text{m}$, is the final displacement.`,
+        },
+        {
+          kind: "text",
+          md: md`**Distance–time and speed–time graphs** ignore direction, so neither goes below zero. The gradient of a distance–time graph is speed. The area under a speed–time graph is distance. This object never turns back, so its versions would look the same as the top two graphs.`,
         },
         {
           kind: "trap",
           title: "Distance or displacement?",
-          md: md`For **displacement**, subtract the area below the axis. For **distance**, add the sizes of both areas. They match only when the object never turns round.`,
+          md: md`Count area above the axis as positive and area below it as negative. For **displacement**, add the areas with their signs. For **distance**, add their sizes. The two match only when the velocity is never negative.`,
         },
         {
           kind: "figure",
           id: "secant-tangent",
-          caption: "Joining two points on the curve gives the average velocity between them. The tangent at one point gives the velocity at that instant.",
+          caption: "The gradient of the line joining two points gives the average velocity between them. The gradient of the tangent gives the velocity at that instant.",
         },
         {
           kind: "text",
@@ -134,7 +143,9 @@ Distance–time and speed–time graphs follow the same rules without direction.
 
 1. Draw a tangent that just touches the curve at that time. Make it long.
 2. Choose two points far apart **on the tangent**, not on the curve.
-3. Divide the change in displacement by the change in time.`,
+3. Divide the change in displacement by the change in time.
+
+A curved velocity–time graph works the same way. There, the tangent’s gradient is the acceleration at that instant.`,
         },
         {
           kind: "example",
@@ -144,7 +155,7 @@ Distance–time and speed–time graphs follow the same rules without direction.
           steps: [
             {
               title: "Gradient gives acceleration",
-              md: md`$$a = \frac{6 - (-3)}{6} = +1.5\ \text{m s}^{-2}$$`,
+              md: md`$$\begin{aligned} a &= \frac{6 - (-3)}{6} \\[4pt] &= +1.5\ \text{m s}^{-2} \end{aligned}$$`,
             },
             {
               title: "Find when it stops",
@@ -169,14 +180,14 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
       quick: {
         points: [
           md`**Displacement–time:** gradient is velocity. Use a tangent for one instant, or join two points for an average.`,
-          md`**Velocity–time:** gradient is acceleration. Area is displacement.`,
+          md`**Velocity–time:** gradient is acceleration. Area is displacement. A line sloping down has negative acceleration.`,
           md`Area below the time axis is negative displacement: the object is moving backwards.`,
           md`Distance adds the size of every area. Displacement adds them with their signs.`,
         ],
         trap: md`A flat line on a velocity–time graph means steady velocity. It means at rest only if it lies on the axis.`,
         recall: {
           prompt: md`Velocity falls steadily from $+4\ \text{m s}^{-1}$ to $-4\ \text{m s}^{-1}$ in 4 s. What are the displacement and the distance?`,
-          answer: md`It turns round at 2 s. The areas are $+4\ \text{m}$ and $-4\ \text{m}$, so displacement is $0$ and distance is $8\ \text{m}$.`,
+          answer: md`It turns round at 2 s. The areas are $+4\ \text{m}$ and $-4\ \text{m}$, so displacement is $0\ \text{m}$ and distance is $8\ \text{m}$.`,
         },
       },
     },
@@ -190,7 +201,7 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
         {
           kind: "formula",
           tex: md`\begin{aligned} v &= u + at \\[4pt] s &= \tfrac{1}{2}(u + v)t \\[4pt] s &= ut + \tfrac{1}{2}at^2 \\[4pt] v^2 &= u^2 + 2as \end{aligned}`,
-          condition: md`Only for constant acceleration in a straight line. Give $s$, $u$, $v$ and $a$ the same positive direction.`,
+          condition: md`Only for constant acceleration in a straight line. Use one positive direction for $s$, $u$, $v$ and $a$.`,
         },
         {
           kind: "text",
@@ -210,7 +221,7 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
           steps: [
             {
               title: "Convert, then list what you know",
-              md: md`$$u = \frac{72 \times 1000}{3600} = 20\ \text{m s}^{-1}$$
+              md: md`$$\begin{aligned} u &= \frac{72 \times 1000}{3600} \\[4pt] &= 20\ \text{m s}^{-1} \end{aligned}$$
 
 Taking forwards as positive, $v = 0$ and $s = 40\ \text{m}$.`,
             },
@@ -220,14 +231,14 @@ Taking forwards as positive, $v = 0$ and $s = 40\ \text{m}$.`,
             },
             {
               title: "Now find the time",
-              md: md`$$t = \frac{v - u}{a} = \frac{0 - 20}{-5.0} = 4.0\ \text{s}$$`,
+              md: md`$$\begin{aligned} t &= \frac{v - u}{a} \\[4pt] &= \frac{0 - 20}{-5.0} \\[4pt] &= 4.0\ \text{s} \end{aligned}$$`,
             },
             {
               title: "Check it makes sense",
               md: md`The average velocity is $10\ \text{m s}^{-1}$, and $10 \times 4.0 = 40\ \text{m}$. The minus sign means the acceleration points backwards, against the motion.`,
             },
           ],
-          answer: md`Acceleration $-5.0\ \text{m s}^{-2}$. The car stops in $4.0\ \text{s}$.`,
+          answer: md`Acceleration $5.0\ \text{m s}^{-2}$ backwards, or $-5.0\ \text{m s}^{-2}$ with forwards as positive. The car stops in $4.0\ \text{s}$.`,
         },
         {
           kind: "steps",
@@ -236,11 +247,13 @@ Taking forwards as positive, $v = 0$ and $s = 40\ \text{m}$.`,
           steps: [
             {
               title: "Use the definition of acceleration",
-              md: md`$$a = \frac{v - u}{t} \quad\Rightarrow\quad v = u + at$$`,
+              md: md`The velocity goes from $u$ to $v$ in time $t$. The acceleration $a$ is constant, so it equals the average.
+
+$$\begin{aligned} a &= \frac{v - u}{t} \\[4pt] v &= u + at \end{aligned}$$`,
             },
             {
-              title: "Use the average velocity",
-              md: md`Displacement is average velocity times time. The velocity changes steadily, so its average is halfway between $u$ and $v$.
+              title: "Use the definition of velocity",
+              md: md`Average velocity is $\dfrac{s}{t}$, so $s$ is average velocity times $t$. The velocity changes steadily, so its average is halfway between $u$ and $v$.
 
 $$s = \tfrac{1}{2}(u + v)t$$
 
@@ -256,7 +269,7 @@ $$\begin{aligned} s &= \tfrac{1}{2}(u + u + at)t \\ &= ut + \tfrac{1}{2}at^2 \en
               title: "Replace t",
               md: md`Put $t = \dfrac{v - u}{a}$ into the second equation.
 
-$$\begin{aligned} s &= \frac{(u + v)(v - u)}{2a} \\ v^2 &= u^2 + 2as \end{aligned}$$`,
+$$\begin{aligned} s &= \frac{(u + v)(v - u)}{2a} \\[4pt] v^2 &= u^2 + 2as \end{aligned}$$`,
             },
           ],
         },
@@ -286,7 +299,7 @@ $$\begin{aligned} s &= \frac{(u + v)(v - u)}{2a} \\ v^2 &= u^2 + 2as \end{aligne
       blocks: [
         {
           kind: "text",
-          md: md`In [free fall](glossary:free-fall), gravity is the only force on an object. Without air resistance, everything near the Earth’s surface falls with the same acceleration, $g = 9.81\ \text{m s}^{-2}$ **downwards**, whatever its mass.
+          md: md`In [free fall](glossary:free-fall), gravity is the only force on an object. Near the Earth’s surface the gravitational field is uniform, so without air resistance everything falls with the same acceleration, $g = 9.81\ \text{m s}^{-2}$ **downwards**, whatever its mass.
 
 This acceleration is constant, so the equations of motion apply.`,
         },
@@ -305,13 +318,13 @@ This acceleration is constant, so the equations of motion apply.`,
             },
             {
               title: "When caught, the displacement is zero",
-              md: md`$$\begin{aligned} 0 &= 12.0t - \tfrac{1}{2}(9.81)t^2 \\ t &= \frac{2 \times 12.0}{9.81} = 2.45\ \text{s} \end{aligned}$$
+              md: md`$$\begin{aligned} 0 &= 12.0t - \tfrac{1}{2}(9.81)t^2 \\ t &= \frac{2 \times 12.0}{9.81} \\[4pt] &= 2.45\ \text{s} \end{aligned}$$
 
 The other solution, $t = 0$, is the throw itself.`,
             },
             {
               title: "Check it makes sense",
-              md: md`Going up takes $12.0 \div 9.81 = 1.22\ \text{s}$. That’s half the total, as it should be when the ball returns to the same height.`,
+              md: md`Going up takes $12.0 \div 9.81 = 1.223\ \text{s}$. That’s half of $2.446\ \text{s}$, the total before rounding, as it should be when the ball returns to the same height.`,
             },
           ],
           answer: md`Greatest height $7.34\ \text{m}$ above the throw. Time in the air $2.45\ \text{s}$.`,
@@ -323,7 +336,7 @@ The other solution, $t = 0$, is the throw itself.`,
         },
         {
           kind: "text",
-          md: md`**Measuring $g$ with a falling ball.** Switching off the electromagnet releases the ball and starts the timer. The ball opens the trapdoor, which stops it.`,
+          md: md`**Measuring $g$ with a falling ball.** Switching off the electromagnet releases the ball and starts an electronic timer. The ball opens the trapdoor, which stops the timer. A fall this short is over too quickly to time well by hand.`,
         },
         {
           kind: "figure",
@@ -336,12 +349,12 @@ The other solution, $t = 0$, is the throw itself.`,
           steps: [
             {
               title: "Measure",
-              md: md`Measure the height $h$ with a metre rule. Drop the ball several times from the same height and find the mean time $t$.`,
+              md: md`Measure the height $h$ with a rule or tape measure. Drop the ball several times from the same height and find the mean time $t$.`,
             },
             { title: "Repeat", md: md`Do the same for at least five more heights, spread as widely as you can.` },
             {
               title: "Plot a straight line",
-              md: md`The ball starts from rest, so $h = \tfrac{1}{2}gt^2$. Plot $h$ against $t^2$. The points should lie on a straight line through the origin.`,
+              md: md`The ball starts from rest, so $h = \tfrac{1}{2}gt^2$. Plot $h$ against $t^2$. The points should lie close to a straight line through the origin. Draw the line of best fit.`,
             },
             {
               title: "Use the gradient",
@@ -352,9 +365,9 @@ The other solution, $t = 0$, is the throw itself.`,
         {
           kind: "example",
           title: "Using sample readings",
-          question: md`These readings are made up for practice. Use the first and last rows to estimate $g$.
+          question: md`These readings are made up for practice. The line of best fit on a graph of $h$ against $t^2$ passes through $(0.050, 0.247)$ and $(0.250, 1.233)$. Find $g$.
 
-| $h$ / m | $t$ / s | $t^2 / \text{s}^2$ |
+| *h* / m | *t* / s | *t*² / s² |
 |---|---|---|
 | 0.400 | 0.286 | 0.0818 |
 | 0.600 | 0.351 | 0.123 |
@@ -364,13 +377,13 @@ The other solution, $t = 0$, is the throw itself.`,
           steps: [
             {
               title: "Find the gradient",
-              md: md`$$\frac{1.200 - 0.400}{0.244 - 0.0818} = 4.93\ \text{m s}^{-2}$$
+              md: md`$$\begin{aligned} &\text{gradient} \\ &= \frac{1.233 - 0.247}{0.250 - 0.050} \\[4pt] &= 4.93\ \text{m s}^{-2} \end{aligned}$$
 
-In a real experiment, use the line of best fit and points far apart on it, not two readings.`,
+Use two points far apart **on the line**, not two rows from the table. The line averages out the errors in single readings.`,
             },
-            { title: "Double it", md: md`$$g = 2 \times 4.93 = 9.86\ \text{m s}^{-2}$$` },
+            { title: "Double it", md: md`$$\begin{aligned} g &= 2 \times 4.93 \\ &= 9.86\ \text{m s}^{-2} \end{aligned}$$` },
           ],
-          answer: md`$g \approx 9.9\ \text{m s}^{-2}$, close to $9.81\ \text{m s}^{-2}$.`,
+          answer: md`$g = 9.86\ \text{m s}^{-2}$, close to $9.81\ \text{m s}^{-2}$.`,
         },
         {
           kind: "trap",
@@ -380,15 +393,15 @@ In a real experiment, use the line of best fit and points far apart on it, not t
       ],
       quick: {
         points: [
-          md`Without air resistance, every object falls with $g = 9.81\ \text{m s}^{-2}$ downwards. Use the constant-acceleration equations.`,
+          md`Near the Earth’s surface, without air resistance, every object falls with $g = 9.81\ \text{m s}^{-2}$ downwards. Use the constant-acceleration equations.`,
           md`Thrown up and caught at the same height: the time up equals the time down.`,
-          md`**Measuring $g$:** time a dropped ball over several heights. $h = \tfrac{1}{2}gt^2$, so plot $h$ against $t^2$. Then $g = 2 \times \text{gradient}$.`,
+          md`**Measuring $g$:** time a dropped ball over several heights. $h = \tfrac{1}{2}gt^2$, so plot $h$ against $t^2$. For the best-fit line, $g = 2 \times \text{gradient}$.`,
           md`Measure $h$ from the bottom of the ball. Repeat each time and use the mean.`,
         ],
         trap: md`At the top of the flight the velocity is zero, but the acceleration is still $9.81\ \text{m s}^{-2}$ downwards.`,
         recall: {
           prompt: md`Why might a falling-ball experiment give a value of $g$ that is too small?`,
-          answer: md`If the electromagnet releases the ball late, every measured time is too long. Since $g = 2h/t^2$, a longer time gives a smaller $g$.`,
+          answer: md`If the electromagnet releases the ball late, every measured time is too long. Since $g = 2h/t^2$, a longer time gives a smaller $g$. Air resistance also makes the fall take longer.`,
         },
       },
     },
@@ -397,9 +410,9 @@ In a real experiment, use the line of best fit and points far apart on it, not t
       blocks: [
         {
           kind: "text",
-          md: md`Roll a ball off a table and it moves sideways and falls at the same time. Treat these as **two separate motions that share the same time**.
+          md: md`Roll a ball off a table and it moves sideways and falls at the same time. Treat these as **two separate motions that share the same time**. The equations of motion work along each direction by itself.
 
-| | Horizontal | Vertical |
+| Compare | Horizontal | Vertical |
 |---|---|---|
 | Force (no air resistance) | None | Weight |
 | Acceleration | $0$ | $9.81\ \text{m s}^{-2}$ down |
@@ -409,7 +422,7 @@ In a real experiment, use the line of best fit and points far apart on it, not t
         {
           kind: "figure",
           id: "projectile",
-          caption: "The ball’s position at equal time intervals. Each step across is the same. Each step down is bigger than the last.",
+          caption: "The ball’s position at equal time intervals. Each step across is the same. Each step down is bigger than the last. Steady velocity one way and constant acceleration at right angles to it always give this curve, a parabola.",
         },
         {
           kind: "example",
@@ -424,7 +437,7 @@ $$\begin{aligned} 0.80 &= \tfrac{1}{2}(9.81)t^2 \\ t &= 0.404\ \text{s} \end{ali
             },
             {
               title: "Horizontal motion gives the distance",
-              md: md`$$x = u_x t = 1.5 \times 0.404 = 0.61\ \text{m}$$`,
+              md: md`$$\begin{aligned} x &= u_x t \\ &= 1.5 \times 0.404 \\ &= 0.61\ \text{m} \end{aligned}$$`,
             },
             {
               title: "Combine the two velocities",
@@ -432,14 +445,18 @@ $$\begin{aligned} 0.80 &= \tfrac{1}{2}(9.81)t^2 \\ t &= 0.404\ \text{s} \end{ali
 
 Across: still $1.5\ \text{m s}^{-1}$
 
-$$\begin{aligned} v &= \sqrt{1.5^2 + 3.96^2} = 4.2\ \text{m s}^{-1} \\ \tan\theta &= \frac{3.96}{1.5} \Rightarrow \theta = 69^\circ \end{aligned}$$`,
+$$\begin{aligned} v &= \sqrt{1.5^2 + 3.96^2} \\ &= 4.2\ \text{m s}^{-1} \\[6pt] \tan\theta &= \frac{3.96}{1.5} \\[4pt] \theta &= 69^\circ \end{aligned}$$`,
             },
           ],
-          answer: md`It lands $0.61\ \text{m}$ from the table’s edge at $4.2\ \text{m s}^{-1}$, $69^\circ$ below the horizontal.`,
+          answer: md`It lands $0.61\ \text{m}$ horizontally from the table’s edge, moving at $4.2\ \text{m s}^{-1}$, $69^\circ$ below the horizontal.`,
         },
         {
           kind: "text",
-          md: md`**Launched at an angle?** Split the starting velocity first. At speed $u$ and angle $\theta$ above the horizontal, $u_x = u\cos\theta$ and $u_y = u\sin\theta$. Then carry on as before.`,
+          md: md`**Launched at an angle?** Split the starting velocity first. At speed $u$ and angle $\theta$ above the horizontal, $u_x = u\cos\theta$ and $u_y = u\sin\theta$.
+
+$u_y$ points **up** and $g$ points **down**, so they need opposite signs. With up as positive, $a = -9.81\ \text{m s}^{-2}$. Then treat the two directions separately, as before.
+
+At the highest point only the vertical velocity is zero. The ball is still moving sideways at $u_x$, and its acceleration is still $g$ downwards.`,
         },
         {
           kind: "trap",
@@ -452,7 +469,7 @@ $$\begin{aligned} v &= \sqrt{1.5^2 + 3.96^2} = 4.2\ \text{m s}^{-1} \\ \tan\thet
           md`Split the motion into horizontal and vertical. They share only the time $t$.`,
           md`**Horizontal:** constant velocity, $x = u_x t$.`,
           md`**Vertical:** constant acceleration $g$ downwards. Use the equations of motion.`,
-          md`At an angle $\theta$: $u_x = u\cos\theta$ and $u_y = u\sin\theta$.`,
+          md`At an angle $\theta$ above the horizontal: $u_x = u\cos\theta$ and $u_y = u\sin\theta$ upwards.`,
           md`This holds only when air resistance can be ignored.`,
         ],
         trap: md`Never put $g$ into the horizontal motion, or the sideways speed into the vertical one.`,

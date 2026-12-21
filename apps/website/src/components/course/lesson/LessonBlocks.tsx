@@ -8,6 +8,8 @@ import MotionGraph from "./MotionGraph";
 import VelocityTimeChart from "./VelocityTimeChart";
 
 const text = "max-w-[42rem]";
+// Maths is written to fit 320px. With larger text it scrolls by itself, not the page.
+const wideMaths = "[&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1 [&_.katex-display]:relative";
 
 function Reveal({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -156,7 +158,7 @@ export function FullSection({
   glossary: Glossary;
 }) {
   return (
-    <div className="space-y-8">
+    <div className={`space-y-8 ${wideMaths}`}>
       {blocks.map((block, index) => (
         <Block key={index} block={block} id={`${id}-${index}`} glossary={glossary} />
       ))}
@@ -172,7 +174,7 @@ export function QuickSectionBody({
   glossary: Glossary;
 }) {
   return (
-    <div className={`${text} space-y-5`}>
+    <div className={`${text} space-y-5 ${wideMaths}`}>
       <LessonMarkdown glossary={glossary}>{quick.points.map((point) => `- ${point}`).join("\n")}</LessonMarkdown>
       <div className="flex gap-2.5 border-l-4 border-amber-400 pl-4">
         <TriangleAlert aria-hidden size={18} className="mt-1 shrink-0 text-amber-600" />
