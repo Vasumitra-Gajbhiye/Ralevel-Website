@@ -1,0 +1,535 @@
+import katex from "katex";
+import type { LessonBlock, MotionGraph } from "../lessons/types";
+import { motion, T_MAX, V_MAX } from "../motion-graph";
+import { evaluate } from "../practice/calculator";
+import { grade } from "../practice/grade";
+import type { Question } from "../questions/types";
+import type { QuestionBody, SectionBody } from "./types";
+
+export type Finding = { level: "problem" | "warning"; message: string; field?: string };
+
+export type CheckContext = {
+  /** Syllabus point IDs of the topic. */ points: readonly string[];
+  skills: readonly { id: string; section: string; title: string }[];
+  misconceptions: readonly { id: string; label: string }[];
+  /** Block IDs that exist in each lesson section now. */ sections: readonly { id: string; blocks: readonly string[] }[];
+  /** Other questions, to find repeats. */ prompts: readonly { ref: string; prompt: string }[];
+  /** Glossary slugs, or undefined when they couldn't be read. */ glossary?: readonly string[];
+  /** Explanations that questions link to, so a needed block isn't removed. */ linked: readonly { section: string; block: string; question: string }[];
+};
+
+export const problems = (findings: Finding[]) => findings.filter((f) => f.level === "problem");
+
+const CHOICE_IDS = ["a", "b", "c", "d"] as const;
+const EPSILON = 1e-9;
+
+const near = (a: number, b: number, tolerance = 0) =>
+  Math.abs(a - b) <= tolerance + EPSILON * Math.max(1, Math.abs(b));
+
+const squash = (md: string) => md.replace(/\s+/g, " ").trim().toLowerCase();
+
+const stripUnitsAndPowers = (md: string) =>
+  md.replace(/\\text\{[^}]*\}|\^\{[^}]*\}|\^[-+\d]+/g, " ");
+
+function parseShownNumber(md: string): { value: number; precision: number; raw: string } | null {
+  const sci = /([-+−]?\d+(?:\.\d+)?)\s*(?:\\times|×)\s*10\^\{?([-+−]?\d+)\}?/.exec(md);
+  if (sci) {
+    const mantissa = Number(sci[1].replace("−", "-"));
+    const exp = Number(sci[2].replace("−", "-"));
+    const decimals = (sci[1].split(".")[1]?.length ?? 0) - exp;
+    return { value: mantissa * 10 ** exp, precision: 0.5 * 10 ** -decimals, raw: sci[0] };
+  }
+  const match = /[-+−]?\d+(?:\.\d+)?/.exec(stripUnitsAndPowers(md));
+  if (!match) return null;
+  const decimals = match[0].split(".")[1]?.length ?? 0;
+  return { value: Number(match[0].replace("−", "-")), precision: 0.5 * 10 ** -decimals, raw: match[0] };
+}
+
+function extractNumbers(md: string): number[] {
+  const out: number[] = [];
+  const rest = stripUnitsAndPowers(md).replace(
+    /([-+−]?\d+(?:\.\d+)?)\s*(?:\\times|×)\s*10\^\{?([-+−]?\d+)\}?/g,
+    (_, m: string, e: string) => {
+      out.push(Number(m.replace("−", "-")) * 10 ** Number(e.replace("−", "-")));
+      return " ";
+    },
+  );
+  for (const m of rest.matchAll(/[-+−]?\d+(?:\.\d+)?/g)) {
+    out.push(Number(m[0].replace("−", "-")));
+  }
+  return out;
+}
+
+function checkTex(findings: Finding[], field: string, tex: string, displayMode: boolean) {
+  try {
+    katex.renderToString(tex, { throwOnError: true, displayMode, strict: "error" });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message.replace(/^KaTeX parse error:\s*/i, "") : "check the syntax";
+    findings.push({ level: "problem", field, message: `This maths can’t be shown: ${detail}` });
+  }
+}
+
+function checkMarkdown(findings: Finding[], field: string, md: string, context: CheckContext) {
+  const display = [...md.matchAll(/\$\$([\s\S]+?)\$\$/g)].map((m) => ({ tex: m[1], display: true }));
+  const withoutDisplay = md.replace(/\$\$[\s\S]+?\$\$/g, " ");
+  const inline = [...withoutDisplay.matchAll(/\$([^$\n]+?)\$/g)].map((m) => ({ tex: m[1], display: false }));
+  const plain = withoutDisplay.replace(/\$[^$\n]+?\$/g, " ");
+
+  if (plain.includes("$")) {
+    findings.push({ level: "problem", field, message: "There’s an unmatched $ sign in the maths." });
+  }
+  for (const { tex, display: isDisplay } of [...display, ...inline]) {
+    checkTex(findings, field, tex, isDisplay);
+  }
+  if (/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^>\n]*\/?>|\/?>)|<!--/.test(plain)) {
+    findings.push({ level: "problem", field, message: "Remove raw HTML tags — use Markdown instead." });
+  }
+  if (/!\[[^\]]*\]\([^)]*\)|!\[[^\]]*\]\[[^\]]*\]/.test(plain)) {
+    findings.push({ level: "problem", field, message: "Images aren’t allowed in text — use a figure block instead." });
+  }
+  for (const match of plain.matchAll(/(?<!!)\[[^\]]*\]\(([^)]*)\)/g)) {
+    const target = match[1].trim().split(/\s+/)[0] ?? "";
+    if (target.startsWith("glossary:")) {
+      const slug = target.slice("glossary:".length);
+      if (!slug) {
+        findings.push({ level: "problem", field, message: "Add a glossary term after glossary:." });
+      } else if (context.glossary !== undefined && !context.glossary.includes(slug)) {
+        findings.push({ level: "problem", field, message: `The glossary has no entry for “${slug}”.` });
+      }
+    } else if (!/^https:\/\/\S+/.test(target)) {
+      findings.push({ level: "problem", field, message: "Links must start with https:// or glossary:." });
+    }
+  }
+}
+
+function checkGraph(findings: Finding[], prefix: string, g: MotionGraph) {
+  if (!Number.isFinite(g.start) || Math.abs(g.start) > V_MAX) {
+    findings.push({ level: "problem", field: `${prefix}.start`, message: `Start velocity must be between −${V_MAX} and ${V_MAX} m s⁻¹.` });
+  }
+  if (!Number.isFinite(g.end) || Math.abs(g.end) > V_MAX) {
+    findings.push({ level: "problem", field: `${prefix}.end`, message: `End velocity must be between −${V_MAX} and ${V_MAX} m s⁻¹.` });
+  }
+  if (!Number.isFinite(g.duration) || g.duration <= 0 || g.duration > T_MAX) {
+    findings.push({ level: "problem", field: `${prefix}.duration`, message: `Duration must be above 0 and at most ${T_MAX} s.` });
+  }
+}
+
+const asQuestion = (ref: string, body: QuestionBody): Question =>
+  ({ ...body, id: ref, revision: 1, course: "cambridge/physics/9702/2025-2027", topicId: "0.0", review: { status: "unverified", note: "" } }) as Question;
+
+function checkQuestionGraph(findings: Finding[], body: QuestionBody) {
+  if (body.graph && !body.reveal) {
+    findings.push({ level: "problem", field: "reveal", message: "Choose whether to highlight the area or gradient on the graph." });
+  }
+  if (!body.graph && body.reveal) {
+    findings.push({ level: "problem", field: "reveal", message: "Remove the graph highlight, because this question has no graph." });
+  }
+  if (!body.graph) return;
+
+  checkGraph(findings, "graph", body.graph);
+  if (!(body.graph.duration > 0)) return;
+
+  const m = motion(body.graph);
+  const asks: [string, number | null, "area" | "gradient", "m/s2" | "m" | "s"] | null =
+    /acceleration/i.test(body.prompt)
+      ? ["acceleration", m.acceleration, "gradient", "m/s2"]
+      : /furthest/i.test(body.prompt)
+        ? ["turning time", m.zeroAt, "area", "s"]
+        : /\bdistance\b/i.test(body.prompt) && !/displacement/i.test(body.prompt)
+          ? ["distance", m.distance, "area", "m"]
+          : /displacement/i.test(body.prompt)
+            ? ["displacement", m.displacement, "area", "m"]
+            : null;
+
+  if (!asks) {
+    findings.push({
+      level: "warning",
+      field: "prompt",
+      message: "Say whether this asks for acceleration, displacement, distance or when it’s furthest so the graph answer can be checked.",
+    });
+    return;
+  }
+
+  const [kind, expected, expectedReveal, expectedUnit] = asks;
+  if (body.reveal && body.reveal !== expectedReveal) {
+    findings.push({ level: "problem", field: "reveal", message: `This asks for ${kind}, so the graph should highlight the ${expectedReveal}.` });
+  }
+  if (expected === null) {
+    findings.push({ level: "problem", field: "graph", message: "This graph never crosses zero velocity, so there’s no turning time." });
+    return;
+  }
+  if (body.format === "number") {
+    if (Math.abs(body.answer.value - expected) > 1e-6) {
+      findings.push({ level: "problem", field: "answer.value", message: `The graph gives ${kind} ${expected}, which doesn’t match the answer (${body.answer.value}).` });
+    }
+    if (body.answer.unit !== expectedUnit) {
+      findings.push({ level: "problem", field: "answer.unit", message: `A graph question about ${kind} should use ${expectedUnit}.` });
+    }
+  } else {
+    const idx = body.choices.findIndex((c) => c.id === body.answer);
+    if (idx !== -1) {
+      const shown = parseShownNumber(body.choices[idx].md);
+      if (shown && Math.abs(shown.value - expected) > 1e-6) {
+        findings.push({ level: "problem", field: `choices.${idx}.md`, message: `The graph gives ${kind} ${expected}, which doesn’t match the right choice.` });
+      }
+    }
+  }
+}
+
+function checkChoiceQuestion(findings: Finding[], body: Extract<QuestionBody, { format: "choice" }>, misconceptions: Set<string>) {
+  const seenText = new Set<string>();
+  let answerIdx = -1;
+
+  body.choices.forEach((c, i) => {
+    if (c.id !== CHOICE_IDS[i]) {
+      findings.push({ level: "problem", field: `choices.${i}.id`, message: `Choice ${i + 1} must have ID “${CHOICE_IDS[i] ?? "?"}”.` });
+    }
+    const label = CHOICE_IDS[i]?.toUpperCase() ?? String(i + 1);
+    const isAnswer = c.id === body.answer;
+    if (isAnswer) answerIdx = i;
+
+    const hasReply = Boolean(c.reply?.trim());
+    if (isAnswer && hasReply) {
+      findings.push({ level: "problem", field: `choices.${i}.reply`, message: `Choice ${label} is the right answer, so leave its reply empty.` });
+    } else if (!isAnswer && !hasReply) {
+      findings.push({ level: "problem", field: `choices.${i}.reply`, message: `Choice ${label} needs a reply, because it’s wrong.` });
+    }
+
+    if (isAnswer && c.misconception) {
+      findings.push({ level: "problem", field: `choices.${i}.misconception`, message: `Choice ${label} is the right answer, so remove its mix-up.` });
+    } else if (!isAnswer && c.misconception && !misconceptions.has(c.misconception)) {
+      findings.push({ level: "problem", field: `choices.${i}.misconception`, message: `Mix-up “${c.misconception}” isn’t in this topic’s list.` });
+    } else if (!isAnswer && !c.misconception) {
+      findings.push({ level: "warning", field: `choices.${i}.misconception`, message: `Choice ${label} has no mix-up — add one if it’s a common mistake.` });
+    }
+
+    const key = c.md.trim();
+    if (seenText.has(key)) {
+      findings.push({ level: "problem", field: `choices.${i}.md`, message: `Choice ${label} repeats the text of another choice.` });
+    } else {
+      seenText.add(key);
+    }
+  });
+
+  if (answerIdx === -1) {
+    findings.push({ level: "problem", field: "answer", message: "The answer must match one of the choice IDs." });
+  } else {
+    const shown = parseShownNumber(body.choices[answerIdx].md);
+    if (shown && extractNumbers(body.hint).some((n) => Math.abs(n - shown.value) <= EPSILON)) {
+      findings.push({ level: "warning", field: "hint", message: "The hint seems to give away the answer’s number." });
+    }
+  }
+}
+
+function checkNumberQuestion(
+  findings: Finding[],
+  ref: string,
+  body: Extract<QuestionBody, { format: "number" }>,
+  misconceptions: Set<string>,
+) {
+  const { answer } = body;
+  const hasAnswerUnit = body.units.includes(answer.unit);
+  if (!hasAnswerUnit) {
+    findings.push({ level: "problem", field: "answer.unit", message: "Add the answer’s unit to the offered units." });
+  }
+
+  const seenUnits = new Set<string>();
+  body.units.forEach((u, i) => {
+    if (seenUnits.has(u)) {
+      findings.push({ level: "problem", field: `units.${i}`, message: `Unit “${u}” is listed more than once.` });
+    } else {
+      seenUnits.add(u);
+    }
+  });
+
+  const validTolerance = Number.isFinite(answer.tolerance) && answer.tolerance > 0;
+  if (!validTolerance) {
+    findings.push({ level: "problem", field: "answer.tolerance", message: "Tolerance must be greater than 0." });
+  }
+
+  const q = asQuestion(ref, body);
+  if (hasAnswerUnit && validTolerance) {
+    const text = answer.value.toPrecision(Math.max(8, answer.figures ?? 8));
+    const byField = grade(q, { text, unit: answer.unit });
+    const byText = grade(q, { text: `${text} ${answer.unit}` });
+    if (!byField.valid || !byField.correct || !byText.valid || !byText.correct) {
+      findings.push({ level: "problem", field: "answer.value", message: "The marking doesn’t accept the answer itself." });
+    }
+  }
+
+  const seenSlipValues = new Set<number>();
+  body.slips.forEach((slip, i) => {
+    if (slip.tolerance !== undefined && !(slip.tolerance > 0)) {
+      findings.push({ level: "problem", field: `slips.${i}.tolerance`, message: `Slip ${i + 1} needs a tolerance greater than 0.` });
+    }
+    let valueProblem = false;
+    if (seenSlipValues.has(slip.value)) {
+      valueProblem = true;
+      findings.push({ level: "problem", field: `slips.${i}.value`, message: `Slip ${i + 1} has the same value as another slip.` });
+    } else {
+      seenSlipValues.add(slip.value);
+    }
+    if (validTolerance && Math.abs(slip.value - answer.value) <= answer.tolerance) {
+      valueProblem = true;
+      findings.push({ level: "problem", field: `slips.${i}.value`, message: `Slip ${i + 1} is inside the answer’s tolerance, so it would be marked right.` });
+    }
+    if (!valueProblem && hasAnswerUnit && validTolerance) {
+      const res = grade(q, { text: slip.value.toPrecision(8), unit: answer.unit });
+      if (!res.valid || res.correct || res.reply !== slip.reply || res.misconception !== slip.misconception) {
+        findings.push({ level: "problem", field: `slips.${i}.value`, message: `Slip ${i + 1} doesn’t get its own reply when marked.` });
+      }
+    }
+    if (slip.misconception && !misconceptions.has(slip.misconception)) {
+      findings.push({ level: "problem", field: `slips.${i}.misconception`, message: `Mix-up “${slip.misconception}” isn’t in this topic’s list.` });
+    } else if (!slip.misconception) {
+      findings.push({ level: "warning", field: `slips.${i}.misconception`, message: `Slip ${i + 1} has no mix-up — add one if it’s a common mistake.` });
+    }
+  });
+
+  const shown = parseShownNumber(answer.md);
+  if (!shown) {
+    findings.push({ level: "problem", field: "answer.md", message: "Include the number in the shown answer." });
+  } else {
+    const slack = Math.max(Math.max(0, answer.tolerance), shown.precision);
+    if (Math.abs(shown.value - answer.value) > slack + EPSILON) {
+      findings.push({ level: "problem", field: "answer.md", message: `The shown answer (${shown.raw}) doesn’t match the answer value (${answer.value}).` });
+    }
+  }
+
+  if (answer.figures !== undefined) {
+    if (!new RegExp(`at least ${answer.figures} significant figures`).test(body.prompt)) {
+      findings.push({ level: "problem", field: "prompt", message: `Ask for “at least ${answer.figures} significant figures” in the prompt.` });
+    }
+  } else if (/significant figures/i.test(body.prompt)) {
+    findings.push({ level: "problem", field: "answer.figures", message: "The prompt mentions significant figures, so set how many in the answer." });
+  }
+
+  if (!body.sum?.trim()) {
+    findings.push({ level: "warning", field: "sum", message: "Add the sum behind the answer so it can be checked." });
+  }
+
+  const tol = validTolerance ? answer.tolerance : 0;
+  if (
+    extractNumbers(body.hint).some(
+      (n) => Math.abs(n - answer.value) <= tol || (shown !== null && Math.abs(n - shown.value) <= EPSILON),
+    )
+  ) {
+    findings.push({ level: "warning", field: "hint", message: "The hint seems to give away the answer’s number." });
+  }
+}
+
+export function checkQuestion(ref: string, body: QuestionBody, context: CheckContext): Finding[] {
+  const findings: Finding[] = [];
+  const misconceptions = new Set(context.misconceptions.map((m) => m.id));
+
+  if (!context.skills.some((s) => s.id === body.skill)) {
+    findings.push({ level: "problem", field: "skill", message: `Skill “${body.skill}” isn’t in this topic.` });
+  }
+
+  const seenPoints = new Set<string>();
+  body.points.forEach((p, i) => {
+    if (!context.points.includes(p)) {
+      findings.push({ level: "problem", field: `points.${i}`, message: `Syllabus point “${p}” isn’t in this topic.` });
+    }
+    if (seenPoints.has(p)) {
+      findings.push({ level: "problem", field: `points.${i}`, message: `Syllabus point “${p}” is listed more than once.` });
+    } else {
+      seenPoints.add(p);
+    }
+  });
+
+  const explainSection = context.sections.find((s) => s.id === body.explain.section);
+  if (!explainSection) {
+    findings.push({ level: "problem", field: "explain.section", message: `Explanation section “${body.explain.section}” doesn’t exist.` });
+  } else if (!explainSection.blocks.includes(body.explain.block)) {
+    findings.push({ level: "problem", field: "explain.block", message: `Block “${body.explain.block}” isn’t in section “${body.explain.section}”.` });
+  }
+
+  const norm = squash(body.prompt);
+  const repeat = context.prompts.find((p) => p.ref !== ref && squash(p.prompt) === norm);
+  if (repeat) {
+    findings.push({ level: "problem", field: "prompt", message: `This prompt repeats question ${repeat.ref}.` });
+  }
+
+  if (body.sum !== undefined) {
+    const calc = evaluate(body.sum);
+    if (!calc.ok) {
+      findings.push({ level: "problem", field: "sum", message: "The sum can’t be calculated — check how it’s written." });
+    } else if (body.format === "number" && !near(calc.value, body.answer.value, Math.max(0, body.answer.tolerance))) {
+      findings.push({ level: "problem", field: "sum", message: `The sum gives ${calc.value}, which doesn’t match the answer (${body.answer.value}).` });
+    }
+  }
+
+  if (body.format === "choice") {
+    checkChoiceQuestion(findings, body, misconceptions);
+  } else {
+    checkNumberQuestion(findings, ref, body, misconceptions);
+  }
+
+  checkQuestionGraph(findings, body);
+
+  const mdFields: [string, string][] = [
+    ["prompt", body.prompt],
+    ["hint", body.hint],
+    ["right", body.right],
+    ["explain.title", body.explain.title],
+    ...body.solution.flatMap((s, i): [string, string][] => [
+      [`solution.${i}.title`, s.title],
+      [`solution.${i}.md`, s.md],
+    ]),
+    ...(body.format === "choice"
+      ? body.choices.flatMap((c, i): [string, string][] => [
+          [`choices.${i}.md`, c.md],
+          ...(c.reply !== undefined ? [[`choices.${i}.reply`, c.reply] as [string, string]] : []),
+        ])
+      : [
+          ["answer.md", body.answer.md] as [string, string],
+          ["otherwise", body.otherwise] as [string, string],
+          ...body.slips.map((s, i): [string, string] => [`slips.${i}.reply`, s.reply]),
+        ]),
+  ];
+  for (const [field, md] of mdFields) checkMarkdown(findings, field, md, context);
+
+  return findings;
+}
+
+function checkBlock(findings: Finding[], i: number, block: LessonBlock, context: CheckContext) {
+  const prefix = `blocks.${i}`;
+  switch (block.kind) {
+    case "text":
+      checkMarkdown(findings, `${prefix}.md`, block.md, context);
+      break;
+    case "formula":
+      checkTex(findings, `${prefix}.tex`, block.tex, true);
+      checkMarkdown(findings, `${prefix}.condition`, block.condition, context);
+      break;
+    case "trap":
+      checkMarkdown(findings, `${prefix}.title`, block.title, context);
+      checkMarkdown(findings, `${prefix}.md`, block.md, context);
+      break;
+    case "steps":
+      checkMarkdown(findings, `${prefix}.title`, block.title, context);
+      if (block.md !== undefined) checkMarkdown(findings, `${prefix}.md`, block.md, context);
+      block.steps.forEach((s, j) => {
+        checkMarkdown(findings, `${prefix}.steps.${j}.title`, s.title, context);
+        checkMarkdown(findings, `${prefix}.steps.${j}.md`, s.md, context);
+      });
+      break;
+    case "example":
+      if (block.graph) checkGraph(findings, `${prefix}.graph`, block.graph);
+      checkMarkdown(findings, `${prefix}.title`, block.title, context);
+      checkMarkdown(findings, `${prefix}.question`, block.question, context);
+      block.steps.forEach((s, j) => {
+        checkMarkdown(findings, `${prefix}.steps.${j}.title`, s.title, context);
+        checkMarkdown(findings, `${prefix}.steps.${j}.md`, s.md, context);
+      });
+      checkMarkdown(findings, `${prefix}.answer`, block.answer, context);
+      break;
+    case "figure":
+      checkMarkdown(findings, `${prefix}.caption`, block.caption, context);
+      break;
+    case "motion-graph": {
+      checkGraph(findings, `${prefix}.graph`, block.graph);
+      const { prediction } = block;
+      if (block.graph.duration > 0) {
+        const m = motion(block.graph);
+        if (Math.abs(prediction.answer - m.displacement) > EPSILON) {
+          findings.push({
+            level: "problem",
+            field: `${prefix}.prediction.answer`,
+            message: `Prediction answer (${prediction.answer}) doesn’t match the graph’s displacement (${m.displacement}).`,
+          });
+        }
+        if (!prediction.choices.some((c) => Math.abs(c.value - prediction.answer) <= EPSILON)) {
+          findings.push({
+            level: "problem",
+            field: `${prefix}.prediction.answer`,
+            message: "The prediction answer must be one of the choices.",
+          });
+        }
+        const seenValues = new Set<number>();
+        prediction.choices.forEach((c, j) => {
+          if (seenValues.has(c.value)) {
+            findings.push({
+              level: "problem",
+              field: `${prefix}.prediction.choices.${j}.value`,
+              message: `Two prediction choices have the same value (${c.value}).`,
+            });
+          } else {
+            seenValues.add(c.value);
+          }
+        });
+        if (!Number.isFinite(prediction.next.end) || Math.abs(prediction.next.end) > V_MAX) {
+          findings.push({
+            level: "problem",
+            field: `${prefix}.prediction.next.end`,
+            message: `Next end velocity must be between −${V_MAX} and ${V_MAX} m s⁻¹.`,
+          });
+        }
+        const next = motion({ ...block.graph, end: prediction.next.end });
+        if (Math.abs(next.distance - next.displacement) > EPSILON) {
+          findings.push({
+            level: "problem",
+            field: `${prefix}.prediction.next.end`,
+            message: `Setting the end velocity to ${prediction.next.end} doesn’t make distance equal displacement.`,
+          });
+        }
+      }
+      checkMarkdown(findings, `${prefix}.prediction.intro`, prediction.intro, context);
+      checkMarkdown(findings, `${prefix}.prediction.question`, prediction.question, context);
+      prediction.choices.forEach((c, j) => {
+        checkMarkdown(findings, `${prefix}.prediction.choices.${j}.reply`, c.reply, context);
+      });
+      checkMarkdown(findings, `${prefix}.prediction.next.prompt`, prediction.next.prompt, context);
+      checkMarkdown(findings, `${prefix}.prediction.next.done`, prediction.next.done, context);
+      break;
+    }
+  }
+}
+
+export function checkSection(ref: string, body: SectionBody, context: CheckContext): Finding[] {
+  const findings: Finding[] = [];
+  const seenIds = new Set<string>();
+
+  body.blocks.forEach((b, i) => {
+    if (b.id) {
+      if (seenIds.has(b.id)) {
+        findings.push({ level: "problem", field: `blocks.${i}.id`, message: `Block ID “${b.id}” is used more than once in this section.` });
+      } else {
+        seenIds.add(b.id);
+      }
+    }
+    checkBlock(findings, i, b, context);
+  });
+
+  for (const link of context.linked) {
+    if (link.section === ref && !seenIds.has(link.block)) {
+      findings.push({
+        level: "problem",
+        field: "blocks",
+        message: `Question ${link.question} links to block “${link.block}”, which is missing from this section.`,
+      });
+    }
+  }
+
+  if (!body.blocks.some((b) => b.kind === "text")) {
+    findings.push({ level: "problem", field: "blocks", message: "Add at least one text block to explain this section." });
+  }
+  if (!body.blocks.some((b) => b.kind === "example")) {
+    findings.push({ level: "warning", field: "blocks", message: "Add a worked example so students can see the method." });
+  }
+  if (!body.blocks.some((b) => b.kind === "trap")) {
+    findings.push({ level: "warning", field: "blocks", message: "Add a common mistake block so students know what to watch out for." });
+  }
+  if (body.quick.points.length < 3) {
+    findings.push({ level: "warning", field: "quick.points", message: "Add at least 3 quick revision points." });
+  }
+
+  if (body.opening !== undefined) checkMarkdown(findings, "opening", body.opening, context);
+  body.quick.points.forEach((p, i) => checkMarkdown(findings, `quick.points.${i}`, p, context));
+  checkMarkdown(findings, "quick.trap", body.quick.trap, context);
+  checkMarkdown(findings, "quick.recall.prompt", body.quick.recall.prompt, context);
+  checkMarkdown(findings, "quick.recall.answer", body.quick.recall.answer, context);
+
+  return findings;
+}
