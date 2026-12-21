@@ -2,6 +2,7 @@ import ContinueSection from "@/components/study/ContinueSection";
 import SubjectsSection from "@/components/study/SubjectsSection";
 import TodaySection from "@/components/study/TodaySection";
 import { getCachedResourceSubjects } from "@/lib/data/resources-homepage";
+import { getCoverage, type CoverageLine } from "@/lib/flashcards/coverage";
 import { countDue } from "@/lib/flashcards/progress";
 import { getNextDue, getStudyOverview } from "@/lib/flashcards/stats";
 import { getAuthSession } from "@/lib/getAuthSession";
@@ -44,7 +45,7 @@ export default async function StudyPage() {
             now={data.now}
           />
           <ContinueSection decks={data.overview.decks.slice(0, CONTINUE)} />
-          <SubjectsSection subjects={data.overview.subjects} />
+          <SubjectsSection subjects={data.overview.subjects} coverage={data.coverage} />
         </div>
       )}
     </div>
@@ -61,9 +62,26 @@ async function load(userId: string) {
       getNextDue(userId, now),
       getStudyOverview(userId, new Map(subjects.map((s) => [s.slug, s.subject]))),
     ]);
-    return { now, today, dueNow, nextDue, overview };
+    const coverage = await loadCoverage(
+      userId,
+      overview.subjects.map((subject) => subject.slug),
+    );
+    return { now, today, dueNow, nextDue, overview, coverage };
   } catch (error) {
     console.error("Loading My study failed:", error);
     return null;
+  }
+}
+
+/** Coverage is extra: if it fails, the rest of the page still shows. */
+async function loadCoverage(
+  userId: string,
+  subjects: string[],
+): Promise<Record<string, CoverageLine[]>> {
+  try {
+    return await getCoverage(userId, subjects);
+  } catch (error) {
+    console.error("Loading syllabus coverage failed:", error);
+    return {};
   }
 }

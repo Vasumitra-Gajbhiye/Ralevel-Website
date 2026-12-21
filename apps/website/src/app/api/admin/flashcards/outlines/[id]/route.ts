@@ -9,5 +9,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     section: "flashcard-duet",
     schema: outlineReviewSchema,
     run: (input, actor) => reviewOutline(id, input, actor),
+    // Approving shows the outline's coverage on students' My study pages.
+    affectsLive: true,
   });
 }
