@@ -286,6 +286,7 @@ export default function Dashboard({
             ) : (
               <>
                 {outsideList}
+                {outsideList && <h3 className="mb-3 mt-8 text-sm font-semibold text-slate-700">Add a subject</h3>}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {[
                     "mathematics",

@@ -8,6 +8,7 @@ import { parseNumber } from "@/lib/course/practice/number";
 import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
 import { track } from "@/lib/course/track";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
+import { useStudy } from "@/components/study/StudyAccount";
 import { ArrowUpRight, Check, ChevronDown, Lightbulb, X } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef } from "react";
@@ -64,6 +65,7 @@ export default function Question({
   onLeave?: (event: React.MouseEvent) => void;
 }) {
   const uid = useId();
+  const { owner } = useStudy();
   const { id } = item.ref;
   const { attempt } = item;
   const feedback = practice.feedback[id];
@@ -71,6 +73,7 @@ export default function Question({
   const locked = !!attempt;
   const form = useRef<HTMLFormElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
+  const verdict = useRef<HTMLDivElement>(null);
   const checking = useRef(false);
 
   // Only after checking, so opening a page never moves focus.
@@ -78,7 +81,8 @@ export default function Question({
     if (feedback && checking.current) {
       checking.current = false;
       result.current?.focus({ preventScroll: true });
-      result.current?.scrollIntoView({ block: "nearest" });
+      // The reason too, not only “Right” or “Not quite”.
+      verdict.current?.scrollIntoView({ block: "nearest" });
     }
   }, [feedback]);
 
@@ -199,14 +203,15 @@ export default function Question({
             </p>
           )}
           <div
+            ref={verdict}
             className={
-              "rounded-2xl px-4 py-4 sm:px-5 " + (feedback.correct ? "bg-emerald-50" : "bg-amber-50")
+              "scroll-mb-4 scroll-mt-32 rounded-2xl px-4 py-4 sm:px-5 " + (feedback.correct ? "bg-emerald-50" : "bg-amber-50")
             }
           >
             <h3
               ref={result}
               tabIndex={-1}
-              className="flex scroll-mt-32 items-center gap-2 text-lg font-semibold text-slate-900 focus:!outline-none"
+              className="flex items-center gap-2 text-lg font-semibold text-slate-900 focus:!outline-none"
             >
               {feedback.correct ? (
                 <Check aria-hidden size={20} className="shrink-0 text-emerald-700" />
@@ -223,7 +228,7 @@ export default function Question({
               </div>
             )}
             {!review && !feedback.correct && feedback.later && (
-              <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow.</p>
+              <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow{owner ? "" : ", on this device"}.</p>
             )}
             <Link
               href={feedback.explain.href}
