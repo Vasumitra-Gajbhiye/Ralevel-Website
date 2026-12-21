@@ -11,6 +11,8 @@ export async function postStaff<T = { version: number }>(path: "items" | "previe
     });
     const data = await res.json().catch(() => null);
     if (res.ok && data) return { ok: true, data };
+    if (!data?.error && res.status === 403) return { ok: false, error: "You don’t have access to do that. If you did a moment ago, sign in again." };
+    if (!data?.error && res.status === 429) return { ok: false, error: "That was a lot at once. Wait a minute, then try again." };
     return { ok: false, error: "Something went wrong. Nothing was changed.", ...(data as object | null) };
   } catch {
     return { ok: false, error: "Couldn’t reach the site. Check your connection and try again." };

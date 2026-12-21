@@ -1,0 +1,137 @@
+// Needs a disposable database:
+//   MONGODB_URI=mongodb://127.0.0.1:27028/ralevel_test RUN_DB_TESTS=1 pnpm exec vitest run src/lib/course/content/__tests__/staff-routes
+import mongoose from "mongoose";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { assertTestDatabase } from "../../practice/__tests__/db-helpers";
+import type { Item, QuestionBody } from "../types";
+
+const enabled = process.env.RUN_DB_TESTS === "1";
+const who = vi.hoisted(() => ({ roles: null as string[] | null }));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/data-cache", () => ({
+  expireDataTags: vi.fn(),
+  revalidateDataTags: vi.fn(),
+  cachedQuery: (_key: unknown, run: () => unknown) => run(),
+}));
+vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
+vi.mock("@/lib/data/curriculum", () => ({ getGlossaryTerms: async () => Promise.reject(new Error("no glossary")) }));
+vi.mock("@/lib/getAuthSession", () => ({
+  getAuthSession: async () =>
+    who.roles && { userId: "c", user: { email: "a@example.com", name: who.roles[0] }, userData: { id: who.roles[0], roles: who.roles, isOwner: false } },
+}));
+
+const KEY = "cambridge/physics/9702/2025-2027";
+const REF = "p21-swimmer";
+const base = { course: KEY, kind: "question", topicId: "2.1", ref: REF };
+
+type Route = "items" | "preview" | "reports" | "drafts";
+
+describe.skipIf(!enabled)("staff routes (test database)", () => {
+  const routes = {} as Record<Route, (req: Request) => Promise<Response>>;
+  let items: mongoose.Collection;
+  let reports: mongoose.Collection;
+
+  const send = async (route: Route, body: unknown, origin = "http://localhost") => {
+    const res = await routes[route](
+      new Request(`http://localhost/api/admin/courses/${route}`, { method: "POST", headers: { "content-type": "application/json", origin, host: "localhost" }, body: JSON.stringify(body) }),
+    );
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  const as = (...roles: string[]) => void (who.roles = roles);
+  const stored = () => items.findOne({ ref: REF }) as unknown as Promise<Item>;
+  const approve = (version: number, revision: number) => send("items", { ...base, version, action: "approve", revision, checked: true, seconds: 90 });
+
+  beforeAll(async () => {
+    process.env.MONGODB_URI = "mongodb://127.0.0.1:27028/ralevel_test";
+    assertTestDatabase();
+    await (await import("@/lib/mongodb")).default();
+    routes.items = (await import("@/app/api/admin/courses/items/route")).POST;
+    routes.preview = (await import("@/app/api/admin/courses/preview/route")).POST;
+    routes.reports = (await import("@/app/api/admin/courses/reports/route")).POST;
+    routes.drafts = (await import("@/app/api/admin/courses/drafts/route")).POST;
+    items = mongoose.connection.collection("courseitems");
+    reports = mongoose.connection.collection("lessonreports");
+  }, 30_000);
+  beforeEach(async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("PHYSICS_9702_PILOT", "local");
+    await items.deleteMany({});
+  });
+  afterEach(() => vi.unstubAllEnvs());
+  afterAll(async () => {
+    if (!enabled) return;
+    await items.deleteMany({});
+    await mongoose.disconnect();
+  });
+
+  it("isn’t there at all while the pilot is off", async () => {
+    vi.stubEnv("PHYSICS_9702_PILOT", "");
+    as("owner");
+    for (const route of ["items", "preview", "reports", "drafts"] as const) expect((await send(route, base)).status).toBe(404);
+  });
+
+  it("refuses visitors, students and other sites", async () => {
+    who.roles = null;
+    expect((await approve(0, 1)).status).toBe(403);
+    as("user");
+    expect((await approve(0, 1)).status).toBe(403);
+    as("owner");
+    expect((await send("items", { ...base, version: 0, action: "approve", revision: 1, checked: true }, "https://evil.example")).status).toBe(403);
+    expect(await stored()).toBeNull();
+  });
+
+  it("lets writers write and hide, and only reviewers decide what students get", async () => {
+    as("admin");
+    expect((await approve(0, 1)).status).toBe(200);
+    const first = (await stored()).revisions[0].body as QuestionBody;
+
+    as("resource_staff");
+    expect((await send("items", { ...base, version: 1, action: "submit", body: { ...first, hint: "Where do they finish?" }, note: "New hint" })).status).toBe(200);
+    expect((await approve(2, 2)).status).toBe(403);
+    for (const action of [
+      { action: "request_changes", revision: 2, reasons: ["typo"], note: "x" },
+      { action: "restore", revision: 1, note: "x" },
+    ]) {
+      expect((await send("items", { ...base, version: 2, ...action })).status).toBe(403);
+    }
+    expect((await send("items", { ...base, version: 2, action: "hide", reason: "Wrong" })).status).toBe(200);
+    expect((await send("items", { ...base, version: 3, action: "show", note: "x" })).status).toBe(403);
+    expect((await send("drafts", { course: KEY, action: "pause" })).status).toBe(403);
+    expect((await stored()).approvals).toHaveLength(1);
+  });
+
+  it("needs every check confirmed, the newest page and a body that passes the checks", async () => {
+    as("admin");
+    expect((await send("items", { ...base, version: 0, action: "approve", revision: 1 })).status).toBe(400);
+    expect((await approve(0, 1)).status).toBe(200);
+    expect(await approve(0, 1)).toMatchObject({ status: 409, body: { code: "stale" } });
+    const body = (await stored()).revisions[0].body as QuestionBody;
+    const broken = await send("items", { ...base, version: 1, action: "submit", body: { ...body, prompt: "What is $x?" }, note: "x" });
+    expect(broken).toMatchObject({ status: 422, body: { code: "problems" } });
+    expect((await send("items", { ...base, version: 1, action: "submit", body: { ...body, review: { status: "approved" } }, note: "x" })).status).toBe(422);
+    expect((await stored()).revisions).toHaveLength(1);
+  });
+
+  it("saves an unfinished draft, but only marks a finished one in the preview", async () => {
+    as("resource_staff");
+    expect((await send("items", { ...base, version: 0, action: "save", body: { prompt: "Half" } })).status).toBe(200);
+    const ask = { course: KEY, topicId: "2.1", ref: REF, answer: { choice: "b" } };
+    expect((await send("preview", { ...ask, revision: 0 })).status).toBe(404);
+    expect(await send("preview", { ...ask, revision: 1 })).toMatchObject({ status: 200, body: { valid: true, feedback: { correct: true } } });
+  });
+
+  it("closes a report once, with a reason, and opens it again", async () => {
+    const id = crypto.randomUUID();
+    await reports.insertOne({ publicId: id, course: KEY, topicId: "2.1", section: "quantities", question: REF, revision: 1, view: "full", category: "typo", note: "", createdAt: new Date() });
+    as("resource_staff");
+    expect((await send("reports", { course: KEY, id, status: "dismissed", note: " " })).status).toBe(400);
+    expect((await send("reports", { course: KEY, id, status: "dismissed", note: "It is right" })).status).toBe(200);
+    expect((await send("reports", { course: KEY, id, status: "fixed" })).status).toBe(409);
+    expect((await send("reports", { course: KEY, id, status: "open" })).status).toBe(200);
+    const { countOpenReports } = await import("../../reports-server");
+    expect((await countOpenReports(KEY)).get(`question/2.1/${REF}`)).toBeGreaterThan(0);
+    await reports.deleteOne({ publicId: id });
+  });
+});

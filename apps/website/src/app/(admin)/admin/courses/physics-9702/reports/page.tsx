@@ -1,6 +1,7 @@
 import Frame, { Filters } from "@/components/course/staff/Frame";
 import { ReportActions, ReopenButton } from "@/components/course/staff/ReportActions";
 import { Pill, card, onDay } from "@/components/course/staff/ui";
+import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE, itemHref } from "@/lib/course/content/staff-urls";
 import { listItems } from "@/lib/course/content/store";
@@ -14,8 +15,10 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Reports | Physics 9702" };
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const denied = await guardSection("courses");
+  if (denied) return denied;
   const page = await openStaffPage();
-  if (page.denied) return page.denied;
+  if (page.off) return page.off;
   const { entry, course } = page;
   const closed = (await searchParams).show === "closed";
   const [items, open, shown] = await Promise.all([listItems(course), listReports(course), closed ? listReports(course, { open: false }) : null]);

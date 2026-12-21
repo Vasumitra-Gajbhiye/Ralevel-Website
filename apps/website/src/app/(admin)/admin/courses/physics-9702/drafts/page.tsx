@@ -4,6 +4,7 @@ import { Pill, card, onDay, plural } from "@/components/course/staff/ui";
 import { MAX_WAITING, type DraftJob, type DraftTask, type TaskState } from "@/lib/course/content/draft-types";
 import { draftControl, listJobs } from "@/lib/course/content/drafts";
 import { RECORDED } from "@/lib/course/content/recordings";
+import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
 import { listItems } from "@/lib/course/content/store";
@@ -25,8 +26,10 @@ const STATE: Record<TaskState, { label: string; tone?: string }> = {
 };
 
 export default async function DraftsPage() {
+  const denied = await guardSection("courses");
+  if (denied) return denied;
   const page = await openStaffPage();
-  if (page.denied) return page.denied;
+  if (page.off) return page.off;
   const { entry, actor, course } = page;
   const [items, reports, jobs, control] = await Promise.all([listItems(course), countOpenReports(course), listJobs(course), draftControl()]);
   const backlog = items.filter((i) => i.review?.status === "waiting" && revisionOf(i, i.review.revision)?.origin === "ai").length;

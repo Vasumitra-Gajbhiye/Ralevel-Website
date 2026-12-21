@@ -4,6 +4,7 @@ import Diff from "@/components/course/staff/Diff";
 import PhonePreview from "@/components/course/staff/PhonePreview";
 import { Pill, StatusPill, card, onDay, plural, primary, secondary } from "@/components/course/staff/ui";
 import { checkBody, checkContext, glossarySlugs } from "@/lib/course/content/staff";
+import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE, editHref, itemHref, previewHref } from "@/lib/course/content/staff-urls";
 import { getItem, listItems } from "@/lib/course/content/store";
@@ -43,8 +44,10 @@ type Props = {
 const num = (value: string | undefined) => (value && /^\d{1,4}$/.test(value) ? Number(value) : null);
 
 export default async function ItemPage({ params, searchParams }: Props) {
+  const denied = await guardSection("courses");
+  if (denied) return denied;
   const page = await openStaffPage();
-  if (page.denied) return page.denied;
+  if (page.off) return page.off;
   const { entry, actor, course } = page;
   const { kind, topicId, ref } = await params;
   if (kind !== "section" && kind !== "question") notFound();

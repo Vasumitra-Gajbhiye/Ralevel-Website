@@ -1,6 +1,7 @@
 import Frame, { Filters } from "@/components/course/staff/Frame";
 import { Pill, card, plural } from "@/components/course/staff/ui";
 import { COVERAGE_FILTERS, inFilter, pointCoverage, reviewTime, type CoverageFilter, type Part, type PartKey, type PartState } from "@/lib/course/content/coverage";
+import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE, itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
 import { listItems } from "@/lib/course/content/store";
@@ -32,8 +33,10 @@ const STATES: Record<PartState, { label: string; icon: typeof Check; tone: strin
 };
 
 export default async function CoveragePage({ searchParams }: { searchParams: Promise<{ topic?: string; show?: string }> }) {
+  const denied = await guardSection("courses");
+  if (denied) return denied;
   const page = await openStaffPage();
-  if (page.denied) return page.denied;
+  if (page.off) return page.off;
   const { entry, course } = page;
   const query = await searchParams;
   const chapters = entry.edition.chapters;

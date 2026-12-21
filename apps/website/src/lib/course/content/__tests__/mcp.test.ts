@@ -2,7 +2,7 @@
 // (../drafts) is mocked: these tests are only about the thin layer on top.
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetFailuresForTests } from "@/lib/flashcards/agent/key";
 import { ContentError } from "../errors";
 
@@ -63,6 +63,8 @@ const raw = (method: string, authorization?: string) =>
 describe("course drafting MCP route", () => {
   let client: Client | undefined;
 
+  // The first import is slow when every suite runs at once.
+  beforeAll(async () => void (await route()), 30_000);
   beforeEach(() => {
     resetFailuresForTests();
     vi.stubEnv("FLASHCARDS_AGENT_KEY", KEY);

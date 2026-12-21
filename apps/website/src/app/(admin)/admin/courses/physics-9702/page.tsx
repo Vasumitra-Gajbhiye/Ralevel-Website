@@ -2,6 +2,7 @@ import Frame, { Filters } from "@/components/course/staff/Frame";
 import { Pill, StatusPill, card, plural, secondary } from "@/components/course/staff/ui";
 import { countOpenReports } from "@/lib/course/reports-server";
 import { liveCourse } from "@/lib/course/content/live";
+import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE, itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
 import { listItems } from "@/lib/course/content/store";
@@ -22,8 +23,10 @@ const SHOW: { id: string; label: string; has: (status: Status) => boolean; empty
 ];
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const denied = await guardSection("courses");
+  if (denied) return denied;
   const page = await openStaffPage();
-  if (page.denied) return page.denied;
+  if (page.off) return page.off;
   const { entry, course } = page;
   const { show } = await searchParams;
   const current = SHOW.find((s) => s.id === show) ?? SHOW[0];
