@@ -52,7 +52,7 @@ Each row depends on the previous row unless stated otherwise. Every phase starts
 | Phase | Reviewable outcome | Status / PR |
 |---|---|---|
 | 0 | Evidence, route inventory and repeatable pilot fixtures | [Verified locally](physics-9702-baseline/README.md) · draft review |
-| 1 | One verified course map, edition and URL contract | Planned |
+| 1 | One verified course map, edition and URL contract | [Built, awaiting Physics review](physics-9702-course-map.md) · draft PR |
 | 2 | One path from homepage to course, chapter and topic | Planned |
 | 3 | An excellent 2.1 reader with a working graph and quick view | Planned |
 | 4 | An inline check, targeted practice and useful feedback | Planned |
