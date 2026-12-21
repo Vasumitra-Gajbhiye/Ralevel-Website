@@ -1,19 +1,49 @@
-import Library from "@/components/study/Library";
-import { getStudySubjects, getStudyTopics } from "@/lib/data/study";
+import NotesDirectory from "@/components/study/NotesDirectory";
+import { getCourseLinks, getCourses } from "@/lib/course/catalogue";
+import { matchCourses, type StudentSubject } from "@/lib/course/view";
+import { getStudySubjects } from "@/lib/data/study";
+import { getUserProfile } from "@/lib/data/user-profile";
+import { examYear, profileCourses } from "@/lib/profile-courses";
+import { matchCourse } from "@/lib/study-dashboard";
 
-export const metadata = { title: "A Level revision notes | r/alevel" };
+const title = "A Level revision notes | r/alevel";
+const description =
+  "Free A Level revision notes. Follow a course in syllabus order, or browse community notes by subject.";
+
+export const metadata = {
+  title,
+  description,
+  alternates: { canonical: "/notes" },
+  openGraph: { title, description, url: "/notes" },
+};
+
 export default async function Notes() {
-  const [subjects, topics] = await Promise.all([
+  const [subjects, courses, links, profile] = await Promise.all([
     getStudySubjects(),
-    getStudyTopics(),
+    getCourses(),
+    getCourseLinks(),
+    // The directory still works when a profile can't be read.
+    getUserProfile().catch(() => null),
   ]);
+  const { matched, unmatched } = matchCourses(courses, profile ? profileCourses(profile) : [], (board) =>
+    profile ? examYear(profile, board) : null,
+  );
+  const library = (subject: StudentSubject) => matchCourse(subjects, subject);
+  // A subject with a course on another board still has a library here.
+  const own = new Map(unmatched.flatMap((s) => (library(s) ? [[library(s)!.slug, library(s)!]] : [])));
   return (
-    <div className="study-wrap py-12">
+    <div className="study-wrap pb-20 pt-10 text-slate-900 sm:pt-12">
       <h1 className="study-title">Revision notes</h1>
-      <p className="mb-7 mt-3 text-slate-600">
-        Browse a subject collection or search for a specific topic.
+      <p className="mb-8 mt-3 text-slate-600">
+        Follow a course in syllabus order, or browse community notes by subject.
       </p>
-      <Library subjects={subjects} mode="notes" topics={topics} />
+      <NotesDirectory
+        courses={courses}
+        matched={matched}
+        library={[...own.values()].map(({ slug, subject, notes }) => ({ slug, subject, notes }))}
+        subjects={subjects.filter((s) => s.notes)}
+        links={[...links.courses, ...links.topics, ...links.sections]}
+      />
     </div>
   );
 }

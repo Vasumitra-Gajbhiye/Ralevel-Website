@@ -1,7 +1,6 @@
 "use client";
 import {
   filterSubjects,
-  matchesStudyQuery,
   type StudySubject,
   type StudyLink,
 } from "@/lib/study-catalogue";
@@ -96,25 +95,18 @@ export default function Library({
   subjects,
   mode = "resources",
   priority = [],
-  topics = [],
 }: {
   subjects: StudySubject[];
-  mode?: "resources" | "notes" | "papers";
+  mode?: "resources" | "papers";
   priority?: string[];
-  topics?: StudyLink[];
 }) {
   const [query, setQuery] = useState("");
   const [board, setBoard] = useState("");
   const [year, setYear] = useState("");
   const papers = mode === "papers";
-  const pool = subjects.filter((s) =>
-    papers ? s.papers.length : mode === "notes" ? s.notes : true,
-  );
+  const pool = papers ? subjects.filter((s) => s.papers.length) : subjects;
   const all = pool.flatMap((s) => s.papers);
   const results = filterSubjects(pool, query, board, year);
-  const lessons = topics.filter((t) =>
-    matchesStudyQuery([t.title, t.detail, t.keywords].join(" "), query),
-  );
   const params = new URLSearchParams();
   if (board) params.set("board", board);
   if (year) params.set("year", year);
@@ -125,11 +117,7 @@ export default function Library({
         <StudyFilter
           query={query}
           setQuery={setQuery}
-          placeholder={
-            topics.length
-              ? "Search subjects, codes or topics"
-              : "Search subjects or syllabus codes"
-          }
+          placeholder="Search subjects or syllabus codes"
         />
         {papers && (
           <div className="grid grid-cols-2 gap-3">
@@ -158,13 +146,7 @@ export default function Library({
           params={params.size ? "?" + params : ""}
         />
       )}
-      {lessons.length > 0 && (
-        <section className="mt-10">
-          <h2 className="study-section mb-4">Topic notes</h2>
-          <LinkList items={lessons} />
-        </section>
-      )}
-      {!results.length && !lessons.length && (
+      {!results.length && (
         <p role="status" className="rounded-2xl bg-slate-50 p-6 text-slate-600">
           No matching resources.{" "}
           <button

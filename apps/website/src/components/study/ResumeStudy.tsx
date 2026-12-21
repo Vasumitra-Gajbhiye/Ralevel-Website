@@ -4,10 +4,17 @@ import { History, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  forgetReading,
+  latestReading,
+  loadReadings,
+  readingLabel,
+} from "@/lib/course/reading";
 
 const key = "ralevel.lastOpened";
 
 // Only the current tab remembers the last public page. No ratings or account data.
+// Lessons also keep their place on this device: see RememberLesson.
 export function RememberStudy({ title }: { title: string }) {
   const path = usePathname();
   useEffect(() => {
@@ -62,10 +69,12 @@ export function useRecentStudy() {
           item.path,
         )
       )
-        setLast(item);
+        return setLast(item);
     } catch {
       /* Browsing works without session storage. */
     }
+    const lesson = latestReading(loadReadings());
+    if (lesson) setLast({ title: readingLabel(lesson), path: lesson.path });
   }, []);
   return { last, setLast };
 }
@@ -88,6 +97,7 @@ export default function ResumeStudy() {
         className="grid size-11 shrink-0 place-items-center"
         onClick={() => {
           setLast(null);
+          forgetReading(last.path);
           try {
             sessionStorage.removeItem(key);
           } catch {
