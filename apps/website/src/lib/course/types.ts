@@ -73,6 +73,8 @@ export type LessonSection = {
 export type LessonPlan = {
   topicId: string;
   sections: readonly LessonSection[];
+  /** Where each syllabus point is taught, by point ID. */
+  evidence?: Readonly<Record<string, PointEvidence>>;
   review: Review;
 };
 
@@ -131,6 +133,9 @@ export type QuestionMapping = {
   pointId: string;
   review: Review;
 };
+
+/** Which block of a lesson explains one syllabus point, and which shows it worked or drawn. A reviewer confirms both. */
+export type PointEvidence = { section: string; explain: string; example: string };
 
 export type EditionAssociations = {
   routes: readonly TopicRoute[];

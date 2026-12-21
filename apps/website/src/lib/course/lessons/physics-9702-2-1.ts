@@ -21,6 +21,7 @@ export const EQUATIONS_OF_MOTION: LessonRevision = {
       blocks: [
         {
           kind: "text",
+          id: "distance-and-displacement",
           md: md`**[Distance](glossary:distance)** is the whole length of the path you take. **[Displacement](glossary:displacement)** is your change in position: how far you end up from the start, and in which direction.
 
 Distance travelled never goes down. Displacement can go up, come back down, reach zero or go negative.`,
@@ -37,7 +38,7 @@ Distance travelled never goes down. Displacement can go up, come back down, reac
 | Quantity | Definition | Unit |
 |---|---|---|
 | Distance | Total length of the path | $\text{m}$ |
-| Displacement | Straight-line distance in a stated direction | $\text{m}$ |
+| Displacement | Straight-line distance from a fixed point, in a stated direction | $\text{m}$ |
 | Speed | Distance travelled per unit time | $\text{m s}^{-1}$ |
 | Velocity | Rate of change of displacement | $\text{m s}^{-1}$ |
 | Acceleration | Rate of change of velocity | $\text{m s}^{-2}$ |
@@ -159,12 +160,16 @@ The same shape means different things on different graphs.
         },
         {
           kind: "figure",
+          id: "three-graphs",
           figure: "three-graphs",
-          caption: md`One journey, drawn three ways. The gradient of each graph gives the height of the one below it. The shaded area, $16\ \text{m}$, is the final displacement.`,
+          caption: md`One journey, drawn three ways. The gradient of each graph gives the value on the one below it. The shaded area, $16\ \text{m}$, is the final displacement.`,
         },
         {
           kind: "text",
-          md: md`**Distance–time and speed–time graphs** ignore direction, so neither goes below zero. The gradient of a distance–time graph is speed. The area under a speed–time graph is distance. This object never turns back, so its versions would look the same as the top two graphs.`,
+          id: "distance-and-speed-graphs",
+          md: md`**Distance–time and speed–time graphs** ignore direction, so neither goes below zero. The gradient of a distance–time graph is speed. The area under a speed–time graph is distance.
+
+This object never turns back, so its versions would look the same as the top two graphs. If it did turn back, the distance–time line would keep rising, and the speed–time line would touch zero and rise again.`,
         },
         {
           kind: "trap",
@@ -173,23 +178,8 @@ The same shape means different things on different graphs.
           md: md`Count area above the axis as positive and area below it as negative. For **displacement**, add the areas with their signs. For **distance**, add their sizes. The two match only when the velocity is never negative.`,
         },
         {
-          kind: "figure",
-          figure: "secant-tangent",
-          caption: "The gradient of the line joining two points gives the average velocity between them. The gradient of the tangent gives the velocity at that instant.",
-        },
-        {
-          kind: "text",
-          id: "tangents",
-          md: md`To find the velocity at one instant on a curved displacement–time graph:
-
-1. Draw a tangent that just touches the curve at that time. Make it long.
-2. Choose two points far apart **on the tangent**, not on the curve.
-3. Divide the change in displacement by the change in time.
-
-A curved velocity–time graph works the same way. There, the tangent’s gradient is the acceleration at that instant.`,
-        },
-        {
           kind: "example",
+          id: "starting-backwards",
           title: "Starting backwards",
           question: md`A trolley’s velocity changes uniformly from $-3\ \text{m s}^{-1}$ to $+6\ \text{m s}^{-1}$ in 6 s. Find its acceleration, its displacement and the distance it travels.`,
           graph: { start: -3, end: 6, duration: 6 },
@@ -217,6 +207,32 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
           ],
           answer: md`Acceleration $+1.5\ \text{m s}^{-2}$, displacement $+9\ \text{m}$, distance $15\ \text{m}$.`,
         },
+        {
+          kind: "text",
+          id: "curved-lines",
+          md: md`**If the velocity–time line is curved**, the area still gives the displacement and the gradient still gives the acceleration. Estimate the area by counting squares on the graph paper:
+
+1. Work out what one square is worth. A square 1 s wide and $0.5\ \text{m s}^{-1}$ tall is worth $1 \times 0.5 = 0.5\ \text{m}$.
+2. Count the whole squares. Then count each part square that is half or more, and ignore the rest.
+3. Multiply the two. Squares below the axis count as negative.`,
+        },
+        {
+          kind: "figure",
+          id: "secant-tangent",
+          figure: "secant-tangent",
+          caption: "The gradient of the line joining two points gives the average velocity between them. The gradient of the tangent gives the velocity at that instant.",
+        },
+        {
+          kind: "text",
+          id: "tangents",
+          md: md`To find the velocity at one instant on a curved displacement–time graph:
+
+1. Draw a tangent that just touches the curve at that time. Make it long.
+2. Choose two points far apart **on the tangent**, not on the curve.
+3. Divide the change in displacement by the change in time.
+
+A curved velocity–time graph works the same way. There, the tangent’s gradient is the acceleration at that instant.`,
+        },
       ],
       quick: {
         points: [
@@ -224,6 +240,8 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
           md`**Velocity–time:** gradient is acceleration. Area is displacement. A line sloping down has negative acceleration.`,
           md`Area below the time axis is negative displacement: the object is moving backwards.`,
           md`Distance adds the size of every area. Displacement adds them with their signs.`,
+          md`**Acceleration–time:** area is the change in velocity.`,
+          md`On a curve, use a tangent for the gradient and count squares for the area.`,
         ],
         trap: md`A flat line on a velocity–time graph means steady velocity. It means at rest only if it lies on the axis.`,
         recall: {
@@ -318,6 +336,12 @@ $$\begin{aligned} s &= \frac{(u + v)(v - u)}{2a} \\[4pt] v^2 &= u^2 + 2as \end{a
           ],
         },
         {
+          kind: "figure",
+          id: "area-split",
+          figure: "area-split",
+          caption: md`The same result from a graph. The displacement is the whole area: a rectangle, $ut$, for keeping the starting velocity, and a triangle, $\tfrac{1}{2} \times t \times at$, for speeding up. Together, $s = ut + \tfrac{1}{2}at^2$.`,
+        },
+        {
           kind: "trap",
           id: "constant-acceleration",
           title: "Check the acceleration is constant",
@@ -330,6 +354,7 @@ $$\begin{aligned} s &= \frac{(u + v)(v - u)}{2a} \\[4pt] v^2 &= u^2 + 2as \end{a
           md`$s = \tfrac{1}{2}(u + v)t$ (no $a$)`,
           md`$s = ut + \tfrac{1}{2}at^2$ (no $v$)`,
           md`$v^2 = u^2 + 2as$ (no $t$)`,
+          md`**To derive them:** start from $a = \dfrac{v - u}{t}$ and $s = \tfrac{1}{2}(u + v)t$. Replace $v$ to get the third, and $t$ to get the fourth.`,
           md`**Condition:** constant acceleration in a straight line, with one positive direction for everything.`,
         ],
         trap: md`Convert units first. Divide $\text{km h}^{-1}$ by 3.6 to get $\text{m s}^{-1}$.`,
@@ -397,9 +422,9 @@ The other solution, $t = 0$, is the throw itself.`,
           steps: [
             {
               title: "Measure",
-              md: md`Measure the height $h$ with a rule or tape measure. Drop the ball several times from the same height and find the mean time $t$.`,
+              md: md`Measure the height $h$ with a vertical rule, reading it at eye level. Drop the ball several times from the same height and find the mean time $t$.`,
             },
-            { title: "Repeat", md: md`Do the same for at least five more heights, spread as widely as you can.` },
+            { title: "Repeat", md: md`Do this for at least six heights, spread as widely as you can.` },
             {
               title: "Plot a straight line",
               md: md`The ball starts from rest, so $h = \tfrac{1}{2}gt^2$. Plot $h$ against $t^2$. The points should lie close to a straight line through the origin. Draw the line of best fit.`,
@@ -412,8 +437,9 @@ The other solution, $t = 0$, is the throw itself.`,
         },
         {
           kind: "example",
+          id: "sample-readings",
           title: "Using sample readings",
-          question: md`These readings are made up for practice. The line of best fit on a graph of $h$ against $t^2$ passes through $(0.050, 0.247)$ and $(0.250, 1.233)$. Find $g$.
+          question: md`These readings are made up for practice. The line of best fit on a graph of $h$ against $t^2$ passes through $(0.090, 0.440)$ and $(0.280, 1.375)$. Find $g$.
 
 | *h* / m | *t* / s | *t*² / s² |
 |---|---|---|
@@ -421,17 +447,18 @@ The other solution, $t = 0$, is the throw itself.`,
 | 0.600 | 0.351 | 0.123 |
 | 0.800 | 0.403 | 0.162 |
 | 1.000 | 0.452 | 0.204 |
-| 1.200 | 0.494 | 0.244 |`,
+| 1.200 | 0.494 | 0.244 |
+| 1.400 | 0.534 | 0.285 |`,
           steps: [
             {
               title: "Find the gradient",
-              md: md`$$\begin{aligned} &\text{gradient} \\ &= \frac{1.233 - 0.247}{0.250 - 0.050} \\[4pt] &= 4.93\ \text{m s}^{-2} \end{aligned}$$
+              md: md`$$\begin{aligned} &\text{gradient} \\ &= \frac{1.375 - 0.440}{0.280 - 0.090} \\[4pt] &= 4.92\ \text{m s}^{-2} \end{aligned}$$
 
 Use two points far apart **on the line**, not two rows from the table. The line averages out the errors in single readings.`,
             },
-            { title: "Double it", md: md`$$\begin{aligned} g &= 2 \times 4.93 \\ &= 9.86\ \text{m s}^{-2} \end{aligned}$$` },
+            { title: "Double it", md: md`$$\begin{aligned} g &= 2 \times 4.92 \\ &= 9.84\ \text{m s}^{-2} \end{aligned}$$` },
           ],
-          answer: md`$g = 9.86\ \text{m s}^{-2}$, close to $9.81\ \text{m s}^{-2}$.`,
+          answer: md`$g = 9.84\ \text{m s}^{-2}$, close to $9.81\ \text{m s}^{-2}$.`,
         },
         {
           kind: "trap",
@@ -476,6 +503,7 @@ Use two points far apart **on the line**, not two rows from the table. The line 
         },
         {
           kind: "example",
+          id: "off-the-table",
           title: "Off the edge of a table",
           question: md`A ball rolls off a table 0.80 m high at $1.5\ \text{m s}^{-1}$. Ignore air resistance. Where does it land, and what is its velocity as it lands?`,
           steps: [
@@ -501,6 +529,12 @@ $$\begin{aligned} v &= \sqrt{1.5^2 + 3.96^2} \\ &= 4.2\ \text{m s}^{-1} \\[6pt] 
           answer: md`It lands $0.61\ \text{m}$ horizontally from the table’s edge, moving at $4.2\ \text{m s}^{-1}$, $69^\circ$ below the horizontal.`,
         },
         {
+          kind: "trap",
+          id: "time-to-fall",
+          title: "Faster sideways doesn’t mean longer in the air",
+          md: md`The time to fall depends only on the vertical motion. Two balls leaving the same table horizontally at different speeds land at the same moment. The faster one lands further away.`,
+        },
+        {
           kind: "text",
           id: "launched-at-an-angle",
           md: md`**Launched at an angle?** Split the starting velocity first. At speed $u$ and angle $\theta$ above the horizontal, $u_x = u\cos\theta$ and $u_y = u\sin\theta$.
@@ -510,10 +544,46 @@ $u_y$ points **up** and $g$ points **down**, so they need opposite signs. With u
 At the highest point only the vertical velocity is zero. The ball is still moving sideways at $u_x$, and its acceleration is still $g$ downwards.`,
         },
         {
-          kind: "trap",
-          id: "time-to-fall",
-          title: "Faster sideways doesn’t mean longer in the air",
-          md: md`The time to fall depends only on the vertical motion. Two balls leaving the same table horizontally at different speeds land at the same moment. The faster one lands further away.`,
+          kind: "figure",
+          figure: "launch",
+          caption: md`The path when a ball lands at the height it was launched from. It is symmetrical, so rising and falling take the same time.`,
+        },
+        {
+          kind: "example",
+          id: "kicked-at-an-angle",
+          title: "A ball kicked at an angle",
+          question: md`A ball is kicked from level ground at $20.0\ \text{m s}^{-1}$, at $40.0^\circ$ above the horizontal. Ignore air resistance. Find its greatest height, its time in the air and how far away it lands.`,
+          steps: [
+            {
+              title: "Split the starting velocity",
+              md: md`Across: $u_x = 20.0\cos 40.0^\circ = 15.321\ \text{m s}^{-1}$
+
+Up: $u_y = 20.0\sin 40.0^\circ = 12.856\ \text{m s}^{-1}$
+
+Keep extra figures until the end.`,
+            },
+            {
+              title: "Vertical motion gives the greatest height",
+              md: md`Take up as positive. At the top $v_y = 0$.
+
+$$\begin{aligned} 0 &= 12.856^2 - 2(9.81)s \\ s &= 8.42\ \text{m} \end{aligned}$$`,
+            },
+            {
+              title: "Vertical motion gives the time",
+              md: md`It lands at the height it started from, so its vertical displacement is zero.
+
+$$\begin{aligned} 0 &= 12.856t - \tfrac{1}{2}(9.81)t^2 \\ t &= \frac{2 \times 12.856}{9.81} \\[4pt] &= 2.621\ \text{s} \end{aligned}$$`,
+            },
+            {
+              title: "Horizontal motion gives the distance",
+              md: md`$$\begin{aligned} x &= u_x t \\ &= 15.321 \times 2.621 \\ &= 40.2\ \text{m} \end{aligned}$$`,
+            },
+            {
+              title: "Check it makes sense",
+              md: md`Rising takes $12.856 \div 9.81 = 1.31\ \text{s}$, half of the $2.62\ \text{s}$ in the air.`,
+            },
+          ],
+          answer: md`Greatest height $8.42\ \text{m}$, time in the air $2.62\ \text{s}$, and it lands $40.2\ \text{m}$ away.`,
         },
       ],
       quick: {
