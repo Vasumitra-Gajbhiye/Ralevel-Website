@@ -173,6 +173,13 @@ export const viewChapters = (view: CourseView) => view.stages.flatMap((stage) =>
 export const publishedLessons = (topics: readonly ViewTopic[]) =>
   topics.flatMap(({ id, title, href }) => (href ? [{ id, title, href }] : []));
 
+/** The published lessons either side of one, across chapters. */
+export function lessonNeighbours(view: CourseView, topicId: string) {
+  const lessons = publishedLessons(viewChapters(view).flatMap((chapter) => chapter.topics));
+  const index = lessons.findIndex((lesson) => lesson.id === topicId);
+  return index < 0 ? {} : { previous: lessons[index - 1], next: lessons[index + 1] };
+}
+
 /** The chapter at a route slug with its published neighbours. */
 export function chapterInView(view: CourseView, slug: string) {
   const available = viewChapters(view).filter((c) => c.href);

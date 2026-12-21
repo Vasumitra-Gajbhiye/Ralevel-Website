@@ -53,8 +53,8 @@ Each row depends on the previous row unless stated otherwise. Every phase starts
 |---|---|---|
 | 0 | Evidence, route inventory and repeatable pilot fixtures | [Verified locally](physics-9702-baseline/README.md) · draft review |
 | 1 | One verified course map, edition and URL contract | [Merged in #53, awaiting Physics review](physics-9702-course-map.md) |
-| 2 | One path from homepage to course, chapter and topic | [Built, awaiting product review](physics-9702-navigation.md) · draft PR |
-| 3 | An excellent 2.1 reader with a working graph and quick view | Planned |
+| 2 | One path from homepage to course, chapter and topic | [Merged in #54](physics-9702-navigation.md) |
+| 3 | An excellent 2.1 reader with a working graph and quick view | [Built, awaiting Physics and product review](physics-9702-reader.md) · draft #55 |
 | 4 | An inline check, targeted practice and useful feedback | Planned |
 | 5 | Saved progress, mistakes and the next visit | Planned |
 | 6 | Staff review, corrections and controlled AI drafting | Planned |

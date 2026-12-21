@@ -25,7 +25,7 @@ describe("parseReadings", () => {
   const parse = (value: unknown) => parseReadings(JSON.stringify(value));
 
   it("keeps a lesson path with its edition and section", () => {
-    const kept = [LESSON, `${LESSON}?syllabus=2025-2027`, `${LESSON}#motion-graphs`, `${LESSON}?syllabus=2025-2027#motion-graphs`];
+    const kept = [LESSON, `${LESSON}?view=quick#motion-graphs`, `${LESSON}?syllabus=2025-2027&view=quick`, `${LESSON}?syllabus=2025-2027`, `${LESSON}#motion-graphs`, `${LESSON}?syllabus=2025-2027#motion-graphs`];
     for (const path of kept) expect(parse({ a: reading({ path }) }), path).toEqual({ a: reading({ path }) });
   });
 

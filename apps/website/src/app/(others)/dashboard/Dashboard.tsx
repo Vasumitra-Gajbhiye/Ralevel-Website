@@ -18,9 +18,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import SavedSections from "@/components/course/SavedSections";
+import { useSavedSections } from "@/components/course/useSavedSections";
 import { SubjectIcon, useSaved } from "@/components/study/SubjectGrid";
 import { StudyFilter } from "@/components/study/Library";
 import { useRecentStudy } from "@/components/study/ResumeStudy";
+import { resolveSaved, type SavedLesson } from "@/lib/course/saved";
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import { plural } from "@/lib/flashcards/browse";
 import type { StudyProgress } from "@/lib/flashcards/stats";
@@ -33,6 +36,7 @@ type Props = {
   sitting?: string;
   subjects: DashboardSubject[];
   unmatched: string[];
+  savedLessons: SavedLesson[];
   decks: { href: string; title: string; cardCount: number; name: string }[];
   dailyGoal: ReactNode;
   subjectProgress: ReactNode;
@@ -50,6 +54,7 @@ export default function Dashboard({
   sitting,
   subjects,
   unmatched,
+  savedLessons,
   decks,
   progress,
   dailyGoal,
@@ -57,6 +62,7 @@ export default function Dashboard({
 }: Props) {
   const { saved, toggle, failed } = useSaved();
   const { saved: savedDecks } = useSaved("ralevel.savedDecks");
+  const { saved: savedSections, toggle: toggleSection, failed: sectionsFailed } = useSavedSections();
   const { last } = useRecentStudy();
   const [picker, setPicker] = useState(false);
   const [query, setQuery] = useState("");
@@ -66,6 +72,10 @@ export default function Dashboard({
       ...subjects.filter((s) => s.course).map((s) => s.slug),
     ]),
   ].flatMap((slug) => subjects.filter((s) => s.slug === slug));
+  const sections = resolveSaved(savedSections ?? [], savedLessons);
+  const sectionsFor = (slug: string) => sections.filter((r) => r.subject === slug);
+  const unlisted = sections.filter((r) => !selected.some((s) => s.slug === r.subject));
+  const firstSaved = selected.find((s) => sectionsFor(s.slug).length)?.slug;
   const bookmarked = savedDecks.flatMap((href) =>
     decks.filter(
       (d) => d.href === href && !progress?.some((p) => p.href === href),
@@ -206,6 +216,13 @@ export default function Dashboard({
                           </Link>
                         )}
                       </div>
+                      {sectionsFor(s.slug).length > 0 && (
+                        <SavedSections
+                          id={s.slug === firstSaved ? "saved" : undefined}
+                          items={sectionsFor(s.slug)}
+                          onRemove={toggleSection}
+                        />
+                      )}
                     </li>
                   );
                 })}
@@ -247,6 +264,12 @@ export default function Dashboard({
                   All subjects <ArrowRight size={16} />
                 </button>
               </>
+            )}
+            {sectionsFailed && <p role="status" className="mt-3 text-sm text-slate-600">Your browser is blocking saved sections.</p>}
+            {unlisted.length > 0 && (
+              <div className="mt-4">
+                <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} />
+              </div>
             )}
             {unmatched.length > 0 && (
               <p className="mt-3 text-sm text-slate-600">

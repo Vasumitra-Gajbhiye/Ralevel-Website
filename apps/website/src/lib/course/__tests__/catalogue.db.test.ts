@@ -152,7 +152,7 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
       expect(courses.find((c) => c.code === "9702")?.lessons).toBe(31);
     });
 
-    it("links a section from search only when its heading exists in the body", async () => {
+    it("links the new lesson's sections from search, whatever the old body says", async () => {
       const links = await catalogue.getCourseLinks();
       expect(links.sections.map((s) => s.href.split("#")[1])).toEqual([
         "quantities",
@@ -165,8 +165,8 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
       const without = LEGACY_2_1_MARKDOWN.replace(/### Free Fall\n\n|### Experimental Determination of \$g\$\n\n/g, "");
       await db.collection("topics").updateOne({ code: "9702", topicId: "2.1" }, { $set: { detailedNotesMarkdown: without } });
       const trimmed = await catalogue.getCourseLinks();
-      expect(trimmed.sections.map((s) => s.href.split("#")[1])).not.toContain("free-fall");
-      expect(trimmed.sections).toHaveLength(4);
+      // The pilot page shows the new lesson, which still has this section.
+      expect(trimmed.sections).toEqual(links.sections);
       // The lesson itself stays searchable.
       expect(trimmed.topics.map((t) => t.ref)).toContain("2.1");
     });
