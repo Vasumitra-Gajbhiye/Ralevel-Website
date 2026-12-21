@@ -38,7 +38,7 @@ const RESOURCE_PUBLISH_APIS = [
 ];
 const RESOURCE_HOMEPAGE_LOSERS: Role[] = ["resource_staff"];
 // Pages added after the old rules were replaced.
-const NEW_PAGES = /^\/admin\/(permissions|flashcards)(\/|$)/;
+const NEW_PAGES = /^\/admin\/(permissions|flashcards|courses)(\/|$)/;
 
 describe("registry defaults match the old hardcoded access", () => {
   const pages = adminPagePaths();

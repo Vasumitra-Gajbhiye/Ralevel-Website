@@ -288,6 +288,16 @@ const SECTION_LIST = [
     risk: "can decide what AI writes flashcards about",
   },
   {
+    key: "courses",
+    label: "Course maps",
+    description: "See how a syllabus edition lines up with lessons, questions and flashcards.",
+    area: "content",
+    prefixes: ["/admin/courses"],
+    // Read-only and local to the Physics pilot for now; reached by URL.
+    nav: [],
+    defaultRoles: RESOURCE_CMS_ROLES,
+  },
+  {
     key: "permissions",
     label: "Page access",
     description: "Choose which roles can open each admin page.",

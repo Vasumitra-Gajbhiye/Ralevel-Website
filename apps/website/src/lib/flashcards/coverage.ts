@@ -27,6 +27,9 @@ export type OutlinePointCards = {
   outlineId: string;
   /** Such as "CAIE 9702 AS". */
   label: string;
+  /** The outline's submitted revision and exam years, so a course edition can pin them. */
+  revision: number;
+  years: string;
   /** Every point in the outline, with cards or not. */
   totalPoints: number;
   /** Points that have at least one live card. A plain object, so it caches. */
@@ -38,6 +41,8 @@ type OutlineRow = {
   board: string;
   level: string;
   code: string;
+  revision?: number;
+  years?: string;
   topics: { points: { id: string }[] }[];
 };
 type DeckRow = { _id: unknown; live: { cards: Card[] } };
@@ -47,7 +52,7 @@ export async function findSubjectPointCards(subject: string): Promise<OutlinePoi
   await connectDB();
   const outlines = await FlashcardOutline.find(
     { subject, status: "approved" },
-    { board: 1, level: 1, code: 1, "topics.points.id": 1 },
+    { board: 1, level: 1, code: 1, revision: 1, years: 1, "topics.points.id": 1 },
   ).lean<OutlineRow[]>();
   if (outlines.length === 0) return [];
 
@@ -66,6 +71,8 @@ export async function findSubjectPointCards(subject: string): Promise<OutlinePoi
   const result = outlines.map((outline) => ({
     outlineId: String(outline._id),
     label: `${outline.board} ${outline.code} ${outline.level}`,
+    revision: outline.revision ?? 0,
+    years: outline.years ?? "",
     ids: new Set(outline.topics.flatMap((topic) => topic.points.map((point) => point.id))),
     points: {} as Record<string, CardKey[]>,
   }));
