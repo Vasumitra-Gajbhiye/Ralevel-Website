@@ -1,9 +1,17 @@
 import { plural } from "@/lib/flashcards/browse";
+import type { CoverageLine } from "@/lib/flashcards/coverage";
 import type { OverviewSubject } from "@/lib/flashcards/stats";
 import Link from "next/link";
 
-/** Subjects the student has studied, by name. */
-export default function SubjectsSection({ subjects }: { subjects: OverviewSubject[] }) {
+/** Subjects the student has studied, by name, with syllabus coverage where known. */
+export default function SubjectsSection({
+  subjects,
+  coverage,
+}: {
+  subjects: OverviewSubject[];
+  /** Lines by subject slug. */
+  coverage: Record<string, CoverageLine[]>;
+}) {
   return (
     <section aria-labelledby="subjects">
       <h2 id="subjects" className="text-sm font-semibold uppercase tracking-wide text-slate-500">
@@ -17,10 +25,34 @@ export default function SubjectsSection({ subjects }: { subjects: OverviewSubjec
               <span className="block text-sm text-slate-500">
                 {plural(subject.decks, "deck")} · {plural(subject.learned, "card")} learned
               </span>
+              {coverage[subject.slug]?.map((line) => (
+                <Coverage key={line.outlineId} line={line} />
+              ))}
             </Link>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+function Coverage({ line }: { line: CoverageLine }) {
+  const percent = line.totalPoints ? Math.floor((line.learnedPoints / line.totalPoints) * 100) : 0;
+  const label = `${line.learnedPoints} of ${line.totalPoints} syllabus points learned`;
+  return (
+    <span className="mt-2 block text-sm text-slate-600">
+      {line.label} · {percent}% of syllabus points learned
+      <span
+        role="progressbar"
+        aria-label={`${line.label}: ${label}`}
+        title={label}
+        aria-valuemin={0}
+        aria-valuemax={line.totalPoints}
+        aria-valuenow={line.learnedPoints}
+        className="mt-1 block h-1 max-w-48 overflow-hidden rounded-full bg-slate-100"
+      >
+        <span className="block h-full rounded-full bg-blue-600" style={{ width: `${percent}%` }} />
+      </span>
+    </span>
   );
 }
