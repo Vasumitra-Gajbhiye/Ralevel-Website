@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   Dialog,
   DialogClose,
@@ -34,6 +34,8 @@ type Props = {
   subjects: DashboardSubject[];
   unmatched: string[];
   decks: { href: string; title: string; cardCount: number; name: string }[];
+  dailyGoal: ReactNode;
+  subjectProgress: ReactNode;
   progress: StudyProgress[] | null;
 };
 
@@ -50,6 +52,8 @@ export default function Dashboard({
   unmatched,
   decks,
   progress,
+  dailyGoal,
+  subjectProgress,
 }: Props) {
   const { saved, toggle, failed } = useSaved();
   const { saved: savedDecks } = useSaved("ralevel.savedDecks");
@@ -125,117 +129,131 @@ export default function Dashboard({
             </Link>
           )}
         </section>
-        <WeeklyGoal account={account} />
+        {account ? (
+          (dailyGoal ?? (
+            <p
+              role="status"
+              className="rounded-3xl border border-slate-200 p-6 text-sm text-slate-600"
+            >
+              Couldn’t load today’s goal. Refresh to try again.
+            </p>
+          ))
+        ) : (
+          <WeeklyGoal />
+        )}
       </div>
       <div className="mt-8 grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-5">
-        <section id="subjects">
-          <div className="mb-3 flex min-h-11 items-center justify-between gap-2">
-            <h2 className="study-section">My subjects</h2>
-            {selected.length > 0 && (
-              <button className={textLink} onClick={openPicker}>
-                <Plus size={16} />
-                Manage
-              </button>
-            )}
-          </div>
-          {failed && <p role="status">Your browser is blocking bookmarks.</p>}
-          {selected.length ? (
-            <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
-              {selected.map((s) => {
-                const href = "/resources/" + s.slug;
-                return (
-                  <li
-                    key={s.slug}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4"
-                  >
-                    <Link
-                      className="flex min-w-0 flex-1 basis-48 items-center gap-3 font-semibold tracking-tight hover:text-sky-700"
-                      href={href}
+        <div className="min-w-0">
+          <section id="subjects">
+            <div className="mb-3 flex min-h-11 items-center justify-between gap-2">
+              <h2 className="study-section">My subjects</h2>
+              {selected.length > 0 && (
+                <button className={textLink} onClick={openPicker}>
+                  <Plus size={16} />
+                  Manage
+                </button>
+              )}
+            </div>
+            {failed && <p role="status">Your browser is blocking bookmarks.</p>}
+            {selected.length ? (
+              <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
+                {selected.map((s) => {
+                  const href = "/resources/" + s.slug;
+                  return (
+                    <li
+                      key={s.slug}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4"
                     >
-                      <SubjectIcon slug={s.slug} />
-                      <span>
-                        {s.subject}
-                        {s.course && (
-                          <span className="mt-1 block text-xs font-normal tracking-normal text-slate-500">
-                            {s.course}
-                          </span>
-                        )}
-                      </span>
-                    </Link>
-                    <div className="flex flex-wrap gap-x-4">
-                      {s.notes && (
-                        <Link href={href + "#notes"} className={textLink}>
-                          Notes
-                        </Link>
-                      )}
-                      {s.papers && (
-                        <Link href={href + "#papers"} className={textLink}>
-                          Past papers
-                        </Link>
-                      )}
-                      {s.decks && (
-                        <Link
-                          href={"/flashcards/" + s.slug}
-                          className={textLink}
-                        >
-                          Flashcards
-                        </Link>
-                      )}
-                      {!s.notes && !s.papers && !s.decks && (
-                        <Link href={href} className={textLink}>
-                          Resources
-                        </Link>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {[
-                  "mathematics",
-                  "physics",
-                  "chemistry",
-                  "biology",
-                  "computer-science",
-                  "economics",
-                ]
-                  .map((slug) => subjects.find((s) => s.slug === slug))
-                  .map(
-                    (s) =>
-                      s && (
-                        <button
-                          key={s.slug}
-                          onClick={() => toggle(s.slug)}
-                          aria-label={"Pin " + s.subject}
-                          className="group flex flex-col items-start gap-3 rounded-2xl border border-slate-200 p-4 text-left text-sm font-medium tracking-tight hover:border-sky-300 hover:shadow-sm"
-                        >
-                          <span className="flex w-full items-center justify-between">
-                            <SubjectIcon slug={s.slug} />
-                            <Plus
-                              className="text-slate-400 group-hover:text-sky-700"
-                              size={17}
-                            />
-                          </span>
+                      <Link
+                        className="flex min-w-0 flex-1 basis-48 items-center gap-3 font-semibold tracking-tight hover:text-sky-700"
+                        href={href}
+                      >
+                        <SubjectIcon slug={s.slug} />
+                        <span>
                           {s.subject}
-                        </button>
-                      ),
-                  )}
-              </div>
-              <button onClick={openPicker} className={textLink + " mt-2"}>
-                All subjects <ArrowRight size={16} />
-              </button>
-            </>
-          )}
-          {unmatched.length > 0 && (
-            <p className="mt-3 text-sm text-slate-600">
-              No resources yet for {unmatched.join(", ")}.
-            </p>
-          )}
-        </section>
-        <section>
+                          {s.course && (
+                            <span className="mt-1 block text-xs font-normal tracking-normal text-slate-500">
+                              {s.course}
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+                      <div className="flex flex-wrap gap-x-4">
+                        {s.notes && (
+                          <Link href={href + "#notes"} className={textLink}>
+                            Notes
+                          </Link>
+                        )}
+                        {s.papers && (
+                          <Link href={href + "#papers"} className={textLink}>
+                            Past papers
+                          </Link>
+                        )}
+                        {s.decks && (
+                          <Link
+                            href={"/flashcards/" + s.slug}
+                            className={textLink}
+                          >
+                            Flashcards
+                          </Link>
+                        )}
+                        {!s.notes && !s.papers && !s.decks && (
+                          <Link href={href} className={textLink}>
+                            Resources
+                          </Link>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {[
+                    "mathematics",
+                    "physics",
+                    "chemistry",
+                    "biology",
+                    "computer-science",
+                    "economics",
+                  ]
+                    .map((slug) => subjects.find((s) => s.slug === slug))
+                    .map(
+                      (s) =>
+                        s && (
+                          <button
+                            key={s.slug}
+                            onClick={() => toggle(s.slug)}
+                            aria-label={"Pin " + s.subject}
+                            className="group flex flex-col items-start gap-3 rounded-2xl border border-slate-200 p-4 text-left text-sm font-medium tracking-tight hover:border-sky-300 hover:shadow-sm"
+                          >
+                            <span className="flex w-full items-center justify-between">
+                              <SubjectIcon slug={s.slug} />
+                              <Plus
+                                className="text-slate-400 group-hover:text-sky-700"
+                                size={17}
+                              />
+                            </span>
+                            {s.subject}
+                          </button>
+                        ),
+                    )}
+                </div>
+                <button onClick={openPicker} className={textLink + " mt-2"}>
+                  All subjects <ArrowRight size={16} />
+                </button>
+              </>
+            )}
+            {unmatched.length > 0 && (
+              <p className="mt-3 text-sm text-slate-600">
+                No resources yet for {unmatched.join(", ")}.
+              </p>
+            )}
+          </section>
+          {subjectProgress}
+        </div>
+        <section className="min-w-0">
           <div className="mb-3 flex min-h-11 items-center justify-between gap-2">
             <h2 className="study-section">Flashcards</h2>
             <Link className={textLink} href="/flashcards">
@@ -252,10 +270,13 @@ export default function Dashboard({
             {progress?.map((deck) => (
               <Link
                 key={deck.href}
-                href={deck.href}
-                className="block p-5 hover:text-sky-700"
+                href={deck.href + "/study"}
+                className="block break-words p-5 hover:text-sky-700"
               >
                 <h3 className="font-semibold tracking-tight">{deck.title}</h3>
+                <span className="text-sm font-medium text-sky-700">
+                  Continue →
+                </span>
                 <p className="my-2 flex justify-between gap-2 text-sm text-slate-600">
                   {deck.learned} of {deck.total} learned{" "}
                   <span>{deck.due} due</span>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
 import { recordStudyDay } from "@/lib/study-days";
 import EndScreen, { PRIMARY, SECONDARY } from "@/components/flashcards/EndScreen";
 import CardText, { cardSides } from "@/components/flashcards/CardText";
+import TodaySummary from "@/components/flashcards/TodaySummary";
 import { useReviewSync } from "@/components/flashcards/useReviewSync";
 import { plural } from "@/lib/flashcards/browse";
 import {
@@ -16,6 +16,7 @@ import {
   type StudySession,
 } from "@/lib/flashcards/session";
 import type { StudyCard } from "@/lib/flashcards/types";
+import type { TodayResponse } from "@/lib/study/types";
 import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 import Link from "next/link";
@@ -45,14 +46,38 @@ function Finished({
   again: Again;
   signedIn: boolean;
   unsaved: boolean;
-  onSave: () => void;
+  onSave: () => Promise<boolean>;
   onRestart: () => void;
 }) {
   const pathname = usePathname();
-  const { isLoaded, userId } = useAuth();
   useEffect(() => {
-    if (isLoaded) recordStudyDay(userId);
-  }, [isLoaded, userId]);
+    if (!signedIn) recordStudyDay(null);
+  }, [signedIn]);
+
+  const [today, setToday] = useState<TodayResponse | null>(null);
+
+  // Save what's left, then show the streak and goal with these ratings in.
+  const saveAndLoad = useCallback(
+    async (isCurrent: () => boolean = () => true) => {
+      if (!(await onSave()) || !isCurrent()) return;
+      try {
+        const res = await fetch("/api/study/today", { cache: "no-store" });
+        if (res.ok && isCurrent()) setToday((await res.json()) as TodayResponse);
+      } catch {
+        // The summary is extra; the cards are saved.
+      }
+    },
+    [onSave],
+  );
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let current = true;
+    void saveAndLoad(() => current);
+    return () => {
+      current = false;
+    };
+  }, [signedIn, saveAndLoad]);
   const counts = countRatings(session);
   const detail = [...RATINGS]
     .reverse()
@@ -61,7 +86,12 @@ function Finished({
     .join(" · ");
 
   return (
-    <EndScreen title={`${plural(session.total, "card")} done`} detail={detail} exit={exit}>
+    <EndScreen
+      title={`${plural(session.total, "card")} done`}
+      detail={detail}
+      summary={today && !unsaved && <TodaySummary today={today} />}
+      exit={exit}
+    >
       {again === "restart" ? (
         <button type="button" onClick={onRestart} className={SECONDARY}>
           Study again
@@ -81,13 +111,17 @@ function Finished({
           >
             Sign in
           </Link>{" "}
-          to save your progress.
+          to save your progress and keep a streak.
         </p>
       )}
       {unsaved && (
         <p role="alert" className="text-sm text-rose-700">
           Your progress wasn&apos;t saved.{" "}
-          <button type="button" onClick={onSave} className="font-medium underline">
+          <button
+            type="button"
+            onClick={() => void saveAndLoad()}
+            className="font-medium underline"
+          >
             Try again
           </button>
         </p>
@@ -142,10 +176,10 @@ export default function StudyScreen({
       if (signedIn && !(card.id in session.first)) {
         add({ deckId: card.deckId, cardId: card.id, rating, at: Date.now() });
       }
-      if (signedIn && next.queue.length === 0) void save();
+      // Once the last card is rated, the end screen saves what's left.
       show(next);
     },
-    [card, session, signedIn, add, save, show],
+    [card, session, signedIn, add, show],
   );
 
   useEffect(() => {

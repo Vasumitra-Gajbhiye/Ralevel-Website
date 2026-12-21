@@ -2,6 +2,8 @@ import { enforceSameOrigin } from "@/lib/csrf";
 import { saveReviews } from "@/lib/flashcards/progress";
 import { getAuthSession } from "@/lib/getAuthSession";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { recordActivity } from "@/lib/study/activity";
+import { resolveTimeZone } from "@/lib/study/settings";
 import { reviewsInputSchema } from "@/lib/validation/flashcards";
 import { NextResponse } from "next/server";
 
@@ -25,11 +27,21 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid reviews" }, { status: 400 });
   }
+  const userId = session.userData.id;
+  let landed: Date[];
   try {
-    await saveReviews(session.userData.id, parsed.data.reviews);
+    landed = await saveReviews(userId, parsed.data.reviews);
   } catch (error) {
     console.error("Saving flashcard reviews failed:", error);
     return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
+  }
+  // The ratings are safe by now. Losing a few counts is better than the
+  // browser sending them again, so this can't fail the request.
+  try {
+    const timeZone = await resolveTimeZone(userId, parsed.data.timeZone);
+    await recordActivity(userId, "cards", landed, timeZone);
+  } catch (error) {
+    console.error("Recording study activity failed:", error);
   }
   return NextResponse.json({ ok: true });
 }

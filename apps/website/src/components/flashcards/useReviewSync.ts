@@ -14,10 +14,13 @@ export function useReviewSync() {
   const [failed, setFailed] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
+  /** Sends what's waiting. True once everything is saved. */
   const save = useCallback(async () => {
     window.clearTimeout(timer.current);
     timer.current = undefined;
-    setFailed(!(await queue.flush()));
+    const ok = await queue.flush();
+    setFailed(!ok);
+    return ok;
   }, [queue]);
 
   const add = useCallback(
