@@ -67,13 +67,15 @@ export async function listJobs(course: string, limit = 20): Promise<DraftJob[]> 
 
 const settled = (task: DraftTask) => task.state !== "draft" && task.state !== "check";
 
-/** Saves a change to a job, trying again when another run got there first. */
+/** Saves a change to a job, unless nothing changed, trying again when another run got there first. */
 async function changeJob(id: string, change: (job: DraftJob) => DraftJob): Promise<DraftJob> {
   await connectDB();
   for (let attempt = 0; attempt < 5; attempt++) {
     const job = await CourseDraftJob.findById(id).lean<DraftJob | null>();
     if (!job) throw new ContentError(404, "That job doesn’t exist.");
-    const next = change(structuredClone(job));
+    const copy = structuredClone(job);
+    const next = change(copy);
+    if (next === copy) return job;
     if (next.status === "running" && next.tasks.every(settled)) Object.assign(next, { status: "finished", endedAt: new Date() });
     const { matchedCount } = await CourseDraftJob.replaceOne({ _id: id, version: job.version }, { ...next, version: job.version + 1 });
     if (matchedCount) return next;
@@ -222,6 +224,7 @@ export async function takeWork(
       if (current.status !== "running") return current;
       const order = [...current.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
       taken = order.find((task) => (!only || task.state === only) && mayTake(task, run, now)) ?? null;
+      if (!taken) return current;
       const lease = { run, until: new Date(now.getTime() + LEASE_MINUTES * 60_000) };
       return { ...current, tasks: current.tasks.map((t) => (t.id === taken?.id ? { ...t, lease } : t)) };
     });
