@@ -610,37 +610,37 @@ What is the skater’s velocity at 2.0 s?`,
     skill: "reading-graphs",
     points: ["2.1.2", "2.1.3"],
     difficulty: 2,
-    prompt: md`The velocity–time graph of a model train on a straight track is a straight line rising from $0$ to $+6\ \text{m s}^{-1}$ in 3 s, a horizontal line for the next 4 s, then a straight line falling back to $0$ at 10 s.
+    prompt: md`The velocity–time graph of a tram on a straight track is a straight line rising from $0$ to $+6\ \text{m s}^{-1}$ in 3 s, a horizontal line for the next 4 s, then a straight line falling back to $0$ at 10 s.
 
-Which statement about the train at 10 s is correct?`,
+Which statement about the tram at 10 s is correct?`,
     choices: [
       {
         id: "a",
         md: "It has stopped, and it is back at its starting point",
-        reply: "The line is back on the time axis, so the **velocity** is zero. That doesn’t put the train back at its start. The line never went below the axis, so the train never moved backwards.",
+        reply: "The line is back on the time axis, so the **velocity** is zero. That doesn’t put the tram back at its start. The line never went below the axis, so the tram never moved backwards.",
         misconception: "height-as-position",
       },
       {
         id: "b",
         md: "It is moving backwards, because the line has been falling",
-        reply: "A falling line means the train is slowing down. It would be moving backwards only if the line went below the time axis, and here the velocity is never negative.",
+        reply: "A falling line means the tram is slowing down. It would be moving backwards only if the line went below the time axis, and here the velocity is never negative.",
       },
       { id: "c", md: "It has stopped, and it is further from its start than at any earlier time" },
       {
         id: "d",
         md: "It has stopped, but it is nearer its start than it was at 7 s",
-        reply: "This reads the falling line as the train coming back. The height of the line is velocity, not position. From 7 s to 10 s the velocity is still positive, so the train is still moving away from the start, only more slowly.",
+        reply: "This reads the falling line as the tram coming back. The height of the line is velocity, not position. From 7 s to 10 s the velocity is still positive, so the tram is still moving away from the start, only more slowly.",
         misconception: "height-as-position",
       },
     ],
     answer: "c",
-    hint: "Is the line ever below the time axis? What does that say about the direction the train moves?",
-    right: "The velocity is positive until 10 s, so the train keeps moving away from its start. It stops at 10 s, which is the furthest it has been.",
+    hint: "Is the line ever below the time axis? What does that say about the direction the tram moves?",
+    right: "The velocity is positive until 10 s, so the tram keeps moving away from its start. It stops at 10 s, which is the furthest it has been.",
     solution: [
-      { title: "Read the direction", md: "The line is above the axis from 0 s to 10 s, so the train never moves backwards." },
+      { title: "Read the direction", md: "The line is above the axis from 0 s to 10 s, so the tram never moves backwards." },
       {
         title: "Read the end of the graph",
-        md: md`At 10 s the line reaches zero, so the train has stopped. Its displacement is the area, $\tfrac{1}{2}(10 + 4) \times 6 = 42\ \text{m}$. That is more than at any earlier time, because the area only ever grew.`,
+        md: md`At 10 s the line reaches zero, so the tram has stopped. Its displacement is the area, $\tfrac{1}{2}(10 + 4) \times 6 = 42\ \text{m}$. That is more than at any earlier time, because the area only ever grew.`,
       },
     ],
     explain: reading,
@@ -953,7 +953,7 @@ How far does it travel in this time?`,
     skill: "convert-units",
     points: ["2.1.7"],
     difficulty: 3,
-    prompt: md`A van slows down uniformly from $54\ \text{km h}^{-1}$ to $18\ \text{km h}^{-1}$ while it travels 40 m.
+    prompt: md`On a straight road, a van slows down uniformly from $54\ \text{km h}^{-1}$ to $18\ \text{km h}^{-1}$ while it travels 40 m.
 
 What is the size of its acceleration?`,
     answer: { value: 2.5, unit: "m/s2", tolerance: 0.03, md: md`$2.5\ \text{m s}^{-2}$` },
@@ -1080,8 +1080,8 @@ A student wants to use $v^2 = u^2 + 2as$ once, from the moment of release to the
       { id: "a", md: "The floor pushes on the ball while they touch, so the acceleration isn’t the same all the way" },
       {
         id: "b",
-        md: "The ball changes direction at the floor, so its acceleration changes direction too",
-        reply: md`Gravity gives the ball $9.81\ \text{m s}^{-2}$ downwards while it falls **and** while it rises, so turning round doesn’t change it. The acceleration differs only because of the push from the floor during the bounce.`,
+        md: "The ball’s acceleration is downwards while it falls and upwards while it rises",
+        reply: md`Once the ball is in the air, only its weight acts. That gives $9.81\ \text{m s}^{-2}$ downwards while it falls **and** while it rises. The acceleration is different only during the bounce, when the floor pushes on it.`,
         misconception: "turning-changes-acceleration",
       },
       {
