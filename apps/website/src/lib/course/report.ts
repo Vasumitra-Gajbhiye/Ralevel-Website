@@ -213,7 +213,15 @@ export function courseReport(entry: CourseEntry, input: ReportInput): CourseRepo
   }
 
   const rank = (kind: IssueKind) => KIND_ORDER.indexOf(kind);
-  issues.sort((a, b) => rank(a.kind) - rank(b.kind) || compareSyllabusIds(a.ref, b.ref) || a.detail.localeCompare(b.detail));
+  // Within a kind, edition-wide issues come before per-topic ones.
+  const scope = (issue: ReportIssue) => (issue.ref === edition.key ? 0 : 1);
+  issues.sort(
+    (a, b) =>
+      rank(a.kind) - rank(b.kind) ||
+      scope(a) - scope(b) ||
+      compareSyllabusIds(a.ref, b.ref) ||
+      a.detail.localeCompare(b.detail),
+  );
   const counts = Object.fromEntries(KIND_ORDER.map((kind) => [kind, 0])) as Record<IssueKind, number>;
   for (const issue of issues) counts[issue.kind]++;
 
