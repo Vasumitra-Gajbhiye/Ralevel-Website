@@ -40,25 +40,25 @@ describe("local storage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("marks a lesson read, then takes the mark off", () => {
-    expect(toggleMark(COURSE, "2.1").ok).toBe(true);
-    expect(loadMarks()[COURSE]).toHaveProperty("2.1");
-    expect(toggleMark(COURSE, "2.1")).toEqual({ marks: {}, ok: true });
-    expect(loadMarks()).toEqual({});
+    expect(toggleMark(null, COURSE, "2.1").ok).toBe(true);
+    expect(loadMarks(null)[COURSE]).toHaveProperty("2.1");
+    expect(toggleMark(null, COURSE, "2.1")).toEqual({ marks: {}, ok: true });
+    expect(loadMarks(null)).toEqual({});
   });
 
   it("keeps other lessons and courses", () => {
-    toggleMark(COURSE, "2.1");
-    toggleMark(COURSE, "2.2");
-    toggleMark("aqa/chemistry/7405", "1.1");
-    toggleMark(COURSE, "2.1");
-    expect(Object.keys(loadMarks()[COURSE])).toEqual(["2.2"]);
-    expect(loadMarks()).toHaveProperty(["aqa/chemistry/7405"]);
+    toggleMark(null, COURSE, "2.1");
+    toggleMark(null, COURSE, "2.2");
+    toggleMark(null, "aqa/chemistry/7405", "1.1");
+    toggleMark(null, COURSE, "2.1");
+    expect(Object.keys(loadMarks(null)[COURSE])).toEqual(["2.2"]);
+    expect(loadMarks(null)).toHaveProperty(["aqa/chemistry/7405"]);
   });
 
   it("recovers from malformed storage", () => {
     store.set(READ_KEY, "nope");
-    expect(loadMarks()).toEqual({});
-    expect(toggleMark(COURSE, "2.1").ok).toBe(true);
+    expect(loadMarks(null)).toEqual({});
+    expect(toggleMark(null, COURSE, "2.1").ok).toBe(true);
   });
 
   it("reports a failure to write and reads as empty when storage throws", () => {
@@ -70,7 +70,7 @@ describe("local storage", () => {
         throw new Error("blocked");
       },
     });
-    expect(loadMarks()).toEqual({});
-    expect(toggleMark(COURSE, "2.1").ok).toBe(false);
+    expect(loadMarks(null)).toEqual({});
+    expect(toggleMark(null, COURSE, "2.1").ok).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionBanks } from "../../questions";
 import type { ChoiceQuestion, NumberQuestion, Question, QuestionBank } from "../../questions/types";
 import { findEntry } from "../../registry";
-import { check, currentQuestions, lessonRefs, makeSet, makeSimilar, practiceEntries, practiceEntry, readQuestions, sectionCheck, summaries, toPublic } from "../bank";
+import { allSummaries, check, currentQuestions, lessonRefs, makeSet, makeSimilar, practiceEntries, practiceEntry, readQuestions, sectionCheck, summaries, toPublic } from "../bank";
 import { seeded, secretKeys } from "./helpers";
 
 vi.mock("server-only", () => ({}));
@@ -133,13 +133,34 @@ describe("which questions are current", () => {
     expect(summaries(entry, undefined, [bankOf(old, gone, cyclist)]).map((q) => q.id)).toEqual(["p21-cyclist"]);
   });
 
-  it("describes each question without its text, and flags the lesson checks", () => {
+  it("describes each question without its text, and flags the lesson checks and the reserves", () => {
+    const everything = allSummaries(entry, ["2.1"]);
+    expect(everything).toHaveLength(currentQuestions(real).length);
+    expect(everything.filter((q) => q.check).map((q) => q.id).sort()).toEqual(Object.values(real.checks).sort());
+    expect(everything.filter((q) => q.reserve).map((q) => q.id).sort()).toEqual(Object.values(real.reserves).sort());
+    expect(secretKeys(everything)).toEqual([]);
+    expect(allSummaries(entry, ["9.9"])).toEqual([]);
+    expect(Object.keys(everything[0]).sort()).toEqual(["check", "format", "id", "reserve", "revision", "section", "skill", "topicId"]);
+  });
+
+  it("leaves the questions kept back for later out of every ordinary count", () => {
     const list = summaries(entry, ["2.1"]);
-    expect(list).toHaveLength(currentQuestions(real).length);
-    expect(list.filter((q) => q.check).map((q) => q.id).sort()).toEqual(Object.values(real.checks).sort());
-    expect(secretKeys(list)).toEqual([]);
+    const reserved = Object.values(real.reserves);
+    expect(list.some((q) => q.reserve)).toBe(false);
+    expect(list.map((q) => q.id).filter((id) => reserved.includes(id))).toEqual([]);
+    expect(list).toHaveLength(currentQuestions(real).length - reserved.length);
+    expect(allSummaries(entry, ["2.1"])).toHaveLength(currentQuestions(real).length);
     expect(summaries(entry, ["9.9"])).toEqual([]);
-    expect(Object.keys(list[0]).sort()).toEqual(["check", "format", "id", "revision", "section", "skill", "topicId"]);
+  });
+
+  it("has one reserve for each idea, and never a lesson check", () => {
+    const reserved = Object.entries(real.reserves);
+    expect(reserved.map(([skill]) => skill).sort()).toEqual(real.skills.map((s) => s.id).sort());
+    const byId = new Map(real.questions.map((q) => [q.id, q]));
+    for (const [skill, id] of reserved) {
+      expect(byId.get(id)?.skill, id).toBe(skill);
+      expect(Object.values(real.checks)).not.toContain(id);
+    }
   });
 });
 
@@ -267,6 +288,125 @@ describe("check", () => {
   });
 });
 
+describe("a set that checks missed ideas again", () => {
+  const skillOf = (id: string) => real.questions.find((q) => q.id === id)!.skill;
+  const idsOfSkill = (skill: string) => real.questions.filter((q) => q.skill === skill).map((q) => q.id);
+  const review = (skills: string[], extra = {}) => makeSet(entry, { topics: ["2.1"], count: 5, seen: [], review: skills, ...extra }, seeded(1));
+
+  it("has one new question for each idea, the one kept back first, marked as a review", () => {
+    const set = review(["signed-area", "tangent"]);
+    expect(set.items.map((i) => i.ref.id)).toEqual(["p21-drone", "p21-ramp-trolley"]);
+    expect(set.items.map((i) => i.skill)).toEqual(["signed-area", "tangent"]);
+    expect(set.items.every((i) => i.review === true && i.seen === "new")).toBe(true);
+    expect(set.questions.map((q) => q.id)).toEqual(["p21-drone", "p21-ramp-trolley"]);
+    expect(set.gaps).toEqual([]);
+    expect(set.available).toBe(2);
+    // `review: true` on an item only says why it is there.
+    expect(secretKeys(set.questions)).toEqual([]);
+    expect(secretKeys({ ...set, items: set.items.map(({ review: _, ...item }) => item) })).toEqual([]);
+  });
+
+  it("is a different question from every one already answered on the idea", () => {
+    for (const skill of real.skills.map((s) => s.id)) {
+      const own = idsOfSkill(skill);
+      const [seenOne] = own;
+      const set = review([skill], { seen: [seenOne] });
+      expect(set.items.map((i) => i.ref.id), skill).toHaveLength(1);
+      expect(set.items[0].ref.id).not.toBe(seenOne);
+      expect(skillOf(set.items[0].ref.id)).toBe(skill);
+    }
+  });
+
+  it("uses the reserve for every idea in the bank", () => {
+    const set = review(real.skills.map((s) => s.id), { count: 20 });
+    expect(set.items.map((i) => i.ref.id).sort()).toEqual(Object.values(real.reserves).sort());
+  });
+
+  it("falls back to an ordinary question once the one kept back was answered", () => {
+    const set = review(["signed-area"], { seen: ["p21-drone"] });
+    expect(set.items).toHaveLength(1);
+    expect(set.items[0].ref.id).not.toBe("p21-drone");
+    expect(skillOf(set.items[0].ref.id)).toBe("signed-area");
+    expect(set.gaps).toEqual([]);
+  });
+
+  it("names a gap, with where the notes explain it, when no new question is left", () => {
+    const set = review(["signed-area", "tangent"], { seen: idsOfSkill("signed-area") });
+    expect(set.items.map((i) => i.skill)).toEqual(["tangent"]);
+    expect(set.gaps).toEqual([{ skill: "signed-area", title: expect.any(String), explain: { title: expect.any(String), href: expect.stringContaining("#") } }]);
+    expect(set.available).toBe(2);
+    const none = review(["signed-area"], { seen: idsOfSkill("signed-area") });
+    expect(none).toMatchObject({ items: [], questions: [] });
+    expect(none.gaps).toHaveLength(1);
+  });
+
+  it("has no gap merely because the check is early and only the reserve is new", () => {
+    const own = idsOfSkill("signed-area").filter((id) => id !== "p21-drone");
+    const early = review(["signed-area"], { seen: own, early: true });
+    expect(early.items).toEqual([]);
+    expect(early.gaps).toEqual([]);
+    // Once it is due, the reserve is the question.
+    expect(review(["signed-area"], { seen: own }).items.map((i) => i.ref.id)).toEqual(["p21-drone"]);
+  });
+
+  it("practises early with ordinary questions, never the reserve", () => {
+    const set = review(["signed-area", "tangent", "convert-units"], { early: true });
+    expect(set.items).toHaveLength(3);
+    expect(set.items.map((i) => i.ref.id).filter((id) => Object.values(real.reserves).includes(id))).toEqual([]);
+    expect(set.gaps).toEqual([]);
+  });
+
+  it("is a gap early too when nothing at all is new", () => {
+    const set = review(["signed-area"], { seen: idsOfSkill("signed-area"), early: true });
+    expect(set.items).toEqual([]);
+    expect(set.gaps).toHaveLength(1);
+  });
+
+  it("ignores ideas the course doesn't have", () => {
+    expect(review(["nope"])).toMatchObject({ items: [], questions: [], gaps: [], available: 0 });
+    const mixed = review(["nope", "signed-area", "also-nope"]);
+    expect(mixed.items.map((i) => i.ref.id)).toEqual(["p21-drone"]);
+    expect(mixed.gaps).toEqual([]);
+    expect(mixed.available).toBe(1);
+    expect(review([])).toMatchObject({ items: [], gaps: [], available: 0 });
+  });
+
+  it("counts an idea listed twice once", () => {
+    const set = review(["signed-area", "signed-area"]);
+    expect(set.available).toBe(1);
+    expect(set.gaps).toEqual([]);
+    const gap = review(["signed-area", "signed-area"], { seen: idsOfSkill("signed-area") });
+    expect(gap.gaps).toHaveLength(1);
+  });
+
+  it("stops at the count", () => {
+    expect(review(["signed-area", "tangent", "convert-units"], { count: 2 }).items).toHaveLength(2);
+  });
+
+  it("only looks at the topics asked for", () => {
+    expect(makeSet(entry, { topics: ["2.2"], count: 5, seen: [], review: ["signed-area"] }, seeded(1))).toMatchObject({ items: [], gaps: [], available: 0 });
+  });
+
+  it("leaves a withdrawn question out", () => {
+    const gone = { ...(real.questions.find((q) => q.id === "p21-drone") as Question), revision: 2, withdrawn: { reason: "wrong", at: "2026-12-21" } };
+    const banks = [{ ...real, questions: [...real.questions, gone] }];
+    const set = makeSet(entry, { topics: ["2.1"], count: 5, seen: [], review: ["signed-area"] }, seeded(1), banks);
+    expect(set.items.map((i) => i.ref.id)).not.toContain("p21-drone");
+    expect(set.items).toHaveLength(1);
+  });
+
+  it("is never used for an ordinary set, similar question or lesson check", () => {
+    const kept = Object.values(real.reserves);
+    for (let seed = 1; seed <= 30; seed++) {
+      expect(makeSet(entry, { topics: ["2.1"], count: 20, seen: [] }, seeded(seed)).items.map((i) => i.ref.id).filter((id) => kept.includes(id))).toEqual([]);
+      expect(makeSet(entry, { topics: ["2.1"], count: 20, seen: ["p21-cyclist"], like: ["p21-cyclist"] }, seeded(seed)).items.map((i) => i.ref.id).filter((id) => kept.includes(id))).toEqual([]);
+      const similar = makeSimilar(entry, { id: "p21-cyclist", seen: [], current: ["p21-cyclist"] }, seeded(seed));
+      expect(similar.items.map((i) => i.ref.id).filter((id) => kept.includes(id))).toEqual([]);
+    }
+    for (const section of Object.keys(real.checks)) expect(kept).not.toContain(sectionCheck(entry, "2.1", section)!.id);
+  });
+});
+
 describe("a new set", () => {
   it("pins each question's revision and choice order", () => {
     const set = makeSet(entry, { topics: ["2.1"], count: 20, seen: [] }, seeded(4));
@@ -284,7 +424,7 @@ describe("a new set", () => {
 
   it("is never longer than asked for or padded, and can be empty", () => {
     expect(makeSet(entry, { topics: ["2.1"], count: 5, seen: [] }, seeded(1)).items).toHaveLength(5);
-    expect(makeSet(entry, { topics: ["2.1"], count: 5, seen: [] }, seeded(1)).available).toBe(currentQuestions(real).length);
+    expect(makeSet(entry, { topics: ["2.1"], count: 5, seen: [] }, seeded(1)).available).toBe(summaries(entry, ["2.1"]).length);
     expect(makeSet(entry, { topics: ["2.1"], count: 5, seen: real.questions.map((q) => q.id) }, seeded(1))).toMatchObject({ items: [], questions: [] });
     expect(makeSet(entry, { topics: ["2.2"], count: 5, seen: [] }, seeded(1)).items).toEqual([]);
   });

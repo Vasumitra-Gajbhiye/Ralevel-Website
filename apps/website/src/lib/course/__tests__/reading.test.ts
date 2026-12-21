@@ -87,22 +87,22 @@ describe("local storage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("saves, replaces per course and forgets by path", () => {
-    saveReading("cambridge/physics/9702", reading());
-    saveReading("aqa/chemistry/7405", reading({ path: "/learn/aqa/as-level/chemistry/7405/c/t", at: 200 }));
-    expect(Object.keys(loadReadings()).sort()).toEqual(["aqa/chemistry/7405", "cambridge/physics/9702"]);
+    saveReading(null, "cambridge/physics/9702", reading());
+    saveReading(null, "aqa/chemistry/7405", reading({ path: "/learn/aqa/as-level/chemistry/7405/c/t", at: 200 }));
+    expect(Object.keys(loadReadings(null)).sort()).toEqual(["aqa/chemistry/7405", "cambridge/physics/9702"]);
 
-    saveReading("cambridge/physics/9702", reading({ at: 300, section: "Free fall" }));
-    expect(loadReadings()["cambridge/physics/9702"]).toMatchObject({ at: 300, section: "Free fall" });
-    expect(latestReading(loadReadings())?.at).toBe(300);
+    saveReading(null, "cambridge/physics/9702", reading({ at: 300, section: "Free fall" }));
+    expect(loadReadings(null)["cambridge/physics/9702"]).toMatchObject({ at: 300, section: "Free fall" });
+    expect(latestReading(loadReadings(null))?.at).toBe(300);
 
-    forgetReading(LESSON);
-    expect(Object.keys(loadReadings())).toEqual(["aqa/chemistry/7405"]);
+    forgetReading(null, LESSON);
+    expect(Object.keys(loadReadings(null))).toEqual(["aqa/chemistry/7405"]);
   });
 
   it("drops a tampered stored entry on the next save", () => {
     store.set(READING_KEY, JSON.stringify({ bad: reading({ path: "//evil" }) }));
-    saveReading("cambridge/physics/9702", reading());
-    expect(Object.keys(loadReadings())).toEqual(["cambridge/physics/9702"]);
+    saveReading(null, "cambridge/physics/9702", reading());
+    expect(Object.keys(loadReadings(null))).toEqual(["cambridge/physics/9702"]);
   });
 
   it("remembers the chosen level per course and ignores bad values", () => {
@@ -125,16 +125,16 @@ describe("local storage", () => {
       throw new Error("denied");
     };
     vi.stubGlobal("localStorage", { getItem: broken, setItem: broken });
-    expect(() => saveReading("a", reading())).not.toThrow();
-    expect(() => forgetReading(LESSON)).not.toThrow();
+    expect(() => saveReading(null, "a", reading())).not.toThrow();
+    expect(() => forgetReading(null, LESSON)).not.toThrow();
     expect(() => savePathway("a", "as")).not.toThrow();
-    expect(loadReadings()).toEqual({});
+    expect(loadReadings(null)).toEqual({});
     expect(loadPathway("a")).toBeNull();
   });
 
   it("never throws when localStorage itself is missing", () => {
     vi.unstubAllGlobals();
-    expect(loadReadings()).toEqual({});
-    expect(() => saveReading("a", reading())).not.toThrow();
+    expect(loadReadings(null)).toEqual({});
+    expect(() => saveReading(null, "a", reading())).not.toThrow();
   });
 });

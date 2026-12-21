@@ -394,64 +394,64 @@ describe("storage on the device", () => {
 
   it("saves and loads a set, and says so", () => {
     const { data, dispatched } = store();
-    expect(storeSession(make())).toBe(true);
+    expect(storeSession(null, make())).toBe(true);
     expect(JSON.parse(data[SESSIONS_KEY])).toHaveLength(1);
-    expect(loadSession("set1")?.id).toBe("set1");
-    expect(loadSession("nope")).toBeNull();
+    expect(loadSession(null, "set1")?.id).toBe("set1");
+    expect(loadSession(null, "nope")).toBeNull();
     expect(dispatched).toEqual([PRACTICE_EVENT]);
   });
 
   it("never drops another tab's set when saving progress in this one", () => {
     store();
-    storeSession({ ...make(["a"], "first"), updatedAt: 1 }, true);
-    storeSession({ ...make(["a"], "second"), updatedAt: 2 }, true);
-    storeSession({ ...make(["a"], "first"), updatedAt: 3 });
-    expect(loadSessions().map((s) => s.id)).toEqual(["first", "second"]);
+    storeSession(null, { ...make(["a"], "first"), updatedAt: 1 }, true);
+    storeSession(null, { ...make(["a"], "second"), updatedAt: 2 }, true);
+    storeSession(null, { ...make(["a"], "first"), updatedAt: 3 });
+    expect(loadSessions(null).map((s) => s.id)).toEqual(["first", "second"]);
   });
 
   it("replaces an unfinished set about the same thing, but keeps a finished one", () => {
     store();
-    storeSession({ ...make(["a"], "first"), updatedAt: 1 });
-    storeSession({ ...make(["a"], "second"), updatedAt: 2 }, true);
-    expect(loadSessions().map((s) => s.id)).toEqual(["second"]);
-    storeSession({ ...answer(make(["a"], "done"), "a", true), index: 1, updatedAt: 3 });
-    storeSession({ ...make(["a"], "third"), updatedAt: 4 }, true);
-    expect(loadSessions().map((s) => s.id)).toEqual(["third", "done"]);
-    storeSession({ ...make(["a"], "other", { topics: ["2.2"] }), updatedAt: 5 }, true);
-    expect(loadSessions().map((s) => s.id)).toEqual(["other", "third", "done"]);
+    storeSession(null, { ...make(["a"], "first"), updatedAt: 1 });
+    storeSession(null, { ...make(["a"], "second"), updatedAt: 2 }, true);
+    expect(loadSessions(null).map((s) => s.id)).toEqual(["second"]);
+    storeSession(null, { ...answer(make(["a"], "done"), "a", true), index: 1, updatedAt: 3 });
+    storeSession(null, { ...make(["a"], "third"), updatedAt: 4 }, true);
+    expect(loadSessions(null).map((s) => s.id)).toEqual(["third", "done"]);
+    storeSession(null, { ...make(["a"], "other", { topics: ["2.2"] }), updatedAt: 5 }, true);
+    expect(loadSessions(null).map((s) => s.id)).toEqual(["other", "third", "done"]);
   });
 
   it("saves the same set again as one", () => {
     store();
-    storeSession(make());
-    storeSession({ ...make(), updatedAt: 5 });
-    expect(loadSessions()).toHaveLength(1);
+    storeSession(null, make());
+    storeSession(null, { ...make(), updatedAt: 5 });
+    expect(loadSessions(null)).toHaveLength(1);
   });
 
   it("keeps at most twenty sets", () => {
     store();
-    for (let i = 0; i < 25; i++) storeSession({ ...answer(make(["a"], `s${i}`), "a", true), index: 1, updatedAt: i });
-    const kept = loadSessions();
+    for (let i = 0; i < 25; i++) storeSession(null, { ...answer(make(["a"], `s${i}`), "a", true), index: 1, updatedAt: i });
+    const kept = loadSessions(null);
     expect(kept).toHaveLength(20);
     expect(kept[0].id).toBe("s24");
   });
 
   it("remembers what was seen, oldest first", () => {
     store();
-    markSeen("p21-b", 20);
-    markSeen("p21-a", 10);
-    markSeen("p21-c", 30);
-    markSeen("p21-b", 40);
-    expect(loadSeen()).toEqual(["p21-a", "p21-c", "p21-b"]);
+    markSeen(null, "p21-b", 20);
+    markSeen(null, "p21-a", 10);
+    markSeen(null, "p21-c", 30);
+    markSeen(null, "p21-b", 40);
+    expect(loadSeen(null)).toEqual(["p21-a", "p21-c", "p21-b"]);
   });
 
   it("keeps checks inside lessons by place", () => {
     store();
-    storeCheck("2.1#quantities", make());
-    storeCheck("2.1#equations", make(["a"], "other"));
-    expect(loadCheck("2.1#quantities")?.id).toBe("set1");
-    expect(loadCheck("2.1#equations")?.id).toBe("other");
-    expect(loadCheck("2.1#nowhere")).toBeNull();
+    storeCheck(null, "2.1#quantities", make());
+    storeCheck(null, "2.1#equations", make(["a"], "other"));
+    expect(loadCheck(null, "2.1#quantities")?.id).toBe("set1");
+    expect(loadCheck(null, "2.1#equations")?.id).toBe("other");
+    expect(loadCheck(null, "2.1#nowhere")).toBeNull();
   });
 
   it("doesn't crash when storage throws, and says nothing was saved", () => {
@@ -461,26 +461,26 @@ describe("storage on the device", () => {
     };
     vi.stubGlobal("localStorage", { getItem: boom, setItem: boom });
     vi.stubGlobal("window", { dispatchEvent: (e: Event) => void dispatched.push(e.type) });
-    expect(storeSession(make())).toBe(false);
-    expect(markSeen("p21-a", 1)).toBe(false);
-    expect(storeCheck("x", make())).toBe(false);
-    expect(loadSessions()).toEqual([]);
-    expect(loadSession("set1")).toBeNull();
-    expect(loadSeen()).toEqual([]);
-    expect(loadCheck("x")).toBeNull();
+    expect(storeSession(null, make())).toBe(false);
+    expect(markSeen(null, "p21-a", 1)).toBe(false);
+    expect(storeCheck(null, "x", make())).toBe(false);
+    expect(loadSessions(null)).toEqual([]);
+    expect(loadSession(null, "set1")).toBeNull();
+    expect(loadSeen(null)).toEqual([]);
+    expect(loadCheck(null, "x")).toBeNull();
     expect(dispatched.length).toBeGreaterThan(0);
   });
 
   it("doesn't crash when storage is missing, or holds garbage", () => {
     vi.stubGlobal("window", { dispatchEvent: () => true });
     vi.stubGlobal("localStorage", undefined);
-    expect(loadSessions()).toEqual([]);
-    expect(storeSession(make())).toBe(false);
+    expect(loadSessions(null)).toEqual([]);
+    expect(storeSession(null, make())).toBe(false);
     store({ [SESSIONS_KEY]: "{{", [SEEN_KEY]: "[1", [CHECKS_KEY]: "nope" });
-    expect(loadSessions()).toEqual([]);
-    expect(loadSeen()).toEqual([]);
-    expect(loadCheck("x")).toBeNull();
-    expect(markSeen("p21-a", 1)).toBe(true);
+    expect(loadSessions(null)).toEqual([]);
+    expect(loadSeen(null)).toEqual([]);
+    expect(loadCheck(null, "x")).toBeNull();
+    expect(markSeen(null, "p21-a", 1)).toBe(true);
   });
 });
 
