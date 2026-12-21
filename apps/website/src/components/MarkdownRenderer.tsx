@@ -1,6 +1,7 @@
 "use client";
 
 import ExpandableExample from "@/components/ExpandableExample";
+import { normalizeHeading } from "@/lib/course/headings";
 import "katex/dist/katex.min.css";
 import {
   AlertTriangle,
@@ -17,7 +18,27 @@ import remarkMath from "remark-math";
 // import BadgeCallout from "./BadgeCallout";
 type Props = {
   content: string;
+  /** Section anchors by normalised heading text. */
+  anchors?: Record<string, string>;
 };
+
+type HeadingNode = {
+  type: string;
+  position?: { start: { offset?: number }; end: { offset?: number } };
+  data?: { hProperties?: Record<string, unknown> };
+};
+
+// Reads heading text from the source, because maths is not plain text once parsed.
+function remarkAnchors(anchors: Record<string, string>) {
+  return () => (tree: { children: HeadingNode[] }, file: unknown) => {
+    for (const node of tree.children) {
+      if (node.type !== "heading") continue;
+      const source = String(file).slice(node.position?.start.offset, node.position?.end.offset);
+      const id = anchors[normalizeHeading(source.replace(/^#+\s*|\s*#+$/g, ""))];
+      if (id) node.data = { ...node.data, hProperties: { ...node.data?.hProperties, id } };
+    }
+  };
+}
 
 type CalloutType =
   | "definition"
@@ -144,13 +165,13 @@ export const MD_PROPS = {
   remarkPlugins: [remarkGfm, remarkMath],
   rehypePlugins: [rehypeKatex],
   components: {
-    h2: ({ children }: any) => (
-      <h2 className="text-3xl font-semibold mt-4 mb-6 pb-3 border-b border-neutral-200 text-neutral-900">
+    h2: ({ children, id }: any) => (
+      <h2 id={id} className="text-3xl font-semibold mt-4 mb-6 pb-3 border-b border-neutral-200 text-neutral-900">
         {children}
       </h2>
     ),
-    h3: ({ children }: any) => (
-      <h3 className="text-2xl font-semibold mt-16 mb-4 text-cyan-700">
+    h3: ({ children, id }: any) => (
+      <h3 id={id} className="text-2xl font-semibold mt-16 mb-4 text-cyan-700">
         {children}
       </h3>
     ),
@@ -159,8 +180,8 @@ export const MD_PROPS = {
     //     {children}
     //   </h4>
     // ),
-    h4: ({ children }: any) => (
-      <h4 className="text-lg font-semibold mt-8 mb-3 text-neutral-700 py-2 rounded-lg">
+    h4: ({ children, id }: any) => (
+      <h4 id={id} className="text-lg font-semibold mt-8 mb-3 text-neutral-700 py-2 rounded-lg">
         {children}
       </h4>
     ),
@@ -190,6 +211,12 @@ export const MD_PROPS = {
         {children}
       </a>
     ),
+    // Older notes still contain image slots that were never filled.
+    img: ({ src, alt }: any) =>
+      !src || src === "PENDING_IMAGE_URL" ? null : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt ?? ""} className="my-8 h-auto max-w-full" />
+      ),
     blockquote: ({ children }: any) => (
       <blockquote className="border-l-4 border-cyan-500 bg-cyan-50 px-6 py-4 my-16 rounded-r-lg text-neutral-700">
         {children}
@@ -289,8 +316,11 @@ export function CalloutBox({
   );
 }
 
-export default function MarkdownRenderer({ content }: Props) {
+export default function MarkdownRenderer({ content, anchors }: Props) {
   const blocks = parseBlocks(content);
+  const textProps = anchors
+    ? { ...MD_PROPS, remarkPlugins: [...MD_PROPS.remarkPlugins, remarkAnchors(anchors)] }
+    : MD_PROPS;
   let exampleCount = 0;
 
   return (
@@ -321,7 +351,7 @@ export default function MarkdownRenderer({ content }: Props) {
             />
           )
         ) : (
-          <ReactMarkdown key={idx} {...(MD_PROPS as any)}>
+          <ReactMarkdown key={idx} {...(textProps as any)}>
             {block.body}
           </ReactMarkdown>
         ),

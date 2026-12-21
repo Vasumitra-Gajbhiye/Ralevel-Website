@@ -179,8 +179,11 @@ export default function Dashboard({
                         </span>
                       </Link>
                       <div className="flex flex-wrap gap-x-4">
-                        {s.notes && (
-                          <Link href={href + "#notes"} className={textLink}>
+                        {(s.courseHref || s.notes) && (
+                          <Link
+                            href={s.courseHref ?? href + "#notes"}
+                            className={textLink}
+                          >
                             Notes
                           </Link>
                         )}
@@ -197,7 +200,7 @@ export default function Dashboard({
                             Flashcards
                           </Link>
                         )}
-                        {!s.notes && !s.papers && !s.decks && (
+                        {!s.courseHref && !s.notes && !s.papers && !s.decks && (
                           <Link href={href} className={textLink}>
                             Resources
                           </Link>

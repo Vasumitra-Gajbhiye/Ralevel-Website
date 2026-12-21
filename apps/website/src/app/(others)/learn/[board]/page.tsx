@@ -1,50 +1,45 @@
+import { LinkList } from "@/components/study/Library";
 import { getBoardBySlug, levelToSlug } from "@/lib/boards";
-import { boardPath, levelPath } from "@/lib/curriculum-routes";
+import { getCourses } from "@/lib/course/catalogue";
+import { levelPath } from "@/lib/curriculum-routes";
+import type { Metadata } from "next";
 import Link from "next/link";
 
-type Props = {
-  params: Promise<{ board: string }>;
-};
+export const revalidate = 86400;
 
-const LEVEL_COLORS = [
-  "bg-sky-100 hover:bg-sky-200/80",
-  "bg-emerald-100 hover:bg-emerald-200/80",
-  "bg-violet-100 hover:bg-violet-200/80",
-];
+type Props = { params: Promise<{ board: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { board: slug } = await params;
+  const covered = (await getCourses()).some((course) => course.board === slug);
+  return {
+    title: `${getBoardBySlug(slug)!.name} revision notes | r/alevel`,
+    robots: covered ? undefined : { index: false, follow: true },
+  };
+}
 
 export default async function BoardPage({ params }: Props) {
-  const { board: boardSlug } = await params;
-  const board = getBoardBySlug(boardSlug)!;
-
+  const board = getBoardBySlug((await params).board)!;
+  const courses = (await getCourses()).filter((course) => course.board === board.slug);
   return (
-    <section className="max-w-5xl mx-auto px-6 py-12">
-      <Link
-        href="/learn"
-        className="text-sm text-slate-500 hover:text-cyan-600 transition"
-      >
-        ← All boards
+    <div className="study-wrap py-10">
+      <Link href="/notes" className="inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline">
+        ← Revision notes
       </Link>
-
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight text-ink">
-        {board.name}
-      </h1>
-      <p className="mt-3 text-slate-600">Choose your level to get started.</p>
-
-      <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {board.levels.map((level, index) => (
-          <Link
-            key={level}
-            href={levelPath(board.slug, levelToSlug(level))}
-            className={`group flex items-center justify-center rounded-2xl px-6 py-10 text-center shadow-sm transition-all duration-200 hover:scale-[1.03] hover:shadow-md ${
-              LEVEL_COLORS[index] ?? "bg-slate-100 hover:bg-slate-200/80"
-            }`}
-          >
-            <span className="text-xl font-semibold text-ink group-hover:text-slate-900 transition-colors">
-              {level}
-            </span>
-          </Link>
-        ))}
+      <h1 className="study-title mt-2">{board.name}</h1>
+      <div className="mt-7 max-w-3xl">
+        <LinkList
+          items={board.levels.map((level) => {
+            const slug = levelToSlug(level);
+            const found = courses.filter((c) => c.level === slug || (slug === "a2-level" && c.fullHref));
+            return {
+              title: level,
+              detail: found.length ? found.map((c) => c.title).join(", ") : "No lessons yet",
+              href: levelPath(board.slug, slug),
+            };
+          })}
+        />
       </div>
-    </section>
+    </div>
   );
 }

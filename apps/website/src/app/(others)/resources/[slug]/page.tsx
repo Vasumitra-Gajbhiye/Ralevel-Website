@@ -5,6 +5,7 @@ import {
   getResourceForGenerateMetadata,
   getResourceForStaticParams,
 } from "@/controller/resourceController";
+import { getCourses } from "@/lib/course/catalogue";
 import { hasFlashcards } from "@/lib/flashcards/public";
 import { notFound } from "next/navigation";
 import ResourceClient from "./ResourceClient";
@@ -62,6 +63,8 @@ export default async function Page({
     notFound();
   }
 
+  const courses = (await getCourses()).filter((c) => c.subject === slug);
+
   return (
     <>
       <RememberStudy title={resource.subject + " resources"} />
@@ -70,6 +73,11 @@ export default async function Page({
         subject={resource.subject}
         groups={groupResources(resource, slug)}
         flashcards={await hasFlashcards(slug)}
+        courses={courses.map((c) => ({
+          href: c.href,
+          title: c.title,
+          detail: `${c.boardLabel} ${c.levelLabel}`,
+        }))}
       />
     </>
   );

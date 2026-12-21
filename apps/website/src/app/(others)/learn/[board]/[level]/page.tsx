@@ -1,108 +1,76 @@
-import { getBoardBySlug } from "@/lib/boards";
-import { getSubjectsForLevel } from "@/lib/data/curriculum";
-import { boardPath, subjectPath } from "@/lib/curriculum-routes";
+import { LinkList } from "@/components/study/Library";
+import { getBoardBySlug, levelToSlug } from "@/lib/boards";
+import { getCourses } from "@/lib/course/catalogue";
+import { FULL_COURSE_LEVEL } from "@/lib/course/urls";
+import { formatLevelLabel } from "@/lib/curriculum-labels";
+import { boardPath } from "@/lib/curriculum-routes";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 export const revalidate = 86400;
 
-type Props = {
-  params: Promise<{
-    board: string;
-    level: string;
-  }>;
-};
+type Props = { params: Promise<{ board: string; level: string }> };
 
-function formatLevelName(level: string) {
-  return level.replace(/-/g, " ");
+async function read(params: Props["params"]) {
+  const { board: slug, level } = await params;
+  const board = getBoardBySlug(slug)!;
+  // Cambridge's A2 content is taught inside the full A Level course.
+  const full = level === "a2-level" || level === FULL_COURSE_LEVEL;
+  const courses = (await getCourses())
+    .filter((c) => c.board === slug && (c.level === level || (full && c.fullHref)))
+    .map((c) => ({
+      title: c.title,
+      detail: `${c.boardLabel} · ${c.level === level ? c.levelLabel : "Full A Level"}`,
+      href: c.level === level ? c.href : c.fullHref!,
+    }));
+  const known = board.levels.some((name) => levelToSlug(name) === level);
+  if (!known && !courses.length) return null;
+  return { board, name: formatLevelLabel(level), courses };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const page = await read(params);
+  if (!page) return { title: "Level not found | r/alevel", robots: { index: false } };
+  return {
+    title: `${page.board.name} ${page.name} revision notes | r/alevel`,
+    robots: page.courses.length ? undefined : { index: false, follow: true },
+  };
 }
 
 export default async function LevelPage({ params }: Props) {
-  const { board, level } = await params;
-  const subjects = await getSubjectsForLevel(board, level);
-  const boardInfo = getBoardBySlug(board);
-  const boardName = boardInfo?.name ?? board.replace(/-/g, " ");
-  const levelName = formatLevelName(level);
-  const hasSubjects = subjects.length > 0;
-
+  const page = await read(params);
+  if (!page) notFound();
+  const { board, name, courses } = page;
   return (
-    <section className="max-w-5xl mx-auto px-6 py-12">
+    <div className="study-wrap py-10">
       <Link
-        href={boardPath(board)}
-        className="text-sm text-slate-500 hover:text-cyan-600 transition"
+        href={boardPath(board.slug)}
+        className="inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline"
       >
-        ← {boardName}
+        ← {board.name}
       </Link>
-
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight text-ink capitalize">
-        {boardName} · {levelName}
+      <h1 className="study-title mt-2">
+        {board.name} {name}
       </h1>
-
-      {hasSubjects ? (
-        <>
-          <p className="mt-3 text-slate-600">
-            Choose a subject to explore notes, practice questions, and
-            resources.
-          </p>
-
-          <div className="mt-12 grid sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {subjects.map((subject) => (
-              <Link
-                key={subject.subjectName}
-                href={subjectPath(
-                  board,
-                  level,
-                  subject.subjectName.toLowerCase(),
-                  subject.examCode,
-                )}
-                className="group rounded-xl border border-slate-200 p-5 hover:border-cyan-400 hover:shadow-sm transition"
-              >
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-ink group-hover:text-cyan-600 transition">
-                    {subject.subjectName}
-                  </h2>
-
-                  <span className="text-sm text-slate-400 group-hover:text-cyan-500 transition">
-                    →
-                  </span>
-                </div>
-
-                <p className="mt-2 text-sm text-slate-500">
-                  {subject.examCode}
-                </p>
-              </Link>
-            ))}
+      <div className="mt-7 max-w-3xl">
+        {courses.length ? (
+          <LinkList items={courses} />
+        ) : (
+          <div className="rounded-2xl bg-slate-50 p-6 text-slate-600">
+            <p>
+              We don’t have lessons for {board.name} {name} yet.
+            </p>
+            <p className="mt-2">
+              The{" "}
+              <Link href="/notes" className="font-medium text-sky-700 underline">
+                notes page
+              </Link>{" "}
+              lists community notes by subject, for every board.
+            </p>
           </div>
-        </>
-      ) : (
-        <div className="mt-12 rounded-xl border border-slate-200 bg-slate-50 p-8 sm:p-10">
-          <h2 className="text-2xl font-semibold text-ink">
-            No resources available yet
-          </h2>
-
-          <p className="mt-4 text-slate-600 leading-relaxed">
-            We don&apos;t have notes, practice questions, or study materials for{" "}
-            <span className="font-medium text-ink">
-              {boardName} · {levelName}
-            </span>{" "}
-            right now.
-          </p>
-
-          <p className="mt-4 text-slate-600 leading-relaxed">
-            You can still find helpful materials in our{" "}
-            <Link
-              href="/resources"
-              className="font-medium text-cyan-600 hover:text-cyan-700 hover:underline"
-            >
-              resource repository
-            </Link>
-            .
-          </p>
-
-          <p className="mt-6 text-sm text-slate-500">
-            We will soon add resources to this page.
-          </p>
-        </div>
-      )}
-    </section>
+        )}
+      </div>
+    </div>
   );
 }

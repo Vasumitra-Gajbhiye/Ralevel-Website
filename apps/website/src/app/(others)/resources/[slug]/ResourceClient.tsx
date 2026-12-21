@@ -10,7 +10,7 @@ import {
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import type { ResourceGroup, StudyResource } from "@/lib/study-resources";
 import { cldImage } from "@/lib/cloudinary";
-import { ArrowUpRight, Layers } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Layers } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import posthog from "posthog-js";
@@ -21,6 +21,8 @@ type Props = {
   slug: string;
   groups: ResourceGroup[];
   flashcards: boolean;
+  /** Courses with lessons in syllabus order. */
+  courses: { href: string; title: string; detail: string }[];
 };
 
 function ResourceRow({
@@ -182,6 +184,7 @@ export default function ResourceClient({
   subject,
   groups,
   flashcards,
+  courses,
 }: Props) {
   const [query, setQuery] = useState("");
   const { saved, toggle, failed } = useSaved();
@@ -231,6 +234,19 @@ export default function ResourceClient({
         )}
       </div>
       {failed && <p role="status">Your browser is blocking saved subjects.</p>}
+      {courses.map((course) => (
+        <Link
+          key={course.href}
+          href={course.href}
+          className="mb-5 flex min-h-12 items-center justify-between gap-3 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-900 hover:bg-sky-100"
+        >
+          <span>
+            <span className="font-semibold">{course.title} course</span> ·{" "}
+            {course.detail} lessons in syllabus order
+          </span>
+          <ArrowRight aria-hidden size={17} className="shrink-0" />
+        </Link>
+      ))}
       <StudyFilter
         query={query}
         setQuery={setQuery}

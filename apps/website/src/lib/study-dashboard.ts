@@ -7,6 +7,8 @@ export type DashboardSubject = Pick<StudySubject, "slug" | "subject"> & {
   notes: boolean;
   papers: boolean;
   decks: boolean;
+  /** The matched course's page, when the site has one. */
+  courseHref?: string;
 };
 
 export function matchCourse(
@@ -51,7 +53,7 @@ export function nextAction(
   if (last && !progress.some((d) => d.href === last.path))
     return {
       title: last.title,
-      detail: "Pick up where you left off in this tab.",
+      detail: "Pick up where you left off.",
       href: last.path,
       action: "Continue studying",
     };
@@ -64,6 +66,13 @@ export function nextAction(
     };
   if (subject) {
     const path = "/resources/" + subject.slug;
+    if (subject.courseHref)
+      return {
+        title: subject.subject + " revision notes",
+        detail: "Choose a topic and recall the key ideas before you read.",
+        href: subject.courseHref,
+        action: "Open notes",
+      };
     if (subject.notes)
       return {
         title: subject.subject + " revision notes",

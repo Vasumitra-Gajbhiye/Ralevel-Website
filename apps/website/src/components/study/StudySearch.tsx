@@ -4,11 +4,19 @@ import {
   searchIndex,
   searchStudy,
   type StudyCatalogue,
+  type StudyLink,
 } from "@/lib/study-catalogue";
+import { useRecentStudy } from "./ResumeStudy";
+import { useSaved } from "./SubjectGrid";
 import { Command } from "cmdk";
 import { ArrowUpRight, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+
+function unique(links: StudyLink[]) {
+  const seen = new Set<string>();
+  return links.filter((l) => !seen.has(l.href) && !!seen.add(l.href));
+}
 
 export default function StudySearch({
   catalogue,
@@ -19,14 +27,28 @@ export default function StudySearch({
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const list = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState("");
+  const { last } = useRecentStudy();
+  const { saved } = useSaved();
   const items = useMemo(() => searchIndex(catalogue), [catalogue]);
-  const results = useMemo(
-    () =>
-      query.trim()
-        ? searchStudy(items, query)
-        : items.filter((i) => i.href.split("/").length === 2),
-    [items, query],
-  );
+  const results = useMemo(() => {
+    if (query.trim()) return unique(searchStudy(items, query));
+    // Empty query: recent page, pinned courses, then the general links.
+    const recent: StudyLink[] = last
+      ? [{ title: last.title, detail: "Recently opened", href: last.path }]
+      : [];
+    const pinned = saved.flatMap((slug) =>
+      catalogue.courses.filter((c) => c.subject === slug),
+    );
+    const general = items.filter((i) => i.href.split("/").length === 2);
+    return unique([...recent, ...pinned, ...general]);
+  }, [items, query, last, saved, catalogue.courses]);
+  // New results: highlight the first and scroll back to the top.
+  useEffect(() => {
+    setActive(results[0]?.href ?? "");
+    list.current?.scrollTo?.({ top: 0 });
+  }, [results]);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -44,6 +66,8 @@ export default function StudySearch({
       label="Search study material"
       shouldFilter={false}
       loop
+      value={active}
+      onValueChange={setActive}
       className="relative z-20 w-full text-slate-900"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
@@ -68,7 +92,7 @@ export default function StudySearch({
           onClick={() => setOpen(true)}
           aria-expanded={open}
           placeholder="Subject, topic or code"
-          className="min-w-0 flex-1 bg-transparent text-base !outline-none placeholder:text-[13px] placeholder:text-slate-500 sm:placeholder:text-[15px]"
+          className="min-w-0 flex-1 self-stretch bg-transparent text-base !outline-none placeholder:text-[13px] placeholder:text-slate-500 sm:placeholder:text-[15px]"
         />
         {query ? (
           <button
@@ -89,11 +113,12 @@ export default function StudySearch({
       </div>
       {open && (
         <Command.List
+          ref={list}
           onMouseDown={(event) => event.preventDefault()}
           className="absolute inset-x-0 top-full mt-2 max-h-[min(45dvh,360px)] overflow-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
         >
           <Command.Empty className="p-4 text-sm text-slate-600">
-            No matches. Try a subject or syllabus code.
+            No matches. Try a topic such as “equations of motion”, or a syllabus code.
           </Command.Empty>
           {results.map((item) => (
             <Command.Item
@@ -104,11 +129,15 @@ export default function StudySearch({
                 input.current?.blur();
                 router.push(item.href);
               }}
-              className="flex cursor-pointer items-center justify-between gap-2 rounded-xl p-3 text-sm data-[selected=true]:bg-sky-50"
+              className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl p-3 text-sm data-[selected=true]:bg-sky-50"
             >
-              <span>
-                <span className="block font-medium">{item.title}</span>
-                <span className="text-xs text-slate-600">{item.detail}</span>
+              <span className="min-w-0">
+                <span className="block break-words font-medium">
+                  {item.title}
+                </span>
+                <span className="block break-words text-xs text-slate-600">
+                  {item.detail}
+                </span>
               </span>
               <ArrowUpRight size={16} className="shrink-0 text-sky-700" />
             </Command.Item>

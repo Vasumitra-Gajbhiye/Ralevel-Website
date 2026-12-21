@@ -1,0 +1,268 @@
+import "server-only";
+
+// Public course reads shared by the Notes directory, search, course pages and
+// Dashboard. Every list starts from published Topic records. A verified
+// edition replaces the plain listing only while its pilot is on.
+
+import { cachedQuery } from "@/lib/data-cache";
+import { formatBoardLabel, formatLevelLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
+import { subjectPath } from "@/lib/curriculum-routes";
+import connectDB from "@/lib/mongodb";
+import type { StudyLink } from "@/lib/study-catalogue";
+import subjectGuide from "@/models/subjectGuide";
+import Topic from "@/models/Topic";
+import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
+import { pilotEntry } from "./pilot";
+import { defaultEntry, entryForUrl, type CourseEntry } from "./registry";
+import { getCourseTree, getLesson } from "./server";
+import { courseUrl, lessonUrl } from "./urls";
+import {
+  courseId,
+  editionView,
+  publishedView,
+  type AnchoredSections,
+  type CourseSummary,
+  type CourseView,
+} from "./view";
+
+export type PublishedTopic = {
+  title: string;
+  board: string;
+  level: string;
+  subject: string;
+  code: string;
+  topicId: string;
+  chapterSlug: string;
+  chapterTitle: string;
+  slug: string;
+};
+
+/** Every published topic in syllabus order, without bodies. */
+export function getPublishedTopics(): Promise<PublishedTopic[]> {
+  return cachedQuery(
+    ["course", "published-topics"],
+    async () => {
+      await connectDB();
+      const rows = await Topic.find({ published: true })
+        .select("title board level subject code topicId chapterSlug chapterTitle slug -_id")
+        .lean<PublishedTopic[]>();
+      return sortBySyllabusId(rows, (row) => row.topicId).sort(
+        (a, b) => a.subject.localeCompare(b.subject) || a.code.localeCompare(b.code),
+      );
+    },
+    { revalidate: 3600, tags: ["curriculum"] },
+  );
+}
+
+export async function getCourses(): Promise<CourseSummary[]> {
+  const courses = new Map<string, CourseSummary>();
+  for (const { board, level, subject, code } of await getPublishedTopics()) {
+    const key = [board, level, subject, code].join("/");
+    const known = courses.get(key);
+    if (known) {
+      known.lessons++;
+      continue;
+    }
+    const entry = pilotEntry({ board, subject, code });
+    courses.set(key, {
+      id: courseId({ board, subject, code }),
+      board,
+      level,
+      subject,
+      code,
+      title: `${formatSubjectLabel(subject)} ${code}`,
+      boardLabel: formatBoardLabel(board),
+      levelLabel: formatLevelLabel(level),
+      lessons: 1,
+      href: subjectPath(board, level, subject, code),
+      fullHref: entry && courseUrl(entry, { pathway: "full" }),
+      years: entry?.edition.years ?? null,
+    });
+  }
+  return [...courses.values()];
+}
+
+/* ------------------------------ Course pages ------------------------------ */
+
+/** Sections whose heading really exists in the published body. */
+async function anchoredSections(entry: CourseEntry): Promise<AnchoredSections> {
+  const lessons = await Promise.all(
+    entry.associations.lessons.map((plan) => getLesson(entry.edition.key, plan.topicId)),
+  );
+  return Object.fromEntries(
+    lessons.flatMap((read) =>
+      read?.body
+        ? [[
+            read.lesson.topicId,
+            read.lesson.sections
+              .filter((section) => section.legacyHeadings.length > 0)
+              .map(({ id, title }) => ({ id, title })),
+          ]]
+        : [],
+    ),
+  );
+}
+
+export type CourseRoute = { board: string; level: string; subject: string; subjectCode: string };
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export type CourseRead =
+  | { kind: "course"; view: CourseView; entry: CourseEntry | null; explicitEdition: boolean }
+  /** `?syllabus=` names an edition this site doesn't have. Never guess another. */
+  | { kind: "unknown-edition"; title: string; defaultHref: string }
+  | { kind: "redirect"; href: string }
+  | null;
+
+/**
+ * Resolves a course URL. `searchParams` is read only while a verified edition
+ * is active, so pages without one stay static.
+ */
+export async function readCourse(route: CourseRoute, searchParams?: SearchParams): Promise<CourseRead> {
+  const { board, level, subject, subjectCode: code } = route;
+  const active = pilotEntry({ board, subject, code });
+  if (!active) {
+    const rows = (await getPublishedTopics()).filter(
+      (t) => t.board === board && t.level === level && t.subject === subject && t.code === code,
+    );
+    if (!rows.length) return null;
+    const href = subjectPath(board, level, subject, code);
+    return {
+      kind: "course",
+      view: publishedView({ board, level, subject, code, href }, rows),
+      entry: null,
+      explicitEdition: false,
+    };
+  }
+
+  const raw = (await searchParams)?.syllabus;
+  const syllabus = Array.isArray(raw) ? raw.join() : raw;
+  const entry = entryForUrl(
+    { board: active.edition.board, subject, code },
+    syllabus,
+  );
+  const meaning = normalizeLevel(level);
+  if (!meaning) return null;
+  const pathway = meaning.kind === "pathway" ? "full" : "as";
+  if (!entry) {
+    return {
+      kind: "unknown-edition",
+      title: `${formatSubjectLabel(subject)} ${code}`,
+      defaultHref: courseUrl(active, { pathway })!,
+    };
+  }
+  const explicitEdition = syllabus !== undefined;
+  const canonical = courseUrl(entry, { explicitEdition, pathway })!;
+  // The additional content lives inside the full course.
+  if (meaning.kind === "stage" && meaning.stage === "a2") {
+    return { kind: "redirect", href: `${courseUrl(entry, { explicitEdition, pathway: "full" })}#additional` };
+  }
+  if (canonical.split("?")[0] !== subjectPath(board, level, subject, code)) {
+    return { kind: "redirect", href: canonical };
+  }
+  const [tree, anchored] = await Promise.all([
+    getCourseTree(entry.edition.key, pathway),
+    anchoredSections(entry),
+  ]);
+  return { kind: "course", view: editionView(entry, tree, anchored, { explicitEdition }), entry, explicitEdition };
+}
+
+export type ChapterGuide = {
+  introduction: string;
+  keyConcepts: { title: string; description: string }[];
+  commonMistakes: { mistakeTitle: string; explanation: string }[];
+  examinerTips: string[];
+  chapterSummary: string;
+};
+
+type GuideDoc = { board?: string; subjectName?: string; chapters?: (Partial<ChapterGuide> & { slug?: string })[] };
+
+/**
+ * The older chapter guide. Some codes have two documents, so take the
+ * fullest copy for the same board and subject.
+ */
+export function getChapterGuide(course: { board: string; subject: string; code: string }, chapter: { id: string; slug: string }) {
+  const entry = defaultEntry({ ...course, board: course.board as CourseEntry["edition"]["board"] });
+  const slug = entry?.associations.chapterGuideSlugs[chapter.id] ?? chapter.slug;
+  return cachedQuery(
+    ["course", "chapter-guide", course.board, course.subject, course.code, slug],
+    async (): Promise<ChapterGuide | null> => {
+      await connectDB();
+      const docs = await subjectGuide
+        .find({ examCode: course.code, "chapters.slug": slug }, { board: 1, subjectName: 1, "chapters.$": 1 })
+        .sort({ _id: 1 })
+        .lean<GuideDoc[]>();
+      const guides = docs
+        .filter((doc) => !doc.board || normalizeBoard(doc.board) === course.board)
+        .filter((doc) => !doc.subjectName || doc.subjectName.toLowerCase() === formatSubjectLabel(course.subject).toLowerCase())
+        .flatMap((doc) => doc.chapters ?? [])
+        .map((c) => ({
+          introduction: c.introduction?.trim() ?? "",
+          keyConcepts: (c.keyConcepts ?? []).map(({ title, description }) => ({ title, description })),
+          commonMistakes: (c.commonMistakes ?? []).map(({ mistakeTitle, explanation }) => ({ mistakeTitle, explanation })),
+          examinerTips: [...(c.examinerTips ?? [])],
+          chapterSummary: c.chapterSummary?.trim() ?? "",
+        }));
+      const size = (guide: ChapterGuide) => JSON.stringify(guide).length;
+      return guides.sort((a, b) => size(b) - size(a))[0] ?? null;
+    },
+    { revalidate: 86400, tags: ["curriculum"] },
+  );
+}
+
+/* --------------------------------- Search --------------------------------- */
+
+/** Courses, lessons and named lesson sections for the search index. */
+export async function getCourseLinks(): Promise<{ courses: StudyLink[]; topics: StudyLink[]; sections: StudyLink[] }> {
+  const [courses, topics] = await Promise.all([getCourses(), getPublishedTopics()]);
+  const where = (t: PublishedTopic) =>
+    [`${formatSubjectLabel(t.subject)} ${t.code}`, formatBoardLabel(t.board), formatLevelLabel(t.level)].join(" · ");
+  const sections = await Promise.all(
+    courses.map(async (course) => {
+      const entry = pilotEntry(course);
+      return entry ? sectionLinks(entry) : [];
+    }),
+  );
+  return {
+    courses: courses.map((c) => ({
+      kind: "course",
+      ref: c.code,
+      subject: c.subject,
+      title: c.title,
+      detail: ["Course", c.boardLabel, c.levelLabel].join(" · "),
+      href: c.href,
+      keywords: "Revision notes lessons",
+    })),
+    topics: topics.map((t) => ({
+      kind: "lesson",
+      ref: t.topicId,
+      title: t.title,
+      detail: [`Lesson ${t.topicId}`, where(t)].join(" · "),
+      href: `${subjectPath(t.board, t.level, t.subject, t.code)}/${t.chapterSlug}/${t.slug}`,
+      keywords: "Notes " + t.chapterTitle,
+    })),
+    sections: sections.flat(),
+  };
+}
+
+async function sectionLinks(entry: CourseEntry): Promise<StudyLink[]> {
+  const { subject, code, board, key } = entry.edition;
+  const anchored = await anchoredSections(entry);
+  const links = await Promise.all(
+    entry.associations.lessons.map(async (plan) => {
+      const lesson = (await getLesson(key, plan.topicId))?.lesson;
+      return (lesson?.sections ?? [])
+        .filter((section) => anchored[plan.topicId]?.some((s) => s.id === section.id))
+        .map((section): StudyLink => ({
+          kind: "section",
+          title: section.title,
+          detail: [`In ${plan.topicId} ${lesson!.title}`, `${formatSubjectLabel(subject)} ${code}`, formatBoardLabel(board), "AS Level"].join(" · "),
+          href: lessonUrl(entry, plan.topicId, { section: section.id })!,
+          keywords: [
+            ...section.points.flatMap((point) => [point.id, point.summary]),
+            ...(plan.sections.find((s) => s.id === section.id)?.searchTerms ?? []),
+          ].join(" "),
+        }));
+    }),
+  );
+  return links.flat();
+}

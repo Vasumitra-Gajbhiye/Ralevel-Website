@@ -1,11 +1,14 @@
-import {
-  getSubjectPathsForStaticParams,
-  getSubjectTopics,
-} from "@/lib/data/curriculum";
+import CourseExtras from "@/components/course/CourseExtras";
+import CourseOutline from "@/components/course/CourseOutline";
+import EditionPicker from "@/components/course/EditionPicker";
+import StartCard from "@/components/course/StartCard";
+import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
-import { formatSubjectLabel } from "@/lib/curriculum-labels";
-import { chapterPath, topicPath } from "@/lib/curriculum-routes";
-import Link from "next/link";
+import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
+import { publishedLessons, viewChapters, type CourseView } from "@/lib/course/view";
+import { getSubjectPathsForStaticParams } from "@/lib/data/curriculum";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
 
 export const revalidate = 86400;
 
@@ -13,92 +16,109 @@ export async function generateStaticParams() {
   return getSubjectPathsForStaticParams();
 }
 
-type Params = {
-  board: string;
-  level: string;
-  subject: string;
-  subjectCode: string;
+type Props = {
+  params: Promise<CourseRoute>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function SubjectHome({
-  params,
-}: {
-  params: Promise<Params>;
-}) {
-  const { board, level, subject, subjectCode } = await params;
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const course = await readCourse(await params, searchParams);
+  if (course?.kind !== "course") return { title: "Course not found | r/alevel", robots: { index: false } };
+  const { view } = course;
+  const title = `${view.title} ${view.levelLabel} revision notes | r/alevel`;
+  const description = `Free ${view.boardLabel} ${view.levelLabel} ${view.title} notes in syllabus order. ${view.lessons} lessons by chapter.`;
+  return { title, description, alternates: { canonical: view.href }, openGraph: { title, description, url: view.href } };
+}
 
-  const topics = await getSubjectTopics(board, level, subject, subjectCode);
+export default async function CoursePage({ params, searchParams }: Props) {
+  const route = await params;
+  const course = await readCourse(route, searchParams);
+  if (!course) notFound();
+  if (course.kind === "redirect") redirect(course.href);
+  if (course.kind === "unknown-edition") return <UnknownEdition {...course} />;
 
-  const chapters: Record<string, any[]> = {};
-
-  for (const topic of topics) {
-    const key = topic.chapterSlug;
-
-    if (!chapters[key]) chapters[key] = [];
-
-    chapters[key].push(topic);
-  }
-
+  const { view } = course;
+  const { edition } = view;
   return (
-    <div className="max-w-4xl mx-auto px-6 pb-16 mt-12">
-      <SubjectBreadcrumb
-        className="my-4"
-        board={board}
-        level={level}
-        subject={subject}
-        subjectCode={subjectCode}
-        currentPage={`${formatSubjectLabel(subject)} ${subjectCode}`}
-      />
-
-      <h1 className="text-4xl font-semibold tracking-tight mb-12">
-        {subject.toUpperCase()} {subjectCode}
-      </h1>
-
-      <div className="space-y-12">
-        {Object.values(chapters).map((chapterTopics: any[]) => {
-          const chapterTitle = chapterTopics[0].chapterTitle;
-          const chapterSlug = chapterTopics[0].chapterSlug;
-
-          return (
-            <div key={chapterSlug}>
-              <Link
-                href={chapterPath(
-                  board,
-                  level,
-                  subject,
-                  subjectCode,
-                  chapterSlug,
-                )}
-                className="inline-block"
-              >
-                <h2 className="text-2xl font-semibold mb-4 hover:underline">
-                  {chapterTitle}
-                </h2>
-              </Link>
-
-              <ul className="space-y-2">
-                {chapterTopics.map((t) => (
-                  <li key={t.slug}>
-                    <Link
-                      href={topicPath(
-                        board,
-                        level,
-                        subject,
-                        subjectCode,
-                        chapterSlug,
-                        t.slug,
-                      )}
-                      className="text-cyan-600 hover:underline"
-                    >
-                      {t.topicId} {t.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
+    <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
+      <SubjectBreadcrumb {...route} currentPage={view.title} />
+      <div className="mb-7 mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div>
+          <h1 className="study-title">{view.title}</h1>
+          <p className="mt-2 text-slate-600">
+            {view.boardLabel} · {view.levelLabel}
+          </p>
+        </div>
+        {edition && <EditionPicker courseId={view.id} edition={edition} />}
+      </div>
+      <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0">
+          <StartCard courseId={view.id} lessons={publishedLessons(viewChapters(view).flatMap((c) => c.topics))} />
+          <div className="mt-8">
+            <CourseOutline courseId={view.id} stages={view.stages} />
+          </div>
+          <NotCovered view={view} />
+          <p className="mt-4 text-sm text-slate-500">
+            {view.lessons === view.topics
+              ? `${view.lessons} lessons published.`
+              : `Lessons published for ${view.lessons} of ${view.topics} syllabus topics.`}
+          </p>
+          {edition && <Practicals edition={edition} />}
+        </div>
+        <CourseExtras view={view} />
       </div>
     </div>
+  );
+}
+
+/** Chapters with no lesson yet, named so students know they exist. */
+function NotCovered({ view }: { view: CourseView }) {
+  const stages = view.stages
+    .map((stage) => ({ ...stage, missing: stage.chapters.filter((c) => !c.topics.some((topic) => topic.href)) }))
+    .filter((stage) => stage.missing.length > 0);
+  return stages.map(({ id, label, missing }) => (
+    <section key={id} id={id === "a2" ? "additional" : undefined} className="mt-8">
+      <h3 className="mb-2 text-sm font-semibold text-slate-600">{label}</h3>
+      <div className="rounded-2xl border border-slate-200 p-5">
+        <p className="text-slate-700">
+          {missing.length === 1
+            ? "We don’t have lessons for this chapter yet."
+            : `We don’t have lessons for these ${missing.length} chapters yet.`}
+        </p>
+        <ol className="mt-3 grid gap-x-6 text-sm text-slate-600 sm:grid-cols-2">
+          {missing.map((chapter) => (
+            <li key={chapter.id} className="flex gap-3 py-1.5">
+              <span className="w-6 shrink-0 tabular-nums text-slate-500">{chapter.id}</span>
+              {chapter.title}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  ));
+}
+
+function Practicals({ edition }: { edition: NonNullable<CourseView["edition"]> }) {
+  return (
+    <section aria-labelledby="practical" className="mt-10">
+      <h2 id="practical" className="study-section">
+        Practical skills
+      </h2>
+      <ul className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200">
+        {edition.practicals.map(({ paper, title }) => (
+          <li key={paper} className="px-5 py-4">
+            <span className="block font-medium text-slate-800">{title}</span>
+            <span className="block text-sm text-slate-500">{paper}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm text-slate-600">
+        We don’t have practical lessons yet. The{" "}
+        <a href={edition.syllabusUrl} target="_blank" rel="noopener noreferrer" className="text-sky-700 underline">
+          official syllabus
+        </a>{" "}
+        lists the skills you’ll be marked on.
+      </p>
+    </section>
   );
 }

@@ -24,6 +24,20 @@ export const COURSE_ENTRIES: readonly CourseEntry[] = [
   },
 ];
 
+/** Editions Cambridge has published that this site doesn't cover yet. */
+const PLANNED: readonly (CourseRef & { years: Years; syllabusUrl: string })[] = [
+  {
+    board: "cambridge",
+    subject: "physics",
+    code: "9702",
+    years: "2028-2030",
+    syllabusUrl: "https://www.cambridgeinternational.org/Images/744626-2028-2030-syllabus.pdf",
+  },
+];
+
+export const plannedEditions = (course: CourseRef) =>
+  PLANNED.filter((e) => e.board === course.board && e.subject === course.subject && e.code === course.code);
+
 export type CourseRef = { board: BoardSlug; subject: string; code: string };
 
 const sameCourse = (edition: Edition, course: CourseRef) =>
