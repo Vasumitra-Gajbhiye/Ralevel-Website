@@ -1,5 +1,9 @@
-// Lessons a student marked as read, kept on this device only. Nothing is
-// marked automatically, and nothing here is scored or counted.
+// Lessons a student marked as read. The device keeps a working copy, one for
+// guests and one for each account. Nothing is marked automatically, and nothing
+// here is scored or counted.
+
+import { keyFor, type Owner } from "@/lib/study/owner";
+import { enqueue } from "@/lib/study/outbox";
 
 export const READ_KEY = "ralevel.lessonsRead";
 /** Fired on the window after a change, so components on one page stay in step. */
@@ -33,23 +37,24 @@ export function parseMarks(raw: string | null): ReadMarks {
   }
 }
 
-export function loadMarks(): ReadMarks {
+export function loadMarks(owner: Owner): ReadMarks {
   try {
-    return parseMarks(localStorage.getItem(READ_KEY));
+    return parseMarks(localStorage.getItem(keyFor(READ_KEY, owner)));
   } catch {
     return {};
   }
 }
 
 /** Marks a lesson read, or takes the mark off again. */
-export function toggleMark(courseId: string, topicId: string): { marks: ReadMarks; ok: boolean } {
-  const marks = loadMarks();
+export function toggleMark(owner: Owner, courseId: string, topicId: string): { marks: ReadMarks; ok: boolean } {
+  const marks = loadMarks(owner);
   const { [topicId]: was, ...rest } = marks[courseId] ?? {};
   const topics = was === undefined ? { ...rest, [topicId]: Date.now() } : rest;
   const { [courseId]: _, ...others } = marks;
   const next = Object.keys(topics).length ? { ...others, [courseId]: topics } : others;
+  enqueue(owner, { type: "read", course: courseId, topicId, read: was === undefined, at: Date.now() });
   try {
-    localStorage.setItem(READ_KEY, JSON.stringify(next));
+    localStorage.setItem(keyFor(READ_KEY, owner), JSON.stringify(next));
     return { marks: next, ok: true };
   } catch {
     return { marks: next, ok: false };

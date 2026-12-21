@@ -1,5 +1,7 @@
-import { course, explicitEdition, id, ids, practiceRoute } from "@/lib/course/practice/api";
+import { account, course, explicitEdition, id, ids, practiceRoute, studentFor } from "@/lib/course/practice/api";
 import { makeSet } from "@/lib/course/practice/bank";
+import { MAX_REVIEW } from "@/lib/course/practice/pick";
+import { withAccount } from "@/lib/course/practice/record";
 import { z } from "zod";
 
 const schema = z
@@ -11,9 +13,16 @@ const schema = z
     seen: ids,
     repeats: z.boolean().optional(),
     like: ids.optional(),
+    review: ids.max(MAX_REVIEW).optional(),
+    early: z.boolean().optional(),
+    account,
     explicitEdition,
   })
   .strict();
 
 /** A new set of questions, without their answers. */
-export const POST = practiceRoute(schema, (entry, input) => ({ body: makeSet(entry, input) }));
+export const POST = practiceRoute(schema, async (entry, input) => {
+  // Questions answered on the student's other devices aren't new either.
+  const seen = await withAccount(await studentFor(input.account), entry, input.seen);
+  return { body: makeSet(entry, { ...input, seen }) };
+});

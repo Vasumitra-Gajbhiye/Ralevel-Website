@@ -3,7 +3,7 @@ import "server-only";
 import { entriesFor, entryForUrl, type CourseEntry } from "../registry";
 import { isSectionId } from "../urls";
 import { practiceEntries } from "./bank";
-import { DEFAULT_SIZE, SET_SIZES } from "./pick";
+import { DEFAULT_SIZE, MAX_REVIEW, SET_SIZES } from "./pick";
 import { courseSlug } from "./urls";
 
 export type Params = Record<string, string | string[] | undefined>;
@@ -19,6 +19,9 @@ export function readPracticeParams(params: Params): {
   section?: string;
   count: number;
   repeats: boolean;
+  /** Skills to check again. */
+  review?: string[];
+  early?: boolean;
   explicitEdition: boolean;
 } | null {
   const open = practiceEntries();
@@ -34,6 +37,8 @@ export function readPracticeParams(params: Params): {
   if (topics.some((topic) => !known.includes(topic))) return null;
   const section = one(params.section);
   if (section !== undefined && !isSectionId(section)) return null;
+  const review = [...new Set((one(params.review) ?? "").split(",").filter(Boolean))].slice(0, MAX_REVIEW);
+  if (review.some((skill) => !isSectionId(skill))) return null;
   const size = Number(one(params.count));
   return {
     entry,
@@ -41,6 +46,7 @@ export function readPracticeParams(params: Params): {
     section,
     count: SET_SIZES.find((n) => n === size) ?? DEFAULT_SIZE,
     repeats: one(params.repeats) === "1",
+    ...(review.length && { review, early: one(params.early) === "1" }),
     explicitEdition: syllabus !== undefined,
   };
 }

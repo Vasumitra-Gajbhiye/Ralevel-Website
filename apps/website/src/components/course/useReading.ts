@@ -1,12 +1,20 @@
 "use client";
 
-import { loadPathway, loadReadings, type Reading } from "@/lib/course/reading";
+import { useStudy } from "@/components/study/StudyAccount";
+import { loadPathway, loadReadings, READING_EVENT, type Reading } from "@/lib/course/reading";
 import { useEffect, useState } from "react";
 
-/** The last lesson opened in a course on this device. Null until loaded. */
+/** The last lesson this student opened in a course. Null until loaded. */
 export function useReading(courseId: string): Reading | null {
   const [reading, setReading] = useState<Reading | null>(null);
-  useEffect(() => setReading(loadReadings()[courseId] ?? null), [courseId]);
+  const { owner, ready } = useStudy();
+  useEffect(() => {
+    if (!ready) return;
+    const read = () => setReading(loadReadings(owner)[courseId] ?? null);
+    read();
+    window.addEventListener(READING_EVENT, read);
+    return () => window.removeEventListener(READING_EVENT, read);
+  }, [courseId, owner, ready]);
   return reading;
 }
 

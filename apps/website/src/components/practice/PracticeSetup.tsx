@@ -4,9 +4,13 @@ import { DEFAULT_SIZE, SET_SIZES } from "@/lib/course/practice/pick";
 import { loadSeen, loadSessions, type PracticeSession, setItems, unfinished } from "@/lib/course/practice/session";
 import type { QuestionSummary } from "@/lib/course/practice/types";
 import { sessionHref, startHref } from "@/lib/course/practice/urls";
+import KeepGuestWork from "@/components/study/KeepGuestWork";
+import { useStudy } from "@/components/study/StudyAccount";
+import { SYNCED_EVENT } from "@/lib/study/device";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
+import MistakesLink from "./MistakesLink";
 import { placeIn } from "./PracticeLink";
 import { primary, secondary } from "./Question";
 
@@ -54,7 +58,14 @@ export default function PracticeSetup({
   const [section, setSection] = useState<string>();
   const [size, setSize] = useState<number>(DEFAULT_SIZE);
   const [device, setDevice] = useState<{ seen: string[]; resume: PracticeSession | null }>({ seen: [], resume: null });
-  useEffect(() => setDevice({ seen: loadSeen(), resume: unfinished(loadSessions(), course.key) }), [course.key]);
+  const { owner, ready } = useStudy();
+  useEffect(() => {
+    if (!ready) return;
+    const read = () => setDevice({ seen: loadSeen(owner), resume: unfinished(loadSessions(owner), course.key) });
+    read();
+    window.addEventListener(SYNCED_EVENT, read);
+    return () => window.removeEventListener(SYNCED_EVENT, read);
+  }, [course.key, owner, ready]);
 
   const chosen = course.topics.filter((topic) => topics.includes(topic.id));
   const single = chosen.length === 1 ? chosen[0] : null;
@@ -78,6 +89,8 @@ export default function PracticeSetup({
         </p>
       ))}
 
+      <KeepGuestWork className="mt-6" />
+
       {resume && (
         <section
           aria-label="Continue"
@@ -100,6 +113,8 @@ export default function PracticeSetup({
           </Link>
         </section>
       )}
+
+      <MistakesLink course={course.key} className="mt-6" />
 
       <section aria-labelledby="course" className="mt-8 rounded-2xl border border-slate-200 p-5 sm:p-6">
         <h2 id="course" className="study-section">
@@ -206,7 +221,8 @@ export default function PracticeSetup({
         </div>
       </section>
       <p className="mt-3 text-sm text-slate-600">
-        More topics will appear here as their questions are written. Your sets are saved on this device.
+        More topics will appear here as their questions are written.{" "}
+        {owner ? "Your sets are saved to your account." : "Your sets are saved on this device."}
       </p>
     </>
   );

@@ -1,6 +1,7 @@
 import type { ResolvedLesson } from "@/lib/course/adapter";
 import type { LessonRevision } from "@/lib/course/lessons/types";
 import type { LessonView } from "@/lib/course/urls";
+import TrackLesson from "@/components/course/TrackLesson";
 import LessonCheck from "@/components/practice/LessonCheck";
 import type { PublicQuestion } from "@/lib/course/practice/types";
 import { ArrowRight, ChevronDown } from "lucide-react";
@@ -55,6 +56,7 @@ export default function LessonReader({
           </div>
         </aside>
         <article className="min-w-0 text-[17px] leading-[1.7] text-slate-700 [&_.katex-display>.katex]:text-left [&_.katex-display]:my-3">
+          <TrackLesson course={courseId} topic={lesson.topicId} view={view} />
           {breadcrumb}
           <h1 className="study-title">{lesson.title}</h1>
           {view === "full" && (

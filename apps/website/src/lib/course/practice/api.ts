@@ -1,6 +1,7 @@
 import "server-only";
 
 import { enforceSameOrigin } from "@/lib/csrf";
+import { getAuthSession } from "@/lib/getAuthSession";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -8,8 +9,9 @@ import type { CourseEntry } from "../registry";
 import { isSectionId } from "../urls";
 import { practiceEntry } from "./bank";
 
-// Shared by the practice routes. They store nothing and never learn who is
-// asking: answers and results stay on the student's device.
+// Shared by the practice routes. A guest's answers are marked and forgotten:
+// they stay on the student's device. Only a request naming the signed-in
+// account stores anything.
 
 /** Counted by address, and a whole school can share one. */
 const LIMIT = { limit: 1500, windowSec: 10 * 60 };
@@ -26,11 +28,23 @@ export const ref = z
   })
   .strict();
 
+/** The browser's idea of who is signed in. Checked against the session before anything is read or saved. */
+export const account = z.string().max(100).optional();
+
+/** The UserData ID for a request, or null for a guest or after switching account. */
+export async function studentFor(account: string | undefined): Promise<string | null> {
+  if (!account) return null;
+  const session = await getAuthSession();
+  return session?.userId === account ? session.userData.id : null;
+}
+
 const noStore = { headers: { "Cache-Control": "no-store" } };
+
+type Answer = { status?: number; body: unknown };
 
 export function practiceRoute<S extends z.ZodType<{ course: string }>>(
   schema: S,
-  respond: (entry: CourseEntry, input: z.infer<S>) => { status?: number; body: unknown },
+  respond: (entry: CourseEntry, input: z.infer<S>) => Answer | Promise<Answer>,
 ) {
   return async function POST(req: Request) {
     const raw = await req.json().catch(() => null);
@@ -42,7 +56,7 @@ export function practiceRoute<S extends z.ZodType<{ course: string }>>(
 
     const parsed = schema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-    const { status = 200, body } = respond(entry, parsed.data);
+    const { status = 200, body } = await respond(entry, parsed.data);
     return NextResponse.json(body, { status, ...noStore });
   };
 }

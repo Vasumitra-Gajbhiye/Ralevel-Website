@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { nextAction, type DashboardSubject } from "../study-dashboard";
+import { suggestions, type DashboardSubject } from "../study-dashboard";
+
+const nextAction = (
+  progress: Parameters<typeof suggestions>[0]["progress"],
+  recent: { title: string; path: string } | null,
+  savedDeck?: { title: string; href: string },
+  subject?: DashboardSubject,
+) => suggestions({ progress, recent, savedDeck, subject })[0];
 
 const subject = (over: Partial<DashboardSubject> = {}): DashboardSubject => ({
   slug: "physics",

@@ -7,6 +7,8 @@ type Random = () => number;
 
 export const SET_SIZES = [3, 5, 10] as const;
 export const DEFAULT_SIZE = 5;
+/** Missed ideas checked in one sitting. Any others wait for the next. */
+export const MAX_REVIEW = 5;
 
 export function shuffle<T>(items: readonly T[], random: Random): T[] {
   const copy = [...items];
@@ -39,6 +41,7 @@ export function pickSet(
   { count, seen, repeats = false }: { count: number; seen: readonly string[]; repeats?: boolean },
   random: Random,
 ): Picked[] {
+  pool = pool.filter((q) => !q.reserve);
   const fresh = pool.filter((q) => !seen.includes(q.id));
   const again = repeats && !fresh.length;
   const ordered = again
@@ -61,7 +64,7 @@ export function pickSimilar(
   random: Random,
 ): Picked | null {
   const skill = pool.find((q) => q.id === id)?.skill;
-  const same = pool.filter((q) => q.skill === skill && q.id !== id && !current.includes(q.id));
+  const same = pool.filter((q) => q.skill === skill && !q.reserve && q.id !== id && !current.includes(q.id));
   const [fresh] = shuffle(same.filter((q) => !seen.includes(q.id)), random).sort((a, b) => Number(a.check) - Number(b.check));
   if (fresh) return { question: fresh, seen: "new" };
   const [oldest] = same.sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id));
@@ -77,4 +80,26 @@ export function pickLike(
 ): Picked[] {
   const skills = new Set(pool.filter((q) => ids.includes(q.id)).map((q) => q.skill));
   return pickSet(pool.filter((q) => skills.has(q.skill)), { seen: [...seen, ...ids], count }, random);
+}
+
+/**
+ * One new question for each missed idea, to check it on a later day. The one
+ * kept back for this comes first. `early` is for practising before the check
+ * is due, and leaves that one alone. An idea with nothing new left is skipped.
+ */
+export function pickReview(
+  pool: readonly QuestionSummary[],
+  skills: readonly string[],
+  { seen, count, early = false }: { seen: readonly string[]; count: number; early?: boolean },
+  random: Random,
+): Picked[] {
+  return skills
+    .flatMap((skill) => {
+      const fresh = pool.filter((q) => q.skill === skill && !seen.includes(q.id) && !(early && q.reserve));
+      const [best] = shuffle(fresh, random).sort(
+        (a, b) => Number(b.reserve) - Number(a.reserve) || Number(a.check) - Number(b.check),
+      );
+      return best ? [{ question: best, seen: "new" as const }] : [];
+    })
+    .slice(0, count);
 }

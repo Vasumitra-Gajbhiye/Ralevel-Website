@@ -1,4 +1,5 @@
 import type { StudyProgress } from "./flashcards/stats";
+import { missedWording, type NotebookItem } from "./course/practice/notebook-types";
 import { plural } from "./flashcards/browse";
 import { normalizeStudyQuery, type StudySubject } from "./study-catalogue";
 
@@ -28,86 +29,215 @@ export function matchCourse(
   );
 }
 
-export function nextAction(
-  progress: StudyProgress[],
-  last: { title: string; path: string } | null,
-  savedDeck: { title: string; href: string } | undefined,
-  subject?: DashboardSubject,
-) {
+export type Suggestion = {
+  /** Steady between visits, so a skipped one stays skipped for the day. */
+  id: string;
+  /** For counting which suggestions help. Says nothing about the student. */
+  kind: "set" | "cards" | "mistakes" | "lesson" | "deck" | "recent" | "saved" | "next" | "subject" | "none";
+  title: string;
+  /** Why it is here. */
+  detail: string;
+  href: string;
+  action: string;
+};
+
+export type SuggestionInput = {
+  progress: readonly StudyProgress[];
+  /** A practice set left part way through. */
+  set?: { href: string; topic: string; answered: number; total: number } | null;
+  /** Missed ideas whose check is due, most overdue first. */
+  mistakes?: { due: readonly NotebookItem[]; today: string; href: string } | null;
+  /** The last lesson opened, unless the student has marked it read. */
+  lesson?: { title: string; path: string; section?: string } | null;
+  /** The last other page opened. */
+  recent?: { title: string; path: string } | null;
+  savedSection?: { title: string; lesson: string; href: string };
+  savedDeck?: { title: string; href: string };
+  /** The next lesson not marked read, in one of the student's subjects. */
+  next?: { title: string; href: string; subject: string };
+  subject?: DashboardSubject;
+  /** Due cards were already followed on this visit, so other work gets a turn. */
+  cardsDone?: boolean;
+};
+
+/**
+ * What to do next, best first. Never empty. Work the student left part way
+ * comes first, then what is due, then new things.
+ */
+export function suggestions(input: SuggestionInput): Suggestion[] {
+  const { progress, set, mistakes, lesson, recent, savedSection, savedDeck, next, subject } = input;
+  const list: Suggestion[] = [];
+
+  if (set) {
+    list.push({
+      id: "set:" + set.href,
+      kind: "set",
+      title: "Finish your practice set",
+      detail: `${set.topic}. You’ve answered ${set.answered} of ${set.total}.`,
+      href: set.href,
+      action: "Resume",
+    });
+  }
+
   const due = progress.reduce((sum, deck) => sum + deck.due, 0);
-  if (due)
-    return {
-      title: `Review ${plural(due, "flashcard")}`,
-      detail: "These cards are due for another look.",
-      href: "/flashcards/review",
-      action: "Start review",
-    };
+  const cards: Suggestion[] = due
+    ? [
+        {
+          id: "cards",
+          kind: "cards",
+          title: `Review ${plural(due, "flashcard")}`,
+          detail: "These cards are due for another look.",
+          href: "/flashcards/review",
+          action: "Start review",
+        },
+      ]
+    : [];
+  if (!input.cardsDone) list.push(...cards);
+
+  const [first, ...others] = mistakes?.due ?? [];
+  if (mistakes && first) {
+    list.push({
+      id: "mistakes",
+      kind: "mistakes",
+      title: others.length ? `Check ${others.length + 1} ideas again` : first.title.replace(/^./, (c) => c.toUpperCase()),
+      detail: missedWording(first, mistakes.today) + (others.length ? " You’ll get one new question on each idea." : " Here’s a new question on the same idea."),
+      href: mistakes.href,
+      action: others.length ? "Start check" : "Try the question",
+    });
+  }
+
+  if (lesson) {
+    list.push({
+      id: "lesson:" + lesson.path.split(/[?#]/)[0],
+      kind: "lesson",
+      title: lesson.title,
+      detail: lesson.section ? `Pick up at “${lesson.section}”.` : "Pick up where you left off.",
+      href: lesson.path,
+      action: "Continue reading",
+    });
+  }
+  if (input.cardsDone) list.push(...cards);
+
   const pending = progress.find((d) => d.unseen);
-  if (pending)
-    return {
+  if (pending) {
+    list.push({
+      id: "deck:" + pending.href,
+      kind: "deck",
       title: pending.title,
       detail: `${plural(pending.unseen, "new card")} left in this deck.`,
       href: pending.href + "/study",
       action: "Continue deck",
-    };
-  if (last && !progress.some((d) => d.href === last.path))
-    return {
-      title: last.title,
+    });
+  }
+  if (recent && !progress.some((d) => d.href === recent.path)) {
+    list.push({
+      id: "recent:" + recent.path,
+      kind: "recent",
+      title: recent.title,
       detail: "Pick up where you left off.",
-      href: last.path,
+      href: recent.path,
       action: "Continue studying",
-    };
-  if (savedDeck)
-    return {
+    });
+  }
+  if (savedSection) {
+    list.push({
+      id: "saved:" + savedSection.href,
+      kind: "saved",
+      title: savedSection.title,
+      detail: `You saved this from ${savedSection.lesson}.`,
+      href: savedSection.href,
+      action: "Open section",
+    });
+  }
+  if (savedDeck) {
+    list.push({
+      id: "saved:" + savedDeck.href,
+      kind: "saved",
       title: savedDeck.title,
       detail: "Start a deck from your saved flashcards.",
       href: savedDeck.href + "/study",
       action: "Study cards",
-    };
-  if (subject) {
-    const path = "/resources/" + subject.slug;
-    if (subject.courseHref)
-      return {
-        title: subject.subject + " revision notes",
-        detail: "Choose a topic and recall the key ideas before you read.",
-        href: subject.courseHref,
-        action: "Open notes",
-      };
-    if (subject.notes)
-      return {
-        title: subject.subject + " revision notes",
-        detail: "Choose a topic and recall the key ideas before you read.",
-        href: path + "#notes",
-        action: "Open notes",
-      };
-    if (subject.papers)
-      return {
-        title: subject.subject + " past papers",
-        detail: "Try one question before checking the mark scheme.",
-        href: path + "#papers",
-        action: "Find a paper",
-      };
+    });
+  }
+  if (next && next.href.split(/[?#]/)[0] !== lesson?.path.split(/[?#]/)[0]) {
+    list.push({
+      id: "next:" + next.href,
+      kind: "next",
+      title: next.title,
+      detail: `The next ${next.subject} lesson you haven’t marked as read.`,
+      href: next.href,
+      action: "Open lesson",
+    });
+  } else if (subject && !next) list.push(subjectSuggestion(subject));
+
+  if (list.length) return list;
+  if (progress.length) {
+    return [
+      {
+        id: "up-to-date",
+        kind: "none",
+        title: "You’re up to date",
+        detail: "No flashcards are due. Choose a new deck to study.",
+        href: "/flashcards",
+        action: "Browse decks",
+      },
+    ];
+  }
+  return [
+    {
+      id: "subjects",
+      kind: "none",
+      title: "What are you studying?",
+      detail: "Choose your subjects for quick access to notes, papers and flashcards.",
+      href: "#subjects",
+      action: "Choose subjects",
+    },
+  ];
+}
+
+function subjectSuggestion(subject: DashboardSubject): Suggestion {
+  const path = "/resources/" + subject.slug;
+  const shared = { id: "subject:" + subject.slug, kind: "subject" } as const;
+  if (subject.courseHref || subject.notes) {
     return {
-      title: subject.subject,
-      detail: "Choose a resource from your subject library.",
-      href: path,
-      action: "Open resources",
+      ...shared,
+      title: subject.subject + " revision notes",
+      detail: "Choose a topic and recall the key ideas before you read.",
+      href: subject.courseHref ?? path + "#notes",
+      action: "Open notes",
     };
   }
-  if (progress.length)
+  if (subject.papers) {
     return {
-      title: "You’re up to date",
-      detail: "No flashcards are due. Choose a new deck to study.",
-      href: "/flashcards",
-      action: "Browse decks",
+      ...shared,
+      title: subject.subject + " past papers",
+      detail: "Try one question before checking the mark scheme.",
+      href: path + "#papers",
+      action: "Find a paper",
     };
+  }
   return {
-    title: "What are you studying?",
-    detail:
-      "Choose your subjects for quick access to notes, papers and flashcards.",
-    href: "#subjects",
-    action: "Choose subjects",
+    ...shared,
+    title: subject.subject,
+    detail: "Choose a resource from your subject library.",
+    href: path,
+    action: "Open resources",
   };
+}
+
+/** The first unread lesson after the last one marked read, or the first left unread before it. */
+export function nextLesson<T>(lessons: readonly T[], isRead: (lesson: T) => boolean): T | undefined {
+  const last = lessons.findLastIndex(isRead);
+  return lessons.slice(last + 1).find((l) => !isRead(l)) ?? lessons.find((l) => !isRead(l));
+}
+
+/** The first suggestion not skipped today. After the last, they come round again. */
+export function currentSuggestion(list: readonly Suggestion[], skipped: readonly string[], shown?: string): Suggestion {
+  return (
+    list.find((s) => s.id === shown && !skipped.includes(s.id)) ??
+    list.find((s) => !skipped.includes(s.id)) ??
+    [...list].sort((a, b) => skipped.indexOf(a.id) - skipped.indexOf(b.id))[0]
+  );
 }
 
 // The student's local week, Monday to Sunday, including across DST changes.

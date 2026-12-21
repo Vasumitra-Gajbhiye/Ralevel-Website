@@ -21,6 +21,8 @@ export type Misconception = {
   id: string;
   /** Finishes "They came from the same mix-up: …". */
   label: string;
+  /** Finishes "You …", to say what happened on another day. */
+  said: string;
 };
 
 /** Where the notes explain it. `block` is an ID inside the section. */
@@ -98,6 +100,11 @@ export type QuestionBank = {
   misconceptions: readonly Misconception[];
   /** Questions shown at the end of a lesson section, by section ID. */
   checks: Readonly<Record<string, string>>;
+  /**
+   * One question for each skill, by skill ID, kept back for the check on a
+   * later day. It never appears in an ordinary set, so it is new when needed.
+   */
+  reserves: Readonly<Record<string, string>>;
   /** Every revision still needed by a saved session. The highest is the current one. */
   questions: readonly Question[];
 };

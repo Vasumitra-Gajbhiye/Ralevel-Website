@@ -1,5 +1,6 @@
 "use client";
 
+import { useStudy } from "@/components/study/StudyAccount";
 import { loadReadings, saveReading } from "@/lib/course/reading";
 import { isSectionId, type LessonView } from "@/lib/course/urls";
 import { usePathname } from "next/navigation";
@@ -42,14 +43,16 @@ export default function LessonPosition({
   children: ReactNode;
 }) {
   const path = usePathname();
+  const { owner, ready } = useStudy();
   const known = JSON.stringify(sections);
   const [position, setPosition] = useState<Position>({ active: null, resume: null, missing: false });
   const active = useRef<string | null>(null);
   const shown = useRef<LessonView | null>(null);
 
   useEffect(() => {
+    if (!ready) return;
     const list: Section[] = JSON.parse(known);
-    const before = loadReadings()[courseId];
+    const before = loadReadings(owner)[courseId];
     const saved = before?.topicId === topicId ? /#(.+)$/.exec(before.path)?.[1] : undefined;
     const last = list.find((s) => s.id === saved) ?? null;
     const hash = window.location.hash.slice(1);
@@ -61,7 +64,7 @@ export default function LessonPosition({
       if (syllabus) params.set("syllabus", syllabus);
       if (view === "quick") params.set("view", view);
       const query = params.size ? `?${params}` : "";
-      saveReading(courseId, {
+      saveReading(owner, courseId, {
         path: path + query + (section ? `#${section.id}` : ""),
         title: `${topicId} ${title}`,
         topicId,
@@ -110,7 +113,7 @@ export default function LessonPosition({
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [courseId, topicId, title, view, path, known]);
+  }, [courseId, topicId, title, view, path, known, owner, ready]);
 
   return <PositionContext value={position}>{children}</PositionContext>;
 }

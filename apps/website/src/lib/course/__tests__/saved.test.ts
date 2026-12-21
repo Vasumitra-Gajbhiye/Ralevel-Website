@@ -90,36 +90,36 @@ describe("local storage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("saves, then removes on a second toggle", () => {
-    const first = toggleSaved(item());
+    const first = toggleSaved(null, item());
     expect(first.ok).toBe(true);
     expect(first.saved).toHaveLength(1);
-    expect(loadSaved()).toHaveLength(1);
+    expect(loadSaved(null)).toHaveLength(1);
 
-    const second = toggleSaved(item());
+    const second = toggleSaved(null, item());
     expect(second).toEqual({ saved: [], ok: true });
-    expect(loadSaved()).toEqual([]);
+    expect(loadSaved(null)).toEqual([]);
   });
 
   it("lists the newest first", () => {
     vi.spyOn(Date, "now").mockReturnValueOnce(100).mockReturnValueOnce(200);
-    toggleSaved(item({ section: "quantities" }));
-    toggleSaved(item({ section: "free-fall" }));
-    expect(loadSaved().map((s) => s.section)).toEqual(["free-fall", "quantities"]);
+    toggleSaved(null, item({ section: "quantities" }));
+    toggleSaved(null, item({ section: "free-fall" }));
+    expect(loadSaved(null).map((s) => s.section)).toEqual(["free-fall", "quantities"]);
     vi.restoreAllMocks();
   });
 
   it("keeps the same section of two editions apart", () => {
-    toggleSaved(item());
-    toggleSaved(item({ course: "cambridge/physics/9702/2028-2030" }));
-    expect(loadSaved()).toHaveLength(2);
-    toggleSaved(item());
-    expect(loadSaved().map((s) => s.course)).toEqual(["cambridge/physics/9702/2028-2030"]);
+    toggleSaved(null, item());
+    toggleSaved(null, item({ course: "cambridge/physics/9702/2028-2030" }));
+    expect(loadSaved(null)).toHaveLength(2);
+    toggleSaved(null, item());
+    expect(loadSaved(null).map((s) => s.course)).toEqual(["cambridge/physics/9702/2028-2030"]);
   });
 
   it("recovers from malformed storage", () => {
     store.set(SAVED_KEY, "not json");
-    expect(loadSaved()).toEqual([]);
-    expect(toggleSaved(item()).saved).toHaveLength(1);
+    expect(loadSaved(null)).toEqual([]);
+    expect(toggleSaved(null, item()).saved).toHaveLength(1);
   });
 
   it("reports a failure to write", () => {
@@ -129,7 +129,7 @@ describe("local storage", () => {
         throw new Error("blocked");
       },
     });
-    expect(toggleSaved(item()).ok).toBe(false);
+    expect(toggleSaved(null, item()).ok).toBe(false);
   });
 
   it("reads as empty when storage throws", () => {
@@ -138,7 +138,7 @@ describe("local storage", () => {
         throw new Error("blocked");
       },
     });
-    expect(loadSaved()).toEqual([]);
+    expect(loadSaved(null)).toEqual([]);
   });
 });
 
@@ -180,10 +180,10 @@ describe("resolveSaved", () => {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => void store.set(k, v),
     });
-    toggleSaved(item({ topicId: "9.9" }));
-    toggleSaved(item());
-    expect(resolveSaved(loadSaved(), [lesson()])).toHaveLength(1);
-    expect(loadSaved()).toHaveLength(2);
+    toggleSaved(null, item({ topicId: "9.9" }));
+    toggleSaved(null, item());
+    expect(resolveSaved(loadSaved(null), [lesson()])).toHaveLength(1);
+    expect(loadSaved(null)).toHaveLength(2);
     vi.unstubAllGlobals();
   });
 });

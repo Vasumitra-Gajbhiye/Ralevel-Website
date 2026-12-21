@@ -1,6 +1,9 @@
-// Lesson sections a student saved, kept on this device only. A section is
-// found by its ID, so renaming a heading never loses a bookmark.
+// Lesson sections a student saved. The device keeps a working copy, one for
+// guests and one for each account. A section is found by its ID, so renaming a
+// heading never loses a bookmark.
 
+import { keyFor, type Owner } from "@/lib/study/owner";
+import { enqueue } from "@/lib/study/outbox";
 import { isSectionId } from "./urls";
 
 export type SavedSection = {
@@ -38,7 +41,7 @@ const TEXT_MAX = 200;
 
 const text = (value: unknown): value is string => typeof value === "string" && value.length <= TEXT_MAX;
 
-function isSaved(value: unknown): value is SavedSection {
+export function isSaved(value: unknown): value is SavedSection {
   const s = value as SavedSection | null;
   return (
     !!s &&
@@ -77,22 +80,24 @@ export function parseSaved(raw: string | null): SavedSection[] {
   }
 }
 
-export function loadSaved(): SavedSection[] {
+export function loadSaved(owner: Owner): SavedSection[] {
   try {
-    return parseSaved(localStorage.getItem(SAVED_KEY));
+    return parseSaved(localStorage.getItem(keyFor(SAVED_KEY, owner)));
   } catch {
     return [];
   }
 }
 
 /** Saves a section, or removes it when already saved. Newest first. */
-export function toggleSaved(item: Omit<SavedSection, "at">): { saved: SavedSection[]; ok: boolean } {
-  const current = loadSaved();
-  const saved = current.some((s) => sameSection(s, item))
-    ? current.filter((s) => !sameSection(s, item))
-    : [{ ...item, at: Date.now() }, ...current];
+export function toggleSaved(owner: Owner, item: Omit<SavedSection, "at">): { saved: SavedSection[]; ok: boolean } {
+  const current = loadSaved(owner);
+  const now = Date.now();
+  const had = current.some((s) => sameSection(s, item));
+  const saved = had ? current.filter((s) => !sameSection(s, item)) : [{ ...item, at: now }, ...current];
+  const { course, topicId, section, revision, title, lesson } = item;
+  enqueue(owner, { type: "save", item: { course, topicId, section, revision, title, lesson, at: now }, saved: !had, at: now });
   try {
-    localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+    localStorage.setItem(keyFor(SAVED_KEY, owner), JSON.stringify(saved));
     return { saved, ok: true };
   } catch {
     return { saved, ok: false };

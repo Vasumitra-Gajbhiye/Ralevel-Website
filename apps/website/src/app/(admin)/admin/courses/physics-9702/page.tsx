@@ -8,6 +8,7 @@ import type { CourseReport, IssueKind } from "@/lib/course/report";
 import { REPORT_LABELS } from "@/lib/course/reports";
 import { getRecentReports, type StoredReport } from "@/lib/course/reports-server";
 import { getAvailability, getCourseReport, getCourseTree } from "@/lib/course/server";
+import { contentGaps } from "@/lib/course/practice/notebook";
 import { chapterUrl, courseUrl, lessonUrl } from "@/lib/course/urls";
 import { physicsPilotEnabled } from "@/lib/physics9702/pilot";
 import Link from "next/link";
@@ -90,11 +91,12 @@ export default async function Physics9702CoursePage({
   const { pathway: raw } = await searchParams;
   const pathway: Pathway = isPathway(raw) ? raw : "as";
 
-  const [availability, tree, report, reports] = await Promise.all([
+  const [availability, tree, report, reports, gaps] = await Promise.all([
     getAvailability(KEY),
     getCourseTree(KEY, pathway),
     getCourseReport(KEY),
     getRecentReports(KEY),
+    contentGaps(entry).catch(() => null),
   ]);
 
   const board = edition.board.charAt(0).toUpperCase() + edition.board.slice(1);
@@ -187,6 +189,7 @@ export default async function Physics9702CoursePage({
 
       <Section title="Practice questions" intro="Drafts with their answers and marking. None has been approved by a Physics reviewer.">
         <Questions
+          gaps={gaps}
           banks={questionBanks(KEY)}
           points={Object.fromEntries(
             edition.chapters.flatMap((chapter) => chapter.topics).map((topic) => [topic.id, topic.points.map((p) => p.id)]),

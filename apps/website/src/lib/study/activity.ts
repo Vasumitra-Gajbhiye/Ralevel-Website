@@ -40,6 +40,26 @@ export async function recordActivity(
   );
 }
 
+/**
+ * Sets how many items were done on a day, for content that can be counted
+ * again from its own records. Repeating it is safe, and it never goes down.
+ */
+export async function setActivity(
+  userId: string,
+  kind: ActivityKind,
+  day: string,
+  count: number,
+  now = new Date(),
+): Promise<void> {
+  if (count < 1) return;
+  await connectDB();
+  await StudyActivity.updateOne(
+    { userId, day },
+    { $max: { [`counts.${kind}`]: count }, $set: { updatedAt: now } },
+    { upsert: true },
+  );
+}
+
 export type Today = {
   /** Consecutive study days, counting today or else yesterday. */
   streak: number;

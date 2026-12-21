@@ -6,8 +6,11 @@ import {
   type PracticeSession,
   storeCheck,
 } from "@/lib/course/practice/session";
+import { useStudy } from "@/components/study/StudyAccount";
 import type { PublicQuestion } from "@/lib/course/practice/types";
 import { startHref } from "@/lib/course/practice/urls";
+import { SYNCED_EVENT } from "@/lib/study/device";
+import { CHECK_PREFIX } from "@/lib/study/sync-types";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Question, { primary, quiet, SimilarButton } from "./Question";
@@ -15,19 +18,22 @@ import { usePracticeSession } from "./usePracticeSession";
 
 /**
  * One question at the end of a lesson section. It is part of the page, so it
- * can be read without scripts. The answer stays on this device.
+ * can be read without scripts.
  */
-export default function LessonCheck({
+export default function LessonCheck(props: Props) {
+  const { owner } = useStudy();
+  return <Check key={owner ?? "guest"} {...props} />;
+}
+
+type Props = { course: string; question: PublicQuestion; sectionTitle: string; explicitEdition?: boolean };
+
+function Check({
   course,
   question,
   sectionTitle,
   explicitEdition,
-}: {
-  course: string;
-  question: PublicQuestion;
-  sectionTitle: string;
-  explicitEdition?: boolean;
-}) {
+}: Props) {
+  const { owner, ready } = useStudy();
   const place = `${course}/${question.topicId}#${question.section}`;
   const { id, revision, order } = question;
   const [first] = useState<PracticeSession>(() =>
@@ -39,27 +45,39 @@ export default function LessonCheck({
   );
   // An answer to an older version of the question no longer means anything.
   const load = useCallback(() => {
-    const saved = loadCheck(place);
+    if (!ready) return null;
+    const saved = loadCheck(owner, place);
     const asked = saved?.items[0].ref;
     return asked?.id === id && asked.revision === revision ? saved : null;
-  }, [place, id, revision]);
+  }, [place, id, revision, owner, ready]);
   const practice = usePracticeSession(
-    { load, save: (session) => storeCheck(place, session) },
+    { load, save: (session) => storeCheck(owner, place, session), setId: () => CHECK_PREFIX + place },
     [question],
     first,
   );
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  const started = useRef(false);
 
   const { adopt, open } = practice;
   useEffect(() => {
-    const saved = load();
-    if (!saved) return;
-    if (saved.index === 0) adopt(saved);
-    else void open(saved);
+    const restore = () => {
+      const saved = load();
+      if (!saved) return;
+      if (saved.index === 0) adopt(saved);
+      else void open(saved);
+    };
+    restore();
+    // Answered on another device. Once something is open here, the session follows by itself.
+    const arrived = () => !started.current && restore();
+    window.addEventListener(SYNCED_EVENT, arrived);
+    return () => window.removeEventListener(SYNCED_EVENT, arrived);
   }, [adopt, open, load]);
 
   const session = practice.session!;
+  useEffect(() => {
+    started.current = session.startedAt > 0 || session.items.some((i) => i.attempt || i.draft);
+  }, [session]);
   const item = session.items[session.index] ?? session.items[0];
   const current = practice.questions[item.ref.id];
   useEffect(() => {

@@ -7,7 +7,7 @@ import { useState } from "react";
 
 const SHOWN = 3;
 
-/** Sections saved on this device, with the lesson each one is in. */
+/** Sections a student saved, with the lesson each one is in. */
 export default function SavedSections({
   items,
   onRemove,

@@ -2,9 +2,10 @@
 
 import { Bookmark } from "lucide-react";
 import { useState } from "react";
+import { useStudy } from "@/components/study/StudyAccount";
 import { useSavedSections } from "./useSavedSections";
 
-/** Saves a lesson section on this device. Tapping again removes it. */
+/** Saves a lesson section. Tapping again removes it. */
 export default function SaveSection({
   course,
   topicId,
@@ -21,6 +22,7 @@ export default function SaveSection({
   lessonTitle: string;
   revision: number;
 }) {
+  const { owner } = useStudy();
   const { isSaved, toggle, failed } = useSavedSections();
   const [message, setMessage] = useState("");
   const saved = isSaved(course, topicId, section);
@@ -31,10 +33,10 @@ export default function SaveSection({
         type="button"
         aria-pressed={saved}
         aria-label={label}
-        title={saved ? "Remove from saved sections" : "Save on this device"}
+        title={saved ? "Remove from saved sections" : owner ? "Save this section" : "Save on this device"}
         onClick={() => {
           const ok = toggle({ course, topicId, section, revision, title: sectionTitle, lesson: lessonTitle });
-          setMessage(ok ? (saved ? "Removed." : "Saved on this device.") : "");
+          setMessage(ok ? (saved ? "Removed." : owner ? "Saved." : "Saved on this device.") : "");
         }}
         className={
           "grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sky-50 hover:text-sky-700 " +

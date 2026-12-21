@@ -1,10 +1,13 @@
-// The practice routes need no database: they store nothing.
+// A guest's requests touch no database: they store nothing. The routes still import the account code, so the connection is replaced with one that fails if used.
 import { NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionBanks } from "../../questions";
 import { secretKeys } from "./helpers";
 
 vi.mock("server-only", () => ({}));
+const db = vi.hoisted(() => ({ connect: vi.fn(async () => { throw new Error("A guest's request must not use the database"); }) }));
+vi.mock("@/lib/mongodb", () => ({ default: db.connect }));
+vi.mock("@/lib/getAuthSession", () => ({ getAuthSession: async () => null }));
 const limited = vi.hoisted(() => ({ enforceRateLimit: vi.fn<() => Promise<Response | null>>(async () => null) }));
 vi.mock("@/lib/rateLimit", () => limited);
 
@@ -40,8 +43,12 @@ beforeEach(() => {
   vi.stubEnv("VERCEL", undefined);
   vi.stubEnv("PHYSICS_9702_PILOT", "local");
   limited.enforceRateLimit.mockClear();
+  db.connect.mockClear();
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  expect(db.connect).not.toHaveBeenCalled();
+  vi.unstubAllEnvs();
+});
 
 describe("pilot off", () => {
   it.each([

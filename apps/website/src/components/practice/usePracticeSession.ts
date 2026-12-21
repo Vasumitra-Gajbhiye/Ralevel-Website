@@ -21,6 +21,14 @@ import type {
   SetResponse,
   WithdrawnQuestion,
 } from "@/lib/course/practice/types";
+import { useStudy } from "@/components/study/StudyAccount";
+import { logAnswer } from "@/lib/course/practice/log";
+import { track } from "@/lib/course/track";
+import { clientNow } from "@/lib/study/clock";
+import { SYNCED_EVENT } from "@/lib/study/device";
+import { enqueue } from "@/lib/study/outbox";
+import { browserTimeZone } from "@/lib/study/owner";
+import { recordStudyDay } from "@/lib/study-days";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Works on plain http too, such as a phone opening a local preview. */
@@ -41,7 +49,7 @@ export class PracticeError extends Error {
 
 const TIMEOUT = 15_000;
 
-export async function post<T>(path: "set" | "similar" | "questions" | "check", body: unknown): Promise<T> {
+export async function post<T>(path: "set" | "similar" | "questions" | "check" | "notebook", body: unknown): Promise<T> {
   const res = await fetch(`/api/practice/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -54,6 +62,8 @@ export async function post<T>(path: "set" | "similar" | "questions" | "check", b
 }
 
 type Store = {
+  /** What an account calls this set. */
+  setId: (session: PracticeSession) => string;
   load: (id: string) => PracticeSession | null;
   /** `created` is true only for a set that has just been made. */
   save: (session: PracticeSession, created?: boolean) => boolean;
@@ -81,6 +91,9 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
   const [invalid, setInvalid] = useState<Invalid | null>(null);
   const [failed, setFailed] = useState<Failure | null>(null);
   const [saving, setSaving] = useState(true);
+  /** Questions whose first answer turned out to be from another device or tab. */
+  const [elsewhere, setElsewhere] = useState<Record<string, true>>({});
+  const { owner } = useStudy();
   // State is a render behind, so a quick second tap checks these instead.
   const latest = useRef<PracticeSession | null>(first);
   const working = useRef(false);
@@ -130,7 +143,11 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
       }
     };
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    window.addEventListener(SYNCED_EVENT, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(SYNCED_EVENT, sync);
+    };
   }, [show]);
 
   const receive = useCallback((response: Pick<SetResponse, "questions" | "lessons">) => {
@@ -173,20 +190,31 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
     [receive, show, update],
   );
 
-  const request = useCallback((id: string, answer: AnswerInput, submission: string) => {
+  /** `record` is set for a first answer. Looking at old feedback saves nothing. */
+  const request = useCallback((id: string, answer: AnswerInput, submission: string, record = false) => {
     const now = latest.current!;
     const current = now.items.map((item) => item.ref.id);
+    const item = now.items.find((item) => item.ref.id === id)!;
     return post<CheckResult>("check", {
       course: now.course,
       id,
-      revision: now.items.find((item) => item.ref.id === id)!.ref.revision,
+      revision: item.ref.revision,
       answer,
       submission,
-      seen: loadSeen().filter((seen) => !current.includes(seen)).slice(-400),
+      ...(record &&
+        owner && {
+          account: owner,
+          set: stored.current.setId(now),
+          order: item.ref.order,
+          hint: !!item.hint,
+          extra: !!item.retryOf,
+          timeZone: browserTimeZone(),
+        }),
+      seen: loadSeen(owner).filter((seen) => !current.includes(seen)).slice(-400),
       current,
       explicitEdition: now.explicitEdition,
     });
-  }, []);
+  }, [owner]);
 
   /** Gets the feedback for an answer marked earlier. It changes nothing. */
   const explain = useCallback(
@@ -224,16 +252,39 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
     try {
       // Another tab may have answered it already.
       if (!submission) return await explain(id);
-      const result = await request(id, answer, submission);
+      const result = await request(id, answer, submission, true);
       if (!result.valid) {
         setInvalid({ field: result.field, message: result.message });
         return;
       }
-      const now = Date.now();
-      const next = settle((s) => recordAttempt(s, id, { answer, submission, feedback: result.feedback }, now));
-      markSeen(id, now);
+      const now = clientNow();
+      // The account may already hold a first answer from another device. That one stands.
+      const first = { answer, submission, feedback: result.feedback, ...result.recorded };
+      const next = settle((s) => recordAttempt(s, id, first, result.recorded?.at ?? now));
+      markSeen(owner, id, now);
+      const item = started!.items.find((item) => item.ref.id === id)!;
+      const set = stored.current.setId(started!);
+      if (!owner) {
+        const saved = (next ?? stored.current.load(started!.id))?.items.find((i) => i.ref.id === id);
+        if (saved) logAnswer(started!.course, set, saved);
+        recordStudyDay(null);
+      } else if (!result.saved) {
+        // Marked, but the account couldn't take it. It goes with the next sync.
+        const { ref, hint, retryOf } = item;
+        const { course } = started!;
+        enqueue(owner, { type: "attempt", course, submission, set, id, revision: ref.revision, order: ref.order, answer, hint: !!hint, extra: !!retryOf, at: now });
+      }
+      if (result.recorded) setElsewhere((known) => ({ ...known, [id]: true }));
+      track("practice_answer_checked", {
+        id: submission,
+        course: started!.course,
+        source: item.review ? "review" : set === started!.id ? "set" : "lesson",
+        outcome: result.feedback.correct ? "right" : "wrong",
+        hint: !!item.hint,
+        extra: !!item.retryOf,
+      });
       const attempt = next?.items.find((item) => item.ref.id === id)?.attempt;
-      if (!next || attempt?.submission === submission) setFeedback((known) => ({ ...known, [id]: result.feedback }));
+      if (!next || attempt?.submission === first.submission) setFeedback((known) => ({ ...known, [id]: result.feedback }));
       else await explain(id);
     } catch (error) {
       if (error instanceof PracticeError && error.status === 410) settle((s) => withdraw(s, [id]));
@@ -257,7 +308,8 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
         course,
         id,
         current,
-        seen: loadSeen().filter((seen) => !current.includes(seen)).slice(-400),
+        account: owner ?? undefined,
+        seen: loadSeen(owner).filter((seen) => !current.includes(seen)).slice(-400),
         explicitEdition,
       });
       if (!response.items.length) {
@@ -287,6 +339,7 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
     failed,
     /** False when the browser refuses to store the set. */
     saving,
+    elsewhere,
     begin,
     open,
     /** Shows a set without saving it or fetching anything. */

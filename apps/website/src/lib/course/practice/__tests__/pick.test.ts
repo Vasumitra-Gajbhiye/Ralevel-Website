@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickLike, pickSet, pickSimilar, shuffle } from "../pick";
+import { MAX_REVIEW, pickLike, pickReview, pickSet, pickSimilar, shuffle } from "../pick";
 import type { QuestionSummary } from "../types";
 import { seeded } from "./helpers";
 
@@ -12,6 +12,7 @@ const q = (section: string, skill: string, extra: Partial<QuestionSummary> = {})
   skill,
   format: "number",
   check: false,
+  reserve: false,
   ...extra,
 });
 const ids = (picked: { question: QuestionSummary }[]) => picked.map((p) => p.question.id);
@@ -191,5 +192,124 @@ describe("pickLike", () => {
     expect(pickLike(pool, ["j1"], { seen: [], count: 5 }, seeded(1))).toEqual([]);
     expect(pickLike(pool, ["i1"], { seen: ["i2"], count: 5 }, seeded(1))).toEqual([]);
     expect(pickLike(pool, ["nope"], { seen: [], count: 5 }, seeded(1))).toEqual([]);
+  });
+});
+
+describe("pickReview", () => {
+  const pool = [
+    q("a", "area", { id: "area-1" }),
+    q("a", "area", { id: "area-2" }),
+    q("a", "area", { id: "area-reserve", reserve: true }),
+    q("a", "slope", { id: "slope-1" }),
+    q("a", "slope", { id: "slope-reserve", reserve: true }),
+    q("b", "units", { id: "units-1" }),
+    q("b", "units", { id: "units-2" }),
+  ];
+
+  it("takes the question kept back first, whichever order the pool is in", () => {
+    for (const seed of SEEDS) {
+      const picked = pickReview(pool, ["area", "slope"], { seen: [], count: 5 }, seeded(seed));
+      expect(ids(picked), `seed ${seed}`).toEqual(["area-reserve", "slope-reserve"]);
+      expect(picked.every((p) => p.seen === "new")).toBe(true);
+    }
+    expect(ids(pickReview([...pool].reverse(), ["area"], { seen: [], count: 5 }, seeded(1)))).toEqual(["area-reserve"]);
+  });
+
+  it("gives one question for each idea, in the order asked", () => {
+    for (const seed of SEEDS) {
+      const picked = pickReview(pool, ["units", "area", "slope"], { seen: [], count: 5 }, seeded(seed));
+      expect(picked.map((p) => p.question.skill), `seed ${seed}`).toEqual(["units", "area", "slope"]);
+    }
+  });
+
+  it("falls back to an ordinary question once the one kept back has been seen", () => {
+    for (const seed of SEEDS) {
+      expect(ids(pickReview(pool, ["area"], { seen: ["area-reserve"], count: 5 }, seeded(seed)))[0]).toMatch(/^area-[12]$/);
+    }
+  });
+
+  it("is a question never seen, and nothing for an idea with none left", () => {
+    expect(pickReview(pool, ["area"], { seen: ["area-1", "area-2", "area-reserve"], count: 5 }, seeded(1))).toEqual([]);
+    const picked = pickReview(pool, ["area", "slope", "units"], { seen: ["area-reserve", "area-1", "area-2", "slope-1"], count: 5 }, seeded(1));
+    expect(picked.map((p) => p.question.skill)).toEqual(["slope", "units"]);
+    expect(ids(picked)[0]).toBe("slope-reserve");
+    for (const p of picked) expect(["area-reserve", "area-1", "area-2", "slope-1"]).not.toContain(p.question.id);
+  });
+
+  it("skips an idea with nothing new left, and still checks the others", () => {
+    const seen = ["area-1", "area-2", "area-reserve"];
+    expect(ids(pickReview(pool, ["area", "slope"], { seen, count: 5 }, seeded(1)))).toEqual(["slope-reserve"]);
+  });
+
+  it("leaves the question kept back alone when practising early", () => {
+    for (const seed of SEEDS) {
+      const picked = pickReview(pool, ["area", "slope", "units"], { seen: [], count: 5, early: true }, seeded(seed));
+      expect(picked.every((p) => !p.question.reserve), `seed ${seed}`).toBe(true);
+      expect(picked.map((p) => p.question.skill), `seed ${seed}`).toEqual(["area", "slope", "units"]);
+    }
+  });
+
+  it("gives nothing early for an idea whose only new question is the one kept back", () => {
+    expect(pickReview(pool, ["slope"], { seen: ["slope-1"], count: 5, early: true }, seeded(1))).toEqual([]);
+    expect(ids(pickReview(pool, ["slope"], { seen: ["slope-1"], count: 5 }, seeded(1)))).toEqual(["slope-reserve"]);
+  });
+
+  it("stops at the count, keeping the first ideas asked for", () => {
+    expect(ids(pickReview(pool, ["area", "slope", "units"], { seen: [], count: 2 }, seeded(1)))).toEqual(["area-reserve", "slope-reserve"]);
+    expect(pickReview(pool, ["area", "slope", "units"], { seen: [], count: 0 }, seeded(1))).toEqual([]);
+    expect(MAX_REVIEW).toBeGreaterThan(0);
+  });
+
+  it("ignores ideas the pool doesn't have, and leaves the pool alone", () => {
+    const copy = [...pool];
+    expect(pickReview(pool, ["nope"], { seen: [], count: 5 }, seeded(1))).toEqual([]);
+    expect(pickReview([], ["area"], { seen: [], count: 5 }, seeded(1))).toEqual([]);
+    expect(pickReview(pool, [], { seen: [], count: 5 }, seeded(1))).toEqual([]);
+    expect(pool).toEqual(copy);
+  });
+
+  it("uses a question from the lesson only when nothing else is new", () => {
+    const lesson = [q("a", "idea", { id: "in-lesson", check: true }), q("a", "idea", { id: "plain" })];
+    for (const seed of SEEDS) expect(ids(pickReview(lesson, ["idea"], { seen: [], count: 5 }, seeded(seed)))).toEqual(["plain"]);
+    expect(ids(pickReview(lesson, ["idea"], { seen: ["plain"], count: 5 }, seeded(1)))).toEqual(["in-lesson"]);
+  });
+});
+
+describe("questions kept back", () => {
+  const reserved = [
+    q("a", "i", { id: "i1" }),
+    q("a", "i", { id: "i2" }),
+    q("a", "i", { id: "i-reserve", reserve: true }),
+    q("a", "j", { id: "j-reserve", reserve: true }),
+    q("b", "k", { id: "k1" }),
+    q("b", "k", { id: "k-reserve", reserve: true }),
+  ];
+  const kept = ["i-reserve", "j-reserve", "k-reserve"];
+
+  it("never come out of an ordinary set, however many are asked for", () => {
+    for (const seed of SEEDS) {
+      expect(ids(pickSet(reserved, { count: 20, seen: [] }, seeded(seed))).filter((id) => kept.includes(id)), `seed ${seed}`).toEqual([]);
+      expect(ids(pickSet(reserved, { count: 20, seen: [], repeats: true }, seeded(seed))).filter((id) => kept.includes(id))).toEqual([]);
+      // Even when everything else was seen and repeats are on.
+      const again = pickSet(reserved, { count: 20, seen: ["i1", "i2", "k1"], repeats: true }, seeded(seed));
+      expect(ids(again).filter((id) => kept.includes(id))).toEqual([]);
+      expect(again.every((p) => p.seen === "repeat")).toBe(true);
+    }
+  });
+
+  it("never come out of a similar question, even as the last one left", () => {
+    for (const seed of SEEDS) {
+      expect(pickSimilar(reserved, "i1", { seen: [], current: ["i1"] }, seeded(seed))?.question.id, `seed ${seed}`).toBe("i2");
+      expect(pickSimilar(reserved, "i1", { seen: ["i2"], current: ["i1"] }, seeded(seed))?.question.id).toBe("i2");
+    }
+    expect(pickSimilar(reserved, "k1", { seen: [], current: ["k1"] }, seeded(1))).toBeNull();
+    expect(pickSimilar(reserved, "j-reserve", { seen: [], current: [] }, seeded(1))).toBeNull();
+  });
+
+  it("never come out of practice like a missed question", () => {
+    for (const seed of SEEDS) {
+      expect(ids(pickLike(reserved, ["i1", "k1", "j-reserve"], { seen: [], count: 10 }, seeded(seed))).filter((id) => kept.includes(id))).toEqual([]);
+    }
+    expect(ids(pickLike(reserved, ["k1"], { seen: [], count: 10 }, seeded(1)))).toEqual([]);
   });
 });
