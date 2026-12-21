@@ -1,5 +1,6 @@
 import LessonFooter from "@/components/course/LessonFooter";
 import LessonReader from "@/components/course/lesson/LessonReader";
+import PracticeLink from "@/components/practice/PracticeLink";
 import RememberLesson from "@/components/course/RememberLesson";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
@@ -7,6 +8,8 @@ import MarkdownRenderer from "@/components/MarkdownRenderer";
 import { sectionAnchors } from "@/lib/course/adapter";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
 import { lessonRevision } from "@/lib/course/lessons";
+import { sectionCheck, summaries } from "@/lib/course/practice/bank";
+import { setupHref } from "@/lib/course/practice/urls";
 import { getLesson } from "@/lib/course/server";
 import { FULL_COURSE_LEVEL, lessonUrl } from "@/lib/course/urls";
 import { chapterInView, courseId, lessonNeighbours, publishedLessons } from "@/lib/course/view";
@@ -69,6 +72,11 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const current = chapterInView(course.view, chapter)?.chapter;
   const id = courseId({ board, subject, code: subjectCode });
 
+  const practice =
+    entry && summaries(entry, [topicId]).length
+      ? { course: entry.edition.key, topics: [topicId], explicitEdition }
+      : null;
+
   const breadcrumb = (
     <SubjectBreadcrumb
       className="mb-5"
@@ -91,6 +99,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
       topicId={topicId}
       subject={subject}
       flashcards={await hasFlashcards(subject)}
+      practice={practice && <PracticeLink {...practice} />}
       {...lessonNeighbours(course.view, topicId)}
     />
   );
@@ -120,6 +129,9 @@ export default async function TopicPage({ params, searchParams }: Props) {
         }}
         breadcrumb={breadcrumb}
         footer={footer}
+        checks={Object.fromEntries(revision.sections.map(({ id }) => [id, sectionCheck(entry, topicId, id)]))}
+        practiceHref={practice ? setupHref(practice) : undefined}
+        explicitEdition={explicitEdition || undefined}
       />
     );
   }
