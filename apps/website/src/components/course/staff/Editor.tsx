@@ -301,7 +301,7 @@ export default function Editor(props: EditorProps) {
           </div>
 
           {wide ? (
-            <aside aria-label="Source and preview" className="sticky top-4 max-h-[calc(100vh-2rem)] space-y-8 overflow-y-auto pb-4 pr-1">
+            <aside aria-label="Source and preview" className="sticky top-4 max-h-[calc(100dvh-8rem)] space-y-8 overflow-y-auto pb-4 pr-1">
               <section className="space-y-3">
                 <h2 className="text-sm font-semibold text-slate-900">Source</h2>
                 {sourceView}

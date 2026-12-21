@@ -112,7 +112,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
           <StatusPill status={status} />
           {hidden && status !== "hidden" && <Pill>Hidden from students</Pill>}
           {shown && !hidden && (shown !== revision || status !== "approved") && (
-            <Pill>{live ? `Students have version ${shown}` : "Students see the first draft, on this local site only"}</Pill>
+            <Pill>{live ? `Students have version ${shown}` : "First draft, shown on this local site only"}</Pill>
           )}
         </>
       }
@@ -264,7 +264,7 @@ const Notice = ({ title, children }: { title: string; children: ReactNode }) => 
 function Fold({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className={`group/fold ${card}`}>
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 text-lg font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 sm:px-6 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-3 text-lg font-semibold text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 sm:px-6 [&::-webkit-details-marker]:hidden">
         <h2>{title}</h2>
         <ChevronDown aria-hidden size={18} className="shrink-0 text-slate-400 group-open/fold:rotate-180 motion-safe:transition-transform" />
       </summary>

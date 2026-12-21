@@ -42,13 +42,13 @@ export default function Frame({
         </div>
         {action}
       </header>
-      <nav aria-label="Physics 9702" className="mt-5 flex gap-x-1 overflow-x-auto border-b border-slate-200">
+      <nav aria-label="Physics 9702" className="mt-5 flex overflow-x-auto border-b sm:gap-x-1 border-slate-200">
         {TABS.map(({ id, label, href }) => (
           <Link
             key={id}
             href={href}
             aria-current={id === tab ? "page" : undefined}
-            className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 rounded-t-md border-b-2 px-3 text-sm font-medium ${focus} focus-visible:ring-inset ${
+            className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 rounded-t-md border-b-2 px-2 text-sm sm:px-3 font-medium ${focus} focus-visible:ring-inset ${
               id === tab ? "border-sky-700 text-sky-800" : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >

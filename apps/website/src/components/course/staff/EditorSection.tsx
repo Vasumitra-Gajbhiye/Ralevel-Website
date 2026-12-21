@@ -70,7 +70,7 @@ export default function EditorSection({
   return (
     <div className="space-y-4">
       {body.opening !== undefined && (
-        <Group title="Opening question" note="The question the whole lesson starts with" defaultOpen>
+        <Group title="Opening question" note="The question the whole lesson starts with">
           <TextField
             label="Opening question"
             hint="A question students can answer by the end of the lesson. Only the first section has one."
@@ -82,7 +82,7 @@ export default function EditorSection({
         </Group>
       )}
 
-      <Group title="Full notes" note={`${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`} defaultOpen={body.opening === undefined}>
+      <Group title="Full notes" note={`${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}`} defaultOpen>
         {blocks.length === 0 && <Note>No blocks yet. Add a text block to start the explanation.</Note>}
         <ol className="space-y-3">
           {blocks.map((block, i) => {
