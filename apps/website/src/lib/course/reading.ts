@@ -1,5 +1,9 @@
-// The last lesson opened in each course, kept on this device only. Opening a
-// lesson never counts as reading or understanding it.
+// The last lesson opened in each course. The device keeps a working copy, one
+// for guests and one for each account. Opening a lesson never counts as reading
+// or understanding it.
+
+import { keyFor, type Owner } from "@/lib/study/owner";
+import { enqueue } from "@/lib/study/outbox";
 
 export type Reading = {
   /** Lesson path with any `?syllabus=` and `#section`. */
@@ -17,7 +21,7 @@ const PATHWAY_KEY = "ralevel.coursePathway";
 
 const LESSON_PATH = /^\/learn(?:\/[a-z0-9-]+){6}(?:\?[\w%&=+.-]+)?(?:#[a-z0-9-]+)?$/;
 
-function isReading(value: unknown): value is Reading {
+export function isReading(value: unknown): value is Reading {
   const r = value as Reading | null;
   return (
     !!r &&
@@ -64,17 +68,22 @@ function save(key: string, value: unknown) {
   }
 }
 
-export const loadReadings = () => parseReadings(load(READING_KEY));
+/** Fired on the window when an account's places arrive from another device. */
+export const READING_EVENT = "ralevel:reading";
 
-export function saveReading(courseId: string, reading: Reading) {
-  save(READING_KEY, { ...loadReadings(), [courseId]: reading });
+export const loadReadings = (owner: Owner) => parseReadings(load(keyFor(READING_KEY, owner)));
+
+export function saveReading(owner: Owner, courseId: string, reading: Reading) {
+  save(keyFor(READING_KEY, owner), { ...loadReadings(owner), [courseId]: reading });
+  enqueue(owner, { type: "place", course: courseId, reading, at: reading.at });
 }
 
-export function forgetReading(path: string) {
-  save(
-    READING_KEY,
-    Object.fromEntries(Object.entries(loadReadings()).filter(([, r]) => r.path !== path)),
-  );
+export function forgetReading(owner: Owner, path: string) {
+  const all = Object.entries(loadReadings(owner));
+  for (const [course, reading] of all) {
+    if (reading.path === path) enqueue(owner, { type: "place", course, reading: null, at: Date.now() });
+  }
+  save(keyFor(READING_KEY, owner), Object.fromEntries(all.filter(([, r]) => r.path !== path)));
 }
 
 /** The level a student chose for a course on this device. */

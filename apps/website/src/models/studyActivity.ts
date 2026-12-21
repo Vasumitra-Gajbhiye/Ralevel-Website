@@ -14,6 +14,8 @@ const studyActivitySchema = new mongoose.Schema({
   counts: {
     /** Flashcard ratings that moved a card's schedule. */
     cards: { type: Number, default: 0 },
+    /** New practice questions answered. Never part of the card goal. */
+    questions: { type: Number },
   },
   updatedAt: { type: Date, required: true },
 });

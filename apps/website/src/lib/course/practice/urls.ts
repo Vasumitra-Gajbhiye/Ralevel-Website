@@ -32,5 +32,14 @@ export const setupHref = (to: Scope) => "/practice" + query(scope(to));
 export const startHref = ({ section, count, repeats, ...to }: Scope & { section?: string; count?: number; repeats?: boolean }) =>
   "/practice/session" + query([...scope(to), ["section", section], ["count", count], ["repeats", repeats ? 1 : undefined]]);
 
-/** A set saved on this device. */
+/**
+ * Checks missed ideas again, one new question on each. `early` is for
+ * practising before the check is due.
+ */
+export const reviewHref = ({ review, early, ...to }: Scope & { review: readonly string[]; early?: boolean }) =>
+  "/practice/session" + query([...scope(to), ["review", review.join(",")], ["early", early ? 1 : undefined]]);
+
+export const MISTAKES_HREF = "/practice/mistakes";
+
+/** One saved set. */
 export const sessionHref = (id: string) => `/practice/session?id=${encodeURIComponent(id)}`;

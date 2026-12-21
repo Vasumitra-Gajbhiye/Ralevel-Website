@@ -1,7 +1,11 @@
-// Practice sets kept on this device. Pure changes first, storage at the end.
+// Practice sets. Pure changes first, storage at the end. The device keeps a
+// working copy, one for guests and one for each account.
 // A set records where the student is, what they typed and how it was marked.
 // Question text is fetched again each time and never stored.
 
+import { keyFor, type Owner } from "@/lib/study/owner";
+import { enqueue } from "@/lib/study/outbox";
+import { MAX_SETS, toSetState } from "@/lib/study/sync-types";
 import { isSectionId } from "../urls";
 import type { AnswerInput, Feedback, QuestionRef, Seen, SetResponse } from "./types";
 
@@ -21,6 +25,8 @@ export type SessionItem = {
   section: string;
   skill: string;
   seen: Seen;
+  /** Checks an idea missed on an earlier day. */
+  review?: true;
   /** For an extra question, the ID of the one it follows. Never a first attempt. */
   retryOf?: string;
   /** What is typed or chosen but not yet marked. */
@@ -47,8 +53,6 @@ export type PracticeSession = {
   startedAt: number;
   updatedAt: number;
 };
-
-const MAX_SESSIONS = 20;
 
 /* --------------------------------- Changes -------------------------------- */
 
@@ -79,7 +83,12 @@ export const startSubmission = (session: PracticeSession, id: string, submission
 export function recordAttempt(
   session: PracticeSession,
   id: string,
-  { answer, submission, feedback }: { answer: AnswerInput; submission: string; feedback: Pick<Feedback, "correct" | "misconception"> },
+  {
+    answer,
+    submission,
+    feedback,
+    hint,
+  }: { answer: AnswerInput; submission: string; feedback: Pick<Feedback, "correct" | "misconception">; hint?: boolean },
   now: number,
 ): PracticeSession {
   const item = itemFor(session, id);
@@ -88,7 +97,7 @@ export function recordAttempt(
     submission,
     answer,
     correct: feedback.correct,
-    hint: !!item.hint,
+    hint: hint ?? !!item.hint,
     ...(feedback.misconception && { misconception: feedback.misconception.id }),
     at: now,
   };
@@ -236,6 +245,7 @@ const isItem = (value: unknown): value is SessionItem =>
   isSectionId(value.section) &&
   isSectionId(value.skill) &&
   (value.seen === "new" || value.seen === "repeat") &&
+  optional(value.review, (v) => v === true) &&
   optional(value.retryOf, isSectionId) &&
   optional(value.draft, isAnswer) &&
   optional(value.submission, (v) => text(v)) &&
@@ -310,29 +320,51 @@ function write(key: string, value: unknown): boolean {
   }
 }
 
-export const loadSessions = () => parseSessions(read(SESSIONS_KEY));
-export const loadSession = (id: string) => loadSessions().find((s) => s.id === id) ?? null;
+export const loadSessions = (owner: Owner) => parseSessions(read(keyFor(SESSIONS_KEY, owner)));
+export const loadSession = (owner: Owner, id: string) => loadSessions(owner).find((s) => s.id === id) ?? null;
+
+/** Whether the parts an account keeps are the same. */
+const samePlace = (a: PracticeSession, b: PracticeSession) =>
+  JSON.stringify({ ...toSetState(a), updatedAt: 0 }) === JSON.stringify({ ...toSetState(b), updatedAt: 0 });
 
 /** Saves a set. One just `created` replaces an unfinished one about the same thing. */
-export function storeSession(session: PracticeSession, created = false) {
-  const others = loadSessions().filter((s) => s.id !== session.id && (!created || finished(s) || !sameScope(s, session)));
-  return write(SESSIONS_KEY, [session, ...others].slice(0, MAX_SESSIONS));
+export function storeSession(owner: Owner, session: PracticeSession, created = false) {
+  const all = loadSessions(owner);
+  const before = all.find((s) => s.id === session.id);
+  const others = all.filter((s) => s !== before && (!created || finished(s) || !sameScope(s, session)));
+  if (owner && !(before && samePlace(before, session))) {
+    enqueue(owner, { type: "set", set: toSetState(session) });
+    // The set this one replaces is over on every device.
+    for (const s of all.filter((s) => s !== before && !others.includes(s))) {
+      enqueue(owner, { type: "set", set: toSetState({ ...s, index: s.items.length, updatedAt: session.updatedAt }) });
+    }
+  }
+  return write(keyFor(SESSIONS_KEY, owner), [session, ...others].slice(0, MAX_SETS));
 }
 
 const sameScope = (a: PracticeSession, b: PracticeSession) =>
   a.course === b.course && a.topics.join() === b.topics.join() && a.section === b.section;
 
 /** Question IDs answered on this device, oldest first. */
-export const loadSeen = () =>
-  Object.entries(parseSeen(read(SEEN_KEY)))
+export const loadSeen = (owner: Owner) =>
+  Object.entries(parseSeen(read(keyFor(SEEN_KEY, owner))))
     .sort((a, b) => a[1] - b[1])
     .map(([id]) => id);
 
-export const markSeen = (id: string, now: number) => write(SEEN_KEY, { ...parseSeen(read(SEEN_KEY)), [id]: now });
+export const markSeen = (owner: Owner, id: string, now: number) =>
+  write(keyFor(SEEN_KEY, owner), { ...parseSeen(read(keyFor(SEEN_KEY, owner))), [id]: now });
 
-export const loadCheck = (place: string) => parseChecks(read(CHECKS_KEY))[place] ?? null;
-export const storeCheck = (place: string, check: PracticeSession) =>
-  write(CHECKS_KEY, { ...parseChecks(read(CHECKS_KEY)), [place]: check });
+export const loadChecks = (owner: Owner) => parseChecks(read(keyFor(CHECKS_KEY, owner)));
+export const loadCheck = (owner: Owner, place: string) => loadChecks(owner)[place] ?? null;
+export const storeCheck = (owner: Owner, place: string, check: PracticeSession) =>
+  write(keyFor(CHECKS_KEY, owner), { ...loadChecks(owner), [place]: check });
+
+/** Replaces an account's working copy with what the account holds. */
+export function storeAll(owner: string, { sets, checks, seen }: { sets: PracticeSession[]; checks: Record<string, PracticeSession>; seen: Record<string, number> }) {
+  write(keyFor(SESSIONS_KEY, owner), sets);
+  write(keyFor(CHECKS_KEY, owner), checks);
+  write(keyFor(SEEN_KEY, owner), seen);
+}
 
 /** The newest set still in progress, for these topics when given. */
 export const unfinished = (sessions: readonly PracticeSession[], course: string, topic?: string) =>

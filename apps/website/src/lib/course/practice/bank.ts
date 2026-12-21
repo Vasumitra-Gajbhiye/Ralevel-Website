@@ -12,7 +12,7 @@ import { lessonUrl } from "../urls";
 import { setupHref } from "./urls";
 import { grade } from "./grade";
 import { toHtml } from "./html";
-import { pickLike, pickSet, pickSimilar, shuffle, type Picked } from "./pick";
+import { pickLike, pickReview, pickSet, pickSimilar, shuffle, type Picked } from "./pick";
 import type {
   AnswerInput,
   CheckResult,
@@ -53,8 +53,8 @@ export function currentQuestions(bank: QuestionBank): Question[] {
   return [...newest.values()].filter((q) => !q.withdrawn);
 }
 
-/** Current questions in lesson order, without their text. */
-export function summaries(entry: CourseEntry, topics?: readonly string[], banks: readonly QuestionBank[] = questionBanks(entry.edition.key)): QuestionSummary[] {
+/** Current questions in lesson order, without their text, including those kept back. */
+export function allSummaries(entry: CourseEntry, topics?: readonly string[], banks: readonly QuestionBank[] = questionBanks(entry.edition.key)): QuestionSummary[] {
   return banks
     .filter((bank) => !topics || topics.includes(bank.topicId))
     .flatMap((bank) => {
@@ -67,11 +67,44 @@ export function summaries(entry: CourseEntry, topics?: readonly string[], banks:
         skill: q.skill,
         format: q.format,
         check: checks.includes(q.id),
+        reserve: bank.reserves[q.skill] === q.id,
       }));
     });
 }
 
-function find(banks: readonly QuestionBank[], id: string, revision: number) {
+/** The questions ordinary practice can use. Every count a student sees comes from these. */
+export const summaries = (...args: Parameters<typeof allSummaries>) => allSummaries(...args).filter((q) => !q.reserve);
+
+/** Whether a question has been withdrawn, whichever revision was answered. */
+export function isWithdrawn(entry: CourseEntry, id: string, banks: readonly QuestionBank[] = questionBanks(entry.edition.key)) {
+  return !banks.some((bank) => currentQuestions(bank).some((q) => q.id === id));
+}
+
+/** A skill's name and where the notes explain it, or null when it isn't in the course. */
+export function skillInfo(
+  entry: CourseEntry,
+  id: string,
+  explicitEdition = false,
+  banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
+) {
+  for (const bank of banks) {
+    const skill = bank.skills.find((s) => s.id === id);
+    if (!skill) continue;
+    const { title, block } = (bank.questions.find((q) => q.id === bank.reserves[id]) ?? bank.questions.find((q) => q.skill === id)!).explain;
+    const lesson = lessonUrl(entry, bank.topicId, { explicitEdition })!;
+    return {
+      id,
+      title: skill.title,
+      topicId: bank.topicId,
+      section: skill.section,
+      explain: { title, href: `${lesson}#${block}` },
+      misconception: (key?: string) => bank.misconceptions.find((m) => m.id === key)?.label,
+    };
+  }
+  return null;
+}
+
+export function find(banks: readonly QuestionBank[], id: string, revision: number) {
   for (const bank of banks) {
     const question = bank.questions.find((q) => q.id === id && q.revision === revision);
     if (!question) continue;
@@ -166,6 +199,18 @@ export function makeSet(
   random: () => number = Math.random,
   banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
 ): SetResponse {
+  if (request.review) {
+    const all = allSummaries(entry, request.topics, banks);
+    const picked = pickReview(all, request.review, request, random);
+    const skills = [...new Set(request.review)].filter((skill) => all.some((q) => q.skill === skill));
+    const gaps = skills.flatMap((skill) => {
+      if (picked.some((p) => p.question.skill === skill) || all.some((q) => q.skill === skill && !request.seen.includes(q.id))) return [];
+      const { title, explain } = skillInfo(entry, skill, request.explicitEdition, banks)!;
+      return [{ skill, title, explain }];
+    });
+    const response = respond(entry, picked, request, random, banks, skills.length);
+    return { ...response, items: response.items.map((item) => ({ ...item, review: true })), gaps };
+  }
   const pool = summaries(entry, request.topics, banks).filter((q) => !request.section || q.section === request.section);
   const picked = request.like?.length
     ? pickLike(pool, request.like, request, random)
@@ -180,7 +225,7 @@ export function makeSimilar(
   random: () => number = Math.random,
   banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
 ): SetResponse {
-  const picked = pickSimilar(summaries(entry, undefined, banks), id, { seen, current }, random);
+  const picked = pickSimilar(allSummaries(entry, undefined, banks), id, { seen, current }, random);
   return respond(entry, picked ? [picked] : [], { topics: picked ? [picked.question.topicId] : [], explicitEdition }, random, banks, picked ? 1 : 0);
 }
 
@@ -206,7 +251,10 @@ export function check(
   const skill = skillOf(bank, q.skill);
   const misconception = bank.misconceptions.find((m) => m.id === result.misconception);
   const lesson = lessonUrl(entry, q.topicId, { explicitEdition })!;
-  const similar = pickSimilar(summaries(entry, undefined, banks), id, { seen, current }, () => 0);
+  const pool = allSummaries(entry, undefined, banks);
+  const similar = pickSimilar(pool, id, { seen, current }, () => 0);
+  // Beyond the similar question, which the student may answer straight away.
+  const later = pool.filter((s) => s.skill === q.skill && ![id, ...seen, ...current].includes(s.id)).length > (similar?.seen === "new" ? 1 : 0);
   return {
     valid: true,
     submission,
@@ -220,6 +268,7 @@ export function check(
       skill: { id: skill.id, title: skill.title },
       ...(q.reveal && { reveal: q.reveal }),
       similar: similar?.seen ?? null,
+      later: !result.correct && later,
       ...(misconception && { misconception }),
     },
   };

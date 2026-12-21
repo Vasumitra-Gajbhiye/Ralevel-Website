@@ -37,6 +37,8 @@ export type QuestionSummary = {
   format: "choice" | "number";
   /** Shown inside the lesson. */
   check: boolean;
+  /** Kept back for the check on a later day. Never in an ordinary set. */
+  reserve: boolean;
 };
 
 export type AnswerInput = { choice?: string; text?: string; unit?: string };
@@ -57,10 +59,23 @@ export type Feedback = {
   misconception?: { id: string; label: string };
   /** Whether another question on the same idea is ready, and if it's new. */
   similar: Seen | null;
+  /** After a miss, whether a new question will be left for the check on a later day. */
+  later: boolean;
 };
 
+/** What an account already holds for a question, when it isn't the answer just sent. */
+export type RecordedAttempt = { submission: string; answer: AnswerInput; hint: boolean; at: number };
+
 export type CheckResult =
-  | { valid: true; submission: string; feedback: Feedback }
+  | {
+      valid: true;
+      submission: string;
+      feedback: Feedback;
+      /** Only for an account: whether the answer is safely stored there. */
+      saved?: boolean;
+      /** The question was already answered elsewhere. `feedback` is about that answer. */
+      recorded?: RecordedAttempt;
+    }
   /** The answer can't be marked yet. Never an attempt. */
   | { valid: false; field: "choice" | "text" | "unit"; message: string };
 
@@ -76,11 +91,13 @@ export type LessonRef = {
 };
 
 export type SetResponse = {
-  items: { ref: QuestionRef; section: string; skill: string; seen: Seen }[];
+  items: { ref: QuestionRef; section: string; skill: string; seen: Seen; review?: true }[];
   questions: PublicQuestion[];
   lessons: LessonRef[];
   /** Every question that fits, seen or not. Zero means there are none yet. */
   available: number;
+  /** Ideas to check again that have no new question left, and where the notes explain them. */
+  gaps?: { skill: string; title: string; explain: { title: string; href: string } }[];
 };
 
 export type SetRequest = {
@@ -94,6 +111,12 @@ export type SetRequest = {
   repeats?: boolean;
   /** Practise the same ideas as these questions. */
   like?: string[];
+  /** Check these missed ideas again, with one new question on each. */
+  review?: string[];
+  /** Before the check is due. Leaves the question kept back for it. */
+  early?: boolean;
+  /** The signed-in student's ID, so nothing is mixed up after switching account. */
+  account?: string;
   /** The student came from an address with exam years. */
   explicitEdition?: boolean;
 };
