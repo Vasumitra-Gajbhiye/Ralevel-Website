@@ -491,7 +491,7 @@ function SelectOptionsEditor({
       {/* OTHER OPTION */}
       <div className="flex items-center gap-3 pt-2">
         <span className="text-xs text-muted-foreground">
-          Include "Other (please specify)"
+          Include &quot;Other (please specify)&quot;
         </span>
 
         <Switch
