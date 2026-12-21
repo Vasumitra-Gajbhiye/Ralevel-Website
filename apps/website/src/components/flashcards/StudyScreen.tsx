@@ -1,5 +1,7 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
+import { recordStudyDay } from "@/lib/study-days";
 import EndScreen, { PRIMARY, SECONDARY } from "@/components/flashcards/EndScreen";
 import CardText, { cardSides } from "@/components/flashcards/CardText";
 import { useReviewSync } from "@/components/flashcards/useReviewSync";
@@ -47,6 +49,10 @@ function Finished({
   onRestart: () => void;
 }) {
   const pathname = usePathname();
+  const { isLoaded, userId } = useAuth();
+  useEffect(() => {
+    if (isLoaded) recordStudyDay(userId);
+  }, [isLoaded, userId]);
   const counts = countRatings(session);
   const detail = [...RATINGS]
     .reverse()
