@@ -78,7 +78,7 @@ export default function LessonMarkdown({ children, glossary }: { children: strin
       rehypePlugins={[rehypeKatex]}
       components={components(glossary)}
       // Lessons are written by the team. Only our own glossary links are unusual.
-      urlTransform={(url) => (/^(https:\/\/|\/|#|glossary:)/.test(url) ? url : "")}
+      urlTransform={(url) => (/^(https:\/\/|\/(?!\/)|#|glossary:)/.test(url) ? url : "")}
     >
       {prepare(children)}
     </ReactMarkdown>

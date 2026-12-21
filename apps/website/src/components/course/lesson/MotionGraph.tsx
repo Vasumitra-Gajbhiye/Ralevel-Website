@@ -1,6 +1,6 @@
 "use client";
 
-import type { MotionGraph as Graph } from "@/lib/course/lessons/types";
+import type { GraphPrediction, MotionGraph as Graph } from "@/lib/course/lessons/types";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 
@@ -24,10 +24,10 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-export default function MotionGraph({ graph }: { graph: Graph }) {
+export default function MotionGraph(props: { graph: Graph; prediction: GraphPrediction }) {
   return (
     <Boundary>
-      <Explorer graph={graph} />
+      <Explorer {...props} />
     </Boundary>
   );
 }

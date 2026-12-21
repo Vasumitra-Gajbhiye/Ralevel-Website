@@ -1,6 +1,6 @@
 "use client";
 
-import type { MotionGraph } from "@/lib/course/lessons/types";
+import type { GraphPrediction, MotionGraph } from "@/lib/course/lessons/types";
 import {
   compareMotions,
   describeMotion,
@@ -14,7 +14,7 @@ import {
 } from "@/lib/course/motion-graph";
 import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
 import MotionControl from "./MotionControl";
-import MotionPrediction, { PREDICTION_ANSWER, predictionReply } from "./MotionPrediction";
+import MotionPrediction from "./MotionPrediction";
 import { Units } from "./Units";
 import VelocityTimeChart, { velocityFromY, type Shown } from "./VelocityTimeChart";
 
@@ -150,7 +150,13 @@ function Working({ graph, show }: { graph: MotionGraph; show: Shown }) {
 }
 
 /** Predict, then see how the signed area and the gradient of one line differ. */
-export default function MotionGraphExplorer({ graph: first }: { graph: MotionGraph }) {
+export default function MotionGraphExplorer({
+  graph: first,
+  prediction,
+}: {
+  graph: MotionGraph;
+  prediction: GraphPrediction;
+}) {
   const id = "motion" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const [graph, setGraph] = useState(first);
   const [compare, setCompare] = useState<MotionGraph | null>(null);
@@ -162,8 +168,8 @@ export default function MotionGraphExplorer({ graph: first }: { graph: MotionGra
   const svg = useRef<SVGSVGElement>(null);
   const exploring = answer !== undefined;
   const changed = !sameGraph(graph, first);
-  // What the feedback asks for: the same start and time, without turning back.
-  const noTurn = graph.start === first.start && graph.duration === first.duration && graph.end === 0;
+  // What the feedback asks for: the same graph with only the end changed.
+  const tried = sameGraph(graph, { ...first, end: prediction.next.end });
 
   useEffect(() => {
     if (exploring) feedback.current?.focus({ preventScroll: true });
@@ -214,7 +220,7 @@ export default function MotionGraphExplorer({ graph: first }: { graph: MotionGra
         <Units>
           {changed
           ? inWords.replaceAll(" metres per second", " m s⁻¹")
-          : "An object moves forwards at 6 m s⁻¹. Its velocity changes steadily. After 4 s it is −2 m s⁻¹."}
+          : prediction.intro}
         </Units>
       </p>
       <div className="grid items-start gap-x-8 gap-y-5 xl:grid-cols-[minmax(0,1fr)_292px]">
@@ -235,6 +241,8 @@ export default function MotionGraphExplorer({ graph: first }: { graph: MotionGra
 
         {!exploring ? (
           <MotionPrediction
+            question={prediction.question}
+            choices={prediction.choices}
             onDone={(choice) => {
               setAnswer(choice);
               setShow("area");
@@ -250,21 +258,22 @@ export default function MotionGraphExplorer({ graph: first }: { graph: MotionGra
               {answer !== null && (
                 <p>
                   <strong className={strong}>
-                    {answer === PREDICTION_ANSWER ? "Yes, 8 m." : `Not quite. It’s 8 m, not ${formatValue(answer)} m.`}
+                    {answer === prediction.answer
+                      ? `Yes, ${formatValue(answer)} m.`
+                      : `Not quite. It’s ${formatValue(prediction.answer)} m, not ${formatValue(answer)} m.`}
                   </strong>{" "}
-                  <Units>{predictionReply(answer) ?? ""}</Units>
+                  <Units>{prediction.choices.find((c) => c.value === answer)?.reply ?? ""}</Units>
                 </p>
               )}
               <p role="status">
-                {noTurn ? (
+                {tried ? (
                   <>
-                    <strong className={strong}>Now both are {formatValue(motion(graph).distance)} m.</strong> Nothing is
-                    below the axis, so no part of the journey is backwards.
+                    <strong className={strong}>Now both are {formatValue(motion(graph).distance)} m.</strong>{" "}
+                    {prediction.next.done}
                   </>
                 ) : (
                   <>
-                    <strong className={strong}>Try this.</strong> Change the end velocity to 0. What happens to the
-                    displacement and the distance?
+                    <strong className={strong}>Try this.</strong> {prediction.next.prompt}
                   </>
                 )}
               </p>

@@ -10,6 +10,19 @@ export type FigureId = "journey" | "three-graphs" | "secant-tangent" | "free-fal
 /** Straight-line velocity change. Velocities in m/s, duration in seconds. */
 export type MotionGraph = { start: number; end: number; duration: number };
 
+/** A question to answer before the graph can be changed. */
+export type GraphPrediction = {
+  /** The motion in words, before anything is changed. */
+  intro: string;
+  question: string;
+  /** One of the choices, in metres. */
+  answer: number;
+  /** Each wrong choice is a real mix-up, so each has its own reply. */
+  choices: readonly { value: number; reply: string }[];
+  /** What to try next. Setting the end velocity to `end` shows `done`. */
+  next: { end: number; prompt: string; done: string };
+};
+
 export type Step = { title: string; md: string };
 
 export type LessonBlock =
@@ -19,7 +32,7 @@ export type LessonBlock =
   | { kind: "steps"; title: string; md?: string; steps: readonly Step[] }
   | { kind: "example"; title: string; question: string; graph?: MotionGraph; steps: readonly Step[]; answer: string }
   | { kind: "figure"; id: FigureId; caption: string }
-  | { kind: "motion-graph"; graph: MotionGraph };
+  | { kind: "motion-graph"; graph: MotionGraph; prediction: GraphPrediction };
 
 export type QuickSection = {
   /** Relationships with their conditions and units. */

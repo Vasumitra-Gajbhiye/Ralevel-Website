@@ -2,7 +2,7 @@ import katex from "katex";
 import { describe, expect, it, vi } from "vitest";
 import { lessonRevision } from "../lessons";
 import { sortBySyllabusId } from "../ids";
-import { V_MAX, T_MAX } from "../motion-graph";
+import { motion, V_MAX, T_MAX } from "../motion-graph";
 import { lessonNeighbours, publishedView } from "../view";
 import { entry, KEY } from "./fixtures";
 
@@ -24,6 +24,21 @@ describe("the 2.1 lesson revision", () => {
   it("has the planned sections in order, so anchors and bookmarks work", () => {
     expect(lesson.sections.map((s) => s.id)).toEqual(plan.sections.map((s) => s.id));
     expect(new Set(plan.sections.flatMap((s) => s.points)).size).toBe(9);
+  });
+
+  it("asks a prediction whose answer comes from the graph", () => {
+    const blocks = lesson.sections.flatMap((s) => s.blocks).filter((b) => b.kind === "motion-graph");
+    expect(blocks).toHaveLength(1);
+    for (const { graph, prediction } of blocks) {
+      const m = motion(graph);
+      expect(prediction.answer).toBe(m.displacement);
+      const values = prediction.choices.map((c) => c.value);
+      expect(new Set(values).size).toBe(values.length);
+      // The two mix-ups the lesson is about: distance and gradient.
+      expect(values).toEqual(expect.arrayContaining([m.displacement, m.distance, m.acceleration]));
+      const next = motion({ ...graph, end: prediction.next.end });
+      expect(next.distance).toBe(next.displacement);
+    }
   });
 
   it("is not presented as approved", () => {

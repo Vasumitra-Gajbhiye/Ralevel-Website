@@ -144,7 +144,7 @@ function Block({ block, id, glossary }: { block: LessonBlock; id: string; glossa
         </figure>
       );
     case "motion-graph":
-      return <MotionGraph graph={block.graph} />;
+      return <MotionGraph graph={block.graph} prediction={block.prediction} />;
   }
 }
 

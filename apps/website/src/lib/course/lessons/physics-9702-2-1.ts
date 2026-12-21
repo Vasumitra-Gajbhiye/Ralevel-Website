@@ -104,7 +104,42 @@ $$\begin{aligned} &\text{average velocity} \\ &= \frac{+8}{20} \\[4pt] &= +0.40\
 
 Try both on one graph.`,
         },
-        { kind: "motion-graph", graph: { start: 6, end: -2, duration: 4 } },
+        {
+          kind: "motion-graph",
+          graph: { start: 6, end: -2, duration: 4 },
+          prediction: {
+            intro: "An object moves forwards at 6 m s⁻¹. Its velocity changes steadily. After 4 s it is −2 m s⁻¹.",
+            question: "What is its displacement after 4 s?",
+            answer: 8,
+            choices: [
+              {
+                value: -2,
+                reply:
+                  "−2 is the gradient, (−2 − 6) ÷ 4, which is the acceleration in m s⁻². Displacement is the area: 9 m forwards, then 1 m back.",
+              },
+              {
+                value: 8,
+                reply:
+                  "The first 3 seconds add 9 m. In the final second the velocity is below zero, so the object comes back 1 m.",
+              },
+              {
+                value: 9,
+                reply:
+                  "9 m is how far it gets in the first 3 seconds. In the final second the velocity is below zero, so it comes back 1 m.",
+              },
+              {
+                value: 10,
+                reply:
+                  "10 m is the distance. In the final second the velocity is below zero, so the object is moving backwards. Displacement has a direction, so that metre counts as −1: 9 − 1 = 8.",
+              },
+            ],
+            next: {
+              end: 0,
+              prompt: "Change the end velocity to 0. What happens to the displacement and the distance?",
+              done: "Nothing is below the axis, so no part of the journey is backwards.",
+            },
+          },
+        },
         {
           kind: "text",
           md: md`On a velocity–time graph, the line’s height tells you which way the object is moving, not where it is. Above the axis it moves forwards. Below the axis it moves backwards, so that area counts as **negative** displacement.
