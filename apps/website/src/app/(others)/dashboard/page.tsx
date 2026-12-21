@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import {
   formFromProfile,
   parseSubjectKey,
@@ -8,7 +9,15 @@ import {
 import { getAuthSession } from "@/lib/getAuthSession";
 import { getUserProfile } from "@/lib/data/user-profile";
 import { getStudySubjects, getStudyDecks } from "@/lib/data/study";
-import { getStudyProgress } from "@/lib/flashcards/stats";
+import SubjectsSection from "@/components/study/SubjectsSection";
+import TodaySection from "@/components/study/TodaySection";
+import { getToday } from "@/lib/study/activity";
+import { getCoverage } from "@/lib/flashcards/coverage";
+import {
+  getNextDue,
+  getStudyProgress,
+  type OverviewSubject,
+} from "@/lib/flashcards/stats";
 import { matchCourse } from "@/lib/study-dashboard";
 import Dashboard from "./Dashboard";
 
@@ -23,12 +32,31 @@ export default async function DashboardPage() {
     getStudySubjects(),
     getStudyDecks(),
   ]);
-  const [profile, progress] = session
+  const now = new Date();
+  const [profile, progress, today, nextDue] = session
     ? await Promise.all([
         getUserProfile(),
-        getStudyProgress(session.userData.id).catch(() => null),
+        getStudyProgress(session.userData.id, now).catch(() => null),
+        getToday(session.userData.id, now).catch(() => null),
+        getNextDue(session.userData.id, now).catch(() => null),
       ])
-    : [null, []];
+    : [null, [], null, null];
+
+  // Use the same live cards for subject totals and the deck list.
+  const bySubject = Map.groupBy(progress ?? [], (deck) => deck.subject);
+  const studied = subjects.flatMap(({ slug, subject }) => {
+    const list = bySubject.get(slug);
+    return list
+      ? [
+          {
+            slug,
+            name: subject,
+            decks: list.length,
+            learned: list.reduce((total, deck) => total + deck.learned, 0),
+          },
+        ]
+      : [];
+  });
   const courses = new Map<string, string[]>();
   const unmatched = new Set<string>();
   if (profile) {
@@ -75,6 +103,43 @@ export default async function DashboardPage() {
         name,
       }))}
       progress={progress}
+      dailyGoal={
+        today && (
+          <TodaySection
+            today={today}
+            now={now}
+            nextDue={progress?.some((d) => d.due) ? null : nextDue}
+          />
+        )
+      }
+      subjectProgress={
+        session &&
+        studied.length > 0 && (
+          <Suspense
+            fallback={<SubjectsSection subjects={studied} coverage={{}} />}
+          >
+            <SubjectCoverage userId={session.userData.id} subjects={studied} />
+          </Suspense>
+        )
+      }
     />
   );
+}
+
+// Students can start reviewing while the syllabus breakdown loads.
+async function SubjectCoverage({
+  userId,
+  subjects,
+}: {
+  userId: string;
+  subjects: OverviewSubject[];
+}) {
+  const coverage = await getCoverage(
+    userId,
+    subjects.map((s) => s.slug),
+  ).catch((error) => {
+    console.error("Loading syllabus coverage failed:", error);
+    return {};
+  });
+  return <SubjectsSection subjects={subjects} coverage={coverage} />;
 }
