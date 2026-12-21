@@ -2,8 +2,11 @@ import posthog from "posthog-js";
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 
-// Optional locally: without a token, analytics are simply off.
-if (token) {
+// Local previews should not send study sessions to the live analytics project.
+const enabled =
+  process.env.NODE_ENV === "production" ||
+  process.env.NEXT_PUBLIC_ENABLE_DEV_ANALYTICS === "true";
+if (token && enabled) {
   posthog.init(token, {
     api_host: "/ingest",
     ui_host: "https://eu.posthog.com",

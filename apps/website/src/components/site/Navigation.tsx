@@ -95,7 +95,7 @@ export default function Navigation() {
           href="/"
           className="flex items-center gap-2 text-xl font-bold tracking-tight"
         >
-          <Image src="/alevel.svg" alt="" width={39} height={30} priority />
+          <Image src="/alevel.svg" alt="" width={40} height={30} priority />
           r/alevel
         </Link>
         <div className="hidden h-full items-center gap-6 text-slate-600 lg:flex xl:gap-8">

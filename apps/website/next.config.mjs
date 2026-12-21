@@ -35,6 +35,8 @@ const BOARD_ROUTE_PATTERN =
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // Bypass dev bundles that older builds marked immutable for a year.
+  deploymentId: process.env.NODE_ENV === "development" ? "local" : undefined,
   outputFileTracingRoot: path.join(__dirname, "../.."),
   serverExternalPackages: [
     "@blocknote/core",
@@ -158,15 +160,7 @@ const nextConfig = {
     ].join("; ");
 
     return [
-      {
-        source: "/_next/static/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
+      // Let Next manage immutable production chunks and uncached dev bundles.
       {
         source: "/:path*",
         headers: [
