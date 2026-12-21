@@ -82,10 +82,10 @@ function checkMarkdown(findings: Finding[], field: string, md: string, context: 
     checkTex(findings, field, tex, isDisplay);
   }
   if (/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^>\n]*\/?>|\/?>)|<!--/.test(plain)) {
-    findings.push({ level: "problem", field, message: "Remove raw HTML tags — use Markdown instead." });
+    findings.push({ level: "problem", field, message: "Remove the HTML tags. Use Markdown instead." });
   }
   if (/!\[[^\]]*\]\([^)]*\)|!\[[^\]]*\]\[[^\]]*\]/.test(plain)) {
-    findings.push({ level: "problem", field, message: "Images aren’t allowed in text — use a figure block instead." });
+    findings.push({ level: "problem", field, message: "Images aren’t allowed in text. Use a figure block instead." });
   }
   for (const match of plain.matchAll(/(?<!!)\[[^\]]*\]\(([^)]*)\)/g)) {
     const target = match[1].trim().split(/\s+/)[0] ?? "";
@@ -199,8 +199,6 @@ function checkChoiceQuestion(findings: Finding[], body: Extract<QuestionBody, { 
       findings.push({ level: "problem", field: `choices.${i}.misconception`, message: `Choice ${label} is the right answer, so remove its mix-up.` });
     } else if (!isAnswer && c.misconception && !misconceptions.has(c.misconception)) {
       findings.push({ level: "problem", field: `choices.${i}.misconception`, message: `Mix-up “${c.misconception}” isn’t in this topic’s list.` });
-    } else if (!isAnswer && !c.misconception) {
-      findings.push({ level: "warning", field: `choices.${i}.misconception`, message: `Choice ${label} has no mix-up — add one if it’s a common mistake.` });
     }
 
     const key = c.md.trim();
@@ -260,29 +258,27 @@ function checkNumberQuestion(
   const seenSlipValues = new Set<number>();
   body.slips.forEach((slip, i) => {
     if (slip.tolerance !== undefined && !(slip.tolerance > 0)) {
-      findings.push({ level: "problem", field: `slips.${i}.tolerance`, message: `Slip ${i + 1} needs a tolerance greater than 0.` });
+      findings.push({ level: "problem", field: `slips.${i}.tolerance`, message: `Wrong answer ${i + 1} needs a tolerance greater than 0.` });
     }
     let valueProblem = false;
     if (seenSlipValues.has(slip.value)) {
       valueProblem = true;
-      findings.push({ level: "problem", field: `slips.${i}.value`, message: `Slip ${i + 1} has the same value as another slip.` });
+      findings.push({ level: "problem", field: `slips.${i}.value`, message: `Wrong answer ${i + 1} has the same value as another one.` });
     } else {
       seenSlipValues.add(slip.value);
     }
     if (validTolerance && Math.abs(slip.value - answer.value) <= answer.tolerance) {
       valueProblem = true;
-      findings.push({ level: "problem", field: `slips.${i}.value`, message: `Slip ${i + 1} is inside the answer’s tolerance, so it would be marked right.` });
+      findings.push({ level: "problem", field: `slips.${i}.value`, message: `Wrong answer ${i + 1} is inside the answer’s tolerance, so it would be marked right.` });
     }
     if (!valueProblem && hasAnswerUnit && validTolerance) {
       const res = grade(q, { text: slip.value.toPrecision(8), unit: answer.unit });
       if (!res.valid || res.correct || res.reply !== slip.reply || res.misconception !== slip.misconception) {
-        findings.push({ level: "problem", field: `slips.${i}.value`, message: `Slip ${i + 1} doesn’t get its own reply when marked.` });
+        findings.push({ level: "problem", field: `slips.${i}.value`, message: `Wrong answer ${i + 1} doesn’t get its own reply when marked.` });
       }
     }
     if (slip.misconception && !misconceptions.has(slip.misconception)) {
       findings.push({ level: "problem", field: `slips.${i}.misconception`, message: `Mix-up “${slip.misconception}” isn’t in this topic’s list.` });
-    } else if (!slip.misconception) {
-      findings.push({ level: "warning", field: `slips.${i}.misconception`, message: `Slip ${i + 1} has no mix-up — add one if it’s a common mistake.` });
     }
   });
 
@@ -354,7 +350,7 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
   if (body.sum !== undefined) {
     const calc = evaluate(body.sum);
     if (!calc.ok) {
-      findings.push({ level: "problem", field: "sum", message: "The sum can’t be calculated — check how it’s written." });
+      findings.push({ level: "problem", field: "sum", message: "The sum can’t be calculated. Check how it’s written." });
     } else if (body.format === "number" && !near(calc.value, body.answer.value, Math.max(0, body.answer.tolerance))) {
       findings.push({ level: "problem", field: "sum", message: `The sum gives ${calc.value}, which doesn’t match the answer (${body.answer.value}).` });
     }

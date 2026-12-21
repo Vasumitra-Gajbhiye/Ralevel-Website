@@ -9,6 +9,8 @@ import { latestRevision, revisionOf, shownRevision, statusOf, type Item, type Or
 
 const PLAIN: [RegExp, string][] = [
   [/\$\$?([^$]+)\$\$?/g, "$1"],
+  [/\\[td]?frac\{([^}]*)\}\{([^}]*)\}/g, "$1/$2 "],
+  [/\^\{?\\circ\}?/g, "°"],
   [/\\(?:text|mathrm)\{([^}]*)\}/g, "$1"],
   [/\^\{?-1\}?/g, "⁻¹"],
   [/\^\{?-2\}?/g, "⁻²"],
@@ -21,7 +23,7 @@ const PLAIN: [RegExp, string][] = [
   [/\s+/g, " "],
 ];
 /** Markdown as one plain line, for lists and page titles. */
-export function plainLine(md: string, max = 110) {
+export function plainLine(md: string, max = 170) {
   const line = PLAIN.reduce((text, [from, to]) => text.replace(from, to), md).trim();
   return line.length > max ? `${line.slice(0, max).replace(/\s+\S*$/, "")}…` : line;
 }
@@ -79,7 +81,8 @@ export function listRows(entry: CourseEntry, items: readonly Item[], reports: Re
         ...(question && Object.values(bank?.reserves ?? {}).includes(item.ref) && { use: "Kept for a later day" }),
         status: statusOf(item),
         revision: item.draft ? latestRevision(item) + 1 : latestRevision(item),
-        made: item.draft ? madeBy(item.draft.origin, item.draft.by.name) : latest ? madeBy(latest.origin, latest.by.name) : "",
+        // Nearly everything starts as our first draft, so only a change is worth saying.
+        made: item.draft ? madeBy(item.draft.origin, item.draft.by.name) : latest && latest.origin !== "code" ? madeBy(latest.origin, latest.by.name) : "",
         live: item.approvals.length > 0 && shownRevision(item) !== null,
         reports: reports.get(reportKey(item)) ?? 0,
       };

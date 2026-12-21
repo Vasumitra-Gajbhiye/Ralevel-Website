@@ -98,7 +98,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
 }
 
 function ReviewRow({ row, showStatus }: { row: Row; showStatus: boolean }) {
-  const meta = [row.kind === "section" ? "Lesson section" : `Question on ${row.points[0]}`, row.use, `Version ${row.revision}`, row.made];
+  const meta = [row.kind === "section" ? "Lesson section" : `Question on ${row.points[0]}`, row.use, row.revision > 1 && `Version ${row.revision}`, row.made];
   return (
     <Link
       href={itemHref(row)}

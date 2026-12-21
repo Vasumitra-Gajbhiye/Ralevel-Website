@@ -22,7 +22,7 @@ import {
   type Reason,
   type SectionBody,
 } from "@/lib/course/content/types";
-import { listRows, madeBy, planSection, plainLine } from "@/lib/course/content/views";
+import { listRows, madeBy, planSection } from "@/lib/course/content/views";
 import { questionBanks } from "@/lib/course/questions";
 import { REPORT_LABELS } from "@/lib/course/reports";
 import { listReports } from "@/lib/course/reports-server";
@@ -61,7 +61,8 @@ export default async function ItemPage({ params, searchParams }: Props) {
   const question = kind === "question" ? ((current?.body ?? item.draft?.body) as QuestionBody | undefined) : undefined;
   const section = kind === "section" ? ref : bank?.skills.find((s) => s.id === question?.skill)?.section;
   const plan = section ? planSection(entry, topicId, section) : undefined;
-  const title = question ? plainLine(question.prompt ?? "", 90) || "New question" : (plan?.title ?? ref);
+  const skill = bank?.skills.find((s) => s.id === question?.skill)?.title;
+  const title = kind === "question" ? (skill ? skill[0].toUpperCase() + skill.slice(1) : "New question") : (plan?.title ?? ref);
 
   if (!current) {
     return (

@@ -42,7 +42,7 @@ export default function Frame({
         </div>
         {action}
       </header>
-      <nav aria-label="Physics 9702" className="-mx-1 mt-5 flex gap-x-1 overflow-x-auto border-b border-slate-200 px-1">
+      <nav aria-label="Physics 9702" className="mt-5 flex gap-x-1 overflow-x-auto border-b border-slate-200">
         {TABS.map(({ id, label, href }) => (
           <Link
             key={id}

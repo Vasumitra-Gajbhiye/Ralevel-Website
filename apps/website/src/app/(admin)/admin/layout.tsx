@@ -46,7 +46,10 @@ export default async function AdminLayout({
 
   // The Physics pilot runs on local copies only, so its link does too.
   const course = sections.includes("courses") && physicsPilotEnabled(PHYSICS_9702);
-  if (course) nav.push({ href: STAFF_BASE, label: "Courses" });
+  if (course) {
+    const after = nav.findIndex((link) => link.href === "/admin/flashcards");
+    nav.splice(after < 0 ? nav.length : after + 1, 0, { href: STAFF_BASE, label: "Courses" });
+  }
 
   // Reviewers see how many resource changes, flashcard decks and lesson parts are waiting.
   const [requests, decks, lessons] = await Promise.all([

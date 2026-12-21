@@ -233,7 +233,7 @@ describe("checkQuestion problems", () => {
 });
 
 describe("checkQuestion warnings", () => {
-  it("warns on missing sum, unclassifiable graph prompt, missing misconception, and number in hint", () => {
+  it("warns on missing sum, unclassifiable graph prompt and number in hint", () => {
     const noSum = firstNumber();
     delete noSum.body.sum;
     expect(warnings(checkQuestion(noSum.ref, noSum.body, baseContext)).map((f) => f.field)).toContain("sum");
@@ -241,17 +241,6 @@ describe("checkQuestion warnings", () => {
     const unknownGraph = firstGraphQuestion("number");
     unknownGraph.body.prompt = "Find the value shown on the graph.";
     expect(warnings(checkQuestion(unknownGraph.ref, unknownGraph.body, baseContext)).map((f) => f.field)).toContain("prompt");
-
-    const noChoiceMixup = firstChoice();
-    const wrongIdx = noChoiceMixup.body.choices.findIndex((c) => c.id !== noChoiceMixup.body.answer);
-    delete noChoiceMixup.body.choices[wrongIdx].misconception;
-    expect(warnings(checkQuestion(noChoiceMixup.ref, noChoiceMixup.body, baseContext)).map((f) => f.field)).toContain(
-      `choices.${wrongIdx}.misconception`,
-    );
-
-    const noSlipMixup = firstNumber();
-    delete noSlipMixup.body.slips[0].misconception;
-    expect(warnings(checkQuestion(noSlipMixup.ref, noSlipMixup.body, baseContext)).map((f) => f.field)).toContain("slips.0.misconception");
 
     const leakyHint = firstNumber();
     leakyHint.body.hint = `The value is ${leakyHint.body.answer.value}.`;
