@@ -233,6 +233,33 @@ describe("checkQuestion problems", () => {
 });
 
 describe("checkQuestion warnings", () => {
+  it("refuses a shown answer that would be marked wrong, or is in another unit", () => {
+    const answerProblems = (md: string) => {
+      const q = firstNumber();
+      q.body.answer = { value: 20.25, tolerance: 0.05, unit: "m", md };
+      q.body.units = ["m"];
+      return problems(checkQuestion(q.ref, q.body, baseContext)).filter((f) => f.field === "answer.md");
+    };
+    expect(answerProblems("$20\\ \\text{m}$")).toHaveLength(1);
+    expect(answerProblems("$20.25\\ \\text{m s}^{-1}$")).toHaveLength(1);
+    expect(answerProblems("$20.25\\ \\text{m}$")).toEqual([]);
+  });
+
+  it("checks what a graph question asks for, not every quantity it mentions", () => {
+    const graphProblems = (unit: "m" | "km" | "s", value: number) => {
+      const q = structuredClone(questionItems.map((i) => ({ ref: i.ref, body: i.revisions[0].body as QuestionBody })).find((i) => i.body.format === "number"))!;
+      if (q.body.format !== "number") throw new Error("Expected a number question");
+      q.body.graph = { start: 2, end: 6, duration: 5 };
+      q.body.reveal = "area";
+      q.body.prompt = "A car moves with constant acceleration. What is its displacement after 5.0 s?";
+      q.body.answer = { value, unit, tolerance: 0.0001, md: `${value} ${unit}` };
+      return problems(checkQuestion(q.ref, q.body, baseContext)).filter((f) => ["reveal", "answer.value"].includes(f.field!) && /graph/i.test(f.message));
+    };
+    expect(graphProblems("m", 20)).toEqual([]);
+    expect(graphProblems("km", 0.02)).toEqual([]);
+    expect(graphProblems("m", 21)).toHaveLength(1);
+  });
+
   it("warns on missing sum, unclassifiable graph prompt and number in hint", () => {
     const noSum = firstNumber();
     delete noSum.body.sum;

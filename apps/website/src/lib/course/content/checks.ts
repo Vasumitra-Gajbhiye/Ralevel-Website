@@ -3,10 +3,10 @@ import type { LessonBlock, MotionGraph } from "../lessons/types";
 import { motion, T_MAX, V_MAX } from "../motion-graph";
 import { evaluate } from "../practice/calculator";
 import { grade } from "../practice/grade";
+import { UNITS } from "../practice/units";
 import type { Question } from "../questions/types";
+import { asking, shownUnit, type Finding } from "./findings";
 import type { QuestionBody, SectionBody } from "./types";
-
-export type Finding = { level: "problem" | "warning"; message: string; field?: string };
 
 export type CheckContext = {
   /** Syllabus point IDs of the topic. */ points: readonly string[];
@@ -20,6 +20,8 @@ export type CheckContext = {
 
 export const problems = (findings: Finding[]) => findings.filter((f) => f.level === "problem");
 
+export type { Finding };
+
 const CHOICE_IDS = ["a", "b", "c", "d"] as const;
 const EPSILON = 1e-9;
 
@@ -31,18 +33,16 @@ const squash = (md: string) => md.replace(/\s+/g, " ").trim().toLowerCase();
 const stripUnitsAndPowers = (md: string) =>
   md.replace(/\\text\{[^}]*\}|\^\{[^}]*\}|\^[-+\d]+/g, " ");
 
-function parseShownNumber(md: string): { value: number; precision: number; raw: string } | null {
+function parseShownNumber(md: string): { value: number; raw: string } | null {
   const sci = /([-+−]?\d+(?:\.\d+)?)\s*(?:\\times|×)\s*10\^\{?([-+−]?\d+)\}?/.exec(md);
   if (sci) {
     const mantissa = Number(sci[1].replace("−", "-"));
     const exp = Number(sci[2].replace("−", "-"));
-    const decimals = (sci[1].split(".")[1]?.length ?? 0) - exp;
-    return { value: mantissa * 10 ** exp, precision: 0.5 * 10 ** -decimals, raw: sci[0] };
+    return { value: mantissa * 10 ** exp, raw: sci[0] };
   }
   const match = /[-+−]?\d+(?:\.\d+)?/.exec(stripUnitsAndPowers(md));
   if (!match) return null;
-  const decimals = match[0].split(".")[1]?.length ?? 0;
-  return { value: Number(match[0].replace("−", "-")), precision: 0.5 * 10 ** -decimals, raw: match[0] };
+  return { value: Number(match[0].replace("−", "-")), raw: match[0] };
 }
 
 function extractNumbers(md: string): number[] {
@@ -130,14 +130,15 @@ function checkQuestionGraph(findings: Finding[], body: QuestionBody) {
   if (!(body.graph.duration > 0)) return;
 
   const m = motion(body.graph);
+  const asked = asking(body.prompt);
   const asks: [string, number | null, "area" | "gradient", "m/s2" | "m" | "s"] | null =
-    /acceleration/i.test(body.prompt)
+    /acceleration/i.test(asked)
       ? ["acceleration", m.acceleration, "gradient", "m/s2"]
-      : /furthest/i.test(body.prompt)
+      : /furthest/i.test(asked)
         ? ["turning time", m.zeroAt, "area", "s"]
-        : /\bdistance\b/i.test(body.prompt) && !/displacement/i.test(body.prompt)
+        : /\bdistance\b/i.test(asked) && !/displacement/i.test(asked)
           ? ["distance", m.distance, "area", "m"]
-          : /displacement/i.test(body.prompt)
+          : /displacement/i.test(asked)
             ? ["displacement", m.displacement, "area", "m"]
             : null;
 
@@ -155,21 +156,24 @@ function checkQuestionGraph(findings: Finding[], body: QuestionBody) {
     findings.push({ level: "problem", field: "reveal", message: `This asks for ${kind}, so the graph should highlight the ${expectedReveal}.` });
   }
   if (expected === null) {
-    findings.push({ level: "problem", field: "graph", message: "This graph never crosses zero velocity, so there’s no turning time." });
+    findings.push({ level: "problem", field: "graph", message: "This asks when it’s furthest, so the start and end velocities need opposite signs." });
     return;
   }
   if (body.format === "number") {
-    if (Math.abs(body.answer.value - expected) > 1e-6) {
+    const unit = UNITS[body.answer.unit];
+    if (unit.dimension !== UNITS[expectedUnit].dimension) {
+      findings.push({ level: "problem", field: "answer.unit", message: `A graph question about ${kind} should use ${UNITS[expectedUnit].label}.` });
+    } else if (Math.abs(body.answer.value * unit.si - expected) > 1e-6) {
       findings.push({ level: "problem", field: "answer.value", message: `The graph gives ${kind} ${expected}, which doesn’t match the answer (${body.answer.value}).` });
-    }
-    if (body.answer.unit !== expectedUnit) {
-      findings.push({ level: "problem", field: "answer.unit", message: `A graph question about ${kind} should use ${expectedUnit}.` });
     }
   } else {
     const idx = body.choices.findIndex((c) => c.id === body.answer);
     if (idx !== -1) {
       const shown = parseShownNumber(body.choices[idx].md);
-      if (shown && Math.abs(shown.value - expected) > 1e-6) {
+      const unit = shownUnit(body.choices[idx].md);
+      if (unit && UNITS[unit].dimension !== UNITS[expectedUnit].dimension) {
+        findings.push({ level: "problem", field: `choices.${idx}.md`, message: `The right choice is in ${UNITS[unit].label}, but ${kind} is measured in ${UNITS[expectedUnit].label}.` });
+      } else if (shown && Math.abs(shown.value * (unit ? UNITS[unit].si : 1) - expected) > 1e-6) {
         findings.push({ level: "problem", field: `choices.${idx}.md`, message: `The graph gives ${kind} ${expected}, which doesn’t match the right choice.` });
       }
     }
@@ -274,7 +278,7 @@ function checkNumberQuestion(
     if (!valueProblem && hasAnswerUnit && validTolerance) {
       const res = grade(q, { text: slip.value.toPrecision(8), unit: answer.unit });
       if (!res.valid || res.correct || res.reply !== slip.reply || res.misconception !== slip.misconception) {
-        findings.push({ level: "problem", field: `slips.${i}.value`, message: `Wrong answer ${i + 1} doesn’t get its own reply when marked.` });
+        findings.push({ level: "problem", field: `slips.${i}.value`, message: `Wrong answer ${i + 1} doesn’t get its own reply when marked. It may overlap another one, so change its value.` });
       }
     }
     if (slip.misconception && !misconceptions.has(slip.misconception)) {
@@ -286,17 +290,20 @@ function checkNumberQuestion(
   if (!shown) {
     findings.push({ level: "problem", field: "answer.md", message: "Include the number in the shown answer." });
   } else {
-    const slack = Math.max(Math.max(0, answer.tolerance), shown.precision);
-    if (Math.abs(shown.value - answer.value) > slack + EPSILON) {
-      findings.push({ level: "problem", field: "answer.md", message: `The shown answer (${shown.raw}) doesn’t match the answer value (${answer.value}).` });
+    if (Math.abs(shown.value - answer.value) > Math.max(0, answer.tolerance) + EPSILON) {
+      findings.push({ level: "problem", field: "answer.md", message: `The shown answer (${shown.raw}) would be marked wrong. The answer is ${answer.value}, give or take ${answer.tolerance}.` });
+    }
+    const unit = shownUnit(answer.md);
+    if (unit && unit !== answer.unit) {
+      findings.push({ level: "problem", field: "answer.md", message: `The shown answer is in ${UNITS[unit].label}, but the answer’s unit is ${UNITS[answer.unit].label}.` });
     }
   }
 
   if (answer.figures !== undefined) {
-    if (!new RegExp(`at least ${answer.figures} significant figures`).test(body.prompt)) {
+    if (!new RegExp(`\\bat least ${answer.figures} significant figures`, "i").test(body.prompt)) {
       findings.push({ level: "problem", field: "prompt", message: `Ask for “at least ${answer.figures} significant figures” in the prompt.` });
     }
-  } else if (/significant figures/i.test(body.prompt)) {
+  } else if (/(give|answer|at least)[^.?!]*significant figures/i.test(body.prompt)) {
     findings.push({ level: "problem", field: "answer.figures", message: "The prompt mentions significant figures, so set how many in the answer." });
   }
 
@@ -350,7 +357,7 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
   if (body.sum !== undefined) {
     const calc = evaluate(body.sum);
     if (!calc.ok) {
-      findings.push({ level: "problem", field: "sum", message: "The sum can’t be calculated. Check how it’s written." });
+      findings.push({ level: "problem", field: "sum", message: "The sum can’t be calculated. Use only numbers, + - * / ^ √ and brackets, with no units." });
     } else if (body.format === "number" && !near(calc.value, body.answer.value, Math.max(0, body.answer.tolerance))) {
       findings.push({ level: "problem", field: "sum", message: `The sum gives ${calc.value}, which doesn’t match the answer (${body.answer.value}).` });
     }
