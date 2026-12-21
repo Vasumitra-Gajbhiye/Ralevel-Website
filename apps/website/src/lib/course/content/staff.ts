@@ -7,6 +7,7 @@ import { canAccessSection } from "@/lib/admin-access/server";
 import type { AdminSectionKey } from "@/lib/admin-access/sections";
 import { authorizeAdminApi } from "@/lib/adminApiAuth";
 import { enforceSameOrigin } from "@/lib/csrf";
+import { subjectPath } from "@/lib/curriculum-routes";
 import { getGlossaryTerms } from "@/lib/data/curriculum";
 import type { AuthSession } from "@/types/auth";
 import { NextResponse } from "next/server";
@@ -40,15 +41,25 @@ export async function staffActor(session: AuthSession): Promise<Actor> {
 
 /* --------------------------------- Checks --------------------------------- */
 
-export async function glossarySlugs(entry: CourseEntry, topicId: string) {
+/** Glossary words by slug, or undefined when they couldn't be read. */
+export async function courseGlossary(entry: CourseEntry, topicId: string) {
   const route = routeFor(entry, topicId);
   if (!route) return undefined;
   const { board, subject, code } = entry.edition;
   try {
-    return (await getGlossaryTerms(board, route.level, subject, code)).map((term) => term.slug);
+    const terms = await getGlossaryTerms(board, route.level, subject, code);
+    return {
+      href: `${subjectPath(board, route.level, subject, code)}/glossary`,
+      terms: Object.fromEntries(terms.map(({ slug, term, definition }) => [slug, { term, definition }])),
+    };
   } catch {
     return undefined;
   }
+}
+
+export async function glossarySlugs(entry: CourseEntry, topicId: string) {
+  const glossary = await courseGlossary(entry, topicId);
+  return glossary && Object.keys(glossary.terms);
 }
 
 const bodyOf = (item: Item) => revisionOf(item, shownRevision(item) ?? latestRevision(item))?.body;

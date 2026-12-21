@@ -4,7 +4,7 @@ import MotionReadings from "@/components/course/lesson/MotionReadings";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import { describeMotion } from "@/lib/course/motion-graph";
 import { parseNumber } from "@/lib/course/practice/number";
-import type { SessionItem } from "@/lib/course/practice/session";
+import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
 import { track } from "@/lib/course/track";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
 import { ArrowUpRight, Check, ChevronDown, Lightbulb, X } from "lucide-react";
@@ -27,6 +27,12 @@ const FAILED = {
   limit: "Too many checks from your network. Your answer is still here. Try again in a few minutes.",
 };
 
+/** What a question needs from whoever is marking it: a practice set, a lesson or a staff preview. */
+export type Marking = Pick<Practice, "feedback" | "invalid" | "failed" | "busy" | "elsewhere" | "draft" | "submit" | "explain"> & {
+  hint: (id: string) => unknown;
+  session: Pick<PracticeSession, "course"> | null;
+};
+
 /** Points out something missing before anything is sent. */
 function missing(question: PublicQuestion, answer: AnswerInput) {
   if (question.format === "choice") return !answer.choice;
@@ -44,7 +50,7 @@ export default function Question({
   review = false,
   onLeave,
 }: {
-  practice: Practice;
+  practice: Marking;
   item: SessionItem;
   question: PublicQuestion;
   /** Beside “Check answer”. */
