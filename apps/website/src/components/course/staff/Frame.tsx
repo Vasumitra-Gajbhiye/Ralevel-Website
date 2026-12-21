@@ -1,5 +1,6 @@
 import { STAFF_BASE } from "@/lib/course/content/staff-urls";
 import Link from "next/link";
+import TabList from "./TabList";
 import type { ReactNode } from "react";
 
 const TABS = [
@@ -43,7 +44,7 @@ export default function Frame({
         </div>
         {action}
       </header>
-      <nav aria-label="Physics 9702" className="mt-5 flex overflow-x-auto border-b sm:gap-x-1 border-slate-200">
+      <TabList label="Physics 9702">
         {TABS.map(({ id, label, href }) => (
           <Link
             key={id}
@@ -62,7 +63,7 @@ export default function Frame({
             )}
           </Link>
         ))}
-      </nav>
+      </TabList>
       <div className="mt-6">{children}</div>
     </div>
   );

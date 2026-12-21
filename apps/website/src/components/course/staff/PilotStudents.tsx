@@ -151,7 +151,9 @@ function StudentForm({ course, version, student, onDone }: { course: string; ver
             options={OUTCOMES.map((id) => ({ id, label: OUTCOME_LABELS[id] }))}
             onChange={(outcome: Outcome) => change(i, { outcome })}
           />
-          <TextArea label={`Task ${i + 1} note (optional)`} hint="What did they do, or where did they get stuck?" value={tasks[i].note} max={NOTE_MAX} onChange={(note) => change(i, { note })} />
+          {(tasks[i].outcome !== "not_tried" || tasks[i].note) && (
+            <TextArea label={`Task ${i + 1} note (optional)`} hint="What did they do, or where did they get stuck?" value={tasks[i].note} max={NOTE_MAX} onChange={(note) => change(i, { note })} />
+          )}
         </div>
       ))}
       <TextArea label="What would they take away? (optional)" hint="Something they found confusing or didn’t need." value={remove} max={NOTE_MAX} onChange={setRemove} />
