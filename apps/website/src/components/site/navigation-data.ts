@@ -3,12 +3,13 @@ export const navListItems = [
   { title: "Resources", href: "/resources" },
   { title: "Past papers", href: "/past-papers" },
   { title: "Flashcards", href: "/flashcards" },
-  { title: "Practice", href: "/mcq-practice" },
+  { title: "Dashboard", href: "/dashboard" },
 ];
 
 export const moreItems = [
   { title: "Learn", href: "/learn" },
   { title: "Revision notes", href: "/notes" },
+  { title: "Practice", href: "/mcq-practice" },
   { title: "Scholarships", href: "/scholarships" },
   { title: "Blogs", href: "/blogs" },
   { title: "Certificates", href: "/certificates" },

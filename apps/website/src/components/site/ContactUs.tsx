@@ -5,7 +5,7 @@ const groups = {
     ["Resources", "/resources"],
     ["Past papers", "/past-papers"],
     ["Flashcards", "/flashcards"],
-    ["Practice", "/mcq-practice"],
+    ["Dashboard", "/dashboard"],
   ],
   Community: [
     ["Discord", "https://discord.gg/vS7eTFKZfD"],

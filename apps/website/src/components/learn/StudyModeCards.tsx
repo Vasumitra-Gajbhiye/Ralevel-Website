@@ -3,7 +3,7 @@ import {
   BookOpenText,
   Layers,
   Files,
-  ListChecks,
+  LayoutDashboard,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -27,9 +27,9 @@ const tools = [
     color: "bg-teal-100 text-teal-800",
   },
   {
-    title: "Quick practice",
-    href: "/mcq-practice",
-    icon: ListChecks,
+    title: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
     color: "bg-sky-100 text-sky-700",
   },
 ];

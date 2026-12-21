@@ -75,6 +75,7 @@ export default function Navigation() {
   );
   const showAdmin = useAdminEntry(isSignedIn ? user?.id : undefined, roles);
   const extra = [...moreItems];
+  if (isSignedIn) extra.push({ href: "/profile", title: "Profile settings" });
   if (isSignedIn && isStaff(roles))
     extra.push({ href: "/tasks", title: "Tasks" });
   if (showAdmin) extra.push({ href: "/admin", title: "Admin" });
@@ -116,8 +117,8 @@ export default function Navigation() {
         <div className="flex items-center gap-1 sm:gap-5">
           {isSignedIn ? (
             <Link
-              href="/profile"
-              aria-label="Profile"
+              href="/dashboard"
+              aria-label="My study dashboard"
               className="grid size-10 place-items-center rounded-full bg-cyan-50 text-sky-700 ring-1 ring-sky-100"
             >
               {user.imageUrl ? (
