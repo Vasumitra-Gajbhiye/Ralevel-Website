@@ -48,9 +48,17 @@ export async function postReviews(reviews: ReviewInput[]): Promise<boolean> {
   const res = await fetch("/api/flashcards/reviews", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ reviews }),
+    body: JSON.stringify({ reviews, timeZone: browserTimeZone() }),
     // Lets the request finish after the page has closed.
     keepalive: true,
   });
   return res.ok;
+}
+
+function browserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
 }
