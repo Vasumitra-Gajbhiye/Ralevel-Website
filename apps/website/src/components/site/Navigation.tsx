@@ -134,7 +134,7 @@ function HeroNavigation({
             </span>
           </motion.div>
 
-          <div className="hidden lg:flex items-center gap-4 tracking-normal xl:gap-8 xl:tracking-widest">
+          <div className="hidden lg:flex items-center gap-4 tracking-normal xl:gap-6 xl:tracking-wider 2xl:gap-8 2xl:tracking-widest">
             {navItemsFor(isSignedIn).map((item, i) => {
               const isCurrent = isNavItemActive(pathname, item.href);
               return (
@@ -146,7 +146,7 @@ function HeroNavigation({
                 >
                   <Link
                     href={item.href}
-                    className={`relative px-1 py-1 text-sm font-medium transition-all duration-300 ${
+                    className={`relative whitespace-nowrap px-1 py-1 text-sm font-medium transition-all duration-300 ${
                       isCurrent
                         ? scrolled
                           ? "text-blue-600"
@@ -173,7 +173,7 @@ function HeroNavigation({
             {showTasks && (
               <Link
                 href="/tasks"
-                className={`relative px-1 py-1 text-sm font-medium transition-all duration-300 ${
+                className={`relative whitespace-nowrap px-1 py-1 text-sm font-medium transition-all duration-300 ${
                   scrolled ? "text-black hover:text-blue-600" : "text-white hover:scale-110"
                 }`}
               >
@@ -188,7 +188,7 @@ function HeroNavigation({
               >
                 <Link
                   href="/admin"
-                  className={`relative px-1 py-1 text-sm font-medium transition-all duration-300 ${
+                  className={`relative whitespace-nowrap px-1 py-1 text-sm font-medium transition-all duration-300 ${
                     isAdminCurrent
                       ? scrolled
                         ? "text-blue-600"
@@ -287,14 +287,14 @@ function DefaultNavigation({
             </span>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-4 tracking-normal xl:gap-8 xl:tracking-widest">
+          <div className="hidden lg:flex items-center gap-4 tracking-normal xl:gap-6 xl:tracking-wider 2xl:gap-8 2xl:tracking-widest">
             {navItemsFor(isSignedIn).map((item) => {
               const isCurrent = isNavItemActive(pathname, item.href);
               return (
                 <Link
                   key={item.title}
                   href={item.href}
-                  className={`relative px-1 py-1 text-sm font-medium transition-all duration-300 ${
+                  className={`relative whitespace-nowrap px-1 py-1 text-sm font-medium transition-all duration-300 ${
                     isCurrent
                       ? "text-blue-600"
                       : "text-gray-700 hover:text-blue-600"
@@ -320,7 +320,7 @@ function DefaultNavigation({
             {showAdmin && (
               <Link
                 href="/admin"
-                className={`relative px-1 py-1 text-sm font-medium transition-all duration-300 ${
+                className={`relative whitespace-nowrap px-1 py-1 text-sm font-medium transition-all duration-300 ${
                   isAdminCurrent
                     ? "text-blue-600"
                     : "text-gray-700 hover:text-blue-600"
