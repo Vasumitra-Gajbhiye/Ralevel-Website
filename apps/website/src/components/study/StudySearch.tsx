@@ -92,7 +92,7 @@ export default function StudySearch({
           onClick={() => setOpen(true)}
           aria-expanded={open}
           placeholder="Subject, topic or code"
-          className="min-w-0 flex-1 bg-transparent text-base !outline-none placeholder:text-[13px] placeholder:text-slate-500 sm:placeholder:text-[15px]"
+          className="min-w-0 flex-1 self-stretch bg-transparent text-base !outline-none placeholder:text-[13px] placeholder:text-slate-500 sm:placeholder:text-[15px]"
         />
         {query ? (
           <button

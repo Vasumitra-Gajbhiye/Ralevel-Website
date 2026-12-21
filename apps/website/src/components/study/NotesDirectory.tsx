@@ -176,7 +176,7 @@ export default function NotesDirectory({
           Find notes
         </h2>
         <div className="mb-6">
-          <StudyFilter query={query} setQuery={setQuery} placeholder="Search topics, subjects or codes" />
+          <StudyFilter query={query} setQuery={setQuery} placeholder="Search topics or codes" />
         </div>
         {lessons.length > 0 && (
           <div className="mb-8">
