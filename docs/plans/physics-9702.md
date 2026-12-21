@@ -56,8 +56,8 @@ Each row depends on the previous row unless stated otherwise. Every phase starts
 | 2 | One path from homepage to course, chapter and topic | [Merged in #54](physics-9702-navigation.md) |
 | 3 | An excellent 2.1 reader with a working graph and quick view | [Merged in #55, awaiting Physics review](physics-9702-reader.md) |
 | 4 | An inline check, targeted practice and useful feedback | [Merged in #56, awaiting Physics review](physics-9702-practice.md) |
-| 5 | Saved progress, mistakes and the next visit | [Built, awaiting Physics and product review](physics-9702-progress.md) · draft #57 |
-| 6 | Staff review, corrections and controlled AI drafting | Planned |
+| 5 | Saved progress, mistakes and the next visit | [Merged in #57, awaiting Physics and product review](physics-9702-progress.md) |
+| 6 | Staff review, corrections and controlled AI drafting | [Built, awaiting Physics and product review](physics-9702-review.md) · draft PR |
 | 7 | All of Kinematics verified and tested by students | Planned |
 | 8 | Complete AS coverage, structured questions and paper skills | Planned |
 | 9 | Additional A Level content, exam tools and rollout decision | Planned |
