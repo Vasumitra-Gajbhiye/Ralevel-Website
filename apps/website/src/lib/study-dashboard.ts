@@ -99,10 +99,10 @@ export function suggestions(input: SuggestionInput): Suggestion[] {
     list.push({
       id: "mistakes",
       kind: "mistakes",
-      title: others.length ? `Check ${others.length + 1} ideas again` : `Try a new question on ${first.title}`,
-      detail: missedWording(first, mistakes.today) + (others.length ? " You’ll get one new question on each idea." : ""),
+      title: others.length ? `Check ${others.length + 1} ideas again` : first.title.replace(/^./, (c) => c.toUpperCase()),
+      detail: missedWording(first, mistakes.today) + (others.length ? " You’ll get one new question on each idea." : " Here’s a new question on the same idea."),
       href: mistakes.href,
-      action: others.length ? "Start check" : "Try it",
+      action: others.length ? "Start check" : "Try the question",
     });
   }
 

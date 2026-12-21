@@ -87,6 +87,7 @@ function describe(entry: CourseEntry, a: StoredAttempt, explicitEdition: boolean
     {
       question: a.question,
       prompt: toHtml(question.prompt),
+      ...(question.graph && { graph: question.graph }),
       mine:
         question.format === "choice"
           ? { html: toHtml(question.choices.find((c) => c.id === choice)!.md) }

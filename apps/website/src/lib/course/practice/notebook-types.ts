@@ -1,12 +1,14 @@
 // The mistake notebook as a student's browser gets it.
 
 import { daysBetween } from "@/lib/study/days";
+import type { MotionGraph } from "../lessons/types";
 import { dayWording, type AttemptKind } from "./follow-up";
 
 /** One question the student answered. HTML comes from our own Markdown. */
 export type NotebookAnswer = {
   question: string;
   prompt: string;
+  graph?: MotionGraph;
   /** Their choice as HTML, or what they typed as text. */
   mine: { html: string } | { text: string };
   correct: boolean;

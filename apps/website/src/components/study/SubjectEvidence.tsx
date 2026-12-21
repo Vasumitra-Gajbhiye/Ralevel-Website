@@ -11,10 +11,13 @@ export default function SubjectEvidence({
   read,
   lessons,
   notebook,
+  title,
 }: {
   read: number;
   lessons: number;
   notebook: Notebook | null;
+  /** Names the subject when it isn't in the student's list. */
+  title?: string;
 }) {
   const { answered, right } = notebook?.evidence ?? { answered: 0, right: 0 };
   const waiting = countOf(notebook, "due", "later");
@@ -25,7 +28,13 @@ export default function SubjectEvidence({
   ].filter(Boolean);
   if (!parts.length && !waiting) return null;
   return (
-    <div className="flex basis-full flex-wrap items-center gap-x-4 text-sm text-slate-600">
+    <div
+      className={
+        "flex basis-full flex-wrap items-center gap-x-4 text-sm text-slate-600" +
+        (title ? " mt-4 rounded-2xl border border-slate-200 px-5 py-3" : "")
+      }
+    >
+      {title && <h3 className="basis-full font-semibold tracking-tight text-slate-900">{title}</h3>}
       {parts.length > 0 && <p className="py-1">{parts.join(" · ")}</p>}
       {waiting > 0 && (
         <Link href={MISTAKES_HREF} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-sky-700 hover:underline">

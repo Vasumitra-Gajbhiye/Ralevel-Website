@@ -111,7 +111,10 @@ export default function Dashboard({
 
   const readIn = (lesson: SavedLesson) =>
     Object.hasOwn(plan?.marks[lesson.course.split("/").slice(0, 3).join("/")] ?? {}, lesson.topicId);
-  const unread = selected.flatMap((s) => savedLessons.filter((l) => l.subject === s.slug && !readIn(l)));
+  const nameOf = (slug: string) => subjects.find((s) => s.slug === slug)?.subject ?? "";
+  // Someone who has practised a subject is studying it, whether or not it's in their list.
+  const studying = selected.length ? selected.map((s) => s.slug) : practice && notebook?.evidence.answered ? [practice.subject] : [];
+  const unread = studying.flatMap((slug) => savedLessons.filter((l) => l.subject === slug && !readIn(l)));
   const due = (notebook?.items ?? []).filter((item) => item.status === "due").slice(0, MAX_REVIEW);
   const list = suggestions({
     progress: progress ?? [],
@@ -134,15 +137,15 @@ export default function Dashboard({
     next: unread[0] && {
       title: unread[0].title,
       href: unread[0].href,
-      subject: subjects.find((s) => s.slug === unread[0].subject)!.subject,
+      subject: nameOf(unread[0].subject),
     },
     subject: selected[0],
   });
-  const evidence = (slug: string) => {
+  const evidence = (slug: string, title?: string) => {
     const lessons = savedLessons.filter((l) => l.subject === slug);
     const own = practice?.subject === slug;
     if (!settled || (!lessons.length && !own)) return null;
-    return <SubjectEvidence read={lessons.filter(readIn).length} lessons={lessons.length} notebook={own ? notebook : null} />;
+    return <SubjectEvidence read={lessons.filter(readIn).length} lessons={lessons.length} notebook={own ? notebook : null} title={title} />;
   };
   const options = subjects.filter((s) => matchesStudyQuery(s.subject, query));
   const openPicker = () => {
@@ -169,7 +172,7 @@ export default function Dashboard({
           </Link>
         ) : (
           <Link className={textLink} href="/sign-in?redirect_url=/dashboard">
-            Sign in to track flashcard progress <ArrowRight size={16} />
+            {practice ? "Sign in to save your progress" : "Sign in to track flashcard progress"} <ArrowRight size={16} />
           </Link>
         )}
       </div>
@@ -311,9 +314,7 @@ export default function Dashboard({
               </>
             )}
             {sectionsFailed && <p role="status" className="mt-3 text-sm text-slate-600">Your browser is blocking saved sections.</p>}
-            {practice && !selected.some((s) => s.slug === practice.subject) && (
-              <div className="mt-4 empty:hidden">{evidence(practice.subject)}</div>
-            )}
+            {practice && !selected.some((s) => s.slug === practice.subject) && evidence(practice.subject, nameOf(practice.subject))}
             {unlisted.length > 0 && (
               <div className="mt-4">
                 <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} />

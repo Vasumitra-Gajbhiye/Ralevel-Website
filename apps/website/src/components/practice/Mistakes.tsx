@@ -1,6 +1,8 @@
 "use client";
 
 import { useStudy } from "@/components/study/StudyAccount";
+import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
+import { describeMotion } from "@/lib/course/motion-graph";
 import { dayWording, type AttemptKind } from "@/lib/course/practice/follow-up";
 import {
   countOf,
@@ -13,7 +15,7 @@ import { MAX_REVIEW } from "@/lib/course/practice/pick";
 import { reviewHref, setupHref } from "@/lib/course/practice/urls";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import Html from "./Html";
 import { primary, quiet, secondary } from "./Question";
 import { useNotebook } from "./useNotebook";
@@ -247,7 +249,12 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
               <h4 className="mt-5 text-sm font-semibold text-slate-900">Your answers</h4>
               <ol className="ph-no-capture mt-2 space-y-3">
                 {answers.map((answer) => (
-                  <Answered key={`${answer.question} ${answer.day} ${answer.kind}`} answer={answer} today={today} />
+                  <Answered
+                    key={`${answer.question} ${answer.day} ${answer.kind}`}
+                    answer={answer}
+                    today={today}
+                    linked={answer.explain.href === explain.href}
+                  />
                 ))}
               </ol>
             </>
@@ -258,8 +265,10 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
   );
 }
 
-function Answered({ answer, today }: { answer: NotebookAnswer; today: string }) {
+/** `linked` when the idea already links to the same explanation. */
+function Answered({ answer, today, linked }: { answer: NotebookAnswer; today: string; linked: boolean }) {
   const { correct, kind, hint, mine } = answer;
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const about = [capital(dayWording(answer.day, today)), KINDS[kind], hint && "With the hint"].filter(Boolean).join(" · ");
   return (
     <li className="rounded-xl border border-slate-200 p-4 text-base leading-relaxed">
@@ -271,6 +280,17 @@ function Answered({ answer, today }: { answer: NotebookAnswer; today: string }) 
         </span>
       </div>
       <Html html={answer.prompt} className="mt-2 text-slate-900" />
+      {answer.graph && (
+        <div className="mt-2 max-w-[360px]">
+          <VelocityTimeChart
+            id={id + "graph"}
+            graph={answer.graph}
+            show={null}
+            label="Velocity–time graph"
+            description={describeMotion(answer.graph)}
+          />
+        </div>
+      )}
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         <span className="font-semibold text-slate-900">My answer:</span>
         {"html" in mine ? <Html html={mine.html} /> : <span>{mine.text}</span>}
@@ -278,10 +298,12 @@ function Answered({ answer, today }: { answer: NotebookAnswer; today: string }) 
       {!correct && (
         <>
           <Html html={answer.reply} className="mt-2" />
-          <Link href={answer.explain.href} className={quiet}>
-            Read “{answer.explain.title}”
-            <ArrowUpRight aria-hidden size={16} />
-          </Link>
+          {!linked && (
+            <Link href={answer.explain.href} className={quiet}>
+              Read “{answer.explain.title}”
+              <ArrowUpRight aria-hidden size={16} />
+            </Link>
+          )}
         </>
       )}
     </li>
