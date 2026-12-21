@@ -25,8 +25,10 @@ function loadSkipped(owner: Owner): string[] {
 }
 
 /** What the student chose about their suggestions, once the browser has been read. */
-export function useSuggestionState() {
-  const { owner, ready } = useStudy();
+export function useSuggestionState(account: string | undefined) {
+  const { owner: known, ready } = useStudy();
+  // The study account only exists in the pilot. Each student still has their own choices.
+  const owner = known ?? account ?? null;
   const [state, setState] = useState<{ skipped: string[]; cardsDone: boolean } | null>(null);
   useEffect(() => {
     if (!ready) return;

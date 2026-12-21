@@ -213,7 +213,7 @@ export default function PracticeResults({
         )}
       </div>
       <p className="mt-6 text-sm text-slate-600">
-        {!practice.saving && !owner ? (
+        {!practice.saving && (!owner || behind) ? (
           "Your browser is blocking saved progress, so this set will go when you leave."
         ) : !owner ? (
           <>

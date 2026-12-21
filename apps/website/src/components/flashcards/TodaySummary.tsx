@@ -21,7 +21,7 @@ export default function TodaySummary({ today }: { today: TodayResponse }) {
       {today.streak > 0 && (
         <p className="flex items-center justify-center gap-1.5 font-medium text-slate-900">
           <Flame aria-hidden className="h-4 w-4 text-orange-500" />
-          {today.streak === 1 ? "Streak started" : `${today.streak}-day streak`}
+          {today.streak === 1 ? "Streak started" : `${today.streak}-day study streak`}
         </p>
       )}
       {goalDone ? (

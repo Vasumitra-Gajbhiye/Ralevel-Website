@@ -87,7 +87,7 @@ export default function Dashboard({
   const { saved: savedSections, toggle: toggleSection, failed: sectionsFailed } = useSavedSections();
   const plan = useStudyPlan(practice?.course);
   const { notebook, failed: notebookFailed } = useNotebook(practice?.course, { initial: practice?.notebook });
-  const { state: choices, skip, follow } = useSuggestionState();
+  const { state: choices, skip, follow } = useSuggestionState(account);
   const [waited, setWaited] = useState(false);
   useNewDay();
   useEffect(() => {

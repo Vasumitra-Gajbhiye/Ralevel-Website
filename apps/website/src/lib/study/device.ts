@@ -1,7 +1,7 @@
 // Keeps an account's working copy on this device in step with the account.
 // Client-safe. Pure merging first, storage at the end.
 
-import { loadSessions, loadChecks, PRACTICE_EVENT, storeAll, type PracticeSession } from "@/lib/course/practice/session";
+import { loadSessions, loadChecks, loadSeenTimes, PRACTICE_EVENT, storeAll, type PracticeSession } from "@/lib/course/practice/session";
 import { READ_EVENT, READ_KEY } from "@/lib/course/read-marks";
 import { READING_EVENT, READING_KEY } from "@/lib/course/reading";
 import { SAVED_EVENT, SAVED_KEY, sameSection } from "@/lib/course/saved";
@@ -76,6 +76,8 @@ export function applySnapshot(owner: string, snapshot: Snapshot) {
   for (const [place, check] of Object.entries(loadChecks(owner))) checks[place] = mergeSet(checks[place], check);
   // Answers still waiting to be saved count as seen here.
   const seen = { ...next.seen };
+  // Another tab may have saved an answer after this copy was read.
+  for (const [id, at] of Object.entries(loadSeenTimes(owner))) seen[id] = Math.max(seen[id] ?? 0, at);
   for (const op of ops) if (op.type === "attempt") seen[op.id] = Math.max(seen[op.id] ?? 0, op.at);
 
   storeAll(owner, { sets, checks, seen });

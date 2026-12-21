@@ -1,6 +1,6 @@
 "use client";
 
-import { enqueue } from "@/lib/study/outbox";
+import { enqueue, wasRefused } from "@/lib/study/outbox";
 import { forgetGuestWork, guestWork, type GuestWork, leaveWork, wasLeft } from "@/lib/study/guest-work";
 import { useEffect, useState } from "react";
 import { useStudy } from "./StudyAccount";
@@ -24,7 +24,7 @@ const describe = ({ answers, read, saved }: GuestWork) =>
 export default function KeepGuestWork({ className = "" }: { className?: string }) {
   const { owner, ready, sync } = useStudy();
   const [work, setWork] = useState<GuestWork | null>(null);
-  const [state, setState] = useState<"ask" | "adding" | "added" | "failed">("ask");
+  const [state, setState] = useState<"ask" | "adding" | "added" | "partly" | "failed">("ask");
   useEffect(() => {
     if (!ready || !owner) return;
     const found = guestWork();
@@ -37,10 +37,15 @@ export default function KeepGuestWork({ className = "" }: { className?: string }
     if (state === "adding") return;
     setState("adding");
     enqueue(owner, ...work!.ops);
-    if (await sync(true)) {
+    if (!(await sync(true))) setState("failed");
+    else if (work!.ops.some((op) => wasRefused(owner!, op))) {
+      // The only copy of what didn't go is here, so it stays.
+      leaveWork(owner!, work!);
+      setState("partly");
+    } else {
       forgetGuestWork();
       setState("added");
-    } else setState("failed");
+    }
   }
 
   return (
@@ -51,6 +56,8 @@ export default function KeepGuestWork({ className = "" }: { className?: string }
       <p role="status" className="min-w-0 flex-1 basis-72 text-sm leading-relaxed text-slate-700">
         {state === "added" ? (
           "Added to your account."
+        ) : state === "partly" ? (
+          "Some of this couldn’t be added to your account. It’s still on this device, and you’ll see it when you’re signed out."
         ) : state === "failed" ? (
           "Couldn’t reach your account. Everything is still on this device, and we’ll keep trying."
         ) : (
@@ -60,7 +67,7 @@ export default function KeepGuestWork({ className = "" }: { className?: string }
           </>
         )}
       </p>
-      {state === "added" ? null : (
+      {state === "added" || state === "partly" ? null : (
         <div className="flex flex-wrap items-center gap-x-5">
           <button
             type="button"

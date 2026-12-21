@@ -2,7 +2,7 @@
 
 import { readTestClock } from "@/lib/study/clock";
 import { applySnapshot } from "@/lib/study/device";
-import { OUTBOX_EVENT, settle, waiting } from "@/lib/study/outbox";
+import { OUTBOX_EVENT, refuse, settle, waiting } from "@/lib/study/outbox";
 import { browserTimeZone, type Owner } from "@/lib/study/owner";
 import { MAX_OPS, type Snapshot, type SyncOp } from "@/lib/study/sync-types";
 import { useAuth } from "@clerk/nextjs";
@@ -81,7 +81,8 @@ export default function StudyAccount({ children }: { children: ReactNode }) {
               // One change the server can't read must not hold up the rest.
               for (const op of ops) {
                 const one = await send(owner, [op], false);
-                if (one.ok || one.status === 400) settle(owner, [op]);
+                if (one.ok) settle(owner, [op]);
+                else if (one.status === 400) refuse(owner, op);
                 else throw new Error(String(one.status));
               }
               continue;

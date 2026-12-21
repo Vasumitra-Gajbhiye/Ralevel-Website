@@ -345,14 +345,17 @@ export function storeSession(owner: Owner, session: PracticeSession, created = f
 const sameScope = (a: PracticeSession, b: PracticeSession) =>
   a.course === b.course && a.topics.join() === b.topics.join() && a.section === b.section;
 
+/** When each question was last answered on this device. */
+export const loadSeenTimes = (owner: Owner) => parseSeen(read(keyFor(SEEN_KEY, owner)));
+
 /** Question IDs answered on this device, oldest first. */
 export const loadSeen = (owner: Owner) =>
-  Object.entries(parseSeen(read(keyFor(SEEN_KEY, owner))))
+  Object.entries(loadSeenTimes(owner))
     .sort((a, b) => a[1] - b[1])
     .map(([id]) => id);
 
 export const markSeen = (owner: Owner, id: string, now: number) =>
-  write(keyFor(SEEN_KEY, owner), { ...parseSeen(read(keyFor(SEEN_KEY, owner))), [id]: now });
+  write(keyFor(SEEN_KEY, owner), { ...loadSeenTimes(owner), [id]: now });
 
 export const loadChecks = (owner: Owner) => parseChecks(read(keyFor(CHECKS_KEY, owner)));
 export const loadCheck = (owner: Owner, place: string) => loadChecks(owner)[place] ?? null;

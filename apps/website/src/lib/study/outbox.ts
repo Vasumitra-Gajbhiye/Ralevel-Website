@@ -41,6 +41,17 @@ export function enqueue(owner: Owner, ...ops: SyncOp[]) {
 
 export const waiting = (owner: string): SyncOp[] => Object.values(read(owner));
 
+/** What the server couldn't read, as whose and which. Only this visit needs to know. */
+const refused = new Set<string>();
+const refusal = (owner: string, op: SyncOp) => `${owner} ${opKey(op)}`;
+
+/** Takes off a change the server can't read, and remembers that it never arrived. */
+export function refuse(owner: string, op: SyncOp) {
+  refused.add(refusal(owner, op));
+  settle(owner, [op]);
+}
+export const wasRefused = (owner: string, op: SyncOp) => refused.has(refusal(owner, op));
+
 /** Takes off what was sent. A change made since then stays. */
 export function settle(owner: string, sent: readonly SyncOp[]) {
   const queue = read(owner);

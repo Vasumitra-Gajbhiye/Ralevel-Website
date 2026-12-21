@@ -17,6 +17,7 @@ import {
 import type { SetResponse } from "@/lib/course/practice/types";
 import { MISTAKES_HREF, sessionHref, startHref } from "@/lib/course/practice/urls";
 import { track } from "@/lib/course/track";
+import { waiting } from "@/lib/study/outbox";
 import { ArrowLeft, Flag } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -123,11 +124,12 @@ function Session({ start }: { start: Start | null }) {
     if (!completed || done.current === completed.id) return;
     done.current = completed.id;
     // Straight away, so tomorrow's checks are ready wherever the student goes next.
-    void sync();
+    // An answer that is only being saved now can still change what comes back.
+    void sync(!!owner && waiting(owner).length > 0);
     const answered = completed.items.filter((i) => i.attempt).length;
     const source = completed.items.some((i) => i.review) ? "review" : "topic";
     if (answered) track("practice_set_completed", { course: completed.course, id: completed.id, source, answered });
-  }, [completed, sync]);
+  }, [completed, sync, owner]);
 
   const item = session?.items[session.index];
   const question = item && practice.questions[item.ref.id];
