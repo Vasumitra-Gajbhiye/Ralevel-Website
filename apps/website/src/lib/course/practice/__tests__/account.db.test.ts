@@ -813,6 +813,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
       // `p21-cart-readings` is the reserve for this idea. If it's withdrawn, nothing new is left to clear it.
       await answer("p21-train-sign", false);
       await answer("p21-trolley-sign", true, { extra: true });
+      await answer("p21-skateboarder", true, { extra: true });
       env.withdrawn.add("p21-cart-readings");
       env.days = 1;
       const nb = (await notebook()).body;
@@ -842,6 +843,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
         guestAnswer("p21-robot", true, 0, { extra: true }),
         guestAnswer("p21-cyclist", false, 0),
         guestAnswer("p21-swimmer", true, 0, { set: uuid() }),
+        guestAnswer("p21-one-lap", true, 0, { set: uuid() }),
         guestAnswer("p21-drone", true, 1, { set: uuid() }),
         guestAnswer("p21-lift", false, 1, { set: uuid() }),
       ];

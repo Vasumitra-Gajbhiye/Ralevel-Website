@@ -188,9 +188,11 @@ describe("pickLike", () => {
     }
   });
 
-  it("gives nothing for an idea with no new questions left", () => {
-    expect(pickLike(pool, ["j1"], { seen: [], count: 5 }, seeded(1))).toEqual([]);
-    expect(pickLike(pool, ["i1"], { seen: ["i2"], count: 5 }, seeded(1))).toEqual([]);
+  it("goes back over an idea with no new questions left, and says so", () => {
+    expect(pickLike(pool, ["i1"], { seen: ["i2", "i1"], count: 5 }, seeded(1))).toMatchObject([{ question: { id: "i2" }, seen: "repeat" }]);
+    // The only question on its idea.
+    expect(pickLike(pool, ["j1"], { seen: ["j1"], count: 5 }, seeded(1))).toMatchObject([{ question: { id: "j1" }, seen: "repeat" }]);
+    expect(pickLike(pool, ["j1"], { seen: [], count: 5 }, seeded(1))).toMatchObject([{ question: { id: "j1" }, seen: "repeat" }]);
     expect(pickLike(pool, ["nope"], { seen: [], count: 5 }, seeded(1))).toEqual([]);
   });
 });
@@ -310,6 +312,7 @@ describe("questions kept back", () => {
     for (const seed of SEEDS) {
       expect(ids(pickLike(reserved, ["i1", "k1", "j-reserve"], { seen: [], count: 10 }, seeded(seed))).filter((id) => kept.includes(id))).toEqual([]);
     }
-    expect(ids(pickLike(reserved, ["k1"], { seen: [], count: 10 }, seeded(1)))).toEqual([]);
+    // With only the reserve left, the missed question itself comes back instead.
+    expect(pickLike(reserved, ["k1"], { seen: [], count: 10 }, seeded(1))).toMatchObject([{ question: { id: "k1" }, seen: "repeat" }]);
   });
 });

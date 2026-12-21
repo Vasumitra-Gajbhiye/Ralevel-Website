@@ -108,15 +108,15 @@ export default function PracticeResults({
                   <Link href={read.explain.href} className="font-medium text-sky-800 underline underline-offset-4">
                     {read.explain.title}
                   </Link>
-                  , then try new questions on the same {r.missed.length > 1 && !same ? "ideas" : "idea"}.
+                  , then try more questions on the same {r.missed.length > 1 && !same ? "ideas" : "idea"}.
                 </>
               ) : (
-                "Go over what you missed, then try new questions on the same ideas."
+                "Go over what you missed, then try more questions on the same ideas."
               )}
             </p>
             {empty ? (
               <p role="status" className="mt-4 text-slate-800">
-                We don’t have a new question on that right now. Your worked solutions are below.
+                We couldn’t open more questions just now. Your worked solutions are below.
               </p>
             ) : (
               <button type="button" className={`${primary} mt-4`} onClick={() => onMore(r.missed.map((i) => i.ref.id))}>
