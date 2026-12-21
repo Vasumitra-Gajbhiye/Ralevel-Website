@@ -88,7 +88,10 @@ export default function StudySearch({
         )}
       </div>
       {open && (
-        <Command.List className="absolute inset-x-0 top-full mt-2 max-h-[min(45dvh,360px)] overflow-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+        <Command.List
+          onMouseDown={(event) => event.preventDefault()}
+          className="absolute inset-x-0 top-full mt-2 max-h-[min(45dvh,360px)] overflow-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+        >
           <Command.Empty className="p-4 text-sm text-slate-600">
             No matches. Try a subject or syllabus code.
           </Command.Empty>
