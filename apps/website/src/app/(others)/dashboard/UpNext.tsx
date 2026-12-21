@@ -93,6 +93,8 @@ export default function UpNext({
   // What is on the screen stays put when something arrives later, so the
   // button never changes under a student's finger.
   const next = currentSuggestion(suggestions, skipped, shown);
+  // A question kept for today is easy to miss behind something left half done.
+  const due = suggestions.find((s) => s.kind === "mistakes" && s.id !== next.id && !skipped.includes(s.id));
   useEffect(() => {
     if (settled) setShown(next.id);
   }, [settled, next.id]);
@@ -154,6 +156,19 @@ export default function UpNext({
               </button>
             )}
           </div>
+          {due && (
+            <p className="mt-2 text-sm text-slate-700">
+              Also ready today:{" "}
+              <Link
+                href={due.href}
+                prefetch={false}
+                onClick={() => track("dashboard_suggestion_followed", { suggestion: due.kind })}
+                className="inline-flex min-h-11 items-center font-semibold text-sky-800 underline underline-offset-4"
+              >
+                {due.title}
+              </Link>
+            </p>
+          )}
         </>
       ) : (
         <>

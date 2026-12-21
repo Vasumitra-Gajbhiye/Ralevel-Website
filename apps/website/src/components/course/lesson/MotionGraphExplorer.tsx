@@ -128,7 +128,10 @@ export default function MotionGraphExplorer({
   const tried = sameGraph(graph, { ...first, end: prediction.next.end });
 
   useEffect(() => {
-    if (exploring) feedback.current?.focus({ preventScroll: true });
+    if (!exploring) return;
+    feedback.current?.focus({ preventScroll: true });
+    // The choices are gone, so the page has moved up. Keep the verdict clear of the bars at the top.
+    feedback.current?.scrollIntoView({ block: "nearest" });
   }, [exploring]);
 
   // Reads the result once the student pauses, not at every step of a slider.
@@ -209,7 +212,7 @@ export default function MotionGraphExplorer({
             <div
               ref={feedback}
               tabIndex={-1}
-              className="space-y-3 rounded-xl bg-sky-50 p-4 text-sm leading-relaxed text-slate-700 focus:!outline-none"
+              className="scroll-mt-40 space-y-3 rounded-xl bg-sky-50 p-4 text-sm leading-relaxed text-slate-700 focus:!outline-none"
             >
               {answer !== null && (
                 <p>

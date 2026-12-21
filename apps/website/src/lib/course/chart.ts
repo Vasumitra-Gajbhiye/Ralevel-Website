@@ -30,6 +30,7 @@ export const CHART_NAMES: Record<ChartQuantity, { name: string; unit: string; sp
 };
 
 type Piece = { from: ChartPoint; to: ChartPoint };
+const spokenValue = (n: number, unit: string) => `${formatValue(n)} ${Math.abs(n) === 1 ? unit.replace(/^(metre|second)s/, "$1") : unit}`;
 const isCurve = ({ from, to }: Piece) => from.gradient !== undefined && to.gradient !== undefined;
 const width = ({ from, to }: Piece) => to.t - from.t;
 
@@ -161,13 +162,13 @@ export function describeChart(chart: MotionChart): string {
       const bend = Math.abs(a - b) < 1e-9 ? "" : a < b ? " that gets steeper" : " that gets less steep";
       return `${time}, a curve from ${formatValue(from.y)} to ${formatValue(to.y)} ${spoken}${bend}.`;
     }
-    if (from.y === to.y) return `${time}, level at ${formatValue(from.y)} ${spoken}.`;
+    if (from.y === to.y) return `${time}, level at ${spokenValue(from.y, spoken)}.`;
     return `${time}, a straight line from ${formatValue(from.y)} to ${formatValue(to.y)} ${spoken}.`;
   });
   const ends = tangentEnds(chart);
   if (ends) {
-    const [a, b] = ends.map((p) => `${formatValue(p.y)} ${spoken} at ${formatValue(p.t)} seconds`);
-    parts.push(`A dashed tangent touches the curve at ${formatValue(chart.tangent!.at)} seconds. It passes through ${a} and ${b}.`);
+    const [a, b] = ends.map((p) => `${spokenValue(p.y, spoken)} at ${spokenValue(p.t, "seconds")}`);
+    parts.push(`A dashed tangent touches the curve at ${spokenValue(chart.tangent!.at, "seconds")}. It passes through ${a} and ${b}.`);
   }
   return parts.join(" ");
 }

@@ -775,7 +775,7 @@ What does the cyclist’s displacement–time graph look like?`,
       },
     ],
     otherwise: md`The velocity at one instant is the gradient of the tangent there: $(32 - 0) \div (6.0 - 2.0)$.`,
-    hint: "Two gradients are possible here. Which line has the car’s velocity at that instant?",
+    hint: "The curve gets steeper all the time. Which line has the same steepness as the curve at 4.0 s?",
     right: md`The tangent’s gradient is $(32 - 0) \div (6.0 - 2.0) = 8.0\ \text{m s}^{-1}$.`,
     solution: [
       { title: "Choose the tangent", md: "Its gradient gives the velocity at 4.0 s. A line from the origin to the curve would give the average instead." },
@@ -1695,7 +1695,7 @@ The student plots $h$ against $t^2$ and uses the gradient to find $g$. What happ
     skill: "measure-g",
     points: ["2.1.8"],
     difficulty: 2,
-    prompt: md`A student drops a ball from rest from several heights $h$ and times each fall, $t$. They want a straight line through the origin with a gradient of $\tfrac{1}{2}g$.
+    prompt: md`A student drops a ball from rest from several heights $h$ and times each fall, $t$. Ignore air resistance. They want a straight line through the origin with a gradient of $\tfrac{1}{2}g$.
 
 What should they plot?`,
     choices: [
@@ -1718,7 +1718,7 @@ What should they plot?`,
       },
     ],
     answer: "b",
-    hint: md`Compare $h = \tfrac{1}{2}gt^2$ with $y = mx$. Which part is $y$, and which is $x$?`,
+    hint: "Which equation links the height, the time and g for a fall from rest? Compare it with y = mx.",
     right: md`$h = \tfrac{1}{2}g \times t^2$ has the form $y = mx$, with $h$ as $y$, $t^2$ as $x$ and $\tfrac{1}{2}g$ as the gradient.`,
     solution: [
       { title: "Write the equation", md: md`The ball starts from rest, so $h = \tfrac{1}{2}gt^2$.` },

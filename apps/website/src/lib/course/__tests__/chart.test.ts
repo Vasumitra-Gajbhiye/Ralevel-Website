@@ -51,7 +51,7 @@ describe("a drawn graph", () => {
   it("is described in values, without saying what they mean", () => {
     const text = describeChart(curve);
     expect(text).toContain("a curve from 0 to 12 metres that gets steeper");
-    expect(text).toContain("It passes through 1 metres at 1 seconds and 10 metres at 4 seconds.");
+    expect(text).toContain("It passes through 1 metre at 1 second and 10 metres at 4 seconds.");
     expect(describeChart(line([0, 4], [2, 4], [4, 0]))).toBe(
       "From 0 to 2 seconds, level at 4 metres per second. From 2 to 4 seconds, a straight line from 4 to 0 metres per second.",
     );
