@@ -146,7 +146,7 @@ export default function SubjectGrid({
   const { saved, toggle, failed } = useSaved();
   const order = [...saved, ...priority, ...(home ? defaults : [])];
   const rank = (slug: string) =>
-    order.includes(slug) ? order.indexOf(slug) : Infinity;
+    order.includes(slug) ? order.indexOf(slug) : order.length;
   const sorted = [...subjects].sort((a, b) => rank(a.slug) - rank(b.slug));
   const visible = home ? sorted.slice(0, 6) : sorted;
   return (
@@ -173,8 +173,9 @@ export default function SubjectGrid({
                 {section && (
                   <span className="block text-xs font-normal tracking-normal text-slate-500">
                     {section === "#papers"
-                      ? papers.length + " paper sets"
-                      : notes + " resources"}
+                      ? papers.length +
+                        (papers.length === 1 ? " paper set" : " paper sets")
+                      : notes + (notes === 1 ? " resource" : " resources")}
                   </span>
                 )}
               </span>

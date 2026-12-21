@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { sets, missedQuestions, type Question } from "@/lib/quick-practice";
@@ -26,6 +26,11 @@ function Round({
   const [revealed, setRevealed] = useState(false);
   const q = questions[results.length];
   const missed = missedQuestions(questions, results);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "nearest" });
+  }, [q]);
   function next(correct: boolean) {
     setResults([...results, correct]);
     setChoice(null);
@@ -42,7 +47,11 @@ function Round({
         aria-live="polite"
         className="mt-8 space-y-5 rounded-2xl border border-slate-200 p-6"
       >
-        <h2 className="study-section">
+        <h2
+          ref={heading}
+          tabIndex={-1}
+          className="study-section scroll-mt-28 focus:!outline-none"
+        >
           {subject} · {results.length - missed.length} of {results.length}{" "}
           correct
         </h2>
@@ -96,8 +105,10 @@ function Round({
         />
       </div>
       <h3
+        ref={heading}
+        tabIndex={-1}
         aria-live="polite"
-        className="mb-6 text-xl font-medium leading-relaxed tracking-tight"
+        className="scroll-mt-40 focus:!outline-none mb-6 text-xl font-medium leading-relaxed tracking-tight"
       >
         {q.prompt}
       </h3>

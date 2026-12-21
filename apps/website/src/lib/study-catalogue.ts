@@ -121,12 +121,12 @@ export function filterSubjects(
   board = "",
   year = "",
 ) {
-  return subjects.filter(
-    (s) =>
-      matchesStudyQuery(subjectKeywords(s), query) &&
-      ((!board && !year) ||
-        s.papers.some(
-          (p) => (!board || p.board === board) && (!year || p.year === year),
-        )),
-  );
+  return subjects.flatMap((subject) => {
+    if (!matchesStudyQuery(subjectKeywords(subject), query)) return [];
+    if (!board && !year) return [subject];
+    const papers = subject.papers.filter(
+      (p) => (!board || p.board === board) && (!year || p.year === year),
+    );
+    return papers.length ? [{ ...subject, papers }] : [];
+  });
 }

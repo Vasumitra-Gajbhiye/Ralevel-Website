@@ -20,7 +20,7 @@ type SubjectRow = Pick<StudySubject, "subject" | "slug" | "notes"> & {
 // Project only public fields. Keep URLs, CMS drafts and lesson bodies out of the search bundle.
 export function getStudySubjects() {
   return cachedQuery(
-    ["study", "subjects"],
+    ["study", "subjects-v2"],
     async () => {
       await connectDB();
       const rows = await resources2Data.aggregate<SubjectRow>([
@@ -55,7 +55,7 @@ export function getStudySubjects() {
               syllabus.flatMap(
                 (s) =>
                   s.title
-                    ?.match(/\b(?!20[0-9]{2}\b)(?:\d{4}|[A-Z]\w{3,5})\b/g)
+                    ?.match(/\b(?!20[0-9]{2}\b)(?:\d{4}|[A-Z0-9]{3,6})\b/g)
                     ?.filter((code) => /\d/.test(code)) ?? [],
               ),
             ),

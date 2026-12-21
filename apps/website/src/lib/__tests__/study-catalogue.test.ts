@@ -63,7 +63,7 @@ describe("study catalogue", () => {
   it("matches board and year on the same paper", () => {
     expect(filterSubjects(subjects, "", "Edexcel", "2025")).toEqual([]);
     expect(filterSubjects(subjects, "9702", "CAIE", "2025")).toEqual([
-      subjects[0],
+      { ...subjects[0], papers: [subjects[0].papers[1]] },
     ]);
   });
 });
