@@ -18,6 +18,9 @@ import {
   getStudyProgress,
   type OverviewSubject,
 } from "@/lib/flashcards/stats";
+import { getCourses } from "@/lib/course/catalogue";
+import { matchCourses } from "@/lib/course/view";
+import { profileCourses } from "@/lib/profile-courses";
 import { matchCourse } from "@/lib/study-dashboard";
 import Dashboard from "./Dashboard";
 
@@ -27,8 +30,10 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
-  const [session, subjects, decks] = await Promise.all([
+  const [session, courseList, subjects, decks] = await Promise.all([
     getAuthSession(),
+    // Course links are a shortcut, so the dashboard loads without them.
+    getCourses().catch(() => []),
     getStudySubjects(),
     getStudyDecks(),
   ]);
@@ -73,6 +78,13 @@ export default async function DashboardPage() {
       courses.set(found.slug, [...(courses.get(found.slug) ?? []), label]);
     }
   }
+  // Link to a course only when the student's own board and code match it.
+  const courseHrefs = new Map(
+    (profile ? matchCourses(courseList, profileCourses(profile)).matched : []).map((m) => [
+      m.course.subject,
+      m.href,
+    ]),
+  );
   const sitting = profile?.boards
     .flatMap((board) => upcomingSittings(board))
     .filter((s) => profile.examSession.includes(s.key))
@@ -94,6 +106,7 @@ export default async function DashboardPage() {
         notes: s.notes > 0,
         papers: s.papers.length > 0,
         decks: deckSubjects.has(s.slug),
+        courseHref: courseHrefs.get(s.slug),
       }))}
       unmatched={[...unmatched]}
       decks={decks.map(({ title, href, cardCount, name }) => ({
