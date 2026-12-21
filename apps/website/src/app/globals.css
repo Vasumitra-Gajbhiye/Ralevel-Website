@@ -130,3 +130,23 @@ article h2 .counter-h2::before {
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .study-wrap {
+    @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8;
+  }
+  .study-title {
+    @apply text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl;
+  }
+  .study-section {
+    @apply text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl;
+  }
+  .study-input {
+    @apply h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100;
+  }
+}
+#content, #content [id] { scroll-margin-top: 6rem; }
+:where(header, #content, footer) :focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+}

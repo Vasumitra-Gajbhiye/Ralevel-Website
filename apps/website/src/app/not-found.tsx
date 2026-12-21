@@ -45,8 +45,8 @@ const slowSpin: Variants = {
 
 export default function NotFound() {
   return (
-    <main>
-      <Navigation variant="hero" />
+    <main id="content">
+      <Navigation />
       <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-[#081227] via-[#091b3a] to-[#0b1730] relative overflow-hidden text-white">
         {/* Background motion layer */}
         <motion.div

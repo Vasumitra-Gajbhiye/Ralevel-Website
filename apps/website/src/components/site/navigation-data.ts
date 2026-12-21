@@ -1,15 +1,22 @@
 export const navListItems = [
   { title: "Home", href: "/" },
-  { title: "Certificates", href: "/certificates" },
   { title: "Resources", href: "/resources" },
+  { title: "Past papers", href: "/past-papers" },
   { title: "Flashcards", href: "/flashcards" },
-  { title: "Scholarships", href: "/scholarships" },
-  { title: "Blogs", href: "/blogs" },
-  { title: "Apply", href: "/apply" },
+  { title: "Practice", href: "/mcq-practice" },
 ];
 
-/** Active on the item's own page and anything beneath it (except Home). */
+export const moreItems = [
+  { title: "Learn", href: "/learn" },
+  { title: "Revision notes", href: "/notes" },
+  { title: "Scholarships", href: "/scholarships" },
+  { title: "Blogs", href: "/blogs" },
+  { title: "Certificates", href: "/certificates" },
+  { title: "Apply", href: "/apply" },
+  { title: "About us", href: "/about" },
+];
+
 export function isNavItemActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/mcq-practice" && pathname === "/theory-practice") return true;
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
