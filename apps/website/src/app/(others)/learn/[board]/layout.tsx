@@ -1,10 +1,13 @@
-import { BOARD_SLUGS, isValidBoardSlug } from "@/lib/boards";
+import { isValidBoardSlug } from "@/lib/boards";
+import { getPublishedCurriculumPaths } from "@/lib/data/curriculum";
 import { notFound } from "next/navigation";
 
+// Only boards with a course are built ahead, so only they reach the sitemap.
 // Leave dynamicParams on: turning it off here also blocks every nested course
 // and lesson that wasn't known at build time. Unknown boards 404 below.
-export function generateStaticParams() {
-  return BOARD_SLUGS.map((board) => ({ board }));
+export async function generateStaticParams() {
+  const paths = await getPublishedCurriculumPaths();
+  return [...new Set(paths.map(({ board }) => board))].map((board) => ({ board }));
 }
 
 export default async function BoardLayout({

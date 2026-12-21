@@ -4,6 +4,7 @@ import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import { getChapterGuide, readCourse, type CourseRoute } from "@/lib/course/catalogue";
 import { chapterUrl, FULL_COURSE_LEVEL } from "@/lib/course/urls";
 import { chapterInView, publishedLessons } from "@/lib/course/view";
+import { getChapterPathsForStaticParams } from "@/lib/data/curriculum";
 import { countChapterMcqs } from "@/lib/data/mcq";
 import { getChapterCardTopics } from "@/lib/data/topic-cards";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -13,6 +14,10 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 export const revalidate = 86400;
+
+export async function generateStaticParams() {
+  return getChapterPathsForStaticParams();
+}
 
 type Props = {
   params: Promise<CourseRoute & { chapter: string }>;

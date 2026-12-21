@@ -83,6 +83,24 @@ export async function getSubjectPathsForStaticParams(): Promise<SubjectPath[]> {
   }, []);
 }
 
+export async function getChapterPathsForStaticParams() {
+  const paths = await getPublishedCurriculumPaths();
+  return [
+    ...new Map(
+      paths.map((path) => [
+        [path.board, path.level, path.subject, path.code, path.chapterSlug].join(),
+        {
+          board: path.board,
+          level: path.level,
+          subject: path.subject,
+          subjectCode: path.code,
+          chapter: path.chapterSlug,
+        },
+      ]),
+    ).values(),
+  ];
+}
+
 export async function getTopicPathsForStaticParams() {
   const paths = await getPublishedCurriculumPaths();
   return paths.map((path) => ({
