@@ -6,18 +6,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  formatBoardLabel,
-  formatChapterLabel,
-  formatLevelLabel,
-  formatSubjectLabel,
-} from "@/lib/curriculum-labels";
-import {
-  boardPath,
-  chapterPath,
-  levelPath,
-  subjectPath,
-} from "@/lib/curriculum-routes";
+import { formatChapterLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
+import { chapterPath, subjectPath } from "@/lib/curriculum-routes";
 import Link from "next/link";
 import { Fragment } from "react";
 
@@ -47,10 +37,8 @@ export function getSubjectBreadcrumbSegments({
   const subjectHref = subjectPath(board, level, subject, subjectCode);
   const subjectLabel = `${formatSubjectLabel(subject)} ${subjectCode}`;
 
-  const segments: BreadcrumbSegment[] = [
-    { label: formatBoardLabel(board), href: boardPath(board) },
-    { label: formatLevelLabel(level), href: levelPath(board, level) },
-  ];
+  // The course already names its board and level, so nobody picks them twice.
+  const segments: BreadcrumbSegment[] = [{ label: "Revision notes", href: "/notes" }];
 
   if (chapter) {
     segments.push({ label: subjectLabel, href: subjectHref });
