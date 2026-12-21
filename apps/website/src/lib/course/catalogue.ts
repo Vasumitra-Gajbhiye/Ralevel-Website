@@ -11,7 +11,7 @@ import connectDB from "@/lib/mongodb";
 import type { StudyLink } from "@/lib/study-catalogue";
 import subjectGuide from "@/models/subjectGuide";
 import Topic from "@/models/Topic";
-import { normalizeLevel, sortBySyllabusId } from "./ids";
+import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
 import { pilotEntry } from "./pilot";
 import { defaultEntry, entryForUrl, type CourseEntry } from "./registry";
 import { getCourseTree, getLesson } from "./server";
@@ -174,11 +174,11 @@ export type ChapterGuide = {
   chapterSummary: string;
 };
 
-type GuideDoc = { subjectName?: string; chapters?: (Partial<ChapterGuide> & { slug?: string })[] };
+type GuideDoc = { board?: string; subjectName?: string; chapters?: (Partial<ChapterGuide> & { slug?: string })[] };
 
 /**
- * The older chapter guide. It is matched by exam code and slug only, and some
- * codes have two documents, so take the fullest copy for the same subject.
+ * The older chapter guide. Some codes have two documents, so take the
+ * fullest copy for the same board and subject.
  */
 export function getChapterGuide(course: { board: string; subject: string; code: string }, chapter: { id: string; slug: string }) {
   const entry = defaultEntry({ ...course, board: course.board as CourseEntry["edition"]["board"] });
@@ -188,10 +188,11 @@ export function getChapterGuide(course: { board: string; subject: string; code: 
     async (): Promise<ChapterGuide | null> => {
       await connectDB();
       const docs = await subjectGuide
-        .find({ examCode: course.code, "chapters.slug": slug }, { subjectName: 1, "chapters.$": 1 })
+        .find({ examCode: course.code, "chapters.slug": slug }, { board: 1, subjectName: 1, "chapters.$": 1 })
         .sort({ _id: 1 })
         .lean<GuideDoc[]>();
       const guides = docs
+        .filter((doc) => !doc.board || normalizeBoard(doc.board) === course.board)
         .filter((doc) => !doc.subjectName || doc.subjectName.toLowerCase() === formatSubjectLabel(course.subject).toLowerCase())
         .flatMap((doc) => doc.chapters ?? [])
         .map((c) => ({

@@ -239,6 +239,7 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
           examinerTips: ["Show units."],
         }),
         guide({ slug: "kinematics", introduction: "Wrong subject, and longest of all, to prove it is ignored." }, { subjectName: "Chemistry" }),
+        guide({ slug: "kinematics", introduction: "Wrong board, and longest of all, to prove it is ignored too." }, { board: "aqa" }),
       ]);
       const result = await catalogue.getChapterGuide(physics, { id: "2", slug: "kinematics" });
       expect(result).toMatchObject({
