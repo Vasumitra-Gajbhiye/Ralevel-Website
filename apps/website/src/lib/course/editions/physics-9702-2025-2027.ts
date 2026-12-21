@@ -387,6 +387,18 @@ export const PHYSICS_9702_2025_2027_ASSOCIATIONS: EditionAssociations = {
           searchTerms: ["projectile projectiles perpendicular horizontal vertical"],
         },
       ],
+      // Proposed. A reviewer confirms that each block really covers its point.
+      evidence: {
+        "2.1.1": { section: "quantities", explain: "distance-and-displacement", example: "average-velocity" },
+        "2.1.2": { section: "motion-graphs", explain: "reading-velocity-graphs", example: "three-graphs" },
+        "2.1.3": { section: "motion-graphs", explain: "area-with-signs", example: "starting-backwards" },
+        "2.1.4": { section: "motion-graphs", explain: "tangents", example: "secant-tangent" },
+        "2.1.5": { section: "motion-graphs", explain: "gradient-and-area", example: "starting-backwards" },
+        "2.1.6": { section: "equations", explain: "deriving-the-equations", example: "area-split" },
+        "2.1.7": { section: "equations", explain: "choosing-an-equation", example: "converting-units" },
+        "2.1.8": { section: "free-fall", explain: "finding-g", example: "sample-readings" },
+        "2.1.9": { section: "projectiles", explain: "separate-directions", example: "off-the-table" },
+      },
     },
   ],
   headings: [

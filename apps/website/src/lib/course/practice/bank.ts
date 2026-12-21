@@ -8,6 +8,7 @@ import { liveCourse, type LiveCourse } from "../content/live";
 import { pilotEntry } from "../pilot";
 import { COURSE_ENTRIES, findEntry, type CourseEntry } from "../registry";
 import { questionBanks } from "../questions";
+import { checkRefs } from "../questions/placed";
 import type { Question, QuestionBank } from "../questions/types";
 import { lessonUrl } from "../urls";
 import { setupHref } from "./urls";
@@ -18,6 +19,7 @@ import type {
   AnswerInput,
   CheckResult,
   LessonRef,
+  PlacedCheck,
   PublicQuestion,
   QuestionRef,
   QuestionSummary,
@@ -73,7 +75,7 @@ function summariesOf(banks: readonly QuestionBank[], topics?: readonly string[])
   return banks
     .filter((bank) => !topics || topics.includes(bank.topicId))
     .flatMap((bank) => {
-      const checks = Object.values(bank.checks);
+      const checks = checkRefs(bank);
       return currentQuestions(bank).map((q) => ({
         id: q.id,
         revision: q.revision,
@@ -147,6 +149,7 @@ export function toPublic(bank: QuestionBank, q: Question, order?: string[]): Pub
     prompt: toHtml(q.prompt),
     hint: toHtml(q.hint),
     ...(q.graph && { graph: q.graph }),
+    ...(q.chart && { chart: q.chart }),
     approved: isApproved(q.review),
   };
   if (q.format === "number") return { ...shared, format: "number", units: [...q.units] };
@@ -158,7 +161,10 @@ export function toPublic(bank: QuestionBank, q: Question, order?: string[]): Pub
     ...shared,
     format: "choice",
     order: shown,
-    choices: shown.map((id) => ({ id, html: toHtml(q.choices.find((c) => c.id === id)!.md) })),
+    choices: shown.map((id) => {
+      const { md, chart } = q.choices.find((c) => c.id === id)!;
+      return { id, html: toHtml(md), ...(chart && { chart }) };
+    }),
   };
 }
 
@@ -299,9 +305,13 @@ export function respondTo(
   };
 }
 
-/** The question at the end of a lesson section, or null when there isn't one. */
-export function sectionCheck(entry: LiveCourse, topicId: string, section: string): PublicQuestion | null {
+/** A lesson's own questions for one section, in reading order. Any that can't be used now are left out. */
+export function sectionChecks(entry: LiveCourse, topicId: string, section: string): PlacedCheck[] {
   const bank = entry.banks.find((b) => b.topicId === topicId);
-  const question = bank && currentQuestions(bank).find((q) => q.id === bank.checks[section]);
-  return bank && question ? toPublic(bank, question) : null;
+  if (!bank) return [];
+  const current = currentQuestions(bank);
+  return (bank.checks[section] ?? []).flatMap(({ question: id, after, title }) => {
+    const question = current.find((q) => q.id === id);
+    return question ? [{ question: toPublic(bank, question), after, title }] : [];
+  });
 }

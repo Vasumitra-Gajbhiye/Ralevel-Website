@@ -4,6 +4,7 @@
 // Not yet checked by a Physics reviewer, so they are shown only while the
 // local pilot is on. Raise a question's `revision` with every change.
 
+import type { MotionChart } from "../chart";
 import type { Review } from "../types";
 import type { ChoiceQuestion, NumberQuestion, Question, QuestionBank } from "./types";
 
@@ -14,6 +15,11 @@ const review: Review = { status: "unverified", note: "Draft. Awaiting a Physics 
 type Shared = "course" | "topicId" | "review" | "marks" | "revision";
 const base = { course: COURSE, topicId: "2.1", review, marks: 1, revision: 1 } as const;
 const choice = (q: Omit<ChoiceQuestion, "format" | Shared>): ChoiceQuestion => ({ ...base, format: "choice", ...q });
+/** A graph on the axes that a question's other graphs share. */
+const chartOn = (axes: Omit<MotionChart, "points">) => (...points: [t: number, y: number, gradient?: number][]): MotionChart => ({
+  ...axes,
+  points: points.map(([t, y, gradient]) => ({ t, y, ...(gradient !== undefined && { gradient }) })),
+});
 const number = (q: Omit<NumberQuestion, "format" | Shared>): NumberQuestion => ({ ...base, format: "number", ...q });
 
 /* ----------------------------- Describing motion ---------------------------- */
@@ -247,7 +253,218 @@ const gradients = { section: "motion-graphs", block: "gradient-and-area", title:
 const tangents = { section: "motion-graphs", block: "tangents", title: "Finding the velocity at one instant" } as const;
 const reading = { section: "motion-graphs", block: "reading-velocity-graphs", title: "What the line’s height tells you" } as const;
 
+const route = chartOn({ shows: "displacement", time: { max: 10, step: 1 }, values: { min: -8, max: 16, step: 8 } });
+const liftAcceleration = chartOn({ shows: "acceleration", time: { max: 10, step: 1 }, values: { min: -4, max: 4, step: 2 } });
+
 const graphs: Question[] = [
+  choice({
+    id: "p21-robot-route",
+    skill: "reading-graphs",
+    points: ["2.1.2"],
+    difficulty: 2,
+    prompt: "A delivery robot drives 8 m forwards in 2 s, waits for 3 s, then drives back to its starting point in 4 s. Each time it moves, its velocity is steady.\n\nWhich displacement–time graph shows this?",
+    choices: [
+      {
+        id: "a",
+        md: "Up from 0 to 8 m at 2 s, level at 8 m until 5 s, then up again to 16 m at 9 s",
+        chart: route([0, 0], [2, 8], [5, 8], [9, 16]),
+        reply: "This line shows the **distance** the robot travels, 16 m in all. Driving back brings it closer to its start, so its displacement must fall from 8 m to 0.",
+        misconception: "distance-as-displacement",
+      },
+      {
+        id: "b",
+        md: "Up from 0 to 8 m at 2 s, level at 8 m until 5 s, then down to 0 at 9 s",
+        chart: route([0, 0], [2, 8], [5, 8], [9, 0]),
+      },
+      {
+        id: "c",
+        md: "Up from 0 to 8 m at 2 s, level at 8 m until 5 s, then down past 0 to −8 m at 9 s",
+        chart: route([0, 0], [2, 8], [5, 8], [9, -8]),
+        reply: "The robot does drive backwards, so the line should slope down. But this line ends at −8 m, which is 8 m **behind** the start. The robot stops when it gets back, at 0.",
+      },
+      {
+        id: "d",
+        md: "Up from 0 to 8 m at 2 s, level at 8 m until 5 s, then down to 0 at 7 s and level until 9 s",
+        chart: route([0, 0], [2, 8], [5, 8], [7, 0], [9, 0]),
+        reply: "This robot gets back in 2 s, from 5 s to 7 s. The question says it takes 4 s, so the line should reach 0 at 9 s. Driving back more slowly makes the slope less steep.",
+      },
+    ],
+    answer: "b",
+    hint: "Where is the robot, compared with its start, at 2 s, at 5 s and at 9 s?",
+    right: "The line rises to 8 m, stays level while the robot waits, then falls to 0 at 9 s. The way back takes twice as long, so that slope is half as steep.",
+    solution: [
+      { title: "Moving forwards", md: "In 2 s the displacement rises steadily from 0 to 8 m." },
+      { title: "Waiting", md: "The robot stays 8 m from its start, so the line is level from 2 s to 5 s." },
+      { title: "Coming back", md: "At 9 s the robot is at its start, so its displacement is 0. The velocity is steady, so the line is straight." },
+    ],
+    explain: reading,
+  }),
+  choice({
+    id: "p21-lift-acceleration",
+    skill: "reading-graphs",
+    points: ["2.1.2", "2.1.5"],
+    difficulty: 2,
+    prompt: "The graph shows the velocity of a lift. Up is positive.\n\nWhich acceleration–time graph matches it?",
+    chart: chartOn({ shows: "velocity", time: { max: 10, step: 1 }, values: { min: 0, max: 8, step: 2 } })([0, 0], [2, 6], [6, 6], [9, 0]),
+    choices: [
+      {
+        id: "a",
+        md: "Up from 0 to 3 at 2 s, level at 3 until 6 s, then down to 0 at 9 s",
+        chart: liftAcceleration([0, 0], [2, 3], [6, 3], [9, 0]),
+        reply: "This copies the shape of the velocity graph. The acceleration is that graph’s **gradient**. From 0 s to 2 s the gradient is the same all the way, so the acceleration stays at one value.",
+        misconception: "height-for-gradient",
+      },
+      {
+        id: "b",
+        md: "Level at 3 until 2 s, 0 until 6 s, then level at 2 until 9 s",
+        chart: liftAcceleration([0, 3], [2, 3], [2, 0], [6, 0], [6, 2], [9, 2]),
+        reply: md`The first two parts are right. From 6 s to 9 s the velocity falls, so the gradient is negative: $(0 - 6) \div 3 = -2\ \text{m s}^{-2}$.`,
+        misconception: "gradient-sign",
+      },
+      {
+        id: "c",
+        md: "Level at 3 until 6 s, then level at −2 until 9 s",
+        chart: liftAcceleration([0, 3], [6, 3], [6, -2], [9, -2]),
+        reply: "From 2 s to 6 s the lift moves at a steady velocity. The velocity isn’t changing, so the acceleration is zero there, not 3.",
+      },
+      {
+        id: "d",
+        md: "Level at 3 until 2 s, 0 until 6 s, then level at −2 until 9 s",
+        chart: liftAcceleration([0, 3], [2, 3], [2, 0], [6, 0], [6, -2], [9, -2]),
+      },
+    ],
+    answer: "d",
+    hint: "Find the gradient of each straight part of the velocity graph. Can a straight line have more than one gradient?",
+    right: md`The three gradients are $+3$, $0$ and $-2\ \text{m s}^{-2}$, and each stays the same while its line is straight.`,
+    solution: [
+      { title: "0 s to 2 s", md: md`$(6 - 0) \div 2 = +3\ \text{m s}^{-2}$` },
+      { title: "2 s to 6 s", md: "The line is level, so the acceleration is 0." },
+      { title: "6 s to 9 s", md: md`$(0 - 6) \div 3 = -2\ \text{m s}^{-2}$. The velocity is falling, so the acceleration is negative.` },
+    ],
+    explain: gradients,
+  }),
+  choice({
+    id: "p21-scooter-parts",
+    skill: "gradient-acceleration",
+    points: ["2.1.5", "2.1.2"],
+    difficulty: 1,
+    prompt: "The graph shows the velocity of a scooter.\n\nIn which part of the journey is its acceleration greatest?",
+    chart: chartOn({ shows: "velocity", time: { max: 10, step: 1 }, values: { min: 0, max: 8, step: 2 } })([0, 0], [3, 3], [4, 6], [7, 6], [10, 0]),
+    ordered: true,
+    choices: [
+      {
+        id: "a",
+        md: "0 s to 3 s",
+        reply: md`The velocity does rise here, but slowly: $3\ \text{m s}^{-1}$ in 3 s is $1\ \text{m s}^{-2}$. Look for the steepest slope up.`,
+      },
+      { id: "b", md: "3 s to 4 s" },
+      {
+        id: "c",
+        md: "4 s to 7 s",
+        reply: "This is where the **velocity** is greatest. The line is level, so the velocity isn’t changing and the acceleration is zero.",
+        misconception: "height-for-gradient",
+      },
+      {
+        id: "d",
+        md: "7 s to 10 s",
+        reply: md`The scooter is slowing down here. The line slopes down, so the acceleration is negative: $-6 \div 3 = -2\ \text{m s}^{-2}$.`,
+      },
+    ],
+    answer: "b",
+    hint: "Acceleration is the gradient. Which part climbs most steeply?",
+    right: md`The line is steepest from 3 s to 4 s. The velocity rises by $3\ \text{m s}^{-1}$ in 1 s, so the acceleration is $3\ \text{m s}^{-2}$.`,
+    solution: [
+      { title: "Use the gradient", md: "On a velocity–time graph the gradient is the acceleration." },
+      { title: "Compare the four parts", md: md`$1$, $3$, $0$ and $-2\ \text{m s}^{-2}$. The greatest is from 3 s to 4 s, even though it’s the shortest part.` },
+    ],
+    explain: gradients,
+  }),
+  number({
+    id: "p21-cable-car",
+    skill: "signed-area",
+    points: ["2.1.3", "2.1.2"],
+    difficulty: 3,
+    prompt: "The graph shows the velocity of a cable car along a straight cable.\n\nWhat is its displacement after 9 s?",
+    chart: chartOn({ shows: "velocity", time: { max: 10, step: 1 }, values: { min: -4, max: 6, step: 2 } })([0, 0], [2, 4], [6, 4], [9, -2]),
+    reveal: "area",
+    answer: { value: 23, unit: "m", tolerance: 0.05, md: md`$+23\ \text{m}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 25,
+        reply: md`25 m is the **distance**. In the last second the line is below the axis, so the car moves back 1 m. That area counts as $-1\ \text{m}$.`,
+        misconception: "area-below-axis",
+      },
+      {
+        value: 24,
+        reply: "24 m is right for the first 8 s. In the last second the line is below the axis, so the car comes back 1 m.",
+        misconception: "area-below-axis",
+      },
+      {
+        value: -2,
+        reply: md`$-2$ is the **velocity** at 9 s, the height of the line there. Displacement is the area between the line and the time axis.`,
+        misconception: "height-as-position",
+      },
+      {
+        value: 36,
+        reply: md`$4 \times 9$ treats the car as moving at $4\ \text{m s}^{-1}$ all the way. It does that only from 2 s to 6 s.`,
+      },
+    ],
+    otherwise: "Split the area into a triangle, a rectangle and a triangle above the axis, then a small triangle below it.",
+    hint: "Split the shape at 2 s, at 6 s and where the line crosses the axis.",
+    right: md`It moves 24 m forwards by 8 s, then 1 m back: $24 - 1 = 23\ \text{m}$.`,
+    solution: [
+      {
+        title: "Above the axis",
+        md: md`$\tfrac{1}{2} \times 2 \times 4 = 4\ \text{m}$, then $4 \times 4 = 16\ \text{m}$, then $\tfrac{1}{2} \times 2 \times 4 = 4\ \text{m}$. Together that is $24\ \text{m}$.`,
+      },
+      { title: "Below the axis", md: md`From 8 s to 9 s: $\tfrac{1}{2} \times 1 \times (-2) = -1\ \text{m}$` },
+      { title: "Add them with their signs", md: md`$24 - 1 = 23\ \text{m}$` },
+    ],
+    explain: signs,
+  }),
+  choice({
+    id: "p21-tangent-cyclist",
+    skill: "tangent",
+    points: ["2.1.4"],
+    difficulty: 2,
+    prompt: "The graph shows the displacement of a cyclist. The dashed line is the tangent to the curve at 2 s.\n\nWhat is the cyclist’s velocity at 2 s?",
+    chart: {
+      ...chartOn({ shows: "displacement", time: { max: 5, step: 1 }, values: { min: 0, max: 12, step: 2 } })([0, 0, 1], [4, 12, 5]),
+      tangent: { at: 2, from: 1, to: 4 },
+    },
+    reveal: "gradient",
+    ordered: true,
+    choices: [
+      {
+        id: "a",
+        md: md`$2.0\ \text{m s}^{-1}$`,
+        reply: md`$4 \div 2$ is the **average** velocity over the first 2 s. The cyclist is speeding up, so at 2 s they are moving faster than that. Use the gradient of the tangent.`,
+        misconception: "average-for-instant",
+      },
+      {
+        id: "b",
+        md: md`$2.5\ \text{m s}^{-1}$`,
+        reply: md`$10 \div 4$ uses only one end of the tangent. It doesn’t pass through the origin, so use the **change** between two points: $(10 - 1) \div (4 - 1)$.`,
+        misconception: "one-point-gradient",
+      },
+      { id: "c", md: md`$3.0\ \text{m s}^{-1}$` },
+      {
+        id: "d",
+        md: md`$4.0\ \text{m s}^{-1}$`,
+        reply: "4 m is the height of the curve at 2 s, which is the cyclist’s displacement. The velocity is how steep the curve is there: the tangent’s gradient.",
+        misconception: "height-for-gradient",
+      },
+    ],
+    answer: "c",
+    hint: "Read the two marked points on the dashed line. How far up and how far across is it from one to the other?",
+    right: md`The tangent passes through $(1, 1)$ and $(4, 10)$. Its gradient is $(10 - 1) \div (4 - 1) = 3.0\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "Read two points on the tangent", md: md`$(1\ \text{s}, 1\ \text{m})$ and $(4\ \text{s}, 10\ \text{m})$. They are far apart, which keeps reading errors small.` },
+      { title: "Find its gradient", md: md`$$\frac{10 - 1}{4 - 1} = 3.0\ \text{m s}^{-1}$$` },
+    ],
+    explain: tangents,
+  }),
   choice({
     id: "p21-robot",
     skill: "signed-area",
@@ -536,11 +753,12 @@ What does the cyclist’s displacement–time graph look like?`,
     skill: "tangent",
     points: ["2.1.4"],
     difficulty: 2,
-    prompt: md`A car pulls away from rest. Its displacement–time graph is a curve through $(0, 0)$ and $(4.0\ \text{s}, 16\ \text{m})$.
-
-The tangent to the curve at 4.0 s passes through $(2.0\ \text{s}, 0)$ and $(6.0\ \text{s}, 32\ \text{m})$.
-
-What is the car’s velocity at 4.0 s?`,
+    prompt: "A car pulls away from rest. The graph shows its displacement. The dashed line is the tangent to the curve at 4.0 s.\n\nWhat is the car’s velocity at 4.0 s?",
+    chart: {
+      ...chartOn({ shows: "displacement", time: { max: 6, step: 1 }, values: { min: 0, max: 40, step: 8 } })([0, 0, 0], [6, 36, 12]),
+      tangent: { at: 4, from: 2, to: 6 },
+    },
+    reveal: "gradient",
     answer: { value: 8, unit: "m/s", tolerance: 0.05, md: md`$8.0\ \text{m s}^{-1}$` },
     units: ["m", "m/s", "m/s2"],
     slips: [
@@ -570,11 +788,12 @@ What is the car’s velocity at 4.0 s?`,
     skill: "tangent",
     points: ["2.1.4"],
     difficulty: 2,
-    prompt: md`A skater is slowing down. The displacement–time graph is a curve through $(0, 0)$ and $(2.0\ \text{s}, 16\ \text{m})$.
-
-The tangent to the curve at 2.0 s passes through $(0, 4\ \text{m})$ and $(4.0\ \text{s}, 28\ \text{m})$.
-
-What is the skater’s velocity at 2.0 s?`,
+    prompt: "A skater is slowing down. The graph shows their displacement. The dashed line is the tangent to the curve at 2.0 s.\n\nWhat is the skater’s velocity at 2.0 s?",
+    chart: {
+      ...chartOn({ shows: "displacement", time: { max: 5, step: 1 }, values: { min: 0, max: 32, step: 8 } })([0, 0, 10], [4, 24, 2]),
+      tangent: { at: 2, from: 0, to: 4 },
+    },
+    reveal: "gradient",
     ordered: true,
     choices: [
       {
@@ -610,9 +829,8 @@ What is the skater’s velocity at 2.0 s?`,
     skill: "reading-graphs",
     points: ["2.1.2", "2.1.3"],
     difficulty: 2,
-    prompt: md`The velocity–time graph of a tram on a straight track is a straight line rising from $0$ to $+6\ \text{m s}^{-1}$ in 3 s, a horizontal line for the next 4 s, then a straight line falling back to $0$ at 10 s.
-
-Which statement about the tram at 10 s is correct?`,
+    prompt: "The graph shows the velocity of a tram on a straight track.\n\nWhich statement about the tram at 10 s is correct?",
+    chart: chartOn({ shows: "velocity", time: { max: 10, step: 1 }, values: { min: -2, max: 8, step: 2 } })([0, 0], [3, 6], [7, 6], [10, 0]),
     choices: [
       {
         id: "a",
@@ -696,12 +914,13 @@ What is the lorry’s acceleration during this part?`,
     skill: "tangent",
     points: ["2.1.4"],
     difficulty: 3,
-    prompt: md`A trolley rolls backwards along a straight track. Forwards is positive. Its displacement–time graph is a curve through $(0, 0)$ and $(2.0\ \text{s}, -8.0\ \text{m})$.
-
-The tangent to the curve at 2.0 s passes through $(0, +2.0\ \text{m})$ and $(3.0\ \text{s}, -13\ \text{m})$.
-
-What is the trolley’s velocity at 2.0 s?`,
-    answer: { value: -5, unit: "m/s", tolerance: 0.05, md: md`$-5.0\ \text{m s}^{-1}$` },
+    prompt: "A trolley rolls backwards along a straight track. Forwards is positive. The graph shows its displacement, and the dashed line is the tangent to the curve at 2.0 s.\n\nWhat is the trolley’s velocity at 2.0 s?",
+    chart: {
+      ...chartOn({ shows: "displacement", time: { max: 4, step: 1 }, values: { min: -16, max: 4, step: 4 } })([0, 0, -2], [3, -15, -8]),
+      tangent: { at: 2, from: 0, to: 3 },
+    },
+    reveal: "gradient",
+    answer: { value: -6, unit: "m/s", tolerance: 0.05, md: md`$-6.0\ \text{m s}^{-1}$` },
     units: ["m", "m/s", "m/s2"],
     slips: [
       {
@@ -710,26 +929,27 @@ What is the trolley’s velocity at 2.0 s?`,
         misconception: "average-for-instant",
       },
       {
-        value: -13 / 3,
-        reply: md`$-13 \div 3.0$ would be right only if the tangent passed through the origin. It starts at $(0, +2.0\ \text{m})$, so use the **change** in each value: $(-13 - 2.0) \div (3.0 - 0)$.`,
+        value: -14 / 3,
+        tolerance: 0.05,
+        reply: md`$-14 \div 3.0$ would be right only if the tangent passed through the origin. It starts at $(0, +4\ \text{m})$, so use the **change** in each value: $(-14 - 4) \div (3.0 - 0)$.`,
         misconception: "one-point-gradient",
       },
       {
-        value: 5,
+        value: 6,
         reply: "The size is right. The tangent slopes down, so the displacement is falling and the trolley is moving backwards. Forwards is positive, so the velocity is negative.",
         misconception: "gradient-sign",
       },
       {
-        value: 2,
-        reply: "$+2.0$ is where the tangent meets the displacement axis, in metres. The velocity is the tangent’s **gradient**.",
+        value: 4,
+        reply: "$+4$ is where the tangent meets the displacement axis, in metres. The velocity is the tangent’s **gradient**.",
       },
     ],
-    otherwise: md`The velocity at one instant is the gradient of the tangent there: $(-13 - 2.0) \div (3.0 - 0)$.`,
+    otherwise: md`The velocity at one instant is the gradient of the tangent there: $(-14 - 4) \div (3.0 - 0)$.`,
     hint: "Use the two points on the tangent, and keep their signs. Which way does the tangent slope?",
-    right: md`The tangent’s gradient is $(-13 - 2.0) \div (3.0 - 0) = -5.0\ \text{m s}^{-1}$. The minus sign shows it is moving backwards.`,
+    right: md`The tangent’s gradient is $(-14 - 4) \div (3.0 - 0) = -6.0\ \text{m s}^{-1}$. The minus sign shows it is moving backwards.`,
     solution: [
       { title: "Choose the tangent", md: "Its gradient gives the velocity at 2.0 s. The line from the origin to the curve would give the average instead." },
-      { title: "Use two points on the tangent", md: md`$$\frac{-13 - 2.0}{3.0 - 0} = -5.0\ \text{m s}^{-1}$$` },
+      { title: "Use two points on the tangent", md: md`$$\frac{-14 - 4}{3.0 - 0} = -6.0\ \text{m s}^{-1}$$` },
     ],
     explain: tangents,
   }),
@@ -738,6 +958,7 @@ What is the trolley’s velocity at 2.0 s?`,
 /* --------------------------------- Equations -------------------------------- */
 
 const choosing = { section: "equations", block: "choosing-an-equation", title: "Choosing an equation" } as const;
+const deriving = { section: "equations", block: "deriving-the-equations", title: "Where the equations come from" } as const;
 const converting = { section: "equations", block: "converting-units", title: "Braking to a stop" } as const;
 
 const equations: Question[] = [
@@ -1108,6 +1329,123 @@ A student wants to use $v^2 = u^2 + 2as$ once, from the moment of release to the
     ],
     explain: { section: "equations", block: "constant-acceleration", title: "Check the acceleration is constant" },
   }),
+  choice({
+    id: "p21-derive-final",
+    skill: "derive-equation",
+    points: ["2.1.6"],
+    difficulty: 2,
+    prompt: md`You want an equation for $s$ that uses $v$, $a$ and $t$, but not $u$. You start from $s = \tfrac{1}{2}(u + v)t$.
+
+What should you put in place of $u$?`,
+    choices: [
+      {
+        id: "a",
+        md: md`$v + at$`,
+        reply: md`Rearranging $v = u + at$ takes $at$ to the other side, so it changes sign: $u = v - at$. An object that is speeding up started **slower** than it finished.`,
+        misconception: "rearranging-sign",
+      },
+      { id: "b", md: md`$v - at$` },
+      {
+        id: "c",
+        md: md`$at$`,
+        reply: md`$at$ is the **change** in velocity. It equals $v$ when the object starts from rest, but it is never $u$ in general. Rearrange $v = u + at$.`,
+      },
+      {
+        id: "d",
+        md: md`$v^2 - 2as$`,
+        reply: md`This equals $u^2$, not $u$, and it brings $s$ in again. Use the equation that links $u$ with only $v$, $a$ and $t$.`,
+      },
+    ],
+    answer: "b",
+    hint: md`Which equation links $u$ to $v$, $a$ and $t$, with no $s$ in it?`,
+    right: md`$v = u + at$ gives $u = v - at$. Putting that in gives $s = vt - \tfrac{1}{2}at^2$.`,
+    solution: [
+      { title: "Use the definition of acceleration", md: md`$v = u + at$, so $u = v - at$.` },
+      {
+        title: "Put it in",
+        md: md`$$\begin{aligned} s &= \tfrac{1}{2}(v - at + v)t \\ &= vt - \tfrac{1}{2}at^2 \end{aligned}$$
+
+You don’t need to remember this one. It comes from the same two steps as the others.`,
+      },
+    ],
+    explain: deriving,
+  }),
+  choice({
+    id: "p21-derive-no-time",
+    skill: "derive-equation",
+    points: ["2.1.6"],
+    difficulty: 2,
+    prompt: md`To derive $v^2 = u^2 + 2as$, you put $t = \dfrac{v - u}{a}$ into $s = \tfrac{1}{2}(u + v)t$.
+
+What do you get?`,
+    choices: [
+      {
+        id: "a",
+        md: md`$s = \dfrac{(v - u)^2}{2a}$`,
+        reply: md`This multiplies $(v - u)$ by itself. The two brackets are different: $(u + v)(v - u) = v^2 - u^2$.`,
+        misconception: "square-of-difference",
+      },
+      {
+        id: "b",
+        md: md`$s = \dfrac{v^2 - u^2}{a}$`,
+        reply: md`This has lost the $\tfrac{1}{2}$ from the average velocity. It belongs on the bottom as a 2: $2a$.`,
+        misconception: "missing-factor-two",
+      },
+      {
+        id: "c",
+        md: md`$s = \dfrac{v^2 + u^2}{2a}$`,
+        reply: md`Multiply out the brackets: $(u + v)(v - u) = uv - u^2 + v^2 - uv$. The $u^2$ is negative.`,
+        misconception: "rearranging-sign",
+      },
+      { id: "d", md: md`$s = \dfrac{v^2 - u^2}{2a}$` },
+    ],
+    answer: "d",
+    hint: md`Multiply out $(u + v)(v - u)$ first. What happens to the two $uv$ terms?`,
+    right: md`$(u + v)(v - u) = v^2 - u^2$, and the $\tfrac{1}{2}$ and the $a$ make $2a$ on the bottom. Multiplying by $2a$ gives $v^2 = u^2 + 2as$.`,
+    solution: [
+      { title: "Put t in", md: md`$$s = \frac{(u + v)(v - u)}{2a}$$` },
+      { title: "Multiply out the brackets", md: md`$$s = \frac{v^2 - u^2}{2a}$$` },
+      { title: "Rearrange", md: md`$2as = v^2 - u^2$, so $v^2 = u^2 + 2as$.` },
+    ],
+    explain: deriving,
+  }),
+  choice({
+    id: "p21-derive-triangle",
+    skill: "derive-equation",
+    points: ["2.1.6", "2.1.3"],
+    difficulty: 2,
+    prompt: md`An object already moving at velocity $u$ has a constant acceleration $a$ for a time $t$. The area under its velocity–time graph is a rectangle with a triangle on top.
+
+What is the area of the triangle?`,
+    choices: [
+      { id: "a", md: md`$\tfrac{1}{2}at^2$` },
+      {
+        id: "b",
+        md: md`$at^2$`,
+        reply: md`The triangle is $t$ wide and $at$ high, but its area is **half** of the width times the height.`,
+        misconception: "missing-factor-two",
+      },
+      {
+        id: "c",
+        md: md`$\tfrac{1}{2}vt$`,
+        reply: md`This uses the full height $v$. The triangle starts at $u$, on top of the rectangle, so its height is only $v - u$, which is $at$.`,
+      },
+      {
+        id: "d",
+        md: md`$ut$`,
+        reply: md`$ut$ is the **rectangle**: the displacement if the velocity had stayed at $u$. The triangle is the extra displacement from speeding up.`,
+      },
+    ],
+    answer: "a",
+    hint: "How much does the velocity go up in this time? That is the height of the triangle.",
+    right: md`The triangle is $t$ wide and $v - u = at$ high, so its area is $\tfrac{1}{2} \times t \times at = \tfrac{1}{2}at^2$.`,
+    solution: [
+      { title: "Find its height", md: md`The velocity rises from $u$ to $v$, so the height is $v - u = at$.` },
+      { title: "Find its area", md: md`$\tfrac{1}{2} \times t \times at = \tfrac{1}{2}at^2$` },
+      { title: "Add the rectangle", md: md`The rectangle is $ut$, so $s = ut + \tfrac{1}{2}at^2$.` },
+    ],
+    explain: { section: "equations", block: "area-split", title: "The area as a rectangle and a triangle" },
+  }),
 ];
 
 /* --------------------------------- Free fall -------------------------------- */
@@ -1201,10 +1539,10 @@ What is its velocity 2.0 s later? Give at least 2 significant figures.`,
     skill: "vertical-throw",
     points: ["2.1.7"],
     difficulty: 3,
-    prompt: md`A ball is thrown vertically upwards and caught at the same height 3.0 s later. Ignore air resistance. $g = 9.81\ \text{m s}^{-2}$
+    prompt: md`A ball is thrown vertically upwards and caught at the same height 3.00 s later. Ignore air resistance. $g = 9.81\ \text{m s}^{-2}$
 
-At what speed was it thrown? Give at least 2 significant figures.`,
-    answer: { value: 14.715, unit: "m/s", tolerance: 0.3, figures: 2, md: md`$15\ \text{m s}^{-1}$ (14.7 to 3 significant figures)` },
+At what speed was it thrown? Give at least 3 significant figures.`,
+    answer: { value: 14.715, unit: "m/s", tolerance: 0.05, figures: 3, md: md`$14.7\ \text{m s}^{-1}$` },
     units: ["m", "m/s", "m/s2"],
     slips: [
       {
@@ -1219,8 +1557,13 @@ At what speed was it thrown? Give at least 2 significant figures.`,
         reply: md`This is how far a ball would fall from rest in 3.0 s, in metres. Here the ball goes up and comes back, so use the 1.5 s it takes to rise.`,
       },
       {
+        value: 15,
+        tolerance: 0.01,
+        reply: md`Your method is right, but this uses $g = 10\ \text{m s}^{-2}$. Use $9.81\ \text{m s}^{-2}$, as the question says.`,
+      },
+      {
         value: -14.715,
-        tolerance: 0.3,
+        tolerance: 0.05,
         reply: "The size is right, but a speed has no direction, so it is never negative.",
       },
     ],
@@ -1347,6 +1690,42 @@ The student plots $h$ against $t^2$ and uses the gradient to find $g$. What happ
     ],
     explain: findingG,
   }),
+  choice({
+    id: "p21-g-axes",
+    skill: "measure-g",
+    points: ["2.1.8"],
+    difficulty: 2,
+    prompt: md`A student drops a ball from rest from several heights $h$ and times each fall, $t$. They want a straight line through the origin with a gradient of $\tfrac{1}{2}g$.
+
+What should they plot?`,
+    choices: [
+      {
+        id: "a",
+        md: md`$h$ up the side and $t$ along the bottom`,
+        reply: md`This gives a **curve**, because $h$ depends on $t^2$: twice the time means four times the height. A curve has no single gradient to use.`,
+      },
+      { id: "b", md: md`$h$ up the side and $t^2$ along the bottom` },
+      {
+        id: "c",
+        md: md`$t^2$ up the side and $h$ along the bottom`,
+        reply: md`This is a straight line, but the axes are the other way round. Its gradient is $t^2 \div h = 2/g$, not $\tfrac{1}{2}g$.`,
+        misconception: "gradient-is-g",
+      },
+      {
+        id: "d",
+        md: md`$h$ up the side and $2t$ along the bottom`,
+        reply: md`$2t$ is twice the time, not the time squared, so this is still a curve. The equation has $t^2$ in it.`,
+      },
+    ],
+    answer: "b",
+    hint: md`Compare $h = \tfrac{1}{2}gt^2$ with $y = mx$. Which part is $y$, and which is $x$?`,
+    right: md`$h = \tfrac{1}{2}g \times t^2$ has the form $y = mx$, with $h$ as $y$, $t^2$ as $x$ and $\tfrac{1}{2}g$ as the gradient.`,
+    solution: [
+      { title: "Write the equation", md: md`The ball starts from rest, so $h = \tfrac{1}{2}gt^2$.` },
+      { title: "Match it to a straight line", md: md`In $y = mx$, $y$ is $h$, $x$ is $t^2$ and $m$ is $\tfrac{1}{2}g$. Doubling the gradient gives $g$.` },
+    ],
+    explain: findingG,
+  }),
 ];
 
 /* -------------------------------- Projectiles ------------------------------- */
@@ -1397,33 +1776,38 @@ Which statement is correct?`,
     skill: "independent-motion",
     points: ["2.1.9", "2.1.7"],
     difficulty: 2,
-    prompt: md`A ball rolls horizontally off a bench 1.25 m high at $2.0\ \text{m s}^{-1}$. Ignore air resistance. $g = 9.81\ \text{m s}^{-2}$
+    prompt: md`A ball rolls horizontally off a bench 1.25 m high at $2.00\ \text{m s}^{-1}$. Ignore air resistance. $g = 9.81\ \text{m s}^{-2}$
 
-How far from the bench does it land, measured horizontally? Give at least 2 significant figures.`,
-    answer: { value: 2 * Math.sqrt(2.5 / 9.81), unit: "m", tolerance: 0.015, figures: 2, md: md`$1.0\ \text{m}$` },
+How far from the bench does it land, measured horizontally? Give at least 3 significant figures.`,
+    answer: { value: 2 * Math.sqrt(2.5 / 9.81), unit: "m", tolerance: 0.005, figures: 3, md: md`$1.01\ \text{m}$` },
     units: ["m", "s", "m/s"],
     slips: [
       {
         value: Math.sqrt(2.5 / 9.81),
         tolerance: 0.01,
-        reply: md`That is the **time** to fall, 0.505 s. The ball moves sideways at $2.0\ \text{m s}^{-1}$ for that long, so multiply them.`,
+        reply: md`That is the **time** to fall, 0.505 s. The ball moves sideways at $2.00\ \text{m s}^{-1}$ for that long, so multiply them.`,
+      },
+      {
+        value: 1,
+        tolerance: 0.002,
+        reply: md`Your method is right, but this uses $g = 10\ \text{m s}^{-2}$. Use $9.81\ \text{m s}^{-2}$, as the question says.`,
       },
       {
         value: (2 * (Math.sqrt(4 + 2 * 9.81 * 1.25) - 2)) / 9.81,
         tolerance: 0.01,
-        reply: md`This uses $2.0\ \text{m s}^{-1}$ as the starting velocity **downwards**. The ball leaves horizontally, so its vertical velocity starts at zero.`,
+        reply: md`This uses $2.00\ \text{m s}^{-1}$ as the starting velocity **downwards**. The ball leaves horizontally, so its vertical velocity starts at zero.`,
         misconception: "mixed-components",
       },
     ],
     otherwise: md`Find the time from the vertical motion, $1.25 = \tfrac{1}{2}(9.81)t^2$. Then multiply it by the horizontal velocity.`,
     hint: "How long does the ball take to fall 1.25 m? Its sideways speed doesn’t matter for that.",
-    right: md`It falls for 0.505 s, and $2.0 \times 0.505 = 1.0\ \text{m}$.`,
+    right: md`It falls for 0.505 s, and $2.00 \times 0.505 = 1.01\ \text{m}$.`,
     solution: [
       {
         title: "Vertical motion gives the time",
         md: md`$$\begin{aligned} 1.25 &= \tfrac{1}{2}(9.81)t^2 \\ t &= 0.505\ \text{s} \end{aligned}$$`,
       },
-      { title: "Horizontal motion gives the distance", md: md`$$x = 2.0 \times 0.505 = 1.0\ \text{m}$$` },
+      { title: "Horizontal motion gives the distance", md: md`$$x = 2.00 \times 0.505 = 1.01\ \text{m}$$` },
     ],
     explain: separate,
   }),
@@ -1609,6 +1993,7 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
     { id: "choose-equation", section: "equations", title: "choosing an equation" },
     { id: "convert-units", section: "equations", title: "converting units" },
     { id: "derivation", section: "equations", title: "when the equations apply" },
+    { id: "derive-equation", section: "equations", title: "deriving the equations" },
     { id: "vertical-throw", section: "free-fall", title: "objects thrown straight up" },
     { id: "measure-g", section: "free-fall", title: "measuring g" },
     { id: "independent-motion", section: "projectiles", title: "motion in two directions" },
@@ -1622,11 +2007,13 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
     { id: "area-for-gradient", label: "using the area where the gradient was needed", said: "used the area where the gradient was needed" },
     { id: "area-below-axis", label: "the area below the time axis", said: "slipped on the area below the time axis" },
     { id: "height-as-position", label: "reading a velocity–time graph as if it showed position", said: "read a velocity–time graph as if it showed position" },
+    { id: "height-for-gradient", label: "reading the height of a line where its gradient was needed", said: "read the height of a line where its gradient was needed" },
     { id: "gradient-sign", label: "the sign of a gradient", said: "mixed up the sign of a gradient" },
     { id: "change-across-zero", label: "finding a change that goes past zero", said: "slipped on a change that goes past zero" },
     { id: "average-for-instant", label: "using an average for the velocity at one instant", said: "used an average for the velocity at one instant" },
     { id: "one-point-gradient", label: "finding a gradient from one point instead of two", said: "found a gradient from one point instead of two" },
     { id: "missing-factor-two", label: "losing the 2 or the ½ in an equation", said: "lost the 2 or the ½ in an equation" },
+    { id: "rearranging-sign", label: "a sign when rearranging an equation", said: "slipped on a sign when rearranging an equation" },
     { id: "square-of-difference", label: "squaring a difference", said: "squared a difference instead of taking one square from the other" },
     { id: "distance-for-time", label: "dividing by distance instead of time", said: "divided by distance instead of time" },
     { id: "unknown-in-equation", label: "choosing an equation with a quantity you don’t have", said: "chose an equation with a quantity you didn’t have" },
@@ -1644,12 +2031,27 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
     { id: "stops-at-top", label: "taking the whole velocity as zero at the highest point", said: "took the whole velocity as zero at the highest point" },
     { id: "wrong-component", label: "mixing up the horizontal and vertical parts of a velocity", said: "mixed up the horizontal and vertical parts of a velocity" },
   ],
+  // One for each syllabus point, straight after the part it checks.
   checks: {
-    quantities: "p21-swimmer",
-    "motion-graphs": "p21-robot",
-    equations: "p21-overtake",
-    "free-fall": "p21-highest-point",
-    projectiles: "p21-two-marbles",
+    quantities: [{ question: "p21-swimmer", title: "Average velocity" }],
+    "motion-graphs": [
+      { question: "p21-scooter-parts", after: "reading-velocity-graphs", title: "Which part has the greatest acceleration?" },
+      { question: "p21-robot-route", after: "distance-and-speed-graphs", title: "Match a journey to its graph" },
+      { question: "p21-robot", after: "starting-backwards", title: "Displacement when a robot turns back" },
+      { question: "p21-tangent-cyclist", after: "tangents", title: "Velocity at one instant" },
+    ],
+    equations: [
+      { question: "p21-overtake", after: "converting-units", title: "Choose an equation" },
+      { question: "p21-derive-final", title: "Derive one yourself" },
+    ],
+    "free-fall": [
+      { question: "p21-highest-point", after: "top-of-the-flight", title: "The highest point" },
+      { question: "p21-g-axes", title: "Plot a graph to find g" },
+    ],
+    projectiles: [
+      { question: "p21-two-marbles", after: "time-to-fall", title: "Two marbles, one table" },
+      { question: "p21-kicked-ball", title: "Speed at the highest point" },
+    ],
   },
   // Kept out of ordinary sets, so each is new when a later check needs it.
   reserves: {
@@ -1662,6 +2064,7 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
     "choose-equation": "p21-cyclist-brakes",
     "convert-units": "p21-van-slows",
     derivation: "p21-bouncing-ball",
+    "derive-equation": "p21-derive-triangle",
     "vertical-throw": "p21-return-time",
     "measure-g": "p21-height-error",
     "independent-motion": "p21-cliff",

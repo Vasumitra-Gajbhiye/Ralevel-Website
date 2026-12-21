@@ -2,6 +2,7 @@
 // cut so that maths, bold and links stay whole and can be shown as a student
 // sees them. Pure and client-safe.
 
+import { describeChart } from "../chart";
 import type { LessonBlock, Step } from "../lessons/types";
 import { UNITS, type UnitId } from "../practice/units";
 import type { Body, QuestionBody, SectionBody } from "./types";
@@ -83,13 +84,14 @@ function questionFields(q: QuestionBody): Field[] {
   return [
     { key: "prompt", label: "Question", md: q.prompt },
     ...(q.graph ? [{ key: "graph", label: "Graph", md: `${graphText(q.graph)}. Marks the ${q.reveal ?? "line"} afterwards.` }] : []),
+    ...(q.chart ? [{ key: "chart", label: "Graph", md: `${describeChart(q.chart)} Marks the ${q.reveal ?? "line"} afterwards.` }] : []),
     ...(q.format === "choice"
       ? [
           { key: "answer", label: "Right answer", md: q.answer.toUpperCase() },
           ...q.choices.map((c) => ({
             key: `choice.${c.id}`,
             label: `Choice ${c.id.toUpperCase()}`,
-            md: `${c.md}${c.reply ? `\n\n${c.reply}` : ""}${mixUp(c.misconception)}`,
+            md: `${c.md}${c.chart ? `\n\nGraph: ${describeChart(c.chart)}` : ""}${c.reply ? `\n\n${c.reply}` : ""}${mixUp(c.misconception)}`,
           })),
         ]
       : [

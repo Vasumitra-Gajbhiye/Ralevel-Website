@@ -279,7 +279,8 @@ async function describe(entry: CourseEntry, job: DraftJob, task: DraftTask): Pro
       kind: "question",
       prompt: q.prompt,
       ...(q.graph && { graph: q.graph }),
-      ...(q.format === "choice" ? { format: "choice", choices: q.choices.map(({ id, md }) => ({ id, md })) } : { format: "number", units: q.units }),
+      ...(q.chart && { chart: q.chart }),
+      ...(q.format === "choice" ? { format: "choice", choices: q.choices.map(({ id, md, chart }) => ({ id, md, ...(chart && { chart }) })) } : { format: "number", units: q.units }),
     };
   }
   const items = await listItems(course);

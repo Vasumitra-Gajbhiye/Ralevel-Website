@@ -1,6 +1,7 @@
 // The mistake notebook as a student's browser gets it.
 
 import { daysBetween } from "@/lib/study/days";
+import type { MotionChart } from "../chart";
 import type { MotionGraph } from "../lessons/types";
 import { dayWording, type AttemptKind } from "./follow-up";
 
@@ -9,8 +10,9 @@ export type NotebookAnswer = {
   question: string;
   prompt: string;
   graph?: MotionGraph;
+  chart?: MotionChart;
   /** Their choice as HTML, or what they typed as text. */
-  mine: { html: string } | { text: string };
+  mine: { html: string; chart?: MotionChart } | { text: string };
   correct: boolean;
   hint: boolean;
   kind: AttemptKind;

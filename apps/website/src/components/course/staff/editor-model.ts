@@ -3,6 +3,7 @@
 // test. A draft is loose on purpose: numbers a writer hasn't typed yet are
 // simply missing until validation asks for them.
 
+import { readChart } from "@/lib/course/content/schema";
 import type { Body, ItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
 import type { FigureId, LessonBlock, MotionGraph } from "@/lib/course/lessons/types";
 import { T_MAX, V_MAX } from "@/lib/course/motion-graph";
@@ -32,6 +33,8 @@ export const FIGURES: { id: FigureId; name: string }[] = [
   { id: "secant-tangent", name: "Secant and tangent" },
   { id: "free-fall-apparatus", name: "Free-fall apparatus" },
   { id: "projectile", name: "A projectile" },
+  { id: "area-split", name: "Area as a rectangle and a triangle" },
+  { id: "launch", name: "A launch at an angle" },
 ];
 
 export const CHOICE_IDS = ["a", "b", "c", "d"] as const;
@@ -184,7 +187,7 @@ export const blankBody = (kind: ItemKind, skill = "", points: readonly string[] 
 
 /* ------------------------------ Changing format ---------------------------- */
 
-const SHARED = ["skill", "points", "difficulty", "marks", "prompt", "graph", "reveal", "hint", "right", "solution", "explain"] as const;
+const SHARED = ["skill", "points", "difficulty", "marks", "prompt", "graph", "chart", "reveal", "hint", "right", "solution", "explain"] as const;
 
 /**
  * Switches between choice and number. What both share stays. What belongs to
@@ -272,6 +275,7 @@ function sectionOf(raw: unknown): SectionBody {
 function questionOf(raw: unknown): QuestionBody {
   const o = isRecord(raw) ? raw : {};
   const graph = graphOf(o.graph);
+  const chart = readChart(o.chart);
   const reveal: "area" | "gradient" | undefined = o.reveal === "area" ? "area" : o.reveal === "gradient" ? "gradient" : undefined;
   const explain = isRecord(o.explain) ? o.explain : {};
   const shared = {
@@ -281,6 +285,7 @@ function questionOf(raw: unknown): QuestionBody {
     marks: finite(o.marks) as number,
     prompt: str(o.prompt),
     ...(graph && { graph }),
+    ...(chart && { chart }),
     ...(reveal && { reveal }),
     hint: str(o.hint),
     right: str(o.right),
@@ -315,9 +320,11 @@ function questionOf(raw: unknown): QuestionBody {
   const list = Array.isArray(o.choices) ? o.choices : [];
   const choices = CHOICE_IDS.map((id, i) => {
     const c = isRecord(list[i]) ? list[i] : {};
+    const chart = readChart(c.chart);
     return {
       id,
       md: str(c.md),
+      ...(chart && { chart }),
       ...(typeof c.reply === "string" && { reply: c.reply }),
       ...(typeof c.misconception === "string" && c.misconception && { misconception: c.misconception }),
     };

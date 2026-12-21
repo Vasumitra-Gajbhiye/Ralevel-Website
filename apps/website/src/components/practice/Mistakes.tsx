@@ -1,6 +1,7 @@
 "use client";
 
 import { useStudy } from "@/components/study/StudyAccount";
+import MotionChart from "@/components/course/lesson/MotionChart";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import { describeMotion } from "@/lib/course/motion-graph";
 import { dayWording, type AttemptKind } from "@/lib/course/practice/follow-up";
@@ -292,9 +293,20 @@ function Answered({ answer, today, linked }: { answer: NotebookAnswer; today: st
           <p className="text-center text-xs text-slate-600">Time / s</p>
         </div>
       )}
+      {answer.chart && (
+        <div className="mt-2 max-w-[360px]">
+          <MotionChart id={id + "chart"} chart={answer.chart} />
+          <p className="text-center text-xs text-slate-600">Time / s</p>
+        </div>
+      )}
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         <span className="font-semibold text-slate-900">My answer:</span>
-        {"html" in mine ? <Html html={mine.html} /> : <span>{mine.text}</span>}
+        {"html" in mine && mine.chart ? (
+          <div className="mt-1 w-full max-w-[280px]">
+            <MotionChart id={id + "mine"} chart={mine.chart} size="choice" decorative />
+            <Html html={mine.html} className="sr-only" />
+          </div>
+        ) : "html" in mine ? <Html html={mine.html} /> : <span>{mine.text}</span>}
       </div>
       {!correct && (
         <>

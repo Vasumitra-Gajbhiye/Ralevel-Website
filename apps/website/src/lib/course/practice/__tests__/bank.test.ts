@@ -3,7 +3,8 @@ import { questionBanks } from "../../questions";
 import type { ChoiceQuestion, NumberQuestion, Question, QuestionBank } from "../../questions/types";
 import { findEntry } from "../../registry";
 import { seedCourse } from "../../content/__tests__/helpers";
-import { allSummaries, check, currentQuestions, lessonRefs, makeSet, makeSimilar, practiceEntries, practiceEntry, readQuestions, sectionCheck, summaries, toPublic } from "../bank";
+import { checkRefs } from "../../questions/placed";
+import { allSummaries, check, currentQuestions, lessonRefs, makeSet, makeSimilar, practiceEntries, practiceEntry, readQuestions, sectionChecks, summaries, toPublic } from "../bank";
 import { seeded, secretKeys } from "./helpers";
 
 vi.mock("server-only", () => ({}));
@@ -65,8 +66,8 @@ describe("what a student's browser gets", () => {
       expect(secretKeys(p), p.id).toEqual([]);
       const common = ["approved", "format", "hint", "id", "prompt", "revision", "section", "skill", "topicId"];
       const extra = p.format === "choice" ? ["choices", "order"] : ["units"];
-      expect(Object.keys(p).filter((k) => k !== "graph").sort(), p.id).toEqual([...common, ...extra].sort());
-      if (p.format === "choice") expect(p.choices.every((c) => Object.keys(c).sort().join() === "html,id")).toBe(true);
+      expect(Object.keys(p).filter((k) => k !== "graph" && k !== "chart").sort(), p.id).toEqual([...common, ...extra].sort());
+      if (p.format === "choice") expect(p.choices.every((c) => ["html,id", "chart,html,id"].includes(Object.keys(c).sort().join())), p.id).toBe(true);
     }
   });
 
@@ -140,7 +141,7 @@ describe("which questions are current", () => {
   it("describes each question without its text, and flags the lesson checks and the reserves", () => {
     const everything = allSummaries(entry, ["2.1"]);
     expect(everything).toHaveLength(currentQuestions(real).length);
-    expect(everything.filter((q) => q.check).map((q) => q.id).sort()).toEqual(Object.values(real.checks).sort());
+    expect(everything.filter((q) => q.check).map((q) => q.id).sort()).toEqual(checkRefs(real).sort());
     expect(everything.filter((q) => q.reserve).map((q) => q.id).sort()).toEqual(Object.values(real.reserves).sort());
     expect(secretKeys(everything)).toEqual([]);
     expect(allSummaries(entry, ["9.9"])).toEqual([]);
@@ -163,7 +164,7 @@ describe("which questions are current", () => {
     const byId = new Map(real.questions.map((q) => [q.id, q]));
     for (const [skill, id] of reserved) {
       expect(byId.get(id)?.skill, id).toBe(skill);
-      expect(Object.values(real.checks)).not.toContain(id);
+      expect(checkRefs(real)).not.toContain(id);
     }
   });
 });
@@ -211,10 +212,11 @@ describe("a withdrawn revision", () => {
   });
 
   it("leaves a lesson without its check", () => {
-    const check = { ...bankOf(rev1, rev2), checks: { quantities: "p21-swimmer" } };
-    expect(sectionCheck(entry, "2.1", "quantities")).not.toBeNull();
-    expect(sectionCheck(entry, "2.1", "nowhere")).toBeNull();
-    expect(sectionCheck(entry, "9.9", "quantities")).toBeNull();
+    const check = { ...bankOf(rev1, rev2), checks: { quantities: [{ question: "p21-swimmer", title: "Average velocity" }] } };
+    expect(sectionChecks(entry, "2.1", "quantities").map((c) => c.question.id)).toEqual(["p21-swimmer"]);
+    expect(sectionChecks(entry, "2.1", "nowhere")).toEqual([]);
+    expect(sectionChecks(entry, "9.9", "quantities")).toEqual([]);
+    expect(sectionChecks({ ...entry, banks: [check] }, "2.1", "quantities")).toEqual([]);
     expect(currentQuestions(check)).toEqual([]);
   });
 });
@@ -407,7 +409,7 @@ describe("a set that checks missed ideas again", () => {
       const similar = makeSimilar(entry, { id: "p21-cyclist", seen: [], current: ["p21-cyclist"] }, seeded(seed));
       expect(similar.items.map((i) => i.ref.id).filter((id) => kept.includes(id))).toEqual([]);
     }
-    for (const section of Object.keys(real.checks)) expect(kept).not.toContain(sectionCheck(entry, "2.1", section)!.id);
+    for (const section of Object.keys(real.checks)) for (const { question } of sectionChecks(entry, "2.1", section)) expect(kept).not.toContain(question.id);
   });
 });
 

@@ -1,6 +1,7 @@
 // Which syllabus points have everything a student needs, and what is missing.
 // Pure.
 
+import { checkRefs } from "../questions/placed";
 import type { QuestionBank } from "../questions/types";
 import type { CourseEntry } from "../registry";
 import { hiddenUpTo, isHidden, latestRevision, liveRevision, revisionOf, type Item, type QuestionBody, type SectionBody } from "./types";
@@ -18,6 +19,8 @@ export type Part = {
   written: number;
   /** The items behind it, the one to open first at the front. */
   items: { kind: Item["kind"]; ref: string; state: PartState }[];
+  /** Where in the lesson it is, when one block is named for it. */
+  block?: string;
 };
 
 export type PointCoverage = {
@@ -58,22 +61,25 @@ export function pointCoverage(
   const topic = entry.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId);
   const plan = entry.associations.lessons.find((l) => l.topicId === topicId);
   const own = items.filter((i) => i.topicId === topicId);
-  const checks = new Set(Object.values(bank?.checks ?? {}));
+  const checks = new Set(bank ? checkRefs(bank) : []);
   const reserves = new Set(Object.values(bank?.reserves ?? {}));
   const notesOf = (id: string) => own.find((i) => i.kind === "section" && i.ref === id);
   const questions = own.flatMap((item) => {
     const body = item.kind === "question" ? bodyFor<QuestionBody>(item) : undefined;
     if (!body) return [];
     const state = stateOf(item, notesOf(body.explain.section));
-    return [{ item, body, state, section: bank?.skills.find((s) => s.id === body.skill)?.section }];
+    return [{ item, body, state }];
   });
 
   return (topic?.points ?? []).map((point) => {
+    const named = plan?.evidence?.[point.id];
     const section =
-      plan?.sections.find((s) => s.points[0] === point.id) ?? plan?.sections.find((s) => s.points.includes(point.id)) ?? null;
+      plan?.sections.find((s) => s.id === named?.section) ?? plan?.sections.find((s) => s.points[0] === point.id) ?? plan?.sections.find((s) => s.points.includes(point.id)) ?? null;
     const notes = section ? notesOf(section.id) : undefined;
     const notesState = stateOf(notes);
-    const shows = !!notes && !!bodyFor<SectionBody>(notes)?.blocks.some((b) => TEACHES_BY_SHOWING.has(b.kind));
+    const body = notes && bodyFor<SectionBody>(notes);
+    const explains = !named || !!body?.blocks.some((b) => b.id === named.explain);
+    const shows = !!body?.blocks.some((b) => TEACHES_BY_SHOWING.has(b.kind) && (!named || b.id === named.example));
     const mine = questions.filter((q) => q.body.points[0] === point.id);
     const noteItems = section ? [{ kind: "section" as const, ref: section.id, state: notesState }] : [];
 
@@ -86,20 +92,20 @@ export function pointCoverage(
         worst === "hidden" || worst === "outdated" ? worst : have >= need ? "ready" : written >= need ? "waiting" : "missing";
       return { key, state, have, need, written, items: sorted.map((q) => ({ kind: "question", ref: q.item.ref, state: q.state })) };
     };
-    const fromNotes = (key: PartKey, state: PartState): Part => ({
+    const fromNotes = (key: PartKey, state: PartState, block?: string): Part => ({
       key,
       state,
       have: Number(state === "ready"),
       need: 1,
       written: Number(state !== "missing"),
       items: noteItems,
+      ...(block && state !== "missing" && { block }),
     });
     const cardCount = cards[point.id] ?? 0;
     const parts: Part[] = [
-      fromNotes("notes", notesState),
-      fromNotes("example", shows ? notesState : "missing"),
-      // One check covers a whole section, whichever of its points it is filed under.
-      of("check", 1, questions.filter((q) => checks.has(q.item.ref) && q.section === section?.id)),
+      fromNotes("notes", explains ? notesState : "missing", named?.explain),
+      fromNotes("example", shows ? notesState : "missing", named?.example),
+      of("check", 1, mine.filter((q) => checks.has(q.item.ref))),
       of("practice", 2, mine.filter((q) => !reserves.has(q.item.ref) && !checks.has(q.item.ref))),
       of("later", 1, mine.filter((q) => reserves.has(q.item.ref))),
       { key: "cards", state: cardCount ? "ready" : "missing", have: cardCount, need: 1, written: cardCount, items: [] },

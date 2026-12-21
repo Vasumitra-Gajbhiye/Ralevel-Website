@@ -282,10 +282,50 @@ describe("checkQuestion warnings", () => {
   });
 });
 
+describe("drawn graphs", () => {
+  const drawn = (id: string) => {
+    const { ref, body } = seedItems(KEY).filter((i) => i.ref === id).map((i) => ({ ref: i.ref, body: structuredClone(i.revisions[0].body) as QuestionBody }))[0];
+    return { ref, body };
+  };
+  const found = ({ ref, body }: { ref: string; body: QuestionBody }) => problems(checkQuestion(ref, body, baseContext));
+
+  it("have no problems as written", () => {
+    for (const id of ["p21-robot-route", "p21-lift-acceleration", "p21-cable-car", "p21-tangent-cyclist", "p21-ramp-trolley"]) expect(found(drawn(id)), id).toEqual([]);
+  });
+
+  it("must agree with a typed answer and with the right choice", () => {
+    const car = drawn("p21-cable-car");
+    car.body.chart = { ...car.body.chart!, points: [{ t: 0, y: 0 }, { t: 2, y: 4 }, { t: 9, y: 4 }] };
+    expect(found(car).map((f) => f.field)).toContain("answer.value");
+    const cyclist = drawn("p21-tangent-cyclist");
+    cyclist.body.chart = { ...cyclist.body.chart!, tangent: { at: 1, from: 1, to: 4 } };
+    expect(found(cyclist).map((f) => f.field)).toContain("choices.2.md");
+  });
+
+  it("need something to highlight, on the right kind of graph", () => {
+    const car = drawn("p21-cable-car");
+    car.body.reveal = "gradient";
+    expect(found(car).map((f) => f.field)).toContain("reveal");
+    const cyclist = drawn("p21-tangent-cyclist");
+    cyclist.body.reveal = "area";
+    expect(found(cyclist).map((f) => f.field)).toContain("reveal");
+  });
+
+  it("are given to every choice or none, on shared axes", () => {
+    const route = drawn("p21-robot-route");
+    if (route.body.format !== "choice") throw new Error("expected choices");
+    const [first] = route.body.choices;
+    first.chart = { ...first.chart!, time: { max: 12, step: 2 } };
+    expect(found(route).some((f) => /same axes/.test(f.message))).toBe(true);
+    delete first.chart;
+    expect(found(route).some((f) => /every choice a graph/.test(f.message))).toBe(true);
+  });
+});
+
 describe("checkSection", () => {
   it("flags duplicate block IDs, missing linked blocks, and missing text block", () => {
     const { ref, body } = sectionByRef("quantities");
-    const dupIdx = body.blocks.findIndex((b) => b.id);
+    const dupIdx = body.blocks.findIndex((b, i) => i > 0 && b.id);
     body.blocks[0] = { ...body.blocks[0], id: body.blocks[dupIdx].id };
     expect(problems(checkSection(ref, body, baseContext)).map((f) => f.field)).toContain(`blocks.${dupIdx}.id`);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart";
 import MotionReadings from "@/components/course/lesson/MotionReadings";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import { describeMotion } from "@/lib/course/motion-graph";
@@ -128,6 +129,13 @@ export default function Question({
             />
             <figcaption className="text-center text-sm text-slate-600">Time / s</figcaption>
             <MotionReadings graph={question.graph} />
+          </figure>
+        )}
+        {question.chart && (
+          <figure className="mt-4 max-w-[480px]">
+            <MotionChart id={`${uid.replace(/[^a-zA-Z0-9]/g, "")}chart`} chart={question.chart} show={feedback?.reveal ?? null} />
+            <figcaption className="text-center text-sm text-slate-600">Time / s</figcaption>
+            <ChartValues charts={[question.chart]} />
           </figure>
         )}
         <div className="mt-5">

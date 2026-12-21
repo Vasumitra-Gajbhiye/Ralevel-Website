@@ -6,10 +6,12 @@ import { grade } from "../../practice/grade";
 import { toHtml } from "../../practice/html";
 import { isUnitId } from "../../practice/units";
 import { lessonRevisions } from "../../lessons";
+import { chartProblems, gradientAt, regions, tangentEnds } from "../../chart";
 import { motion } from "../../motion-graph";
 import { isSectionId } from "../../urls";
 import { findEntry } from "../../registry";
 import { questionBanks } from "..";
+import { checkRefs } from "../placed";
 import type { ChoiceQuestion, NumberQuestion, Question } from "../types";
 
 vi.mock("server-only", () => ({}));
@@ -165,7 +167,7 @@ describe("graph questions", () => {
   it("exist, and say what to mark on the graph once answered", () => {
     expect(withGraph.length).toBeGreaterThan(0);
     for (const q of withGraph) expect(["area", "gradient"], label(q)).toContain(q.reveal);
-    for (const q of questions.filter((q) => !q.graph)) expect(q.reveal, label(q)).toBeUndefined();
+    for (const q of questions.filter((q) => !q.graph && !q.chart)) expect(q.reveal, label(q)).toBeUndefined();
   });
 
   it("have an answer that agrees with the graph, recomputed", () => {
@@ -205,6 +207,56 @@ describe("graph questions", () => {
   });
 });
 
+describe("drawn graphs", () => {
+  const drawn = questions.filter((q) => q.chart);
+  const withChoices = choices.filter((q) => q.choices.some((c) => c.chart));
+  const shown = (md: string) => Number(md.replace(/\\text\{[^}]*\}|\^\{[^}]*\}/g, " ").match(/[-+−]?\d+(?:\.\d+)?/)![0].replace("−", "-"));
+  const answerOf = (q: Question) => (q.format === "number" ? q.answer.value : shown(q.choices.find((c) => c.id === q.answer)!.md));
+
+  it("fit their axes, and are never beside a second graph", () => {
+    expect(drawn.length).toBeGreaterThan(4);
+    for (const q of drawn) {
+      expect(chartProblems(q.chart!), label(q)).toEqual([]);
+      expect(q.graph, label(q)).toBeUndefined();
+    }
+  });
+
+  it("agree with the answer, recomputed from the graph", () => {
+    const measured = drawn.filter((q) => q.reveal);
+    expect(measured.length).toBeGreaterThan(3);
+    for (const q of measured) {
+      const chart = q.chart!;
+      const value = q.reveal === "gradient" ? gradientAt(chart, chart.tangent!.at) : regions(chart).reduce((n, r) => n + r.area, 0);
+      expect(answerOf(q), label(q)).toBeCloseTo(value, 6);
+    }
+  });
+
+  it("have a tangent that is easy to read at both ends", () => {
+    for (const q of drawn.filter((x) => x.chart!.tangent)) {
+      const [a, b] = tangentEnds(q.chart!)!;
+      for (const p of [a, b]) expect([p.t, p.y].every((n) => Math.abs(n - Math.round(n)) < 1e-9), `${label(q)} ${p.t}, ${p.y}`).toBe(true);
+      expect(b.t - a.t, label(q)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("are given to all four choices or none, on the same axes, and all differ", () => {
+    expect(withChoices.length).toBeGreaterThan(0);
+    for (const q of withChoices) {
+      const charts = q.choices.map((c) => c.chart!);
+      expect(charts.every(Boolean), label(q)).toBe(true);
+      for (const c of charts) expect(chartProblems(c), label(q)).toEqual([]);
+      expect(new Set(charts.map((c) => JSON.stringify([c.shows, c.time, c.values]))).size, label(q)).toBe(1);
+      expect(new Set(charts.map((c) => JSON.stringify(c.points))).size, label(q)).toBe(4);
+    }
+  });
+
+  it("show the lift's own acceleration in the right choice, and only there", () => {
+    const lift = choices.find((q) => q.id === "p21-lift-acceleration")!;
+    const matches = lift.choices.filter((c) => [1, 4, 8].every((t) => Math.abs(gradientAt(lift.chart!, t) - (c.chart!.points.filter((p) => p.t <= t).at(-1)?.y ?? NaN)) < 1e-9));
+    expect(matches.map((c) => c.id)).toEqual([lift.answer]);
+  });
+});
+
 describe("syllabus points", () => {
   const ids = topic.points.map((p) => p.id);
 
@@ -224,7 +276,7 @@ describe("syllabus points", () => {
 });
 
 describe("skills", () => {
-  const checks = Object.values(bank.checks);
+  const checks = checkRefs(bank);
 
   it("exist for every question, and are in a real section", () => {
     const sections = lesson.sections.map((s) => s.id);
@@ -267,7 +319,7 @@ describe("reserves", () => {
   });
 
   it("are never a lesson check", () => {
-    for (const id of Object.values(bank.checks)) expect(reserveIds, id).not.toContain(id);
+    for (const id of checkRefs(bank)) expect(reserveIds, id).not.toContain(id);
   });
 
   it("leave every skill at least two ordinary questions", () => {
@@ -286,12 +338,28 @@ describe("reserves", () => {
 });
 
 describe("lesson checks", () => {
-  it("are one question for each lesson section, in that section", () => {
+  it("ask about every syllabus point once, in the section that teaches it", () => {
     expect(Object.keys(bank.checks).sort()).toEqual(lesson.sections.map((s) => s.id).sort());
-    for (const [section, id] of Object.entries(bank.checks)) {
-      const q = questions.find((x) => x.id === id);
-      expect(q, id).toBeDefined();
-      expect(bank.skills.find((s) => s.id === q!.skill)!.section, id).toBe(section);
+    const about = Object.entries(bank.checks).flatMap(([section, list]) =>
+      list.map(({ question: id, title }) => {
+        const q = questions.find((x) => x.id === id);
+        expect(q, id).toBeDefined();
+        expect(title.trim(), id).not.toBe("");
+        expect(bank.skills.find((s) => s.id === q!.skill)!.section, id).toBe(section);
+        return q!.points[0];
+      }),
+    );
+    expect([...new Set(about)].sort()).toEqual(topic.points.map((p) => p.id).sort());
+    expect(new Set(checkRefs(bank)).size).toBe(checkRefs(bank).length);
+  });
+
+  it("come straight after a real part of the lesson, at most one of them at the end", () => {
+    for (const [section, list] of Object.entries(bank.checks)) {
+      const ids = lesson.sections.find((s) => s.id === section)!.blocks.map((b) => b.id);
+      for (const { after, question } of list) if (after) expect(ids, `${question} after ${after}`).toContain(after);
+      expect(list.filter((c) => !c.after).length, section).toBeLessThanOrEqual(1);
+      const places = list.map((c) => (c.after ? ids.indexOf(c.after) : ids.length));
+      expect(places, section).toEqual([...places].sort((a, b) => a - b));
     }
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import MotionChart from "@/components/course/lesson/MotionChart";
 import type { QuestionBody } from "@/lib/course/content/types";
 import { UNITS, UNIT_IDS, isUnitId, type UnitId } from "@/lib/course/practice/units";
 import { useRef } from "react";
@@ -163,6 +164,18 @@ type Many = (changes: [Path, unknown][]) => void;
 
 function Graph({ body, set, many }: { body: QuestionBody; set: Setter; many: Many }) {
   const g = body.graph;
+  // Its points and scales are set in code, and stay with the question while the words are edited.
+  if (body.chart) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm font-medium text-slate-900">Graph</p>
+        <div className="max-w-[360px]">
+          <MotionChart id="editor-chart" chart={body.chart} show={body.reveal ?? null} />
+        </div>
+        <Note>This graph’s shape and scales are set in code. Everything written around it can be changed here.</Note>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <CheckField
@@ -207,7 +220,12 @@ function ChoiceFields({ body, set, mixUps }: { body: ChoiceBody; set: Setter; mi
             return (
               <Row key={c.id} title={`Choice ${c.id.toUpperCase()}`}>
                 <CheckField type="radio" name="right-choice" checked={right} onChange={() => set(["answer"], c.id)} label="This is the right answer" />
-                <TextField label="Text" rows={2} value={c.md} onChange={(v) => set(["choices", i, "md"], v)} focusKey={`choice.${i}`} />
+                {c.chart && (
+                  <div className="max-w-[260px]">
+                    <MotionChart id={`editor-choice-${c.id}`} chart={c.chart} size="choice" decorative />
+                  </div>
+                )}
+                <TextField label={c.chart ? "The graph in words" : "Text"} rows={2} value={c.md} onChange={(v) => set(["choices", i, "md"], v)} focusKey={`choice.${i}`} />
                 {!right && (
                   <>
                     <TextField

@@ -1,3 +1,4 @@
+import type { MotionChart } from "../chart";
 import type { CourseKey } from "../ids";
 import type { MotionGraph } from "../lessons/types";
 import type { UnitId } from "../practice/units";
@@ -42,7 +43,9 @@ type Base = {
   marks: number;
   prompt: string;
   graph?: MotionGraph;
-  /** What to mark on the graph once the question has been answered. */
+  /** A graph with its own shape and scales, to read values from. Never together with `graph`. */
+  chart?: MotionChart;
+  /** What to mark on the graph or chart once the question has been answered. */
   reveal?: "area" | "gradient";
   /** Points the way without giving the answer. */
   hint: string;
@@ -57,7 +60,10 @@ type Base = {
 
 export type Choice = {
   id: "a" | "b" | "c" | "d";
+  /** With a chart, the same shape in words, for anyone who can’t see it. */
   md: string;
+  /** Shown instead of the words. All four choices have one, or none. */
+  chart?: MotionChart;
   /** What to say to a student who chose it. Missing on the right answer. */
   reply?: string;
   misconception?: string;
@@ -93,13 +99,22 @@ export type NumberQuestion = Base & {
 
 export type Question = ChoiceQuestion | NumberQuestion;
 
+/** One question placed in a lesson, straight after the part it checks. */
+export type LessonCheck = {
+  question: string;
+  /** The block it follows. Without one, or if that block has gone, it ends the section. */
+  after?: string;
+  /** Finishes “Quick check: …”. */
+  title: string;
+};
+
 export type QuestionBank = {
   course: CourseKey;
   topicId: string;
   skills: readonly Skill[];
   misconceptions: readonly Misconception[];
-  /** Questions shown at the end of a lesson section, by section ID. */
-  checks: Readonly<Record<string, string>>;
+  /** Questions shown inside a lesson, by section ID, in reading order. */
+  checks: Readonly<Record<string, readonly LessonCheck[]>>;
   /**
    * One question for each skill, by skill ID, kept back for the check on a
    * later day. It never appears in an ordinary set, so it is new when needed.

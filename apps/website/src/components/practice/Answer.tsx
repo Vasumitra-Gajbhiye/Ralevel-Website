@@ -1,5 +1,6 @@
 "use client";
 
+import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart";
 import { Units } from "@/components/course/lesson/Units";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
 import { UNITS } from "@/lib/course/practice/units";
@@ -28,10 +29,11 @@ const ring = "focus-within:ring-2 focus-within:ring-sky-600 focus-within:ring-of
 
 export function ChoiceAnswer({ question, answer, locked, feedback, invalid, onChange, labelledBy, errorId }: Props<"choice">) {
   const name = useId();
+  const charts = question.choices.flatMap((c) => c.chart ?? []);
   return (
     <fieldset aria-labelledby={labelledBy} aria-describedby={invalid ? errorId : undefined}>
-      <div className="space-y-2">
-        {question.choices.map(({ id, html }, index) => {
+      <div className={charts.length ? "grid gap-2 sm:grid-cols-2" : "space-y-2"}>
+        {question.choices.map(({ id, html, chart }, index) => {
           const chosen = answer.choice === id;
           const right = feedback?.answerChoice === id;
           const wrong = chosen && !!feedback && !feedback.correct;
@@ -63,7 +65,14 @@ export function ChoiceAnswer({ question, answer, locked, feedback, invalid, onCh
                 {"ABCDEF"[index]}
               </span>
               <span className="min-w-0 flex-1">
-                <Html html={html} />
+                {chart ? (
+                  <>
+                    <MotionChart id={`${name.replace(/[^a-zA-Z0-9]/g, "")}${id}`} chart={chart} size="choice" decorative />
+                    <Html html={html} className="sr-only" />
+                  </>
+                ) : (
+                  <Html html={html} />
+                )}
                 {(right || wrong) && (
                   <span
                     className={
@@ -79,6 +88,12 @@ export function ChoiceAnswer({ question, answer, locked, feedback, invalid, onCh
           );
         })}
       </div>
+      {charts.length > 0 && (
+        <>
+          <p className="mt-2 text-sm text-slate-600">Every graph has time in seconds along the bottom.</p>
+          <ChartValues charts={charts} names={charts.map((_, i) => "ABCDEF"[i])} />
+        </>
+      )}
     </fieldset>
   );
 }

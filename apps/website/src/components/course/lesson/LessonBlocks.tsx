@@ -2,7 +2,7 @@ import LessonFigure from "@/components/course/figures/LessonFigure";
 import type { LessonBlock, MotionGraph as Graph, QuickSection, Step } from "@/lib/course/lessons/types";
 import { describeMotion } from "@/lib/course/motion-graph";
 import { ChevronDown, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import LessonMarkdown, { type Glossary } from "./LessonMarkdown";
 import MotionGraph from "./MotionGraph";
 import VelocityTimeChart from "./VelocityTimeChart";
@@ -152,17 +152,23 @@ export function FullSection({
   id,
   blocks,
   glossary,
+  after = {},
 }: {
   id: string;
   blocks: readonly LessonBlock[];
   glossary: Glossary;
+  /** What follows a block, by block ID. */
+  after?: Record<string, ReactNode>;
 }) {
   return (
     <div className={`space-y-8 ${wideMaths}`}>
       {blocks.map((block, index) => (
-        <div key={index} id={block.id} className={block.id && "!scroll-mt-36"}>
-          <Block block={block} id={`${id}-${index}`} glossary={glossary} />
-        </div>
+        <Fragment key={index}>
+          <div id={block.id} className={block.id && "!scroll-mt-36"}>
+            <Block block={block} id={`${id}-${index}`} glossary={glossary} />
+          </div>
+          {block.id && after[block.id]}
+        </Fragment>
       ))}
     </div>
   );
