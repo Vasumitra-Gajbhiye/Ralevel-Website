@@ -58,7 +58,8 @@ export function ChoiceAnswer({ question, answer, locked, feedback, invalid, onCh
                 onChange={() => onChange({ choice: id })}
                 className="mt-1.5 size-4 shrink-0 accent-sky-700 focus-visible:!outline-none"
               />
-              <span aria-hidden className="w-4 shrink-0 font-medium text-slate-500">
+              {/* Read out too, so an answer that is only maths still has a name. */}
+              <span className="w-4 shrink-0 font-medium text-slate-500">
                 {"ABCDEF"[index]}
               </span>
               <span className="min-w-0 flex-1">

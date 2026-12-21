@@ -92,6 +92,16 @@ describe.skipIf(!enabled)("lesson report route (test database)", () => {
     );
   });
 
+  it("stores a report on one question, and only for a revision that exists", async () => {
+    const question = { question: "p21-robot", category: "wrong-answer" };
+    expect((await route.POST(request("POST", body(question)))).status).toBe(201);
+    expect(await db.collection("lessonreports").find({}).toArray()).toMatchObject([question]);
+    for (const wrong of [{ question: "p21-nothing" }, { question: "p21-robot", revision: 99 }, { question: "../x" }]) {
+      expect((await route.POST(request("POST", body(wrong)))).status, JSON.stringify(wrong)).toBe(400);
+    }
+    expect(await count()).toBe(1);
+  });
+
   it("deletes only the named report, and is fine when it is gone", async () => {
     const first = await (await route.POST(request("POST", body()))).json();
     const second = await (await route.POST(request("POST", body({ category: "diagram" })))).json();
