@@ -136,9 +136,10 @@ function Task({ job, task, title, canReview, course, paused }: { job: DraftJob; 
         <details className="group/log">
           <summary className="inline-flex min-h-11 cursor-pointer items-center text-slate-600 hover:text-sky-700">What was wrong along the way</summary>
           <ol className="list-decimal space-y-2 pb-2 pl-5 text-slate-600">
-            {task.log.map((entry, i) => (
-              <li key={i} className="break-words">
-                {entry.message}
+            {[...Map.groupBy(task.log, (entry) => entry.message)].map(([message, times]) => (
+              <li key={message} className="break-words">
+                {message}
+                {times.length > 1 && ` (${times.length} times)`}
               </li>
             ))}
           </ol>

@@ -13,6 +13,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import type { CourseKey } from "../ids";
 import { grade } from "../practice/grade";
+import { UNITS, type UnitId } from "../practice/units";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import type { CourseEntry } from "../registry";
@@ -382,7 +383,7 @@ export async function handInDraft({ run, jobId, taskId, body: raw, note, source 
 export function compareSolution(q: QuestionBody, { answer = {}, working, defensible, mistakes, concerns }: Pick<z.infer<typeof solutionSchema>, "answer" | "working" | "defensible" | "mistakes" | "concerns">, by: string): { blind: BlindSolution; fix: string[] } {
   const marked = grade(q as unknown as Question, answer);
   if (!marked.valid) throw new ContentError(422, `Your answer can’t be marked: ${marked.message} Nothing was saved.`);
-  const given = q.format === "choice" ? (answer.choice ?? "").toUpperCase() : [answer.text, answer.unit].filter(Boolean).join(" ");
+  const given = q.format === "choice" ? (answer.choice ?? "").toUpperCase() : [answer.text, UNITS[answer.unit as UnitId]?.label ?? answer.unit].filter(Boolean).join(" ");
   const fix = [...mistakes];
   if (!marked.correct) fix.unshift(`Solved without seeing your answer, this came to ${given}. Work it out again: ${working}`);
   const others = q.format === "choice" ? (defensible ?? []).filter((id) => id !== q.answer) : [];

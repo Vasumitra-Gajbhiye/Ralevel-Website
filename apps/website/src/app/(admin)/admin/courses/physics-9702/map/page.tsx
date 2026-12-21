@@ -256,7 +256,7 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
         {value}
         {typeof value === "string" && hint && <span className="ml-1 text-sm font-normal text-slate-500">{hint}</span>}
       </dd>
-      {typeof value === "number" && hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+      {typeof value === "number" && hint && <dd className="mt-0.5 text-xs text-slate-500">{hint}</dd>}
     </div>
   );
 }
@@ -281,7 +281,7 @@ function Tree({ tree }: { tree: CourseTree }) {
                     open={chapter.id === "2"}
                     summary={
                       <>
-                        <span className="mr-2 text-slate-400 tabular-nums">{chapter.id.padStart(2, "0")}</span>
+                        <span className="mr-2 text-slate-500 tabular-nums">{chapter.id.padStart(2, "0")}</span>
                         {chapter.title}
                       </>
                     }
@@ -311,7 +311,7 @@ function Tree({ tree }: { tree: CourseTree }) {
                               Open lesson
                             </Link>
                           ) : (
-                            <span className="text-slate-400">No lesson</span>
+                            <span className="text-slate-500">No lesson</span>
                           )}
                         </li>
                       ))}
@@ -341,7 +341,7 @@ function LessonMap({ lesson }: { lesson: CourseReport["lessons"][number] }) {
             Open lesson
           </Link>
         ) : (
-          <span className="text-sm text-slate-400">No published lesson</span>
+          <span className="text-sm text-slate-500">No published lesson</span>
         )}
       </div>
 

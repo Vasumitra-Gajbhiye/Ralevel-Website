@@ -25,7 +25,7 @@ const PLAIN: [RegExp, string][] = [
 /** Markdown as one plain line, for lists and page titles. */
 export function plainLine(md: string, max = 170) {
   const line = PLAIN.reduce((text, [from, to]) => text.replace(from, to), md).trim();
-  return line.length > max ? `${line.slice(0, max).replace(/\s+\S*$/, "")}…` : line;
+  return line.length > max ? `${line.slice(0, max).replace(/\s+\S*$/, "").replace(/[.,;:?]$/, "")}…` : line;
 }
 
 export const planSection = (entry: CourseEntry, topicId: string, id: string) =>

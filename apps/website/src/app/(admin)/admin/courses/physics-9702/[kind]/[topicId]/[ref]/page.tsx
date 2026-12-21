@@ -175,7 +175,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
                     .filter((b) => b !== base.revision)
                     .map((b) => (
                       <Link key={b} href={`${itemHref(item, revision)}&with=${b}`} className="ml-2 text-sky-700 underline underline-offset-2">
-                        Compare with {b}
+                        Compare with version {b}
                       </Link>
                     ))}
                 </p>
@@ -183,7 +183,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
               <Diff before={base.body} after={current.body} />
             </section>
           )}
-          <Fold title={base ? "The whole thing" : kind === "question" ? "Question, answers and solution" : "Notes and quick revision"} open={!base}>
+          <Fold title={kind === "question" ? "Question, answers and solution" : "Notes and quick revision"} open={!base || !deciding}>
             {kind === "question" ? <QuestionView body={current.body as QuestionBody} mixUps={mixUps} /> : <SectionView id={ref} body={current.body as SectionBody} />}
           </Fold>
           <Fold title="History">
@@ -195,7 +195,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
             </div>
           )}
         </div>
-        <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">
+        <aside className="space-y-6">
           <PhonePreview full={previewHref(item, revision)} quick={kind === "section" ? previewHref(item, revision, "quick") : undefined} title={title} />
           <section className="space-y-4 text-sm leading-relaxed text-slate-700">
             <h2 className="font-semibold text-slate-900">Check it against</h2>
