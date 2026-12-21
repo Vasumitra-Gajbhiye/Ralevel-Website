@@ -101,6 +101,21 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
     await mongoose.disconnect();
   });
 
+  it("limits dashboard activity to this student's live cards and counts unseen cards separately", async () => {
+    const { id, cardIds } = await makeDeck(3);
+    await rate(id, cardIds[0], "got_it");
+    await rate(id, cardIds[1], "forgot", now - 48 * HOUR);
+    expect(await stats.getStudyProgress(student, new Date(now))).toEqual([expect.objectContaining({
+      href: `/flashcards/${SUBJECT}/waves`, total: 3, learned: 1, due: 1, unseen: 1, lastReview: now,
+    })]);
+    expect(await stats.getStudyProgress(new mongoose.Types.ObjectId().toString())).toEqual([]);
+    await editCards(id, cards => cards.slice(1));
+    expect(await stats.getStudyProgress(student)).toMatchObject([{total: 2, learned: 0, due: 1, unseen: 1}]);
+    const {revision} = await service.getDeck(id);
+    await service.runDeckAction(id,{action:"unpublish", revision, note:""},HEAD);
+    expect(await stats.getStudyProgress(student)).toEqual([]);
+  });
+
   it("shows due cards first, then up to 20 new ones", async () => {
     const { id, cardIds } = await makeDeck(25);
     expect((await deckCards()).map((c) => c.id)).toEqual(cardIds.slice(0, 20));
