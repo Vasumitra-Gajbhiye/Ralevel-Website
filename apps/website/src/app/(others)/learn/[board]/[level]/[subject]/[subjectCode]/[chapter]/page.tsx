@@ -173,7 +173,7 @@ export default async function ChapterPage({ params, searchParams }: Props) {
               <span />
             )}
             {next && (
-              <Link href={next.href!} className="flex min-h-11 items-center hover:underline">
+              <Link href={next.href!} className="ml-auto flex min-h-11 items-center hover:underline">
                 {next.id} {next.title} →
               </Link>
             )}
