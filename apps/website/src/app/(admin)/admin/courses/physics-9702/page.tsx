@@ -4,6 +4,8 @@ import { isPathway, type CourseKey, type Pathway } from "@/lib/course/ids";
 import { LEGACY_ROUTES, type RouteDecision } from "@/lib/course/legacy-routes";
 import { findEntry } from "@/lib/course/registry";
 import type { CourseReport, IssueKind } from "@/lib/course/report";
+import { REPORT_LABELS } from "@/lib/course/reports";
+import { getRecentReports, type StoredReport } from "@/lib/course/reports-server";
 import { getAvailability, getCourseReport, getCourseTree } from "@/lib/course/server";
 import { chapterUrl, courseUrl, lessonUrl } from "@/lib/course/urls";
 import { physicsPilotEnabled } from "@/lib/physics9702/pilot";
@@ -86,10 +88,11 @@ export default async function Physics9702CoursePage({
   const { pathway: raw } = await searchParams;
   const pathway: Pathway = isPathway(raw) ? raw : "as";
 
-  const [availability, tree, report] = await Promise.all([
+  const [availability, tree, report, reports] = await Promise.all([
     getAvailability(KEY),
     getCourseTree(KEY, pathway),
     getCourseReport(KEY),
+    getRecentReports(KEY),
   ]);
 
   const board = edition.board.charAt(0).toUpperCase() + edition.board.slice(1);
@@ -184,6 +187,18 @@ export default async function Physics9702CoursePage({
         <Issues report={report} />
       </Section>
 
+      <Section title="Reported issues">
+        {reports.length === 0 ? (
+          <p className={muted}>No reports yet.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            {reports.map((item) => (
+              <ReportRow key={item.id} entry={entry} item={item} />
+            ))}
+          </ul>
+        )}
+      </Section>
+
       <Section
         title="URL contract"
         intro="Paths come from frozen route slugs, never titles. ?syllabus= appears only for a non-default or explicitly chosen edition."
@@ -244,6 +259,27 @@ export default async function Physics9702CoursePage({
         </div>
       </Section>
     </div>
+  );
+}
+
+function ReportRow({ entry, item }: { entry: NonNullable<ReturnType<typeof findEntry>>; item: StoredReport }) {
+  const href = lessonUrl(entry, item.topicId, { view: item.view, section: item.section });
+  return (
+    <li className="space-y-1 px-4 py-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+        <span className="font-medium text-slate-900">{REPORT_LABELS[item.category]}</span>
+        <span className="text-slate-500">
+          {item.topicId} · #{item.section} · revision {item.revision} · {item.view === "quick" ? "Quick" : "Full"}
+        </span>
+        <span className="text-slate-500 tabular-nums">{item.createdAt.toISOString().slice(0, 10)}</span>
+        {href && (
+          <Link href={href} className={linkClass}>
+            Open section
+          </Link>
+        )}
+      </div>
+      {item.note && <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{item.note}</p>}
+    </li>
   );
 }
 
