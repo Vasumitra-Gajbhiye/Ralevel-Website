@@ -167,7 +167,7 @@ export type Results = {
   /** Extra questions tried after a miss. */
   retries: { correct: number; attempted: number };
   missed: SessionItem[];
-  /** A mix-up shown by at least two first answers. */
+  /** A mix-up shown by at least two first answers to new questions. */
   pattern: { misconception: string; count: number } | null;
 };
 
@@ -181,8 +181,8 @@ export function results(session: PracticeSession): Results {
   const first = own.filter((i) => i.seen === "new");
   const missed = own.filter((i) => i.attempt && !i.attempt.correct);
   const counts = new Map<string, number>();
-  for (const { attempt } of missed) {
-    if (attempt?.misconception) counts.set(attempt.misconception, (counts.get(attempt.misconception) ?? 0) + 1);
+  for (const { attempt } of first) {
+    if (attempt && !attempt.correct && attempt.misconception) counts.set(attempt.misconception, (counts.get(attempt.misconception) ?? 0) + 1);
   }
   const [top] = [...counts].sort((a, b) => b[1] - a[1]);
   return {
@@ -228,7 +228,7 @@ const isRef = (value: unknown): value is QuestionRef =>
   isObject(value) &&
   isSectionId(value.id) &&
   Number.isInteger(value.revision) &&
-  optional(value.order, (v) => Array.isArray(v) && v.every((c) => text(c, 4)));
+  optional(value.order, (v) => Array.isArray(v) && v.length <= 6 && v.every((c) => text(c, 4)));
 
 const isItem = (value: unknown): value is SessionItem =>
   isObject(value) &&
@@ -247,6 +247,7 @@ const isSession = (value: unknown): value is PracticeSession =>
   text(value.id) &&
   text(value.course) &&
   Array.isArray(value.topics) &&
+  value.topics.length <= 40 &&
   value.topics.every((t) => text(t, 16)) &&
   optional(value.section, isSectionId) &&
   flag(value.explicitEdition) &&

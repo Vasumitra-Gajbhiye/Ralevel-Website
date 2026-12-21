@@ -19,11 +19,20 @@ export function shuffle<T>(items: readonly T[], random: Random): T[] {
 
 const groupBy = <T>(items: readonly T[], key: (item: T) => string) => [...Map.groupBy(items, key).values()];
 
+/** Takes turns between sections, then between ideas, so no one thing is tested over and over. */
+function spread(questions: readonly QuestionSummary[], random: Random): QuestionSummary[] {
+  const turns = <T>(groups: T[][]) =>
+    Array.from({ length: Math.max(0, ...groups.map((g) => g.length)) }, (_, i) => groups.flatMap((g) => g.slice(i, i + 1)));
+  const sections = groupBy(shuffle(questions, random), (q) => `${q.topicId}#${q.section}`).map((section) =>
+    turns(groupBy(section, (q) => q.skill)).flat(),
+  );
+  return turns(sections).flatMap((turn) => shuffle(turn, random));
+}
+
 /**
- * A short, varied set in lesson order. It takes turns between sections, then
- * between ideas, so five questions never test one thing five times. Questions
- * shown inside the lesson are used last. Returns fewer rather than repeating:
- * repeats come only when asked for, longest ago first.
+ * A short, varied set in lesson order. Questions shown inside the lesson are
+ * used last. Returns fewer rather than repeating: repeats come only when asked
+ * for, longest ago first.
  */
 export function pickSet(
   pool: readonly QuestionSummary[],
@@ -31,26 +40,13 @@ export function pickSet(
   random: Random,
 ): Picked[] {
   const fresh = pool.filter((q) => !seen.includes(q.id));
-  const from = repeats && !fresh.length ? pool : fresh;
-  const ordered = shuffle(from, random).sort((a, b) =>
-    from === fresh ? Number(a.check) - Number(b.check) : seen.indexOf(a.id) - seen.indexOf(b.id),
-  );
-  // Each section's questions, with one from every idea before a second from any.
-  const sections = groupBy(ordered, (q) => `${q.topicId}#${q.section}`).map((questions) => {
-    const ideas = groupBy(questions, (q) => q.skill);
-    const longest = Math.max(...ideas.map((idea) => idea.length));
-    return Array.from({ length: longest }, (_, i) => ideas.flatMap((idea) => idea.slice(i, i + 1))).flat();
-  });
-  const chosen: QuestionSummary[] = [];
-  for (let turn = 0; chosen.length < Math.min(count, ordered.length); turn++) {
-    for (const section of shuffle(sections, random)) {
-      if (section[turn] && chosen.length < count) chosen.push(section[turn]);
-    }
-  }
+  const again = repeats && !fresh.length;
+  const ordered = again
+    ? [...pool].sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id))
+    : [false, true].flatMap((check) => spread(fresh.filter((q) => q.check === check), random));
+  const chosen = ordered.slice(0, count);
   // The pool is in lesson order.
-  return pool
-    .filter((q) => chosen.includes(q))
-    .map((question) => ({ question, seen: from === fresh ? "new" : "repeat" }));
+  return pool.filter((q) => chosen.includes(q)).map((question) => ({ question, seen: again ? "repeat" : "new" }));
 }
 
 /**
@@ -72,7 +68,7 @@ export function pickSimilar(
   return oldest ? { question: oldest, seen: "repeat" } : null;
 }
 
-/** One question for each missed idea, new ones only. */
+/** New questions on the ideas behind these ones, taking turns between ideas. */
 export function pickLike(
   pool: readonly QuestionSummary[],
   ids: readonly string[],

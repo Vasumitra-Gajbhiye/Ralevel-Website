@@ -9,6 +9,7 @@ import { COURSE_ENTRIES, findEntry, type CourseEntry } from "../registry";
 import { questionBanks } from "../questions";
 import type { Question, QuestionBank } from "../questions/types";
 import { lessonUrl } from "../urls";
+import { setupHref } from "./urls";
 import { grade } from "./grade";
 import { toHtml } from "./html";
 import { pickLike, pickSet, pickSimilar, shuffle, type Picked } from "./pick";
@@ -32,6 +33,13 @@ export function practiceEntry(key: string): CourseEntry | null {
 
 /** Every edition with practice students may use now. */
 export const practiceEntries = () => COURSE_ENTRIES.filter((entry) => practiceEntry(entry.edition.key));
+
+/** Practice on these topics, or null when the course has none of its own questions for them. */
+export function practiceHrefFor(course: { board: string; subject: string; code: string }, topics: readonly string[]) {
+  const entry = pilotEntry(course);
+  const ready = entry ? topics.filter((topic) => summaries(entry, [topic]).length) : [];
+  return entry && ready.length ? setupHref({ course: entry.edition.key, topics: ready }) : null;
+}
 
 const skillOf = (bank: QuestionBank, id: string) => bank.skills.find((skill) => skill.id === id)!;
 

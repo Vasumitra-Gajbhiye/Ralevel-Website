@@ -28,7 +28,7 @@ function gradeNumber(question: NumberQuestion, input: AnswerInput): Grade {
   const parsed = parseNumber(input.text ?? "");
   if (!parsed.ok) return { valid: false, field: "text", message: parsed.message };
   const chosen = input.unit || null;
-  if (chosen && (!isUnitId(chosen) || !question.units.includes(chosen))) {
+  if (chosen && !isUnitId(chosen)) {
     return { valid: false, field: "unit", message: "Choose one of these units." };
   }
   if (chosen && parsed.unit && chosen !== parsed.unit) {
@@ -36,6 +36,7 @@ function gradeNumber(question: NumberQuestion, input: AnswerInput): Grade {
   }
   const unit = (chosen as UnitId | null) ?? parsed.unit;
   if (!unit) return { valid: false, field: "unit", message: "Choose a unit too." };
+  if (!question.units.includes(unit)) return { valid: false, field: "unit", message: "Choose one of these units." };
   // About how the answer is written, so it gives nothing away.
   if (answer.figures && parsed.figures < answer.figures) {
     return { valid: false, field: "text", message: `Give at least ${answer.figures} significant figures.` };
