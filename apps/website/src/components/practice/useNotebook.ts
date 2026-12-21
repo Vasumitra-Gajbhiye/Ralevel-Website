@@ -1,0 +1,76 @@
+"use client";
+
+import { useStudy } from "@/components/study/StudyAccount";
+import { loadLog, localToday } from "@/lib/course/practice/log";
+import type { Notebook } from "@/lib/course/practice/notebook-types";
+import { clientNow } from "@/lib/study/clock";
+import { SYNCED_EVENT } from "@/lib/study/device";
+import { browserTimeZone } from "@/lib/study/owner";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { post } from "./usePracticeSession";
+
+/** The most the server reads from a guest at once. */
+const MAX_ANSWERS = 500;
+
+/**
+ * What a student has missed in one course, and when to check it again.
+ * `initial` is what the server already read for an account.
+ */
+export function useNotebook(
+  course: string | undefined,
+  { detail, explicitEdition, initial = null }: { detail?: boolean; explicitEdition?: boolean; initial?: Notebook | null } = {},
+) {
+  const { owner, ready, synced } = useStudy();
+  const [notebook, setNotebook] = useState(initial);
+  const [failed, setFailed] = useState(false);
+  const latest = useRef(initial);
+  const turn = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!course) return;
+    const mine = ++turn.current;
+    const settle = (next: Notebook | null, failed = false) => {
+      if (mine !== turn.current) return;
+      if (next) setNotebook((latest.current = next));
+      setFailed(failed);
+    };
+    const today = localToday(clientNow());
+    try {
+      const answers = owner ? undefined : loadLog().slice(-MAX_ANSWERS);
+      // Nothing answered yet, so there is nothing to ask the server.
+      if (answers && !answers.length) return settle({ today, items: [], evidence: { answered: 0, right: 0 } });
+      settle(
+        await post<Notebook>("notebook", {
+          course,
+          today,
+          detail,
+          explicitEdition,
+          ...(owner ? { account: owner, timeZone: browserTimeZone() } : { answers }),
+        }),
+      );
+    } catch {
+      settle(null, true);
+    }
+  }, [course, detail, explicitEdition, owner]);
+
+  // An account's answers from other devices, or from offline, arrive first.
+  const go = ready && synced;
+  useEffect(() => {
+    if (!go) return;
+    void load();
+    const onVisible = () => {
+      // Left open overnight, "tomorrow" has become today.
+      if (document.visibilityState === "visible" && latest.current?.today !== localToday(clientNow())) void load();
+    };
+    const onSynced = () => void load();
+    window.addEventListener(SYNCED_EVENT, onSynced);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      turn.current++;
+      window.removeEventListener(SYNCED_EVENT, onSynced);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [go, load]);
+
+  return { notebook, failed: failed && !notebook, stale: failed && !!notebook, reload: load };
+}

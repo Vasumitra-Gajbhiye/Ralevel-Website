@@ -39,7 +39,7 @@ export function buildNotebook(
     if (!state || !info) return [];
     const plan = entry.associations.lessons.find((l) => l.topicId === info.topicId);
     const fresh = pool.filter((q) => q.skill === skill && !seen.includes(q.id));
-    const misconception = info.misconception(state.misconception);
+    const mixUp = info.mixUp(state.misconception);
     return [
       {
         skill,
@@ -53,7 +53,7 @@ export function buildNotebook(
         due: state.due,
         missedOn: state.missedOn,
         ...(state.clearedOn && { clearedOn: state.clearedOn }),
-        ...(misconception && { misconception }),
+        ...(mixUp && { mixUp }),
         ...(state.hinted && { hinted: true }),
         more: fresh.some((q) => !q.reserve),
         explain: info.explain,

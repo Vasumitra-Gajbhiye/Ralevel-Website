@@ -21,6 +21,8 @@ export type Misconception = {
   id: string;
   /** Finishes "They came from the same mix-up: …". */
   label: string;
+  /** Finishes "You …", to say what happened on another day. */
+  said: string;
 };
 
 /** Where the notes explain it. `block` is an ID inside the section. */

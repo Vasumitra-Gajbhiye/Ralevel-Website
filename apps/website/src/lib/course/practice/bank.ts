@@ -98,7 +98,7 @@ export function skillInfo(
       topicId: bank.topicId,
       section: skill.section,
       explain: { title, href: `${lesson}#${block}` },
-      misconception: (key?: string) => bank.misconceptions.find((m) => m.id === key)?.label,
+      mixUp: (key?: string) => bank.misconceptions.find((m) => m.id === key)?.said,
     };
   }
   return null;
@@ -269,7 +269,7 @@ export function check(
       ...(q.reveal && { reveal: q.reveal }),
       similar: similar?.seen ?? null,
       later: !result.correct && later,
-      ...(misconception && { misconception }),
+      ...(misconception && { misconception: { id: misconception.id, label: misconception.label } }),
     },
   };
 }

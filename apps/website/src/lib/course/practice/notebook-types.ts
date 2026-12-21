@@ -1,6 +1,7 @@
 // The mistake notebook as a student's browser gets it.
 
-import type { AttemptKind } from "./follow-up";
+import { daysBetween } from "@/lib/study/days";
+import { dayWording, type AttemptKind } from "./follow-up";
 
 /** One question the student answered. HTML comes from our own Markdown. */
 export type NotebookAnswer = {
@@ -34,8 +35,8 @@ export type NotebookItem = {
   due: string;
   missedOn: string;
   clearedOn?: string;
-  /** Such as "distance and displacement". */
-  misconception?: string;
+  /** What the latest miss showed. Finishes "You …", such as "mixed up distance and displacement". */
+  mixUp?: string;
   hinted?: true;
   /** Whether there is a new question to try before the check is due. */
   more: boolean;
@@ -52,6 +53,20 @@ export type Notebook = {
   /** New questions answered, and how many were right first time. */
   evidence: { answered: number; right: number };
 };
+
+/** Why an idea is back, such as "You mixed up distance and displacement yesterday." */
+export function missedWording({ mixUp, title, missedOn }: NotebookItem, today: string) {
+  const day = dayWording(missedOn, today);
+  // The day goes first when the rest is long, so it can't be read as part of it.
+  if (mixUp && mixUp.length > 40) return `${day.replace(/^./, (c) => c.toUpperCase())}, you ${mixUp}.`;
+  return `You ${mixUp ?? `missed a question on ${title}`} ${day}.`;
+}
+
+/** When a new question on it is due, such as "tomorrow". */
+export function dueDayWording(due: string, today: string) {
+  const days = daysBetween(today, due);
+  return days <= 0 ? "now" : days === 1 ? "tomorrow" : `in ${days} days`;
+}
 
 export const countOf = (notebook: Notebook | null, ...status: NotebookItem["status"][]) =>
   notebook?.items.filter((item) => status.includes(item.status)).length ?? 0;
