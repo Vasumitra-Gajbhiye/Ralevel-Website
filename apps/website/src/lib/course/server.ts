@@ -18,7 +18,7 @@ import {
   type CourseTree,
   type ResolvedLesson,
 } from "./adapter";
-import { normalizeBoard, type CourseKey, type Pathway } from "./ids";
+import { normalizeBoard, pointKey, type CourseKey, type Pathway } from "./ids";
 import { findEntry, type CourseEntry } from "./registry";
 import { courseReport, type CourseReport, type ReportInput } from "./report";
 import { routeFor } from "./urls";
@@ -103,36 +103,32 @@ async function loadLessonBody(entry: CourseEntry, topicId: string) {
 }
 
 export type LinkedAssets = {
-  /** Point key → number of linked live cards, verified snapshots only. */
+  /** Point key → number of linked live cards, through approved snapshots only. */
   flashcards: Record<string, number>;
   /** Questions with a reviewed mapping to a point in this topic. */
   verifiedQuestions: number;
-  /** Published legacy questions on this topic with no reviewed mapping. Staff-facing only. */
-  unmappedLegacyQuestions: number;
 };
 
-export function getLinkedAssets(key: CourseKey, topicId: string): Promise<LinkedAssets> {
+/**
+ * Public counts of reviewed material for one topic. Null for a topic outside
+ * the edition, so made-up IDs never create cache entries. Unmapped legacy
+ * questions are staff information and stay in getCourseReport.
+ */
+export function getLinkedAssets(key: CourseKey, topicId: string): Promise<LinkedAssets | null> {
   const entry = entryOrThrow(key);
+  const chapter = entry.edition.chapters.find((c) => c.topics.some((t) => t.id === topicId));
+  const topic = chapter?.topics.find((t) => t.id === topicId);
+  if (!chapter || !topic) return Promise.resolve(null);
+  const points = new Set(topic.points.map((point) => pointKey(key, chapter.stage, point.id)));
   return cachedQuery(
     ["course", "assets", key, topicId],
     async () => {
-      const prefix = `${key}/`;
       const links = flashcardLinks(entry, await getSubjectPointCards(entry.edition.subject));
       const flashcards = Object.fromEntries(
-        [...links]
-          .filter(([point]) => point.slice(prefix.length).split("/")[1]?.startsWith(`${topicId}.`))
-          .map(([point, cards]) => [point, cards.length]),
+        [...links].filter(([point]) => points.has(point)).map(([point, cards]) => [point, cards.length]),
       );
-      await connectDB();
-      const legacy = await MCQ.countDocuments({
-        board: entry.edition.board,
-        subject: entry.edition.subject,
-        code: entry.edition.code,
-        topicId,
-        published: true,
-      });
-      // No legacy question carries a reviewed mapping yet.
-      return { flashcards, verifiedQuestions: 0, unmappedLegacyQuestions: legacy };
+      // No question carries a reviewed mapping yet.
+      return { flashcards, verifiedQuestions: 0 };
     },
     { revalidate: REVALIDATE, tags: [...tags(key), "flashcards"] },
   );

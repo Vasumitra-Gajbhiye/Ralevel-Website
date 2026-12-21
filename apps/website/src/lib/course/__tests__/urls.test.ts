@@ -26,6 +26,20 @@ describe("lesson URLs", () => {
     expect(lessonUrl(laterEdition(), "2.1", { view: "quick" })).toBe(`${LESSON}?syllabus=2028-2030&view=quick`);
   });
 
+  it("keeps the course URL when additional-stage routes arrive", () => {
+    const withA2 = {
+      ...entry,
+      associations: {
+        ...entry.associations,
+        routes: [
+          { topicId: "12.1", level: "a-level", chapterSlug: "motion-in-a-circle", slug: "kinematics", review: { status: "unverified" as const } },
+          ...entry.associations.routes,
+        ],
+      },
+    };
+    expect(courseUrl(withA2)).toBe(courseUrl(entry));
+  });
+
   it("invents nothing for a missing route or section", () => {
     expect(lessonUrl(entry, "12.1")).toBeNull();
     expect(lessonUrl(entry, "99.1")).toBeNull();
@@ -70,6 +84,7 @@ describe("parsing", () => {
     expect(entryForUrl(PHYSICS, null)?.edition.years).toBe("2025-2027");
     expect(entryForUrl(PHYSICS, "2025-2027")?.edition.years).toBe("2025-2027");
     expect(entryForUrl(PHYSICS, "2028-2030")).toBeNull();
+    expect(entryForUrl(PHYSICS, "")).toBeNull();
     expect(entryForUrl({ ...PHYSICS, code: "9701" }, null)).toBeNull();
   });
 });

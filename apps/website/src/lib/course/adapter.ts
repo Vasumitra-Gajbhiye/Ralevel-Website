@@ -80,8 +80,10 @@ export function buildCourseTree(
   pathway: Pathway,
 ): CourseTree {
   const { edition } = entry;
-  const stages = pathwayStages(pathway).map((stageId) => {
-    const stage = edition.stages.find((s) => s.id === stageId)!;
+  const stages = pathwayStages(pathway).flatMap((stageId) => {
+    const stage = edition.stages.find((s) => s.id === stageId);
+    // An edition without this stage (e.g. AS-only) contributes nothing.
+    if (!stage) return [];
     const chapters = sortBySyllabusId(
       edition.chapters.filter((chapter) => chapter.stage === stageId),
       (chapter) => chapter.id,
@@ -91,7 +93,7 @@ export function buildCourseTree(
       title: chapter.title,
       topics: sortBySyllabusId(chapter.topics, (t) => t.id).map((topic) => treeTopic(entry, topic, rows)),
     }));
-    return { id: stageId, label: stage.label, papers: stage.papers, chapters };
+    return [{ id: stageId, label: stage.label, papers: stage.papers, chapters }];
   });
   const topics = stages.flatMap((s) => s.chapters.flatMap((c) => c.topics));
   return {

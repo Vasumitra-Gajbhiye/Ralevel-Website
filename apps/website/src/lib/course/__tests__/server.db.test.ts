@@ -101,7 +101,7 @@ describe.skipIf(!enabled)("course server reads (test database)", () => {
     expect(read?.lesson.url).toBeNull();
   });
 
-  it("counts legacy questions as unmapped and links no cards without a snapshot", async () => {
+  it("links no cards or questions without reviewed associations", async () => {
     const question = {
       board: "cambridge", level: "as-level", subject: "physics", code: "9702",
       chapterSlug: "kinematics", topicSlug: "equations-of-motion", topicId: "2.1",
@@ -110,7 +110,14 @@ describe.skipIf(!enabled)("course server reads (test database)", () => {
     };
     await db.collection("mcqs").insertMany([question, { ...question, published: false }]);
     const assets = await server.getLinkedAssets(KEY, "2.1");
-    expect(assets).toEqual({ flashcards: {}, verifiedQuestions: 0, unmappedLegacyQuestions: 1 });
+    expect(assets).toEqual({ flashcards: {}, verifiedQuestions: 0 });
+    expect(await server.getLinkedAssets(KEY, "99.1")).toBeNull();
+    const report = await server.getCourseReport(KEY);
+    expect(report.issues).toContainEqual({
+      kind: "questions-unmapped",
+      ref: "2.1",
+      detail: "1 published questions have no reviewed point mapping.",
+    });
     const availability = await server.getAvailability(KEY);
     expect(availability).toMatchObject({
       lessons: 32,

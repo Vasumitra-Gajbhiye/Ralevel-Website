@@ -36,6 +36,12 @@ describe("course tree", () => {
     expect(a2.stages[0].chapters[0].topics.every((t) => t.url === null && t.lesson === "missing")).toBe(true);
   });
 
+  it("skips a stage the edition does not have", () => {
+    const asOnly = { ...entry, edition: { ...entry.edition, stages: entry.edition.stages.slice(0, 1) } };
+    expect(buildCourseTree(asOnly, legacyRows, "a2").stages).toEqual([]);
+    expect(buildCourseTree(asOnly, legacyRows, "full").stages.map((s) => s.id)).toEqual(["as"]);
+  });
+
   it("accepts the flashcard board label but not a different lesson identity", () => {
     const caie = legacyRows.map((row) => ({ ...row, board: "CAIE" }));
     expect(buildCourseTree(entry, caie, "as").counts.lessons).toBe(32);

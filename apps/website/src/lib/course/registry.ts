@@ -56,6 +56,6 @@ export function entryForUrl(
   syllabus: string | null | undefined,
   entries: readonly CourseEntry[] = COURSE_ENTRIES,
 ): CourseEntry | null {
-  if (syllabus === null || syllabus === undefined || syllabus === "") return defaultEntry(course, entries);
+  if (syllabus === null || syllabus === undefined) return defaultEntry(course, entries);
   return entriesFor(course, entries).find((entry) => entry.edition.years === (syllabus as Years)) ?? null;
 }

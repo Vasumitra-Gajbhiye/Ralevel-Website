@@ -4,7 +4,7 @@
 // working. Client-safe.
 
 import { chapterPath, subjectPath, topicPath } from "@/lib/curriculum-routes";
-import { isYears, type Years } from "./ids";
+import { isYears, sortBySyllabusId, type Years } from "./ids";
 import type { CourseEntry } from "./registry";
 import type { TopicRoute } from "./types";
 
@@ -40,10 +40,13 @@ const syllabusParam = (entry: CourseEntry, options: UrlOptions): [string, string
   entry.isDefault && !options.explicitEdition ? null : entry.edition.years,
 ];
 
-/** The level segment shared by the course and chapter pages. */
+/**
+ * The level segment of the course page: the one serving the earliest routed
+ * topic, so adding additional-stage routes later never moves the course URL.
+ */
 function courseLevel(entry: CourseEntry): string | null {
-  const levels = new Set(entry.associations.routes.map((route) => route.level));
-  return levels.size === 1 ? [...levels][0] : null;
+  const [first] = sortBySyllabusId(entry.associations.routes, (route) => route.topicId);
+  return first?.level ?? null;
 }
 
 export function routeFor(entry: CourseEntry, topicId: string): TopicRoute | null {
