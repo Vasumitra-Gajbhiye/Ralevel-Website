@@ -14,7 +14,7 @@ export type Step = { title: string; md: string };
 
 export type LessonBlock =
   | { kind: "text"; md: string }
-  | { kind: "formula"; tex: string; /** Read aloud in place of the symbols. */ spoken: string; condition: string }
+  | { kind: "formula"; tex: string; condition: string }
   | { kind: "trap"; title: string; md: string }
   | { kind: "steps"; title: string; md?: string; steps: readonly Step[] }
   | { kind: "example"; title: string; question: string; graph?: MotionGraph; steps: readonly Step[]; answer: string }
