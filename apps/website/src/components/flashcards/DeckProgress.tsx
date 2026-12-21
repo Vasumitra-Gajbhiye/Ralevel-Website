@@ -8,10 +8,10 @@ import Link from "next/link";
 /** Study (or Continue) and Study all. Also the fallback while progress loads. */
 export function StudyButtons({ href, started = false }: { href: string; started?: boolean }) {
   return (
-    <div className="mt-6 flex items-center gap-6">
+    <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-6">
       <Link
         href={`${href}/study`}
-        className="inline-flex h-12 items-center rounded-xl bg-sky-700 px-10 font-semibold text-white transition hover:bg-sky-800"
+        className="inline-flex h-12 items-center rounded-xl bg-sky-700 px-7 font-semibold text-white transition hover:bg-sky-800"
       >
         {started ? "Continue" : "Study"}
       </Link>
