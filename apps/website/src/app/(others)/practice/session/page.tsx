@@ -17,6 +17,11 @@ export default async function PracticeSessionPage({ searchParams }: { searchPara
   const { entry, ...rest } = request ?? {};
   return (
     <Suspense>
+      <noscript>
+        <p className="mx-auto max-w-[46rem] px-5 pt-8 text-slate-700 sm:px-6">
+          Practice sets need JavaScript to mark your answers. The lesson notes work without it.
+        </p>
+      </noscript>
       <PracticeSession start={entry ? { course: entry.edition.key, topics: [], count: 5, ...rest } : null} />
     </Suspense>
   );

@@ -91,7 +91,7 @@ export function NumberAnswer({ question, answer, locked, feedback, invalid, onCh
     <div role="group" aria-labelledby={labelledBy}>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <div>
-          <label htmlFor={id} className="text-sm font-medium text-slate-700">
+          <label htmlFor={id} className="block text-sm font-medium text-slate-700">
             Your answer
           </label>
           <div className="mt-1 flex gap-2">
