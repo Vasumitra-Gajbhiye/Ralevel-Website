@@ -71,7 +71,7 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
     const bySkill = Object.fromEntries(done.tasks.map((t) => [t.skill, t]));
     expect(bySkill["signed-area"]).toMatchObject({ state: "done", tries: 1 });
     expect(bySkill["gradient-acceleration"]).toMatchObject({ state: "done", tries: 1 });
-    expect(bySkill["gradient-acceleration"].log[0].message).toContain("Solved without seeing your answer");
+    expect(bySkill["gradient-acceleration"].log[0].message).toContain("Solved without seeing it");
     expect(bySkill["reading-graphs"]).toMatchObject({ state: "held", tries: MAX_TRIES });
 
     const items = await store.listItems(KEY);
@@ -117,7 +117,7 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
     await expect(handIn(run, work, recordings["signed-area"].drafts[1])).rejects.toThrow("paused");
     expect(await drafts.takeWork(run)).toMatchObject({ work: "none" });
     await drafts.pauseDrafts(false, "Ann");
-    await drafts.cancelJob(work.jobId);
+    await drafts.cancelJob(KEY, work.jobId);
     await expect(handIn(run, work, recordings["signed-area"].drafts[1])).rejects.toThrow("isn’t yours");
   });
 
@@ -131,12 +131,27 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
     await expect(drafts.startJob(entry, reviewer, start())).rejects.toThrow("still running");
   });
 
+  it("won’t restart an old draft while another job runs, or touch another course’s job", async () => {
+    await approveNotes();
+    const old = await drafts.startJob(entry, reviewer, start({ skills: ["reading-graphs"], rehearsal: true }));
+    await rehearse();
+    const running = await drafts.startJob(entry, reviewer, start());
+    await expect(drafts.retryTask(KEY, old._id, "1")).rejects.toThrow("still running");
+    await expect(drafts.cancelJob("another/course", running._id)).rejects.toThrow("doesn’t exist");
+  });
+
+  it("starts one job at most when two people press Start together", async () => {
+    await approveNotes();
+    await Promise.allSettled([drafts.startJob(entry, reviewer, start()), drafts.startJob(entry, reviewer, start())]);
+    expect((await drafts.listJobs(KEY)).filter((j) => j.status === "running").length).toBeLessThanOrEqual(1);
+  });
+
   it("gives a held draft a fresh start when a person asks", async () => {
     await approveNotes();
     const { _id } = await drafts.startJob(entry, reviewer, start({ skills: ["reading-graphs"], rehearsal: true }));
     await rehearse();
     expect(await job(_id)).toMatchObject({ status: "finished", tasks: [{ state: "held" }] });
-    await drafts.retryTask(_id, "1");
+    await drafts.retryTask(KEY, _id, "1");
     expect(await job(_id)).toMatchObject({ status: "running", tasks: [{ state: "draft", tries: 0 }] });
   });
 });

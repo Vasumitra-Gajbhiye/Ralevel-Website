@@ -48,6 +48,8 @@ export async function changeItem(
 ): Promise<Item> {
   const item = (await getItem(target)) ?? (create ? newQuestionItem(target.course, target.topicId, target.ref) : null);
   if (!item) throw new ContentError(404, "That lesson section or question doesn’t exist.");
+  // Question refs are shared by the whole course, so one can't be changed under another topic's rules.
+  if (item.topicId !== target.topicId) throw new ContentError(409, `That question belongs to ${item.topicId}.`);
   if (item.version !== version) throw stale();
   const next = change(item);
   if (next.version <= item.version) throw new Error("A change must raise the version");

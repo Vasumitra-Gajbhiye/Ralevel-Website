@@ -114,6 +114,23 @@ describe.skipIf(!enabled)("staff routes (test database)", () => {
     expect((await stored()).revisions).toHaveLength(1);
   });
 
+  it("checks a version again when it is approved, and keeps a question under its own topic", async () => {
+    as("admin");
+    const save = { ...base, version: 0, action: "save", body: { prompt: "Half", points: "2.1.1" } };
+    expect((await send("items", save)).status).toBe(200);
+    // The list still opens with a draft like that in it.
+    const { listItems } = await import("../store");
+    const { listRows } = await import("../views");
+    const { findEntry } = await import("../../registry");
+    expect(listRows(findEntry(KEY)!, await listItems(KEY), new Map()).find((r) => r.ref === REF)?.points).toEqual([]);
+    expect(await send("items", { ...base, topicId: "2.2", version: 1, action: "discard" })).toMatchObject({ status: 409, body: { error: "That question belongs to 2.1." } });
+
+    // Its link to the notes stopped working after it was sent.
+    await items.updateOne({ ref: REF }, { $set: { "revisions.0.body.explain.block": "gone" } });
+    expect(await approve(1, 1)).toMatchObject({ status: 422, body: { code: "problems" } });
+    expect((await stored()).approvals).toHaveLength(0);
+  });
+
   it("saves an unfinished draft, but only marks a finished one in the preview", async () => {
     as("resource_staff");
     expect((await send("items", { ...base, version: 0, action: "save", body: { prompt: "Half" } })).status).toBe(200);

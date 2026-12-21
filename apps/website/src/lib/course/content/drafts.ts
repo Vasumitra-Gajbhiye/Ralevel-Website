@@ -28,7 +28,7 @@ import { liveRevision, isHidden, revisionOf, type BlindSolution, type Body, type
 import { submit, type Actor } from "./workflow";
 
 export const DRAFTER: Readonly<Actor> = Object.freeze({ userId: "agent:duet", name: "Claude Duet", canReview: false, origin: "ai" });
-const REHEARSER: Readonly<Actor> = Object.freeze({ ...DRAFTER, userId: "agent:rehearsal", name: "AI rehearsal" });
+const REHEARSER: Readonly<Actor> = Object.freeze({ ...DRAFTER, userId: "agent:rehearsal", name: "Practice run" });
 
 const LEASE_MINUTES = 30;
 const CONTROL = "courses";
@@ -84,6 +84,17 @@ async function changeJob(id: string, change: (job: DraftJob) => DraftJob): Promi
   throw new ContentError(409, "This job is busy. Try again.");
 }
 
+async function refuseWhileBusy(course: string, except?: string) {
+  if (await CourseDraftJob.exists({ course, status: "running", ...(except && { _id: { $ne: except } }) })) {
+    throw new ContentError(409, "Another job is still running. Let it finish or stop it first.");
+  }
+}
+
+function refuseBacklog(items: Item[]) {
+  const waiting = items.filter((i) => i.review?.status === "waiting" && revisionOf(i, i.review.revision)?.origin === "ai").length;
+  if (waiting >= MAX_WAITING) throw new ContentError(409, `${waiting} AI drafts are already waiting for a reviewer. Check those first.`);
+}
+
 const words = (max: number) => z.string().trim().max(max);
 export const startSchema = z
   .object({
@@ -121,10 +132,12 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
   if (kind === "notes" && (notes.draft || notes.review?.status === "waiting")) {
     throw new ContentError(409, "These notes already have a version waiting. Decide on that one first.");
   }
-  const waiting = items.filter((i) => i.review?.status === "waiting" && revisionOf(i, i.review.revision)?.origin === "ai").length;
-  if (waiting >= MAX_WAITING) throw new ContentError(409, `${waiting} AI drafts are already waiting for a reviewer. Check those first.`);
+  if (kind === "notes" && notes.review?.status === "sent_back") {
+    throw new ContentError(409, "A reviewer asked for changes to these notes. Fix those first.");
+  }
+  refuseBacklog(items);
   await connectDB();
-  if (await CourseDraftJob.exists({ course, status: "running" })) throw new ContentError(409, "Another job is still running. Let it finish or cancel it.");
+  await refuseWhileBusy(course);
 
   const recorded = RECORDED[kind];
   if (rehearsal && (recorded.section !== section || input.skills.some((s) => !recorded.skills.includes(s)))) {
@@ -163,11 +176,19 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
     endedAt: null,
   };
   await CourseDraftJob.create(job);
+  try {
+    // Two people may have pressed Start at once.
+    await refuseWhileBusy(course, job._id);
+  } catch (error) {
+    await CourseDraftJob.deleteOne({ _id: job._id });
+    throw error;
+  }
   return job;
 }
 
-export const cancelJob = (id: string, now = new Date()) =>
+export const cancelJob = (course: string, id: string, now = new Date()) =>
   changeJob(id, (job) => {
+    if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
     if (job.status !== "running") throw new ContentError(409, "This job has already ended.");
     return {
       ...job,
@@ -178,19 +199,24 @@ export const cancelJob = (id: string, now = new Date()) =>
   });
 
 /** Gives one failed draft a fresh start, with the reasons it failed. */
-export async function retryTask(id: string, taskId: string, now = new Date()) {
+export async function retryTask(course: CourseKey, id: string, taskId: string, now = new Date()) {
   await refuseWhilePaused();
-  return changeJob(id, (job) => ({
-    ...job,
-    status: "running",
-    endedAt: null,
-    maxSteps: job.steps + STEPS_PER_TASK,
-    tasks: job.tasks.map((task) => {
-      if (task.id !== taskId) return task;
-      if (task.state !== "held") throw new ContentError(409, "Only a draft that was held can be tried again.");
-      return { ...task, state: "draft", tries: 0, lease: null, log: [...task.log, { at: now, message: "Started again by a person" }] };
-    }),
-  }));
+  await refuseWhileBusy(course, id);
+  refuseBacklog(await listItems(course));
+  return changeJob(id, (job) => {
+    if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
+    return {
+      ...job,
+      status: "running",
+      endedAt: null,
+      maxSteps: job.steps + STEPS_PER_TASK,
+      tasks: job.tasks.map((task) => {
+        if (task.id !== taskId) return task;
+        if (task.state !== "held") throw new ContentError(409, "Only a draft marked “Needs a person” can be tried again.");
+        return { ...task, state: "draft", tries: 0, lease: null, log: [...task.log, { at: now, message: "Started again by a person" }] };
+      }),
+    };
+  });
 }
 
 /* ------------------------------- Taking work ------------------------------ */
@@ -384,8 +410,9 @@ export function compareSolution(q: QuestionBody, { answer = {}, working, defensi
   const marked = grade(q as unknown as Question, answer);
   if (!marked.valid) throw new ContentError(422, `Your answer can’t be marked: ${marked.message} Nothing was saved.`);
   const given = q.format === "choice" ? (answer.choice ?? "").toUpperCase() : [answer.text, UNITS[answer.unit as UnitId]?.label ?? answer.unit].filter(Boolean).join(" ");
+  const ours = q.format === "choice" ? q.answer.toUpperCase() : `${q.answer.value} ${UNITS[q.answer.unit].label}`;
   const fix = [...mistakes];
-  if (!marked.correct) fix.unshift(`Solved without seeing your answer, this came to ${given}. Work it out again: ${working}`);
+  if (!marked.correct) fix.unshift(`This draft’s answer is ${ours}. Solved without seeing it, the answer came to ${given}. Work it out again: ${working}`);
   const others = q.format === "choice" ? (defensible ?? []).filter((id) => id !== q.answer) : [];
   if (others.length) fix.push(`Choice ${others.map((id) => id.toUpperCase()).join(" and ")} could also be defended as right.`);
   return { blind: { by, answer: given, working, agrees: !fix.length, concerns }, fix };
@@ -404,7 +431,7 @@ export async function handInSolution({ run, jobId, taskId, ...solution }: z.infe
       : { blind: { by: author.name, answer: "", working, agrees: !mistakes.length, concerns }, fix: mistakes };
 
   if (!fix.length) {
-    const blocked = await sendToReview(job, task, author, blind, now);
+    const blocked = await sendToReview(job, task, author, blind, run, now);
     if (blocked) fix.push(blocked);
   }
   const saved = await changeJob(jobId, (current) =>
@@ -415,7 +442,7 @@ export async function handInSolution({ run, jobId, taskId, ...solution }: z.infe
 }
 
 /** Adds the draft to the review queue. Safe to repeat after a failure part way. */
-async function sendToReview(job: DraftJob, task: DraftTask, author: Actor, blind: BlindSolution, now: Date): Promise<string | null> {
+async function sendToReview(job: DraftJob, task: DraftTask, author: Actor, blind: BlindSolution, run: string, now: Date): Promise<string | null> {
   const target: ItemRef = {
     course: job.course as CourseKey,
     kind: job.kind === "notes" ? "section" : "question",
@@ -425,7 +452,10 @@ async function sendToReview(job: DraftJob, task: DraftTask, author: Actor, blind
   const item: Item | null = await getItem(target);
   const same = item?.revisions.some((r) => r.origin === "ai" && JSON.stringify(r.body) === JSON.stringify(task.body));
   if (same) return null;
-  if (item?.draft || item?.review?.status === "waiting") return "A person has started changing this, so the draft was not added.";
+  if (item?.draft || item?.review?.status === "waiting" || item?.review?.status === "sent_back") return "A person has started changing this, so the draft was not added.";
+  // Someone may have paused or stopped the job since this run handed its work in.
+  await refuseWhilePaused();
+  held(await readJob(job._id), task.id, run, "check");
   await changeItem(target, item?.version ?? 0, (i) => submit(i, author, { body: task.body!, note: task.note, source: task.source, blind }, now), {
     create: true,
   });

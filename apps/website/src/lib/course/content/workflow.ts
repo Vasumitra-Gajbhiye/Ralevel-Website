@@ -2,6 +2,7 @@
 // item and returns the next one, or throws when the change isn't allowed. The
 // store saves the result in one write.
 
+import { isDeepStrictEqual } from "node:util";
 import { ContentError } from "./errors";
 import {
   hiddenUpTo,
@@ -41,7 +42,7 @@ function needReviewer(actor: Actor) {
 function waiting(item: Item, revision: number) {
   if (item.review?.status !== "waiting") throw new ContentError(409, "This isn’t waiting for review any more.", "stale");
   if (item.review.revision !== revision) {
-    throw new ContentError(409, `Revision ${revision} has been replaced by revision ${item.review.revision}. Check that one.`, "stale");
+    throw new ContentError(409, `Version ${revision} has been replaced by version ${item.review.revision}. Check that one.`, "stale");
   }
 }
 
@@ -87,10 +88,10 @@ export function discardDraft(item: Item, actor: Actor, at: Date): Item {
 /** Freezes a draft as a new revision and asks for a review. Earlier approvals never carry over. */
 export function submit(item: Item, actor: Actor, input: DraftInput & { blind?: BlindSolution }, at: Date): Item {
   const latest = latestRevision(item);
-  if (item.revisions.length >= MAX_REVISIONS) throw new ContentError(409, "This has too many revisions to add another.");
+  if (item.revisions.length >= MAX_REVISIONS) throw new ContentError(409, "This has too many versions to add another.");
   const before = revisionOf(item, latest);
-  if (before && item.review?.status !== "sent_back" && JSON.stringify(before.body) === JSON.stringify(input.body)) {
-    throw new ContentError(409, "Nothing has changed since the last revision.");
+  if (before && item.review?.status !== "sent_back" && isDeepStrictEqual(before.body, input.body)) {
+    throw new ContentError(409, "Nothing has changed since the last version.");
   }
   const revision = latest + 1;
   return log(
@@ -166,14 +167,14 @@ export function restore(item: Item, actor: Actor, { revision, note }: { revision
   needReviewer(actor);
   const old = revisionOf(item, revision);
   if (!old || !item.approvals.some((a) => a.revision === revision)) {
-    throw new ContentError(409, "Only a revision that was approved can be restored.");
+    throw new ContentError(409, "Only a version that was approved can be restored.");
   }
-  if (liveRevision(item) === revision) throw new ContentError(409, "Students already have this revision.");
+  if (liveRevision(item) === revision) throw new ContentError(409, "Students already have this version.");
   if (hiddenUpTo(item) >= revision) {
-    throw new ContentError(409, "This revision was hidden because of a mistake. Edit it and send it for review instead.");
+    throw new ContentError(409, "This version was hidden because of a mistake. Edit it and send it for review instead.");
   }
   if (item.review?.status === "waiting") {
-    throw new ContentError(409, `Decide on revision ${item.review.revision} first.`);
+    throw new ContentError(409, `Decide on version ${item.review.revision} first.`);
   }
   const next = latestRevision(item) + 1;
   return log(

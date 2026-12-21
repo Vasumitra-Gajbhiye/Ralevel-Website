@@ -17,7 +17,8 @@ import { pilotEntry } from "../pilot";
 import { questionBanks } from "../questions";
 import { findEntry, type CourseEntry } from "../registry";
 import { routeFor } from "../urls";
-import { checkQuestion, checkSection, problems, type CheckContext, type Finding } from "./checks";
+import { checkQuestion, checkSection, problems, type CheckContext } from "./checks";
+import { fieldName, type Finding } from "./findings";
 import { ContentError } from "./errors";
 import { bodySchema, shapeProblems } from "./schema";
 import { changeItem, listItems, type ItemRef } from "./store";
@@ -98,9 +99,20 @@ export async function readyBody(entry: CourseEntry, target: ItemRef, raw: unknow
   const findings = checkBody(target.kind, target.ref, parsed.data, checkContext(entry, items, target.topicId, target.ref, glossary));
   const stop = problems(findings);
   if (stop.length) {
-    throw new ContentError(422, "Fix these before sending it for review.", "problems", stop.map((f) => f.message));
+    throw new ContentError(422, "Fix these before sending it for review.", "problems", stop.map(fieldName));
   }
   return { body: parsed.data, findings };
+}
+
+/** Checks a version again before students get it, because what it links to may have changed since it was sent. */
+async function stillPasses(entry: CourseEntry, target: ItemRef, revision: number) {
+  const [items, glossary] = await Promise.all([listItems(target.course), glossarySlugs(entry, target.topicId)]);
+  const item = items.find((i) => i.kind === target.kind && i.topicId === target.topicId && i.ref === target.ref);
+  const body = item && revisionOf(item, revision)?.body;
+  // A version that isn't there gets a better message from the change itself.
+  if (!body) return;
+  const stop = problems(checkBody(target.kind, target.ref, body, checkContext(entry, items, target.topicId, target.ref, glossary)));
+  if (stop.length) throw new ContentError(422, "Students can’t get this version until these are fixed.", "problems", stop.map(fieldName));
 }
 
 /* --------------------------------- Actions -------------------------------- */
@@ -151,8 +163,10 @@ export async function runAction(entry: CourseEntry, actor: Actor, input: ItemAct
     case "request_changes":
       return changeItem(at, version, (item) => requestChanges(item, actor, input, now));
     case "approve":
+      if (actor.canReview) await stillPasses(entry, at, input.revision);
       return changeItem(at, version, (item) => approve(item, actor, input, now));
     case "restore":
+      if (actor.canReview) await stillPasses(entry, at, input.revision);
       return changeItem(at, version, (item) => restore(item, actor, input, now));
     case "hide":
       return changeItem(at, version, (item) => hideItem(item, actor, input, now));

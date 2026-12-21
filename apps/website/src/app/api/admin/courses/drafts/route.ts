@@ -1,3 +1,4 @@
+import type { CourseKey } from "@/lib/course/ids";
 import { cancelJob, pauseDrafts, retryTask, startJob, startSchema } from "@/lib/course/content/drafts";
 import { rehearse } from "@/lib/course/content/rehearsal";
 import { courseStaffRoute } from "@/lib/course/content/staff";
@@ -28,10 +29,10 @@ export const POST = courseStaffRoute(schema, { section: "course-review", routeKe
     case "resume":
       return pauseDrafts(false, actor.name);
     case "cancel":
-      await cancelJob(input.jobId);
+      await cancelJob(entry.edition.key, input.jobId);
       return;
     case "retry": {
-      const job = await retryTask(input.jobId, input.taskId);
+      const job = await retryTask(entry.edition.key as CourseKey, input.jobId, input.taskId);
       if (job.rehearsal) await rehearse();
       return;
     }

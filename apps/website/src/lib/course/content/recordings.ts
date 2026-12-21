@@ -77,7 +77,7 @@ const lift = (last: string): QuestionBody => ({
   explain,
 });
 
-const puck = (value: number, sum: string, working: string): QuestionBody => ({
+const puck = (value: number, shown: string, sum: string, working: string): QuestionBody => ({
   format: "number",
   skill: "gradient-acceleration",
   points: ["2.1.5"],
@@ -86,7 +86,7 @@ const puck = (value: number, sum: string, working: string): QuestionBody => ({
   prompt: md`An ice hockey puck slides at $+5.0\ \text{m s}^{-1}$, hits a soft barrier and leaves at $-3.0\ \text{m s}^{-1}$. It touches the barrier for 0.40 s, and its velocity–time graph is a straight line for this time.
 
 What is its acceleration?`,
-  answer: { value, unit: "m/s2", tolerance: 0.05, md: md`$${value.toFixed(1)}\ \text{m s}^{-2}$` },
+  answer: { value, unit: "m/s2", tolerance: 0.05, md: md`$${shown}\ \text{m s}^{-2}$` },
   sum,
   units: ["m", "m/s", "m/s2"],
   slips: [
@@ -129,8 +129,8 @@ export const QUESTION_RECORDINGS: Readonly<Record<string, Recording>> = {
     note: "Acceleration when the velocity changes direction",
     // Loses a sign, and its own sum repeats the mistake. Only solving it blind finds this.
     drafts: [
-      puck(-5, "(3-5)/0.4", md`$(3.0 - 5.0) \div 0.40 = -5.0\ \text{m s}^{-2}$`),
-      puck(-20, "(-3-5)/0.4", md`$(-3.0 - 5.0) \div 0.40 = -20.0\ \text{m s}^{-2}$`),
+      puck(-5, "-5.0", "(3-5)/0.4", md`$(3.0 - 5.0) \div 0.40 = -5.0\ \text{m s}^{-2}$`),
+      puck(-20, "-20", "(-3-5)/0.4", md`$(-3.0 - 5.0) \div 0.40 = -20\ \text{m s}^{-2}$`),
     ],
     solved: {
       answer: { text: "-20", unit: "m/s2" },
