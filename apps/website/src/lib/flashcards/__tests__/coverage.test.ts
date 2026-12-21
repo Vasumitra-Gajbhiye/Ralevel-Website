@@ -8,6 +8,8 @@ const { outlineCoverage } = await import("../coverage");
 const outline = {
   outlineId: "o1",
   label: "CAIE 9702 AS",
+  revision: 1,
+  years: "2025-2027",
   totalPoints: 4,
   points: { "1.1": ["d:a", "d:b"], "1.2": ["d:c"], "1.3": [] },
 };

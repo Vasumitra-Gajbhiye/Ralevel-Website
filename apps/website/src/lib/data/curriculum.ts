@@ -1,3 +1,4 @@
+import { sortBySyllabusId } from "@/lib/course/ids";
 import { cachedQuery } from "@/lib/data-cache";
 import connectDB from "@/lib/mongodb";
 import Glossary from "@/models/Glossary";
@@ -104,7 +105,7 @@ export async function getSubjectTopics(
     ["curriculum", "subject-topics", board, level, subject, subjectCode],
     async () => {
       await connectDB();
-      return Topic.find({
+      const topics = await Topic.find({
         board,
         level,
         subject,
@@ -112,12 +113,21 @@ export async function getSubjectTopics(
         published: true,
       })
         .select("title topicId slug chapterTitle chapterSlug -_id")
-        .sort({ topicId: 1 })
-        .lean();
+        .lean<SubjectTopic[]>();
+      // Topic IDs are strings, so a database sort puts 10.1 before 2.1.
+      return sortBySyllabusId(topics, (topic) => topic.topicId);
     },
     { revalidate: CURRICULUM_REVALIDATE, tags: ["curriculum"] },
   );
 }
+
+export type SubjectTopic = {
+  title: string;
+  topicId: string;
+  slug: string;
+  chapterTitle: string;
+  chapterSlug: string;
+};
 
 type TopicDoc = {
   title: string;
@@ -147,7 +157,7 @@ export async function getTopicPageData(
     ],
     async () => {
       await connectDB();
-      const [topicDoc, chapterTopics] = await Promise.all([
+      const [topicDoc, unsortedChapterTopics] = await Promise.all([
         Topic.findOne({
           board,
           level,
@@ -168,9 +178,9 @@ export async function getTopicPageData(
           published: true,
         })
           .select("title topicId slug chapterTitle chapterSlug -_id")
-          .sort({ topicId: 1 })
-          .lean(),
+          .lean<SubjectTopic[]>(),
       ]);
+      const chapterTopics = sortBySyllabusId(unsortedChapterTopics, (topic) => topic.topicId);
 
       return { topicDoc, chapterTopics };
     },
