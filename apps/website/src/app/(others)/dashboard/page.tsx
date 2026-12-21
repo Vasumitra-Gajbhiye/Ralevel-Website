@@ -18,7 +18,7 @@ import {
   getStudyProgress,
   type OverviewSubject,
 } from "@/lib/flashcards/stats";
-import { getCourses } from "@/lib/course/catalogue";
+import { getCourses, getSavedLessons } from "@/lib/course/catalogue";
 import { matchCourses } from "@/lib/course/view";
 import { profileCourses } from "@/lib/profile-courses";
 import { matchCourse } from "@/lib/study-dashboard";
@@ -30,10 +30,11 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
-  const [session, courseList, subjects, decks] = await Promise.all([
+  const [session, courseList, savedLessons, subjects, decks] = await Promise.all([
     getAuthSession(),
     // Course links are a shortcut, so the dashboard loads without them.
     getCourses().catch(() => []),
+    getSavedLessons().catch(() => []),
     getStudySubjects(),
     getStudyDecks(),
   ]);
@@ -109,6 +110,7 @@ export default async function DashboardPage() {
         courseHref: courseHrefs.get(s.slug),
       }))}
       unmatched={[...unmatched]}
+      savedLessons={savedLessons}
       decks={decks.map(({ title, href, cardCount, name }) => ({
         title,
         href,

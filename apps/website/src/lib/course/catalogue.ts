@@ -14,6 +14,7 @@ import Topic from "@/models/Topic";
 import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
 import { pilotEntry } from "./pilot";
 import { defaultEntry, entryForUrl, type CourseEntry } from "./registry";
+import type { SavedLesson } from "./saved";
 import { getCourseTree, getLesson } from "./server";
 import { courseUrl, lessonUrl } from "./urls";
 import {
@@ -164,6 +165,44 @@ export async function readCourse(route: CourseRoute, searchParams?: SearchParams
     anchoredSections(entry),
   ]);
   return { kind: "course", view: editionView(entry, tree, anchored, { explicitEdition }), entry, explicitEdition };
+}
+
+/** Lessons with named sections, for resolving saved sections. Pilot editions only. */
+export async function getSavedLessons(): Promise<SavedLesson[]> {
+  const entries = new Map<string, CourseEntry>();
+  for (const course of await getCourses()) {
+    const entry = pilotEntry(course);
+    if (entry) entries.set(entry.edition.key, entry);
+  }
+  const lessons = await Promise.all(
+    [...entries.values()].map(async (entry) => {
+      const anchored = await anchoredSections(entry);
+      const found = await Promise.all(
+        Object.entries(anchored).map(async ([topicId, sections]): Promise<SavedLesson[]> => {
+          const href = lessonUrl(entry, topicId);
+          const title = (await getLesson(entry.edition.key, topicId))?.lesson.title;
+          if (!href || !title || !sections.length) return [];
+          return [
+            {
+              course: entry.edition.key,
+              topicId,
+              title: `${topicId} ${title}`,
+              subject: entry.edition.subject,
+              href,
+              sections: Object.fromEntries(
+                sections.flatMap(({ id, title }) => {
+                  const sectionHref = lessonUrl(entry, topicId, { section: id });
+                  return sectionHref ? [[id, { title, href: sectionHref }]] : [];
+                }),
+              ),
+            },
+          ];
+        }),
+      );
+      return found.flat();
+    }),
+  );
+  return lessons.flat();
 }
 
 export type ChapterGuide = {

@@ -1,9 +1,10 @@
 "use client";
 
 import type { ViewChapter, ViewStage, ViewTopic } from "@/lib/course/view";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
+import { useReadMarks } from "./useReadMarks";
 import { useReading } from "./useReading";
 
 // Restores open chapters before the browser puts the scroll position back.
@@ -11,7 +12,7 @@ const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLa
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function TopicRow({ topic, last }: { topic: ViewTopic; last: boolean }) {
+function TopicRow({ topic, last, read }: { topic: ViewTopic; last: boolean; read: boolean }) {
   if (!topic.href) return null;
   return (
     <Link
@@ -24,6 +25,12 @@ function TopicRow({ topic, last }: { topic: ViewTopic; last: boolean }) {
         {last && (
           <span className="ml-2 whitespace-nowrap rounded-full bg-cyan-100 px-2 py-0.5 text-xs font-medium text-cyan-900">
             Last opened
+          </span>
+        )}
+        {read && (
+          <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap text-xs font-normal text-slate-600">
+            <Check aria-hidden size={13} />
+            Read
           </span>
         )}
       </span>
@@ -40,11 +47,13 @@ function Chapter({
   open,
   onToggle,
   last,
+  marks,
 }: {
   chapter: ViewChapter;
   open: boolean;
   onToggle: (open: boolean) => void;
   last?: string;
+  marks: Record<string, number> | null;
 }) {
   const lessons = chapter.topics.filter((topic) => topic.href);
   // One lesson needs no second click.
@@ -55,7 +64,7 @@ function Chapter({
           <span className={number}>{chapter.id}</span>
           <span className={title}>{chapter.title}</span>
         </p>
-        <TopicRow topic={lessons[0]} last={lessons[0].id === last} />
+        <TopicRow topic={lessons[0]} last={lessons[0].id === last} read={!!marks && Object.hasOwn(marks, lessons[0].id)} />
       </li>
     );
   }
@@ -75,7 +84,7 @@ function Chapter({
         <ul className="mt-1">
           {lessons.map((topic) => (
             <li key={topic.id}>
-              <TopicRow topic={topic} last={topic.id === last} />
+              <TopicRow topic={topic} last={topic.id === last} read={!!marks && Object.hasOwn(marks, topic.id)} />
             </li>
           ))}
           {chapter.href && (
@@ -98,6 +107,7 @@ function Chapter({
 /** The ordered syllabus. Chapters without any lesson are listed by the page. */
 export default function CourseOutline({ courseId, stages }: { courseId: string; stages: ViewStage[] }) {
   const reading = useReading(courseId);
+  const { marks } = useReadMarks(courseId);
   const available = stages.map((stage) => ({
     ...stage,
     chapters: stage.chapters.filter((c) => c.topics.some((t) => t.href)),
@@ -163,6 +173,7 @@ export default function CourseOutline({ courseId, stages }: { courseId: string; 
                 open={open.includes(chapter.id)}
                 onToggle={(isOpen) => toggle(chapter.id, isOpen)}
                 last={reading?.topicId}
+                marks={marks}
               />
             ))}
           </ol>
