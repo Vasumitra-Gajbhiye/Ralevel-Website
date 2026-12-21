@@ -1,12 +1,8 @@
-import ResourceBrowsePage from "@/components/learn/browse/ResourceBrowsePage";
-import { MCQ_BROWSE_CONFIG } from "@/lib/resource-browse-data";
-
+import Practice from "@/components/study/Practice";
 export const metadata = {
-  title: "MCQ Practice | r/alevel",
-  description:
-    "Practice thousands of exam-style multiple choice questions.",
+  title: "Multiple choice practice | r/alevel",
+  description: "Short A Level quizzes with worked answers and retries.",
 };
-
 export default function McqPracticePage() {
-  return <ResourceBrowsePage config={MCQ_BROWSE_CONFIG} />;
+  return <Practice />;
 }

@@ -1,12 +1,8 @@
-import ResourceBrowsePage from "@/components/learn/browse/ResourceBrowsePage";
-import { THEORY_BROWSE_CONFIG } from "@/lib/resource-browse-data";
-
+import Practice from "@/components/study/Practice";
 export const metadata = {
-  title: "Theory Practice | r/alevel",
-  description:
-    "Improve your written answers with structured theory questions.",
+  title: "Written practice | r/alevel",
+  description: "Practise short written answers and mark your own work.",
 };
-
 export default function TheoryPracticePage() {
-  return <ResourceBrowsePage config={THEORY_BROWSE_CONFIG} />;
+  return <Practice written />;
 }
