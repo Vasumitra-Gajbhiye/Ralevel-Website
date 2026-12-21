@@ -406,7 +406,7 @@ The other solution, $t = 0$, is the throw itself.`,
             },
             {
               title: "Use the gradient",
-              md: md`The gradient is $\tfrac{1}{2}g$, so $g = 2 \times \text{gradient}$.`,
+              md: md`The gradient is $\tfrac{1}{2}g$, so $g = 2 \times \text{gradient}$. If every height is wrong by the same amount, the whole line moves up or down but its gradient stays the same.`,
             },
           ],
         },
@@ -437,7 +437,7 @@ Use two points far apart **on the line**, not two rows from the table. The line 
           kind: "trap",
           id: "late-release",
           title: "What if the magnet lets go late?",
-          md: md`The timer starts before the ball moves, so every time is slightly too long. Working out $g = 2h/t^2$ from one drop then gives a value that is **too small**. Use only just enough current to hold the ball, so that it lets go quickly. A small, dense ball also keeps air resistance low.`,
+          md: md`The timer starts before the ball moves, so every time is slightly too long. Working out $g = 2h/t^2$ from one drop then gives a value that is **too small**. If the timer starts late instead, every time is too short and $g$ comes out too large. Use only just enough current to hold the ball, so that it lets go quickly. A small, dense ball also keeps air resistance low.`,
         },
       ],
       quick: {

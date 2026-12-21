@@ -237,7 +237,7 @@ export function SimilarButton({ practice, id, feedback, className }: { practice:
   if (!feedback.similar) {
     return (
       <p className="text-sm text-slate-600">
-        There isn’t another question on {feedback.skill.title} yet. The worked solution shows each step.
+        There’s no other question on {feedback.skill.title} to add right now. The worked solution shows each step.
       </p>
     );
   }

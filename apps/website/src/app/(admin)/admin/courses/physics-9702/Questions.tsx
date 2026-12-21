@@ -44,7 +44,7 @@ function One({ bank, question: q }: { bank: QuestionBank; question: Question }) 
             <Md>{`${q.answer.md} (within ${q.answer.tolerance} ${unitMd(q.answer.unit)}${q.answer.figures ? `, at least ${plural(q.answer.figures, "significant figure")}` : ""})`}</Md>
           </Row>
           {q.slips.map((slip) => (
-            <Row key={slip.value} label={`If ${slip.value}`}>
+            <Row key={slip.value} label={`If ${Number(slip.value.toPrecision(3))}`}>
               <Md>{slip.reply}</Md>
               {mixUp(slip.misconception)}
             </Row>
