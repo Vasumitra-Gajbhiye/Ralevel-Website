@@ -4,6 +4,7 @@ import "server-only";
 // Answers leave here only through `check`.
 
 import { isApproved } from "../adapter";
+import { liveCourse, type LiveCourse } from "../content/live";
 import { pilotEntry } from "../pilot";
 import { COURSE_ENTRIES, findEntry, type CourseEntry } from "../registry";
 import { questionBanks } from "../questions";
@@ -25,20 +26,31 @@ import type {
   WithdrawnQuestion,
 } from "./types";
 
-/** An edition whose practice students may use now, or null. */
+// Whether practice exists is known from the code. Which questions it has comes
+// from reviewed content, so everything below needs a `LiveCourse`.
+
+/** An edition that has practice, or null. */
 export function practiceEntry(key: string): CourseEntry | null {
   const entry = findEntry(key);
   return entry && pilotEntry(entry.edition) && questionBanks(entry.edition.key).length ? entry : null;
 }
 
-/** Every edition with practice students may use now. */
+/** An edition's practice with the questions students may use now, or null. */
+export async function practiceCourse(key: string): Promise<LiveCourse | null> {
+  const entry = practiceEntry(key);
+  return entry && liveCourse(entry);
+}
+
+/** Every edition that has practice. */
 export const practiceEntries = () => COURSE_ENTRIES.filter((entry) => practiceEntry(entry.edition.key));
 
 /** Practice on these topics, or null when the course has none of its own questions for them. */
-export function practiceHrefFor(course: { board: string; subject: string; code: string }, topics: readonly string[]) {
+export async function practiceHrefFor(course: { board: string; subject: string; code: string }, topics: readonly string[]) {
   const entry = pilotEntry(course);
-  const ready = entry ? topics.filter((topic) => summaries(entry, [topic]).length) : [];
-  return entry && ready.length ? setupHref({ course: entry.edition.key, topics: ready }) : null;
+  if (!entry) return null;
+  const live = await liveCourse(entry);
+  const ready = topics.filter((topic) => summaries(live, [topic]).length);
+  return ready.length ? setupHref({ course: entry.edition.key, topics: ready }) : null;
 }
 
 const skillOf = (bank: QuestionBank, id: string) => bank.skills.find((skill) => skill.id === id)!;
@@ -54,7 +66,10 @@ export function currentQuestions(bank: QuestionBank): Question[] {
 }
 
 /** Current questions in lesson order, without their text, including those kept back. */
-export function allSummaries(entry: CourseEntry, topics?: readonly string[], banks: readonly QuestionBank[] = questionBanks(entry.edition.key)): QuestionSummary[] {
+export const allSummaries = (entry: LiveCourse, topics?: readonly string[], banks: readonly QuestionBank[] = entry.banks) =>
+  summariesOf(banks, topics);
+
+function summariesOf(banks: readonly QuestionBank[], topics?: readonly string[]): QuestionSummary[] {
   return banks
     .filter((bank) => !topics || topics.includes(bank.topicId))
     .flatMap((bank) => {
@@ -75,22 +90,29 @@ export function allSummaries(entry: CourseEntry, topics?: readonly string[], ban
 /** The questions ordinary practice can use. Every count a student sees comes from these. */
 export const summaries = (...args: Parameters<typeof allSummaries>) => allSummaries(...args).filter((q) => !q.reserve);
 
-/** Whether a question has been withdrawn, whichever revision was answered. */
-export function isWithdrawn(entry: CourseEntry, id: string, banks: readonly QuestionBank[] = questionBanks(entry.edition.key)) {
-  return !banks.some((bank) => currentQuestions(bank).some((q) => q.id === id));
+/**
+ * Whether the revision a student answered has been withdrawn. A corrected
+ * question comes back as a new revision, and answers to the old one still
+ * don't count.
+ */
+export function isWithdrawn(entry: LiveCourse, id: string, revision: number, banks: readonly QuestionBank[] = entry.banks) {
+  return find(banks, id, revision)?.withdrawn ?? true;
 }
 
 /** A skill's name and where the notes explain it, or null when it isn't in the course. */
 export function skillInfo(
-  entry: CourseEntry,
+  entry: LiveCourse,
   id: string,
   explicitEdition = false,
-  banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
+  banks: readonly QuestionBank[] = entry.banks,
 ) {
   for (const bank of banks) {
     const skill = bank.skills.find((s) => s.id === id);
     if (!skill) continue;
-    const { title, block } = (bank.questions.find((q) => q.id === bank.reserves[id]) ?? bank.questions.find((q) => q.skill === id)!).explain;
+    // A skill can be left with no questions while they are being fixed.
+    const source = bank.questions.find((q) => q.id === bank.reserves[id]) ?? bank.questions.find((q) => q.skill === id);
+    const plan = entry.associations.lessons.find((l) => l.topicId === bank.topicId)?.sections.find((s) => s.id === skill.section);
+    const { title, block } = source?.explain ?? { title: plan?.title ?? skill.title, block: skill.section };
     const lesson = lessonUrl(entry, bank.topicId, { explicitEdition })!;
     return {
       id,
@@ -149,9 +171,9 @@ function makeRef(banks: readonly QuestionBank[], id: string, revision: number, r
 }
 
 export function readQuestions(
-  entry: CourseEntry,
+  entry: LiveCourse,
   refs: readonly QuestionRef[],
-  banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
+  banks: readonly QuestionBank[] = entry.banks,
 ): (PublicQuestion | WithdrawnQuestion)[] {
   return refs.map(({ id, revision, order }) => {
     const found = find(banks, id, revision);
@@ -171,7 +193,7 @@ export function lessonRefs(entry: CourseEntry, topics: readonly string[], explic
 }
 
 const respond = (
-  entry: CourseEntry,
+  entry: LiveCourse,
   picked: readonly Picked[],
   { topics, explicitEdition }: Pick<SetRequest, "topics" | "explicitEdition">,
   random: () => number,
@@ -194,10 +216,10 @@ const respond = (
 
 /** A new set. It may be shorter than asked for, or empty, but is never padded. */
 export function makeSet(
-  entry: CourseEntry,
+  entry: LiveCourse,
   request: Omit<SetRequest, "course">,
   random: () => number = Math.random,
-  banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
+  banks: readonly QuestionBank[] = entry.banks,
 ): SetResponse {
   if (request.review) {
     const all = allSummaries(entry, request.topics, banks);
@@ -220,38 +242,41 @@ export function makeSet(
 
 /** Another question on the same idea as `id`, or an empty set. */
 export function makeSimilar(
-  entry: CourseEntry,
+  entry: LiveCourse,
   { id, seen, current, explicitEdition }: { id: string; seen: string[]; current: string[]; explicitEdition?: boolean },
   random: () => number = Math.random,
-  banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
+  banks: readonly QuestionBank[] = entry.banks,
 ): SetResponse {
   const picked = pickSimilar(allSummaries(entry, undefined, banks), id, { seen, current }, random);
   return respond(entry, picked ? [picked] : [], { topics: picked ? [picked.question.topicId] : [], explicitEdition }, random, banks, picked ? 1 : 0);
 }
 
+type Asked = { answer: AnswerInput; submission: string; seen: string[]; current: string[]; explicitEdition?: boolean };
+
 /** Marks an answer against the exact revision shown. Null when it has been withdrawn. */
 export function check(
-  entry: CourseEntry,
-  { id, revision, answer, submission, seen, current, explicitEdition }: {
-    id: string;
-    revision: number;
-    answer: AnswerInput;
-    submission: string;
-    seen: string[];
-    current: string[];
-    explicitEdition?: boolean;
-  },
-  banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
+  entry: LiveCourse,
+  { id, revision, ...asked }: Asked & { id: string; revision: number },
+  banks: readonly QuestionBank[] = entry.banks,
 ): CheckResult | null {
   const found = find(banks, id, revision);
-  if (!found || found.withdrawn) return null;
-  const { bank, question: q } = found;
+  return !found || found.withdrawn ? null : respondTo(entry, found, asked, banks);
+}
+
+/** Marks one question and says why. Also shows staff what a student would see before anything is approved. */
+export function respondTo(
+  entry: CourseEntry,
+  { bank, question: q }: { bank: QuestionBank; question: Question },
+  { answer, submission, seen, current, explicitEdition }: Asked,
+  banks: readonly QuestionBank[],
+): CheckResult {
+  const { id } = q;
   const result = grade(q, answer);
   if (!result.valid) return result;
   const skill = skillOf(bank, q.skill);
   const misconception = bank.misconceptions.find((m) => m.id === result.misconception);
   const lesson = lessonUrl(entry, q.topicId, { explicitEdition })!;
-  const pool = allSummaries(entry, undefined, banks);
+  const pool = summariesOf(banks);
   const similar = pickSimilar(pool, id, { seen, current }, () => 0);
   // Beyond the similar question, which the student may answer straight away.
   const later = pool.filter((s) => s.skill === q.skill && ![id, ...seen, ...current].includes(s.id)).length > (similar?.seen === "new" ? 1 : 0);
@@ -275,8 +300,8 @@ export function check(
 }
 
 /** The question at the end of a lesson section, or null when there isn't one. */
-export function sectionCheck(entry: CourseEntry, topicId: string, section: string): PublicQuestion | null {
-  const bank = questionBanks(entry.edition.key).find((b) => b.topicId === topicId);
+export function sectionCheck(entry: LiveCourse, topicId: string, section: string): PublicQuestion | null {
+  const bank = entry.banks.find((b) => b.topicId === topicId);
   const question = bank && currentQuestions(bank).find((q) => q.id === bank.checks[section]);
   return bank && question ? toPublic(bank, question) : null;
 }

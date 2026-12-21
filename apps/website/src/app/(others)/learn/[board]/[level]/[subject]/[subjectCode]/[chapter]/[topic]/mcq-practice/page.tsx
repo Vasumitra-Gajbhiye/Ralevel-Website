@@ -12,7 +12,7 @@ export const generateMetadata = ({ params }: Props) =>
 
 export default async function Page({ params }: Props) {
   const { topicDoc, board, subject, subjectCode: code } = await loadTopicSubPage(params);
-  const practice = topicDoc && practiceHrefFor({ board, subject, code }, [topicDoc.topicId]);
+  const practice = topicDoc && (await practiceHrefFor({ board, subject, code }, [topicDoc.topicId]));
   if (practice) redirect(practice);
   return (
     <TopicSubPageUnavailable

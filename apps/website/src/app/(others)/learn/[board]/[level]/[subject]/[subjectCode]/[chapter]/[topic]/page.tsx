@@ -8,7 +8,7 @@ import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import { sectionAnchors } from "@/lib/course/adapter";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
-import { lessonRevision } from "@/lib/course/lessons";
+import { liveCourse } from "@/lib/course/content/live";
 import { sectionCheck, summaries } from "@/lib/course/practice/bank";
 import { setupHref } from "@/lib/course/practice/urls";
 import { getLesson } from "@/lib/course/server";
@@ -69,13 +69,14 @@ export default async function TopicPage({ params, searchParams }: Props) {
 
   const { topicId } = topicDoc;
   const lesson = entry && (await getLesson(entry.edition.key, topicId))?.lesson;
-  const revision = entry && lessonRevision(entry.edition.key, topicId);
+  const live = entry && (await liveCourse(entry));
+  const revision = live?.lessons.find((l) => l.topicId === topicId);
   const current = chapterInView(course.view, chapter)?.chapter;
   const id = courseId({ board, subject, code: subjectCode });
 
   const practice =
-    entry && summaries(entry, [topicId]).length
-      ? { course: entry.edition.key, topics: [topicId], explicitEdition }
+    live && summaries(live, [topicId]).length
+      ? { course: live.edition.key, topics: [topicId], explicitEdition }
       : null;
 
   const breadcrumb = (
@@ -105,8 +106,8 @@ export default async function TopicPage({ params, searchParams }: Props) {
     />
   );
 
-  if (entry && lesson && revision && current) {
-    const href = (view: "full" | "quick") => lessonUrl(entry, topicId, { explicitEdition, view })!;
+  if (live && lesson && revision && current) {
+    const href = (view: "full" | "quick") => lessonUrl(live, topicId, { explicitEdition, view })!;
     const terms = await getGlossaryTerms(board, level, subject, subjectCode);
     return (
       <LessonReader
@@ -120,17 +121,17 @@ export default async function TopicPage({ params, searchParams }: Props) {
           terms: Object.fromEntries(terms.map(({ slug, term, definition }) => [slug, { term, definition }])),
         }}
         rail={{
-          course: entry.edition.key,
+          course: live.edition.key,
           topicId,
           chapter: `${current.id} ${current.title}`,
           courseTitle: course.view.title,
           courseHref: course.view.href,
           lessons: publishedLessons(current.topics),
-          sections: lesson.sections.map(({ id, title }) => ({ id, title })),
+          sections: lesson.sections.filter((s) => revision.sections.some((r) => r.id === s.id)).map(({ id, title }) => ({ id, title })),
         }}
         breadcrumb={breadcrumb}
         footer={footer}
-        checks={Object.fromEntries(revision.sections.map(({ id }) => [id, sectionCheck(entry, topicId, id)]))}
+        checks={Object.fromEntries(revision.sections.map(({ id }) => [id, sectionCheck(live, topicId, id)]))}
         practiceHref={practice ? setupHref(practice) : undefined}
         explicitEdition={explicitEdition || undefined}
       />

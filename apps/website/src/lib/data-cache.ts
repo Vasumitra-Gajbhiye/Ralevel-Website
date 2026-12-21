@@ -15,3 +15,9 @@ export function revalidateDataTags(...tags: string[]) {
   }
   void invalidateRedisTags(...tags);
 }
+
+/** Drops cached copies at once. For content that must not be seen again, such as a mistake just taken out. */
+export function expireDataTags(...tags: string[]) {
+  for (const tag of tags) revalidateTag(tag, { expire: 0 });
+  void invalidateRedisTags(...tags);
+}

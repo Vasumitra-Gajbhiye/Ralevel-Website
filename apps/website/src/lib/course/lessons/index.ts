@@ -7,8 +7,7 @@ import type { LessonRevision } from "./types";
 const REVISIONS: readonly LessonRevision[] = [EQUATIONS_OF_MOTION];
 
 /**
- * The structured lesson for a topic, or null while only the older notes
- * exist. Callers show it only for a course whose pilot is on.
+ * The first drafts of an edition's lessons. Pages never read these: they ask
+ * `content/live`, which knows what has been approved, changed or hidden since.
  */
-export const lessonRevision = (course: CourseKey, topicId: string) =>
-  REVISIONS.find((lesson) => lesson.course === course && lesson.topicId === topicId) ?? null;
+export const lessonRevisions = (course: CourseKey) => REVISIONS.filter((lesson) => lesson.course === course);

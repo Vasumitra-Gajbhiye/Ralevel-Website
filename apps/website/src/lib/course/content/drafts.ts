@@ -1,0 +1,471 @@
+import "server-only";
+
+// Bounded AI drafting. A person starts a job for one section and says what it
+// is for. One run writes a draft, our own checks look at it, and a different
+// run solves it without seeing the answer. Only then does it join the review
+// queue. Nothing here can approve, hide or publish: the drafter has no
+// permission to, and `workflow` refuses it as well.
+
+import connectDB from "@/lib/mongodb";
+import CourseDraftJob from "@/models/courseDraftJob";
+import FlashcardAgentControl from "@/models/flashcardAgentControl";
+import { randomInt } from "node:crypto";
+import { z } from "zod";
+import type { CourseKey } from "../ids";
+import { grade } from "../practice/grade";
+import { UNITS, type UnitId } from "../practice/units";
+import { questionBanks } from "../questions";
+import type { Question } from "../questions/types";
+import type { CourseEntry } from "../registry";
+import { problems } from "./checks";
+import { MAX_QUESTIONS, MAX_TRIES, MAX_WAITING, STEPS_PER_TASK, type DraftControl, type DraftJob, type DraftTask } from "./draft-types";
+import { ContentError } from "./errors";
+import { RECORDED } from "./recordings";
+import { bodySchema, shapeProblems } from "./schema";
+import { checkBody, checkContext, glossarySlugs, staffCourse } from "./staff";
+import { changeItem, getItem, listItems, type ItemRef } from "./store";
+import { liveRevision, isHidden, revisionOf, type BlindSolution, type Body, type Item, type QuestionBody, type SectionBody } from "./types";
+import { submit, type Actor } from "./workflow";
+
+export const DRAFTER: Readonly<Actor> = Object.freeze({ userId: "agent:duet", name: "Claude Duet", canReview: false, origin: "ai" });
+const REHEARSER: Readonly<Actor> = Object.freeze({ ...DRAFTER, userId: "agent:rehearsal", name: "Practice run" });
+
+const LEASE_MINUTES = 30;
+const CONTROL = "courses";
+const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
+const random = (length: number) => Array.from({ length }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
+export const newRunId = () => `run_${random(12)}`;
+const isRunId = (value: string) => /^run_[a-z0-9]{12}$/.test(value);
+
+/* --------------------------------- Control -------------------------------- */
+
+export async function draftControl(): Promise<DraftControl> {
+  await connectDB();
+  const row = await FlashcardAgentControl.findById(CONTROL, { _id: 0 }).lean<DraftControl | null>();
+  return { paused: row?.paused ?? false, pausedBy: row?.pausedBy ?? "", reason: row?.reason ?? "" };
+}
+
+export async function pauseDrafts(paused: boolean, by: string, reason = "") {
+  await connectDB();
+  await FlashcardAgentControl.updateOne(
+    { _id: CONTROL },
+    { $set: { paused, pausedAt: paused ? new Date() : null, pausedBy: paused ? by : "", reason: paused ? reason : "" } },
+    { upsert: true },
+  );
+}
+
+async function refuseWhilePaused() {
+  const { paused, reason } = await draftControl();
+  if (paused) throw new ContentError(409, `Drafting is paused${reason ? `: ${reason}` : ""}. Nothing was saved. Stop here.`);
+}
+
+/* ---------------------------------- Jobs ---------------------------------- */
+
+export async function listJobs(course: string, limit = 20): Promise<DraftJob[]> {
+  await connectDB();
+  return CourseDraftJob.find({ course }).sort({ at: -1 }).limit(limit).lean<DraftJob[]>();
+}
+
+const settled = (task: DraftTask) => task.state !== "draft" && task.state !== "check";
+
+/** Saves a change to a job, unless nothing changed, trying again when another run got there first. */
+async function changeJob(id: string, change: (job: DraftJob) => DraftJob): Promise<DraftJob> {
+  await connectDB();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const job = await CourseDraftJob.findById(id).lean<DraftJob | null>();
+    if (!job) throw new ContentError(404, "That job doesn’t exist.");
+    const copy = structuredClone(job);
+    const next = change(copy);
+    if (next === copy) return job;
+    if (next.status === "running" && next.tasks.every(settled)) Object.assign(next, { status: "finished", endedAt: new Date() });
+    const { matchedCount } = await CourseDraftJob.replaceOne({ _id: id, version: job.version }, { ...next, version: job.version + 1 });
+    if (matchedCount) return next;
+  }
+  throw new ContentError(409, "This job is busy. Try again.");
+}
+
+async function refuseWhileBusy(course: string, except?: string) {
+  if (await CourseDraftJob.exists({ course, status: "running", ...(except && { _id: { $ne: except } }) })) {
+    throw new ContentError(409, "Another job is still running. Let it finish or stop it first.");
+  }
+}
+
+function refuseBacklog(items: Item[]) {
+  const waiting = items.filter((i) => i.review?.status === "waiting" && revisionOf(i, i.review.revision)?.origin === "ai").length;
+  if (waiting >= MAX_WAITING) throw new ContentError(409, `${waiting} AI drafts are already waiting for a reviewer. Check those first.`);
+}
+
+const words = (max: number) => z.string().trim().max(max);
+export const startSchema = z
+  .object({
+    course: z.string().max(100),
+    topicId: z.string().max(16),
+    section: z.string().max(64),
+    kind: z.enum(["questions", "notes"]),
+    /** One question each. */
+    skills: z.array(z.string().max(64)).max(MAX_QUESTIONS).default([]),
+    brief: z
+      .object({
+        task: words(500).min(1, "Say what students should be able to do"),
+        mistake: words(500).min(1, "Say which mistake to teach against"),
+        source: words(300).min(1, "Say which source it may use"),
+      })
+      .strict(),
+    rehearsal: z.boolean().default(false),
+  })
+  .strict();
+
+export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<typeof startSchema>, now = new Date()): Promise<DraftJob> {
+  if (!actor.canReview) throw new ContentError(403, "Only a reviewer can start AI drafts.");
+  const course = entry.edition.key as CourseKey;
+  const { topicId, section, kind, brief, rehearsal } = input;
+  const plan = entry.associations.lessons.find((l) => l.topicId === topicId)?.sections.find((s) => s.id === section);
+  const bank = questionBanks(course).find((b) => b.topicId === topicId);
+  if (!plan || !bank) throw new ContentError(400, "Choose a lesson section.");
+  await refuseWhilePaused();
+
+  const items = await listItems(course);
+  const notes = items.find((i) => i.kind === "section" && i.topicId === topicId && i.ref === section)!;
+  if (kind === "questions" && (!liveRevision(notes) || isHidden(notes))) {
+    throw new ContentError(409, `Approve the “${plan.title}” notes first. Questions are drafted from notes a person has checked.`);
+  }
+  if (kind === "notes" && (notes.draft || notes.review?.status === "waiting")) {
+    throw new ContentError(409, "These notes already have a version waiting. Decide on that one first.");
+  }
+  if (kind === "notes" && notes.review?.status === "sent_back") {
+    throw new ContentError(409, "A reviewer asked for changes to these notes. Fix those first.");
+  }
+  refuseBacklog(items);
+  await connectDB();
+  await refuseWhileBusy(course);
+
+  const recorded = RECORDED[kind];
+  if (rehearsal && (recorded.section !== section || input.skills.some((s) => !recorded.skills.includes(s)))) {
+    throw new ContentError(400, "There’s no recording for that section.");
+  }
+  const skills = kind === "notes" ? [undefined] : input.skills;
+  if (!skills.length) throw new ContentError(400, "Choose at least one skill.");
+  if (skills.some((s) => s && !bank.skills.some((k) => k.id === s && k.section === section))) {
+    throw new ContentError(400, "Choose skills from this section.");
+  }
+  const job: DraftJob = {
+    _id: `job_${random(10)}`,
+    course,
+    version: 1,
+    topicId,
+    section,
+    kind,
+    brief,
+    rehearsal,
+    status: "running",
+    steps: 0,
+    maxSteps: skills.length * STEPS_PER_TASK,
+    tasks: skills.map((skill, i) => ({
+      id: String(i + 1),
+      // Says nothing about the question, so nothing about the answer.
+      ref: skill ? `q${topicId.replace(/\./g, "")}-${random(6)}` : section,
+      ...(skill && { skill }),
+      state: "draft",
+      tries: 0,
+      lease: null,
+      feedback: [],
+      log: [],
+    })),
+    by: { userId: actor.userId, name: actor.name },
+    at: now,
+    endedAt: null,
+  };
+  await CourseDraftJob.create(job);
+  try {
+    // Two people may have pressed Start at once.
+    await refuseWhileBusy(course, job._id);
+  } catch (error) {
+    await CourseDraftJob.deleteOne({ _id: job._id });
+    throw error;
+  }
+  return job;
+}
+
+export const cancelJob = (course: string, id: string, now = new Date()) =>
+  changeJob(id, (job) => {
+    if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
+    if (job.status !== "running") throw new ContentError(409, "This job has already ended.");
+    return {
+      ...job,
+      status: "cancelled",
+      endedAt: now,
+      tasks: job.tasks.map((task) => (settled(task) ? task : { ...task, state: "cancelled", lease: null })),
+    };
+  });
+
+/** Gives one failed draft a fresh start, with the reasons it failed. */
+export async function retryTask(course: CourseKey, id: string, taskId: string, now = new Date()) {
+  await refuseWhilePaused();
+  await refuseWhileBusy(course, id);
+  refuseBacklog(await listItems(course));
+  return changeJob(id, (job) => {
+    if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
+    return {
+      ...job,
+      status: "running",
+      endedAt: null,
+      maxSteps: job.steps + STEPS_PER_TASK,
+      tasks: job.tasks.map((task) => {
+        if (task.id !== taskId) return task;
+        if (task.state !== "held") throw new ContentError(409, "Only a draft marked “Needs a person” can be tried again.");
+        return { ...task, state: "draft", tries: 0, lease: null, log: [...task.log, { at: now, message: "Started again by a person" }] };
+      }),
+    };
+  });
+}
+
+/* ------------------------------- Taking work ------------------------------ */
+
+const free = (task: DraftTask, run: string, now: Date) => !task.lease || task.lease.run === run || new Date(task.lease.until) <= now;
+
+/** Whether a run may take this task. The run that wrote a draft may never check it. */
+export const mayTake = (task: DraftTask, run: string, now: Date) =>
+  (task.state === "draft" || (task.state === "check" && task.writer !== run)) && free(task, run, now);
+
+export type Work =
+  | { work: "draft"; jobId: string; taskId: string; [key: string]: unknown }
+  | { work: "check"; jobId: string; taskId: string; [key: string]: unknown }
+  | { work: "none"; message: string };
+
+/** The next thing to do, held for this run for half an hour. Checks come first. */
+export async function takeWork(
+  run: string,
+  { rehearsal = false, only, now = new Date() }: { rehearsal?: boolean; only?: "draft" | "check"; now?: Date } = {},
+): Promise<Work> {
+  if (!isRunId(run)) throw new ContentError(400, "That runId isn’t right. Use the one start_run gave you.");
+  const none = (message: string): Work => ({ work: "none", message });
+  const control = await draftControl();
+  if (control.paused) return none("Drafting is paused. Stop here.");
+  const jobs = await CourseDraftJob.find({ status: "running", rehearsal }).sort({ at: 1 }).lean<DraftJob[]>();
+  for (const found of jobs) {
+    const entry = staffCourse(found.course);
+    if (!entry) continue;
+    let taken = null as DraftTask | null;
+    const job = await changeJob(found._id, (current) => {
+      taken = null;
+      if (current.status !== "running") return current;
+      const order = [...current.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
+      taken = order.find((task) => (!only || task.state === only) && mayTake(task, run, now)) ?? null;
+      if (!taken) return current;
+      const lease = { run, until: new Date(now.getTime() + LEASE_MINUTES * 60_000) };
+      return { ...current, tasks: current.tasks.map((t) => (t.id === taken?.id ? { ...t, lease } : t)) };
+    });
+    if (taken) return describe(entry, job, taken);
+  }
+  return none("Nothing to do. If a draft still needs checking, a different run has to check it.");
+}
+
+async function describe(entry: CourseEntry, job: DraftJob, task: DraftTask): Promise<Work> {
+  const course = entry.edition.key as CourseKey;
+  const shared = { jobId: job._id, taskId: task.id };
+  const { edition } = entry;
+  const syllabus = {
+    edition: edition.source.version,
+    url: edition.source.syllabusUrl,
+    points: edition.chapters.flatMap((c) => c.topics).find((t) => t.id === job.topicId)!.points,
+  };
+  if (task.state === "check") {
+    if (job.kind === "notes") return { work: "check", ...shared, kind: "notes", syllabus, notes: task.body };
+    // Only what a student sees. The answer, replies and hint stay here.
+    const q = task.body as QuestionBody;
+    return {
+      work: "check",
+      ...shared,
+      kind: "question",
+      prompt: q.prompt,
+      ...(q.graph && { graph: q.graph }),
+      ...(q.format === "choice" ? { format: "choice", choices: q.choices.map(({ id, md }) => ({ id, md })) } : { format: "number", units: q.units }),
+    };
+  }
+  const items = await listItems(course);
+  const bank = questionBanks(course).find((b) => b.topicId === job.topicId)!;
+  const notes = items.find((i) => i.kind === "section" && i.topicId === job.topicId && i.ref === job.section)!;
+  const live = liveRevision(notes);
+  return {
+    work: "draft",
+    ...shared,
+    kind: job.kind === "notes" ? "notes" : "question",
+    brief: job.brief,
+    syllabus,
+    section: { id: job.section, notes: revisionOf(notes, live ?? notes.revisions.at(-1)?.revision ?? 0)?.body ?? null, checkedByAPerson: live !== null },
+    ...(task.skill && {
+      skill: bank.skills.find((s) => s.id === task.skill),
+      misconceptions: bank.misconceptions,
+      otherPrompts: items.flatMap((i) => {
+        const body = i.kind === "question" && (i.revisions.at(-1)?.body as QuestionBody | undefined);
+        return body && body.skill === task.skill ? [body.prompt] : [];
+      }),
+    }),
+    ...(task.body && { lastDraft: task.body }),
+    ...(task.feedback.length && { fix: task.feedback }),
+    schema: z.toJSONSchema(bodySchema(job.kind === "notes" ? "section" : "question"), { io: "input" }),
+  };
+}
+
+/* ------------------------------ Handing it in ----------------------------- */
+
+const handed = { run: z.string(), jobId: z.string(), taskId: z.string() };
+export const draftSchema = z
+  .object({ ...handed, body: z.record(z.string(), z.unknown()), note: words(500).min(1), source: words(300).min(1) })
+  .strict();
+export const solutionSchema = z
+  .object({
+    ...handed,
+    /** A choice ID, or a number with its unit. Left out for notes. */
+    answer: z.object({ choice: z.string().max(4).optional(), text: z.string().max(80).optional(), unit: z.string().max(12).optional() }).strict().optional(),
+    working: words(4000).min(1),
+    /** Every choice that could be defended as right. */
+    defensible: z.array(z.string().max(4)).max(4).optional(),
+    /** Mistakes that must be fixed. */
+    mistakes: z.array(words(500).min(1)).max(10).default([]),
+    /** Doubts for the reviewer, which don't stop the draft. */
+    concerns: z.array(words(500).min(1)).max(10).default([]),
+  })
+  .strict();
+
+function held(job: DraftJob, taskId: string, run: string, state: "draft" | "check"): DraftTask {
+  const task = job.tasks.find((t) => t.id === taskId);
+  if (job.status !== "running" || !task || task.state !== state || task.lease?.run !== run) {
+    throw new ContentError(409, "This task isn’t yours any more. Nothing was saved. Take the next one.");
+  }
+  return task;
+}
+
+/** Records one step. A setback goes back to the drafter, or to a person after the last try. */
+function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTask>, setback?: string[]): DraftJob {
+  const steps = job.steps + 1;
+  const tries = task.tries + (setback ? 1 : 0);
+  const next: DraftTask = {
+    ...task,
+    lease: null,
+    ...change,
+    tries,
+    feedback: setback ?? [],
+    ...(setback && { log: [...task.log, ...setback.map((message) => ({ at: now, message }))] }),
+  };
+  if (setback) next.state = tries >= MAX_TRIES ? "held" : "draft";
+  const out = steps >= job.maxSteps;
+  return {
+    ...job,
+    steps,
+    tasks: job.tasks.map((t) => {
+      const current = t.id === task.id ? next : t;
+      return out && !settled(current)
+        ? { ...current, state: "held", lease: null, log: [...current.log, { at: now, message: "The job reached its step limit" }] }
+        : current;
+    }),
+  };
+}
+
+export type Outcome = { result: "sent_for_check" | "waiting_for_reviewer" | "needs_fixing" | "held"; fix?: string[]; message: string };
+
+const setbackOutcome = (job: DraftJob, taskId: string, fix: string[]): Outcome =>
+  job.tasks.find((t) => t.id === taskId)!.state === "held"
+    ? { result: "held", fix, message: "That was the last try. A person will take it from here. Take the next task." }
+    : { result: "needs_fixing", fix, message: "Take the next task to correct it." };
+
+async function draftProblems(entry: CourseEntry, job: DraftJob, task: DraftTask, raw: unknown): Promise<{ body?: Body; fix: string[] }> {
+  const kind = job.kind === "notes" ? "section" : "question";
+  const parsed = bodySchema(kind).safeParse(raw);
+  if (!parsed.success) return { fix: shapeProblems(parsed.error).slice(0, 12) };
+  const body = parsed.data;
+  const [items, glossary] = await Promise.all([listItems(entry.edition.key as CourseKey), glossarySlugs(entry, job.topicId)]);
+  const fix = problems(checkBody(kind, task.ref, body, checkContext(entry, items, job.topicId, task.ref, glossary))).map((f) => f.message);
+  if (kind === "question") {
+    const q = body as QuestionBody;
+    if (q.skill !== task.skill) fix.push(`Write it for the skill “${task.skill}”.`);
+    if (q.format === "number" && !q.sum) fix.push("Add the sum behind the answer, so the site can work it out too.");
+  }
+  return { body, fix };
+}
+
+export async function handInDraft({ run, jobId, taskId, body: raw, note, source }: z.infer<typeof draftSchema>, now = new Date()): Promise<Outcome> {
+  await refuseWhilePaused();
+  const job = await readJob(jobId);
+  const entry = staffCourse(job.course)!;
+  const { body, fix } = await draftProblems(entry, job, held(job, taskId, run, "draft"), raw);
+  const saved = await changeJob(jobId, (current) =>
+    step(
+      current,
+      held(current, taskId, run, "draft"),
+      now,
+      { writer: run, note, source, ...(body && { body }), ...(!fix.length && { state: "check" as const }) },
+      fix.length ? fix : undefined,
+    ),
+  );
+  if (fix.length) return setbackOutcome(saved, taskId, fix);
+  const ended = saved.tasks.find((t) => t.id === taskId)!.state === "held";
+  return ended
+    ? { result: "held", message: "The job reached its step limit. A person will take it from here." }
+    : { result: "sent_for_check", message: "Saved. A different run will solve it before a person sees it." };
+}
+
+/** Compares an answer worked out blind with ours. Disagreement always goes back, and is never put to a vote. */
+export function compareSolution(q: QuestionBody, { answer = {}, working, defensible, mistakes, concerns }: Pick<z.infer<typeof solutionSchema>, "answer" | "working" | "defensible" | "mistakes" | "concerns">, by: string): { blind: BlindSolution; fix: string[] } {
+  const marked = grade(q as unknown as Question, answer);
+  if (!marked.valid) throw new ContentError(422, `Your answer can’t be marked: ${marked.message} Nothing was saved.`);
+  const given = q.format === "choice" ? (answer.choice ?? "").toUpperCase() : [answer.text, UNITS[answer.unit as UnitId]?.label ?? answer.unit].filter(Boolean).join(" ");
+  const ours = q.format === "choice" ? q.answer.toUpperCase() : `${q.answer.value} ${UNITS[q.answer.unit].label}`;
+  const fix = [...mistakes];
+  if (!marked.correct) fix.unshift(`This draft’s answer is ${ours}. Solved without seeing it, the answer came to ${given}. Work it out again: ${working}`);
+  const others = q.format === "choice" ? (defensible ?? []).filter((id) => id !== q.answer) : [];
+  if (others.length) fix.push(`Choice ${others.map((id) => id.toUpperCase()).join(" and ")} could also be defended as right.`);
+  return { blind: { by, answer: given, working, agrees: !fix.length, concerns }, fix };
+}
+
+export async function handInSolution({ run, jobId, taskId, ...solution }: z.infer<typeof solutionSchema>, now = new Date()): Promise<Outcome> {
+  await refuseWhilePaused();
+  const job = await readJob(jobId);
+  const task = held(job, taskId, run, "check");
+  if (task.writer === run) throw new ContentError(409, "A draft has to be checked by a different run.");
+  const author = job.rehearsal ? REHEARSER : DRAFTER;
+  const { working, mistakes, concerns } = solution;
+  const { blind, fix } =
+    job.kind === "questions"
+      ? compareSolution(task.body as QuestionBody, solution, author.name)
+      : { blind: { by: author.name, answer: "", working, agrees: !mistakes.length, concerns }, fix: mistakes };
+
+  if (!fix.length) {
+    const blocked = await sendToReview(job, task, author, blind, run, now);
+    if (blocked) fix.push(blocked);
+  }
+  const saved = await changeJob(jobId, (current) =>
+    step(current, held(current, taskId, run, "check"), now, { blind, ...(!fix.length && { state: "done" as const }) }, fix.length ? fix : undefined),
+  );
+  if (fix.length) return setbackOutcome(saved, taskId, fix);
+  return { result: "waiting_for_reviewer", message: "It agrees. A Physics reviewer will decide whether students get it." };
+}
+
+/** Adds the draft to the review queue. Safe to repeat after a failure part way. */
+async function sendToReview(job: DraftJob, task: DraftTask, author: Actor, blind: BlindSolution, run: string, now: Date): Promise<string | null> {
+  const target: ItemRef = {
+    course: job.course as CourseKey,
+    kind: job.kind === "notes" ? "section" : "question",
+    topicId: job.topicId,
+    ref: task.ref,
+  };
+  const item: Item | null = await getItem(target);
+  const same = item?.revisions.some((r) => r.origin === "ai" && JSON.stringify(r.body) === JSON.stringify(task.body));
+  if (same) return null;
+  if (item?.draft || item?.review?.status === "waiting" || item?.review?.status === "sent_back") return "A person has started changing this, so the draft was not added.";
+  // Someone may have paused or stopped the job since this run handed its work in.
+  await refuseWhilePaused();
+  held(await readJob(job._id), task.id, run, "check");
+  await changeItem(target, item?.version ?? 0, (i) => submit(i, author, { body: task.body!, note: task.note, source: task.source, blind }, now), {
+    create: true,
+  });
+  return null;
+}
+
+async function readJob(id: string): Promise<DraftJob> {
+  await connectDB();
+  const job = await CourseDraftJob.findById(id).lean<DraftJob | null>();
+  if (!job || !staffCourse(job.course)) throw new ContentError(404, "That job doesn’t exist.");
+  return job;
+}
+

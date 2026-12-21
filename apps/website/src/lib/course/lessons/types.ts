@@ -48,12 +48,15 @@ export type LessonRevisionSection = {
   id: string;
   blocks: readonly LessonBlock[];
   quick: QuickSection;
+  /** Each section is reviewed by itself. Missing in the first drafts. */
+  revision?: number;
+  review?: Review;
 };
 
 export type LessonRevision = {
   course: CourseKey;
   topicId: string;
-  /** Goes up with every content change. Saved sections and reports keep it. */
+  /** The newest revision among its sections. Saved sections and reports keep the section's own. */
   revision: number;
   /** A question the student can answer by the end. */
   opening: string;

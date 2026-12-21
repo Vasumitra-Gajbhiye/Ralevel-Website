@@ -1,0 +1,360 @@
+import { vi, describe, expect, it } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { T_MAX, V_MAX } from "../../motion-graph";
+import { questionBanks } from "../../questions";
+import { findEntry } from "../../registry";
+import { checkQuestion, checkSection, problems, type CheckContext, type Finding } from "../checks";
+import { seedItems } from "../seeds";
+import type { QuestionBody, SectionBody } from "../types";
+
+const KEY = "cambridge/physics/9702/2025-2027";
+const entry = findEntry(KEY)!;
+const [bank] = questionBanks(KEY);
+const topic = entry.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === "2.1")!;
+const items = seedItems(KEY);
+
+const sectionItems = items.filter((i) => i.kind === "section" && i.revisions.length > 0);
+const questionItems = items.filter((i) => i.kind === "question" && i.revisions.length > 0);
+
+const baseContext: CheckContext = {
+  points: topic.points.map((p) => p.id),
+  skills: bank.skills.map((s) => ({ id: s.id, section: s.section, title: s.title })),
+  misconceptions: bank.misconceptions.map((m) => ({ id: m.id, label: m.label })),
+  sections: sectionItems.map((s) => ({
+    id: s.ref,
+    blocks: (s.revisions[0].body as SectionBody).blocks.flatMap((b) => (b.id ? [b.id] : [])),
+  })),
+  prompts: questionItems.map((q) => ({ ref: q.ref, prompt: (q.revisions[0].body as QuestionBody).prompt })),
+  linked: questionItems.map((q) => {
+    const body = q.revisions[0].body as QuestionBody;
+    return { section: body.explain.section, block: body.explain.block, question: q.ref };
+  }),
+};
+
+const warnings = (findings: Finding[]) => findings.filter((f) => f.level === "warning");
+
+const clone = <T>(value: T): T => structuredClone(value);
+
+const firstChoice = () => {
+  const item = questionItems.find((i) => (i.revisions[0].body as QuestionBody).format === "choice")!;
+  return { ref: item.ref, body: clone(item.revisions[0].body as Extract<QuestionBody, { format: "choice" }>) };
+};
+
+const firstNumber = () => {
+  const item = questionItems.find((i) => (i.revisions[0].body as QuestionBody).format === "number")!;
+  return { ref: item.ref, body: clone(item.revisions[0].body as Extract<QuestionBody, { format: "number" }>) };
+};
+
+const firstGraphQuestion = (format: "choice" | "number") => {
+  const item = questionItems.find((i) => {
+    const b = i.revisions[0].body as QuestionBody;
+    return b.format === format && Boolean(b.graph);
+  })!;
+  return { ref: item.ref, body: clone(item.revisions[0].body as QuestionBody) };
+};
+
+const sectionByRef = (ref: string) => {
+  const item = sectionItems.find((i) => i.ref === ref)!;
+  return { ref: item.ref, body: clone(item.revisions[0].body as SectionBody) };
+};
+
+describe("seed content", () => {
+  it("produces zero problems for every seed section and question", () => {
+    expect(sectionItems.length).toBeGreaterThan(0);
+    expect(questionItems.length).toBeGreaterThan(0);
+
+    for (const item of sectionItems) {
+      const found = problems(checkSection(item.ref, item.revisions[0].body as SectionBody, baseContext));
+      expect(found, `section ${item.ref}`).toEqual([]);
+    }
+    for (const item of questionItems) {
+      const found = problems(checkQuestion(item.ref, item.revisions[0].body as QuestionBody, baseContext));
+      expect(found, `question ${item.ref}`).toEqual([]);
+    }
+  });
+});
+
+describe("checkQuestion problems", () => {
+  it("flags unknown skill, syllabus point, repeated point, misconception, and explain target", () => {
+    const { ref, body } = firstChoice();
+    body.skill = "missing-skill";
+    body.points = ["2.1.99", "2.1.1", "2.1.1"];
+    body.explain = { section: "missing-section", block: "nope", title: "Nope" };
+    const wrongIdx = body.choices.findIndex((c) => c.id !== body.answer);
+    body.choices[wrongIdx].misconception = "missing-mixup";
+
+    const found = problems(checkQuestion(ref, body, baseContext));
+    expect(found.map((f) => f.field)).toEqual(
+      expect.arrayContaining(["skill", "points.0", "points.2", "explain.section", `choices.${wrongIdx}.misconception`]),
+    );
+
+    const badBlock = firstChoice();
+    badBlock.body.explain.block = "missing-block";
+    expect(problems(checkQuestion(badBlock.ref, badBlock.body, baseContext)).map((f) => f.field)).toContain("explain.block");
+
+    const num = firstNumber();
+    num.body.slips[0].misconception = "missing-mixup";
+    expect(problems(checkQuestion(num.ref, num.body, baseContext)).map((f) => f.field)).toContain("slips.0.misconception");
+  });
+
+  it("enforces choice structure, replies, misconceptions, distinct texts, and a-d order", () => {
+    const missingReply = firstChoice();
+    const wrongIdx = missingReply.body.choices.findIndex((c) => c.id !== missingReply.body.answer);
+    delete missingReply.body.choices[wrongIdx].reply;
+    const missingReplyProblems = problems(checkQuestion(missingReply.ref, missingReply.body, baseContext));
+    expect(missingReplyProblems.map((f) => f.field)).toContain(`choices.${wrongIdx}.reply`);
+
+    const answerWithExtras = firstChoice();
+    const rightIdx = answerWithExtras.body.choices.findIndex((c) => c.id === answerWithExtras.body.answer);
+    answerWithExtras.body.choices[rightIdx].reply = "Should not have a reply";
+    answerWithExtras.body.choices[rightIdx].misconception = bank.misconceptions[0].id;
+    const extraFields = problems(checkQuestion(answerWithExtras.ref, answerWithExtras.body, baseContext)).map((f) => f.field);
+    expect(extraFields).toContain(`choices.${rightIdx}.reply`);
+    expect(extraFields).toContain(`choices.${rightIdx}.misconception`);
+
+    const duplicateText = firstChoice();
+    duplicateText.body.choices[1].md = duplicateText.body.choices[0].md;
+    expect(problems(checkQuestion(duplicateText.ref, duplicateText.body, baseContext)).map((f) => f.field)).toContain("choices.1.md");
+
+    const badOrder = firstChoice();
+    badOrder.body.choices[0].id = "b";
+    badOrder.body.choices[1].id = "a";
+    const orderFields = problems(checkQuestion(badOrder.ref, badOrder.body, baseContext)).map((f) => f.field);
+    expect(orderFields).toContain("choices.0.id");
+    expect(orderFields).toContain("choices.1.id");
+  });
+
+  it("enforces number units, tolerance, grading, slips, shown answer, figures, and sum", () => {
+    const badUnits = firstNumber();
+    badUnits.body.units = ["s", "s"];
+    const unitFields = problems(checkQuestion(badUnits.ref, badUnits.body, baseContext)).map((f) => f.field);
+    expect(unitFields).toContain("answer.unit");
+    expect(unitFields).toContain("units.1");
+
+    const badTol = firstNumber();
+    badTol.body.answer.tolerance = 0;
+    expect(problems(checkQuestion(badTol.ref, badTol.body, baseContext)).map((f) => f.field)).toContain("answer.tolerance");
+
+    const ungradable = firstNumber();
+    ungradable.body.answer.value = Number.POSITIVE_INFINITY;
+    expect(problems(checkQuestion(ungradable.ref, ungradable.body, baseContext)).map((f) => f.field)).toContain("answer.value");
+
+    const slipInTol = firstNumber();
+    slipInTol.body.slips[0].value = slipInTol.body.answer.value + slipInTol.body.answer.tolerance * 0.5;
+    expect(problems(checkQuestion(slipInTol.ref, slipInTol.body, baseContext)).map((f) => f.field)).toContain("slips.0.value");
+
+    const dupSlip = firstNumber();
+    dupSlip.body.slips = [...dupSlip.body.slips, { value: dupSlip.body.slips[0].value, reply: "Another reply" }];
+    expect(problems(checkQuestion(dupSlip.ref, dupSlip.body, baseContext)).map((f) => f.field)).toContain(`slips.${dupSlip.body.slips.length - 1}.value`);
+
+    const collidingSlip = firstNumber();
+    collidingSlip.body.slips = [
+      { value: 10.00000001, reply: "First slip" },
+      { value: 10.00000002, reply: "Second slip" },
+    ];
+    expect(problems(checkQuestion(collidingSlip.ref, collidingSlip.body, baseContext)).map((f) => f.field)).toContain("slips.1.value");
+
+    const badMd = firstNumber();
+    badMd.body.answer.md = "$999\\ \\text{m s}^{-1}$";
+    expect(problems(checkQuestion(badMd.ref, badMd.body, baseContext)).map((f) => f.field)).toContain("answer.md");
+
+    const missingFiguresPrompt = firstNumber();
+    missingFiguresPrompt.body.answer.figures = 3;
+    missingFiguresPrompt.body.prompt = "Find the velocity.";
+    expect(problems(checkQuestion(missingFiguresPrompt.ref, missingFiguresPrompt.body, baseContext)).map((f) => f.field)).toContain("prompt");
+
+    const unexpectedFiguresPrompt = firstNumber();
+    unexpectedFiguresPrompt.body.answer.figures = undefined;
+    unexpectedFiguresPrompt.body.prompt += " Give 2 significant figures.";
+    expect(problems(checkQuestion(unexpectedFiguresPrompt.ref, unexpectedFiguresPrompt.body, baseContext)).map((f) => f.field)).toContain(
+      "answer.figures",
+    );
+
+    const badSum = firstNumber();
+    badSum.body.sum = "1 / 0";
+    expect(problems(checkQuestion(badSum.ref, badSum.body, baseContext)).map((f) => f.field)).toContain("sum");
+
+    const wrongSum = firstNumber();
+    wrongSum.body.sum = "1 + 1";
+    expect(problems(checkQuestion(wrongSum.ref, wrongSum.body, baseContext)).map((f) => f.field)).toContain("sum");
+  });
+
+  it("checks graph range, reveal pairing, and numeric agreement with motion(graph)", () => {
+    const outOfRange = firstGraphQuestion("number");
+    outOfRange.body.graph = { start: V_MAX + 1, end: -(V_MAX + 1), duration: T_MAX + 1 };
+    const rangeFields = problems(checkQuestion(outOfRange.ref, outOfRange.body, baseContext)).map((f) => f.field);
+    expect(rangeFields).toContain("graph.start");
+    expect(rangeFields).toContain("graph.end");
+    expect(rangeFields).toContain("graph.duration");
+
+    const noReveal = firstGraphQuestion("number");
+    delete noReveal.body.reveal;
+    expect(problems(checkQuestion(noReveal.ref, noReveal.body, baseContext)).map((f) => f.field)).toContain("reveal");
+
+    const strayReveal = firstNumber();
+    strayReveal.body.graph = undefined;
+    strayReveal.body.reveal = "area";
+    expect(problems(checkQuestion(strayReveal.ref, strayReveal.body, baseContext)).map((f) => f.field)).toContain("reveal");
+
+    const wrongNumAnswer = firstGraphQuestion("number");
+    if (wrongNumAnswer.body.format === "number") {
+      wrongNumAnswer.body.answer.value += 10;
+    }
+    expect(problems(checkQuestion(wrongNumAnswer.ref, wrongNumAnswer.body, baseContext)).map((f) => f.field)).toContain("answer.value");
+
+    const wrongChoiceAnswer = firstGraphQuestion("choice");
+    if (wrongChoiceAnswer.body.format === "choice") {
+      const idx = wrongChoiceAnswer.body.choices.findIndex((c) => c.id === wrongChoiceAnswer.body.answer);
+      wrongChoiceAnswer.body.choices[idx].md = "$999\\ \\text{m}$";
+      expect(problems(checkQuestion(wrongChoiceAnswer.ref, wrongChoiceAnswer.body, baseContext)).map((f) => f.field)).toContain(`choices.${idx}.md`);
+    }
+  });
+
+  it("checks maths, HTML, images, links, and duplicate prompts", () => {
+    const badText = firstChoice();
+    badText.body.prompt += " $x";
+    badText.body.hint += " $\\notacommand$";
+    badText.body.solution[0].md += " <b>html</b>";
+    badText.body.right += " ![img](https://example.com/a.png)";
+    badText.body.choices[0].md += " [bad](http://example.com)";
+    const textProblems = problems(checkQuestion(badText.ref, badText.body, baseContext));
+    expect(textProblems.map((f) => f.field)).toEqual(
+      expect.arrayContaining(["prompt", "hint", "solution.0.md", "right", "choices.0.md"]),
+    );
+    expect(textProblems.every((f) => !/katex/i.test(f.message))).toBe(true);
+
+    const dup = firstChoice();
+    const other = questionItems.find((q) => q.ref !== dup.ref)!;
+    dup.body.prompt = `  ${(other.revisions[0].body as QuestionBody).prompt.toUpperCase()}  `;
+    expect(problems(checkQuestion(dup.ref, dup.body, baseContext)).map((f) => f.field)).toContain("prompt");
+  });
+});
+
+describe("checkQuestion warnings", () => {
+  it("refuses a shown answer that would be marked wrong, or is in another unit", () => {
+    const answerProblems = (md: string) => {
+      const q = firstNumber();
+      q.body.answer = { value: 20.25, tolerance: 0.05, unit: "m", md };
+      q.body.units = ["m"];
+      return problems(checkQuestion(q.ref, q.body, baseContext)).filter((f) => f.field === "answer.md");
+    };
+    expect(answerProblems("$20\\ \\text{m}$")).toHaveLength(1);
+    expect(answerProblems("$20.25\\ \\text{m s}^{-1}$")).toHaveLength(1);
+    expect(answerProblems("$20.25\\ \\text{m}$")).toEqual([]);
+  });
+
+  it("checks what a graph question asks for, not every quantity it mentions", () => {
+    const graphProblems = (unit: "m" | "km" | "s", value: number) => {
+      const q = structuredClone(questionItems.map((i) => ({ ref: i.ref, body: i.revisions[0].body as QuestionBody })).find((i) => i.body.format === "number"))!;
+      if (q.body.format !== "number") throw new Error("Expected a number question");
+      q.body.graph = { start: 2, end: 6, duration: 5 };
+      q.body.reveal = "area";
+      q.body.prompt = "A car moves with constant acceleration. What is its displacement after 5.0 s?";
+      q.body.answer = { value, unit, tolerance: 0.0001, md: `${value} ${unit}` };
+      return problems(checkQuestion(q.ref, q.body, baseContext)).filter((f) => ["reveal", "answer.value"].includes(f.field!) && /graph/i.test(f.message));
+    };
+    expect(graphProblems("m", 20)).toEqual([]);
+    expect(graphProblems("km", 0.02)).toEqual([]);
+    expect(graphProblems("m", 21)).toHaveLength(1);
+  });
+
+  it("warns on missing sum, unclassifiable graph prompt and number in hint", () => {
+    const noSum = firstNumber();
+    delete noSum.body.sum;
+    expect(warnings(checkQuestion(noSum.ref, noSum.body, baseContext)).map((f) => f.field)).toContain("sum");
+
+    const unknownGraph = firstGraphQuestion("number");
+    unknownGraph.body.prompt = "Find the value shown on the graph.";
+    expect(warnings(checkQuestion(unknownGraph.ref, unknownGraph.body, baseContext)).map((f) => f.field)).toContain("prompt");
+
+    const leakyHint = firstNumber();
+    leakyHint.body.hint = `The value is ${leakyHint.body.answer.value}.`;
+    expect(warnings(checkQuestion(leakyHint.ref, leakyHint.body, baseContext)).map((f) => f.field)).toContain("hint");
+    const choiceHint = firstGraphQuestion("choice");
+    if (choiceHint.body.format === "choice") {
+      const rightMd = choiceHint.body.choices.find((c) => c.id === choiceHint.body.answer)!.md;
+      const rightNum = rightMd.match(/[-+−]?\d+(?:\.\d+)?/)![0].replace("−", "-");
+      choiceHint.body.hint = `The value is ${rightNum}.`;
+      expect(warnings(checkQuestion(choiceHint.ref, choiceHint.body, baseContext)).map((f) => f.field)).toContain("hint");
+    }
+  });
+});
+
+describe("checkSection", () => {
+  it("flags duplicate block IDs, missing linked blocks, and missing text block", () => {
+    const { ref, body } = sectionByRef("quantities");
+    const dupIdx = body.blocks.findIndex((b) => b.id);
+    body.blocks[0] = { ...body.blocks[0], id: body.blocks[dupIdx].id };
+    expect(problems(checkSection(ref, body, baseContext)).map((f) => f.field)).toContain(`blocks.${dupIdx}.id`);
+
+    const missingLinked = sectionByRef("quantities");
+    const linkedCtx: CheckContext = {
+      ...baseContext,
+      linked: [...baseContext.linked, { section: ref, block: "missing-block", question: "q-test" }],
+    };
+    const linkProblems = problems(checkSection(missingLinked.ref, missingLinked.body, linkedCtx));
+    expect(linkProblems.some((f) => f.field === "blocks" && f.message.includes("q-test"))).toBe(true);
+
+    const noText = sectionByRef("quantities");
+    noText.body.blocks = noText.body.blocks.filter((b) => b.kind !== "text");
+    expect(problems(checkSection(noText.ref, noText.body, baseContext)).map((f) => f.field)).toContain("blocks");
+  });
+
+  it("checks motion-graph predictions and graph ranges", () => {
+    const { ref, body } = sectionByRef("motion-graphs");
+    const mgIdx = body.blocks.findIndex((b) => b.kind === "motion-graph");
+    const mg = body.blocks[mgIdx];
+    if (mg.kind !== "motion-graph") throw new Error("Expected motion-graph");
+
+    mg.graph = { start: V_MAX + 1, end: 0, duration: 0 };
+    const rangeFields = problems(checkSection(ref, body, baseContext)).map((f) => f.field);
+    expect(rangeFields).toContain(`blocks.${mgIdx}.graph.start`);
+    expect(rangeFields).toContain(`blocks.${mgIdx}.graph.duration`);
+
+    const badPred = sectionByRef("motion-graphs");
+    const badMg = badPred.body.blocks[mgIdx];
+    if (badMg.kind !== "motion-graph") throw new Error("Expected motion-graph");
+    badMg.prediction.answer = 999;
+    badMg.prediction.choices[1].value = badMg.prediction.choices[0].value;
+    badMg.prediction.next.end = -4;
+    const predProblems = problems(checkSection(badPred.ref, badPred.body, baseContext));
+    const predFields = predProblems.map((f) => f.field);
+    expect(predFields).toContain(`blocks.${mgIdx}.prediction.answer`);
+    expect(predFields).toContain(`blocks.${mgIdx}.prediction.choices.1.value`);
+    expect(predFields).toContain(`blocks.${mgIdx}.prediction.next.end`);
+    expect(predProblems.filter((f) => f.field === `blocks.${mgIdx}.prediction.answer`)).toHaveLength(2);
+  });
+
+  it("checks maths, HTML, links, and glossary slugs", () => {
+    const { ref, body } = sectionByRef("quantities");
+    const formulaIdx = body.blocks.findIndex((b) => b.kind === "formula");
+    if (body.blocks[formulaIdx].kind === "formula") {
+      body.blocks[formulaIdx].tex = "\\badcommand";
+    }
+    body.blocks[0] = {
+      kind: "text",
+      md: "See [term](glossary:missing-term), [ok](glossary:distance), [web](https://example.com) and [site](http://example.com) and <div>x</div> and $a",
+    };
+    const found = problems(checkSection(ref, body, { ...baseContext, glossary: ["distance", "displacement"] }));
+    const fields = found.map((f) => f.field);
+    expect(fields).toContain(`blocks.${formulaIdx}.tex`);
+    expect(fields).toContain("blocks.0.md");
+    expect(found.some((f) => f.message.includes("missing-term"))).toBe(true);
+    expect(found.every((f) => !/katex/i.test(f.message))).toBe(true);
+
+    const validLinks = sectionByRef("quantities");
+    validLinks.body.blocks[0] = { kind: "text", md: "See [distance](glossary:distance) and [syllabus](https://example.com)." };
+    expect(problems(checkSection(validLinks.ref, validLinks.body, { ...baseContext, glossary: ["distance", "scalar", "vector"] }))).toEqual([]);
+  });
+
+  it("warns when worked example, trap, or 3 quick points are missing", () => {
+    const { ref, body } = sectionByRef("quantities");
+    body.blocks = body.blocks.filter((b) => b.kind !== "example" && b.kind !== "trap");
+    body.quick.points = body.quick.points.slice(0, 2);
+    const found = warnings(checkSection(ref, body, baseContext));
+    expect(found.map((f) => f.field)).toEqual(expect.arrayContaining(["blocks", "quick.points"]));
+    expect(found).toHaveLength(3);
+  });
+});

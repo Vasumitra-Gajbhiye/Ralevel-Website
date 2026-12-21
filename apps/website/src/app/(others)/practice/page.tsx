@@ -1,4 +1,5 @@
 import PracticeSetup, { type SetupCourse } from "@/components/practice/PracticeSetup";
+import { liveCourse } from "@/lib/course/content/live";
 import { practiceEntries, summaries } from "@/lib/course/practice/bank";
 import { readPracticeParams, type Params } from "@/lib/course/practice/request";
 import { yearsLabel } from "@/lib/course/view";
@@ -27,7 +28,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   if (!request) notFound();
   const { entry, explicitEdition } = request;
   const { edition } = entry;
-  const questions = summaries(entry);
+  const questions = summaries(await liveCourse(entry));
   const course: SetupCourse = {
     key: edition.key,
     title: `${formatSubjectLabel(edition.subject)} ${edition.code}`,

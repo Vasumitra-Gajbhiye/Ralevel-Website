@@ -68,6 +68,9 @@ export default function AdminLayoutShell({
   const isBlogEditor = isBlogEditorPath(pathname);
   const isFullBleedEditor = isBlogEditor || isLegalEditorPath(pathname);
 
+  // These pages keep a preview and the save bar in view, which a scrolling box around them would stop.
+  const isCourse = !!pathname?.startsWith("/admin/courses/");
+
   const closeSidebar = () => setOpen(false);
 
   return (
@@ -98,7 +101,7 @@ export default function AdminLayoutShell({
       <main
         className={cn(
           "flex-1",
-          isFullBleedEditor ? "overflow-hidden p-0" : "overflow-y-auto p-4 md:p-8",
+          isFullBleedEditor ? "overflow-hidden p-0" : isCourse ? "min-w-0 p-4 md:p-8" : "overflow-y-auto p-4 md:p-8",
         )}
       >
         {children}

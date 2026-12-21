@@ -8,14 +8,13 @@ import connectDB from "@/lib/mongodb";
 import PracticeAttempt from "@/models/practiceAttempt";
 import PracticeFollowUp from "@/models/practiceFollowUp";
 import mongoose from "mongoose";
-import type { CourseEntry } from "../registry";
+import type { LiveCourse } from "../content/build";
 import { allSummaries, find, isWithdrawn, skillInfo } from "./bank";
 import { followUp, isEvidence } from "./follow-up";
 import { grade } from "./grade";
 import { toHtml } from "./html";
 import type { Notebook, NotebookAnswer, NotebookItem } from "./notebook-types";
 import { mark, readAttempts, seenQuestions, withKinds, type AttemptInput, type StoredAttempt } from "./record";
-import { questionBanks } from "../questions";
 import { lessonUrl } from "../urls";
 import { isUnitId, UNITS } from "./units";
 
@@ -26,7 +25,7 @@ const ORDER = { due: 0, later: 1, gap: 2, cleared: 3 };
 type Options = { today: string; detail?: boolean; explicitEdition?: boolean };
 
 export function buildNotebook(
-  entry: CourseEntry,
+  entry: LiveCourse,
   attempts: readonly StoredAttempt[],
   seen: readonly string[],
   evidence: Notebook["evidence"],
@@ -34,7 +33,7 @@ export function buildNotebook(
 ): Notebook {
   const pool = allSummaries(entry);
   const items = [...Map.groupBy(attempts, (a) => a.skill)].flatMap(([skill, own]): NotebookItem[] => {
-    const state = followUp(own, (id) => isWithdrawn(entry, id));
+    const state = followUp(own, (id, revision) => isWithdrawn(entry, id, revision));
     const info = skillInfo(entry, skill, explicitEdition);
     if (!state || !info) return [];
     const plan = entry.associations.lessons.find((l) => l.topicId === info.topicId);
@@ -74,8 +73,8 @@ export function buildNotebook(
   return { today, items, evidence };
 }
 
-function describe(entry: CourseEntry, a: StoredAttempt, explicitEdition: boolean): NotebookAnswer[] {
-  const found = find(questionBanks(entry.edition.key), a.question, a.revision);
+function describe(entry: LiveCourse, a: StoredAttempt, explicitEdition: boolean): NotebookAnswer[] {
+  const found = find(entry.banks, a.question, a.revision);
   if (!found || found.withdrawn) return [];
   const { question } = found;
   const result = grade(question, a.answer);
@@ -109,7 +108,7 @@ const evidenceOf = (attempts: readonly StoredAttempt[]) => {
 
 /** From the answers a guest's device sent. */
 export function guestNotebook(
-  entry: CourseEntry,
+  entry: LiveCourse,
   answers: readonly (AttemptInput & { at: number; day: string })[],
   options: Options,
 ): Notebook {
@@ -125,7 +124,7 @@ export function guestNotebook(
 }
 
 /** From an account. Reads answers only for skills that were ever missed. */
-export async function accountNotebook(userId: string, entry: CourseEntry, options: Options): Promise<Notebook> {
+export async function accountNotebook(userId: string, entry: LiveCourse, options: Options): Promise<Notebook> {
   await connectDB();
   const course = entry.edition.key;
   const rows = await PracticeFollowUp.find(
@@ -141,18 +140,19 @@ export async function accountNotebook(userId: string, entry: CourseEntry, option
   return buildNotebook(entry, attempts, seen, evidence, options);
 }
 
-async function accountEvidence(userId: string, entry: CourseEntry): Promise<Notebook["evidence"]> {
+async function accountEvidence(userId: string, entry: LiveCourse): Promise<Notebook["evidence"]> {
   // Leaves out withdrawn questions, whichever way they were answered.
   const question = { $in: allSummaries(entry).map((q) => q.id) };
+  const flawed = entry.banks.flatMap((bank) => bank.questions.filter((q) => q.withdrawn).map((q) => ({ question: q.id, revision: q.revision })));
   const [row] = await PracticeAttempt.aggregate<{ answered: number; right: number }>([
-    { $match: { userId: new mongoose.Types.ObjectId(userId), course: entry.edition.key, question, kind: { $in: ["first", "delayed"] } } },
+    { $match: { userId: new mongoose.Types.ObjectId(userId), course: entry.edition.key, question, kind: { $in: ["first", "delayed"] }, ...(flawed.length && { $nor: flawed }) } },
     { $group: { _id: null, answered: { $sum: 1 }, right: { $sum: { $cond: ["$correct", 1, 0] } } } },
   ]);
   return { answered: row?.answered ?? 0, right: row?.right ?? 0 };
 }
 
 /** For staff: missed ideas waiting for a question nobody has written yet. Counts only, no students. */
-export async function contentGaps(entry: CourseEntry): Promise<{ skill: string; title: string; students: number }[]> {
+export async function contentGaps(entry: LiveCourse): Promise<{ skill: string; title: string; students: number }[]> {
   await connectDB();
   const course = entry.edition.key;
   const open = await PracticeFollowUp.find({ course, open: true }, { _id: 0, userId: 1, skill: 1 }).lean<{ userId: mongoose.Types.ObjectId; skill: string }[]>();

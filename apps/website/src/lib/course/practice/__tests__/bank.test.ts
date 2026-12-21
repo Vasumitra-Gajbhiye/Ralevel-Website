@@ -2,13 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionBanks } from "../../questions";
 import type { ChoiceQuestion, NumberQuestion, Question, QuestionBank } from "../../questions/types";
 import { findEntry } from "../../registry";
+import { seedCourse } from "../../content/__tests__/helpers";
 import { allSummaries, check, currentQuestions, lessonRefs, makeSet, makeSimilar, practiceEntries, practiceEntry, readQuestions, sectionCheck, summaries, toPublic } from "../bank";
 import { seeded, secretKeys } from "./helpers";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/mongodb", () => ({ default: async () => { throw new Error("No database in this suite"); } }));
+vi.mock("@/lib/course/content/live", async () => (await import("../../content/__tests__/helpers")).mockLive("cambridge/physics/9702/2025-2027"));
 
 const KEY = "cambridge/physics/9702/2025-2027";
-const entry = findEntry(KEY)!;
+const registered = findEntry(KEY)!;
+const entry = seedCourse(KEY);
 const [real] = questionBanks(KEY);
 const swimmer = real.questions.find((q) => q.id === "p21-swimmer") as ChoiceQuestion;
 const cyclist = real.questions.find((q) => q.id === "p21-cyclist") as NumberQuestion;
@@ -41,8 +45,8 @@ describe("which editions have practice", () => {
   });
 
   it("is on for the verified edition while the pilot is on", () => {
-    expect(practiceEntry(KEY)).toBe(entry);
-    expect(practiceEntries()).toEqual([entry]);
+    expect(practiceEntry(KEY)).toBe(registered);
+    expect(practiceEntries()).toEqual([registered]);
   });
 
   it("never serves another edition, or an unknown course", () => {

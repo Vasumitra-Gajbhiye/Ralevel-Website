@@ -6,7 +6,7 @@ import "server-only";
 // order they arrive in.
 
 import { getPublishedTopics } from "@/lib/course/catalogue";
-import { practiceEntry } from "@/lib/course/practice/bank";
+import { practiceCourse, practiceEntry } from "@/lib/course/practice/bank";
 import { recordAttempts, type StoredAttempt } from "@/lib/course/practice/record";
 import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
 import { isReading, type Reading } from "@/lib/course/reading";
@@ -142,7 +142,7 @@ export async function applyOps(userId: string, ops: readonly SyncOp[], timeZone:
 
   const attempts = ops.filter((op) => op.type === "attempt");
   for (const [key, own] of Map.groupBy(attempts, (a) => a.course)) {
-    const entry = practiceEntry(key);
+    const entry = await practiceCourse(key);
     if (!entry) continue;
     const inputs = own.map((a) => ({ ...a, at: Math.min(now.getTime(), Math.max(now.getTime() - OLDEST, a.at)) }));
     await recordAttempts(userId, entry, inputs, timeZone);

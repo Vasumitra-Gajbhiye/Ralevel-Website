@@ -289,13 +289,26 @@ const SECTION_LIST = [
   },
   {
     key: "courses",
-    label: "Course maps",
-    description: "See how a syllabus edition lines up with lessons, questions and flashcards.",
+    label: "Courses",
+    description: "Write and check lessons and questions, and hide ones with a mistake.",
     area: "content",
     prefixes: ["/admin/courses"],
-    // Read-only and local to the Physics pilot for now; reached by URL.
+    // Local to the Physics pilot for now, so the layout adds the link while it is on.
     nav: [],
     defaultRoles: RESOURCE_CMS_ROLES,
+    inPageRules: ["Without Course approval, nothing they write reaches students until someone approves it."],
+  },
+  {
+    key: "course-review",
+    label: "Course approval",
+    description: "Approve lessons and questions, restore old versions, and start AI drafts.",
+    area: "content",
+    // Buttons inside the Courses pages, not a page of its own.
+    prefixes: [],
+    nav: [],
+    defaultRoles: ["owner", "admin"],
+    requires: "courses",
+    risk: "can decide which lessons and questions students get",
   },
   {
     key: "permissions",

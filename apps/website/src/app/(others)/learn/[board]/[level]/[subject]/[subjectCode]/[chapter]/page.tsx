@@ -2,6 +2,7 @@ import StartCard from "@/components/course/StartCard";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import { getChapterGuide, readCourse, type CourseRoute } from "@/lib/course/catalogue";
+import { liveCourse } from "@/lib/course/content/live";
 import { summaries } from "@/lib/course/practice/bank";
 import { setupHref } from "@/lib/course/practice/urls";
 import { chapterUrl, FULL_COURSE_LEVEL } from "@/lib/course/urls";
@@ -63,7 +64,8 @@ export default async function ChapterPage({ params, searchParams }: Props) {
     entry ? [] : getChapterCardTopics(board, level, subject, subjectCode, slug),
   ]);
   // Topics here with their own reviewable questions.
-  const practised = entry ? chapter.topics.map((t) => t.id).filter((id) => summaries(entry, [id]).length) : [];
+  const live = entry && (await liveCourse(entry));
+  const practised = live ? chapter.topics.map((t) => t.id).filter((id) => summaries(live, [id]).length) : [];
   return (
     <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
       <SubjectBreadcrumb {...route} chapter={undefined} subjectHref={view.href} currentPage={chapter.title} />
