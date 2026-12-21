@@ -1,3 +1,4 @@
+import ResumeStudy from "@/components/study/ResumeStudy";
 import StudyModeCards from "@/components/learn/StudyModeCards";
 import SubjectGrid from "@/components/study/SubjectGrid";
 import { getStudyCatalogue } from "@/lib/data/study";
@@ -21,6 +22,7 @@ export default async function Home() {
       <div className="mt-5">
         <StudyModeCards />
       </div>
+      <ResumeStudy />
       <section className="mt-10">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="study-section">Subjects</h2>

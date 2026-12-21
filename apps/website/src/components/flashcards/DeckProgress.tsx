@@ -11,7 +11,7 @@ export function StudyButtons({ href, started = false }: { href: string; started?
     <div className="mt-6 flex items-center gap-6">
       <Link
         href={`${href}/study`}
-        className="inline-flex h-12 items-center rounded-full bg-blue-600 px-10 font-semibold text-white transition hover:bg-blue-700"
+        className="inline-flex h-12 items-center rounded-xl bg-sky-700 px-10 font-semibold text-white transition hover:bg-sky-800"
       >
         {started ? "Continue" : "Study"}
       </Link>

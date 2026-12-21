@@ -1,3 +1,4 @@
+import { RememberStudy } from "@/components/study/ResumeStudy";
 import { groupResources } from "@/lib/study-resources";
 import {
   getResource,
@@ -62,11 +63,14 @@ export default async function Page({
   }
 
   return (
-    <ResourceClient
-      slug={slug}
-      subject={resource.subject}
-      groups={groupResources(resource)}
-      flashcards={await hasFlashcards(slug)}
-    />
+    <>
+      <RememberStudy title={resource.subject + " resources"} />
+      <ResourceClient
+        slug={slug}
+        subject={resource.subject}
+        groups={groupResources(resource)}
+        flashcards={await hasFlashcards(slug)}
+      />
+    </>
   );
 }

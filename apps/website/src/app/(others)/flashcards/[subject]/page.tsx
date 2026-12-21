@@ -24,7 +24,7 @@ export default async function SubjectFlashcardsPage({ params }: Props) {
   const { subject, decks } = found;
 
   return (
-    <div className="mx-auto min-h-[70lvh] max-w-3xl px-5 pb-24 pt-24">
+    <div className="mx-auto min-h-[70lvh] max-w-3xl px-5 pb-24 pt-12">
       <BackLink href="/flashcards">All subjects</BackLink>
       <h1 className="mb-8 mt-3 text-3xl font-bold sm:text-4xl">{subject.subject} flashcards</h1>
       {decks.length > 0 ? (
