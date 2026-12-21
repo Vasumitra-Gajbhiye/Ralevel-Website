@@ -12,7 +12,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { isNavItemActive, navListItems } from "./navigation-data";
+import { isNavItemActive, navItemsFor } from "./navigation-data";
 
 const NavigationMobileOverlay = dynamic(
   () => import("./NavigationMobileOverlay"),
@@ -135,7 +135,7 @@ function HeroNavigation({
           </motion.div>
 
           <div className="hidden lg:flex items-center gap-4 tracking-normal xl:gap-8 xl:tracking-widest">
-            {navListItems.map((item, i) => {
+            {navItemsFor(isSignedIn).map((item, i) => {
               const isCurrent = isNavItemActive(pathname, item.href);
               return (
                 <motion.div
@@ -184,7 +184,7 @@ function HeroNavigation({
               <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: navListItems.length * 0.1 + 0.5 }}
+                transition={{ delay: navItemsFor(isSignedIn).length * 0.1 + 0.5 }}
               >
                 <Link
                   href="/admin"
@@ -288,7 +288,7 @@ function DefaultNavigation({
           </Link>
 
           <div className="hidden lg:flex items-center gap-4 tracking-normal xl:gap-8 xl:tracking-widest">
-            {navListItems.map((item) => {
+            {navItemsFor(isSignedIn).map((item) => {
               const isCurrent = isNavItemActive(pathname, item.href);
               return (
                 <Link
