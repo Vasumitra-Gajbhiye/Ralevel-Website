@@ -2,6 +2,7 @@ import MarkAsRead from "@/components/course/MarkAsRead";
 import { formatSubjectLabel } from "@/lib/curriculum-labels";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 type Lesson = { id: string; title: string; href: string };
 
@@ -11,6 +12,7 @@ export default function LessonFooter({
   topicId,
   subject,
   flashcards,
+  practice,
   previous,
   next,
 }: {
@@ -18,12 +20,15 @@ export default function LessonFooter({
   topicId: string;
   subject: string;
   flashcards: boolean;
+  /** The lesson's own questions, when there are any. */
+  practice?: ReactNode;
   previous?: Lesson;
   next?: Lesson;
 }) {
   return (
     <footer className="mt-14 max-w-[42rem] border-t border-slate-200 pt-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        {practice}
         <MarkAsRead courseId={courseId} topicId={topicId} />
         {flashcards && (
           <Link

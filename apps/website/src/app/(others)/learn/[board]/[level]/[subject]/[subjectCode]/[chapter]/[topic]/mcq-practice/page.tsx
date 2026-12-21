@@ -1,14 +1,19 @@
 import TopicSubPageUnavailable, {
   topicSubPageMetadata,
 } from "@/components/curriculum/TopicSubPageUnavailable";
-import type { TopicRouteParams } from "@/lib/topic-sub-page";
+import { practiceHrefFor } from "@/lib/course/practice/bank";
+import { loadTopicSubPage, type TopicRouteParams } from "@/lib/topic-sub-page";
+import { redirect } from "next/navigation";
 
 type Props = { params: Promise<TopicRouteParams> };
 
 export const generateMetadata = ({ params }: Props) =>
   topicSubPageMetadata("Multiple choice questions", params);
 
-export default function Page({ params }: Props) {
+export default async function Page({ params }: Props) {
+  const { topicDoc, board, subject, subjectCode: code } = await loadTopicSubPage(params);
+  const practice = topicDoc && practiceHrefFor({ board, subject, code }, [topicDoc.topicId]);
+  if (practice) redirect(practice);
   return (
     <TopicSubPageUnavailable
       params={params}

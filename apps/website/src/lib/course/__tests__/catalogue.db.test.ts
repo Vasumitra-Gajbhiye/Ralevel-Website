@@ -154,7 +154,7 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
 
     it("links the new lesson's sections from search, whatever the old body says", async () => {
       const links = await catalogue.getCourseLinks();
-      expect(links.sections.map((s) => s.href.split("#")[1])).toEqual([
+      expect(links.sections.filter((s) => s.kind === "section").map((s) => s.href.split("#")[1])).toEqual([
         "quantities",
         "motion-graphs",
         "equations",
@@ -169,6 +169,19 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
       expect(trimmed.sections).toEqual(links.sections);
       // The lesson itself stays searchable.
       expect(trimmed.topics.map((t) => t.ref)).toContain("2.1");
+    });
+
+    it("finds practice only for a topic with questions", async () => {
+      const { searchStudy } = await import("@/lib/study-catalogue");
+      const links = await catalogue.getCourseLinks();
+      const items = [...links.courses, ...links.topics, ...links.sections];
+      const practice = "/practice?course=cambridge-physics-9702&topic=2.1";
+      expect(items.filter((s) => s.kind === "practice").map((s) => s.href)).toEqual([practice]);
+      for (const query of ["Physics questions", "9702 questions", "2.1 practice", "physics mcq"]) {
+        expect(searchStudy(items, query)[0]?.href, query).toBe(practice);
+      }
+      // The lesson still comes first for its own number.
+      expect(searchStudy(items, "9702 2.1")[0].kind).toBe("lesson");
     });
 
     it("gives the full course link only to the pilot course", async () => {

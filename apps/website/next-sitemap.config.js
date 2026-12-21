@@ -12,6 +12,7 @@ module.exports = {
     "/dashboard",
     "/flashcards/review",
     "/playground*",
+    "/practice*",
     "/profile*",
     "/scholarships/saved",
     "/study",

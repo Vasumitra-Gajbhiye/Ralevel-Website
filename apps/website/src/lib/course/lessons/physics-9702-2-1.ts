@@ -27,7 +27,7 @@ Distance travelled never goes down. Displacement can go up, come back down, reac
         },
         {
           kind: "figure",
-          id: "journey",
+          figure: "journey",
           caption: "Walking 12 m out and 4 m back covers a distance of 16 m. The displacement is only 8 m, in the direction you set out.",
         },
         {
@@ -51,6 +51,7 @@ Distance and speed are [scalars](glossary:scalar): they have size only. Displace
         },
         {
           kind: "example",
+          id: "average-velocity",
           title: "A walk that turns back",
           question: md`You walk 12 m forwards, then 4 m back. The whole walk takes 20 s. Find your average speed and your average velocity.`,
           steps: [
@@ -71,6 +72,7 @@ $$\begin{aligned} &\text{average velocity} \\ &= \frac{+8}{20} \\[4pt] &= +0.40\
         },
         {
           kind: "trap",
+          id: "negative-acceleration",
           title: "A negative acceleration isn’t always slowing down",
           md: md`The sign shows direction. If velocity is $-3\ \text{m s}^{-1}$ and acceleration is $-2\ \text{m s}^{-2}$, both point the same way, so the object **speeds up** backwards. It slows down only when velocity and acceleration have opposite signs.`,
         },
@@ -94,6 +96,7 @@ $$\begin{aligned} &\text{average velocity} \\ &= \frac{+8}{20} \\[4pt] &= +0.40\
       blocks: [
         {
           kind: "text",
+          id: "gradient-and-area",
           md: md`Ask two things of any motion graph. What does its **[gradient](glossary:gradient)** tell me? What does the **area between the line and the time axis** tell me?
 
 | Graph | Gradient gives | Area gives |
@@ -142,6 +145,7 @@ Try both on one graph.`,
         },
         {
           kind: "text",
+          id: "reading-velocity-graphs",
           md: md`On a velocity–time graph, the line’s height tells you which way the object is moving, not where it is. Above the axis it moves forwards. Below the axis it moves backwards, so that area counts as **negative** displacement.
 
 The same shape means different things on different graphs.
@@ -155,7 +159,7 @@ The same shape means different things on different graphs.
         },
         {
           kind: "figure",
-          id: "three-graphs",
+          figure: "three-graphs",
           caption: md`One journey, drawn three ways. The gradient of each graph gives the height of the one below it. The shaded area, $16\ \text{m}$, is the final displacement.`,
         },
         {
@@ -164,16 +168,18 @@ The same shape means different things on different graphs.
         },
         {
           kind: "trap",
+          id: "area-with-signs",
           title: "Distance or displacement?",
           md: md`Count area above the axis as positive and area below it as negative. For **displacement**, add the areas with their signs. For **distance**, add their sizes. The two match only when the velocity is never negative.`,
         },
         {
           kind: "figure",
-          id: "secant-tangent",
+          figure: "secant-tangent",
           caption: "The gradient of the line joining two points gives the average velocity between them. The gradient of the tangent gives the velocity at that instant.",
         },
         {
           kind: "text",
+          id: "tangents",
           md: md`To find the velocity at one instant on a curved displacement–time graph:
 
 1. Draw a tangent that just touches the curve at that time. Make it long.
@@ -240,6 +246,7 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
         },
         {
           kind: "text",
+          id: "choosing-an-equation",
           md: md`**Choosing one.** List $s$, $u$, $v$, $a$ and $t$. You need three known values to find a fourth. Use the equation that leaves out the quantity you don’t have and don’t want.
 
 | Leaves out | Use |
@@ -251,6 +258,7 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
         },
         {
           kind: "example",
+          id: "converting-units",
           title: "Braking to a stop",
           question: md`A car travelling at $72\ \text{km h}^{-1}$ brakes with constant acceleration and stops in 40 m. Find its acceleration and the time it takes to stop.`,
           steps: [
@@ -277,6 +285,7 @@ Taking forwards as positive, $v = 0$ and $s = 40\ \text{m}$.`,
         },
         {
           kind: "steps",
+          id: "deriving-the-equations",
           title: "Where the equations come from",
           md: md`You may be asked to derive these. Start from the definitions of velocity and acceleration, and assume the acceleration is constant.`,
           steps: [
@@ -310,6 +319,7 @@ $$\begin{aligned} s &= \frac{(u + v)(v - u)}{2a} \\[4pt] v^2 &= u^2 + 2as \end{a
         },
         {
           kind: "trap",
+          id: "constant-acceleration",
           title: "Check the acceleration is constant",
           md: md`A falling skydiver feels air resistance that grows with speed, so the acceleration keeps changing and these equations don’t apply. The gradient and the area of a velocity–time graph still work.`,
         },
@@ -340,6 +350,7 @@ This acceleration is constant, so the equations of motion apply.`,
         },
         {
           kind: "example",
+          id: "up-and-down",
           title: "Straight up and back",
           question: md`A ball is thrown vertically upwards at $12.0\ \text{m s}^{-1}$ and caught at the same height. Ignore air resistance. Find its greatest height and the time it is in the air.`,
           steps: [
@@ -366,6 +377,7 @@ The other solution, $t = 0$, is the throw itself.`,
         },
         {
           kind: "trap",
+          id: "top-of-the-flight",
           title: "The acceleration isn’t zero at the top",
           md: md`At its highest point the ball’s **velocity** is zero for an instant. Its **acceleration** is still $9.81\ \text{m s}^{-2}$ downwards. If it weren’t, the ball would hang there.`,
         },
@@ -375,11 +387,12 @@ The other solution, $t = 0$, is the throw itself.`,
         },
         {
           kind: "figure",
-          id: "free-fall-apparatus",
+          figure: "free-fall-apparatus",
           caption: md`Measure $h$ from the bottom of the ball to the trapdoor, because that is how far the ball falls.`,
         },
         {
           kind: "steps",
+          id: "finding-g",
           title: "Method and analysis",
           steps: [
             {
@@ -393,7 +406,7 @@ The other solution, $t = 0$, is the throw itself.`,
             },
             {
               title: "Use the gradient",
-              md: md`The gradient is $\tfrac{1}{2}g$, so $g = 2 \times \text{gradient}$.`,
+              md: md`The gradient is $\tfrac{1}{2}g$, so $g = 2 \times \text{gradient}$. If every height is wrong by the same amount, the whole line moves up or down but its gradient stays the same.`,
             },
           ],
         },
@@ -422,8 +435,9 @@ Use two points far apart **on the line**, not two rows from the table. The line 
         },
         {
           kind: "trap",
+          id: "late-release",
           title: "What if the magnet lets go late?",
-          md: md`The timer starts before the ball moves, so every time is slightly too long. Working out $g = 2h/t^2$ from one drop then gives a value that is **too small**. Use only just enough current to hold the ball, so that it lets go quickly. A small, dense ball also keeps air resistance low.`,
+          md: md`The timer starts before the ball moves, so every time is slightly too long. Working out $g = 2h/t^2$ from one drop then gives a value that is **too small**. If the timer starts late instead, every time is too short and $g$ comes out too large. Use only just enough current to hold the ball, so that it lets go quickly. A small, dense ball also keeps air resistance low.`,
         },
       ],
       quick: {
@@ -445,6 +459,7 @@ Use two points far apart **on the line**, not two rows from the table. The line 
       blocks: [
         {
           kind: "text",
+          id: "separate-directions",
           md: md`Roll a ball off a table and it moves sideways and falls at the same time. Treat these as **two separate motions that share the same time**. The equations of motion work along each direction by itself.
 
 | Compare | Horizontal | Vertical |
@@ -456,7 +471,7 @@ Use two points far apart **on the line**, not two rows from the table. The line 
         },
         {
           kind: "figure",
-          id: "projectile",
+          figure: "projectile",
           caption: "The ball’s position at equal time intervals. Each step across is the same. Each step down is bigger than the last. Steady velocity one way and constant acceleration at right angles to it always give this curve, a parabola.",
         },
         {
@@ -487,6 +502,7 @@ $$\begin{aligned} v &= \sqrt{1.5^2 + 3.96^2} \\ &= 4.2\ \text{m s}^{-1} \\[6pt] 
         },
         {
           kind: "text",
+          id: "launched-at-an-angle",
           md: md`**Launched at an angle?** Split the starting velocity first. At speed $u$ and angle $\theta$ above the horizontal, $u_x = u\cos\theta$ and $u_y = u\sin\theta$.
 
 $u_y$ points **up** and $g$ points **down**, so they need opposite signs. With up as positive, $a = -9.81\ \text{m s}^{-2}$. Then treat the two directions separately, as before.
@@ -495,6 +511,7 @@ At the highest point only the vertical velocity is zero. The ball is still movin
         },
         {
           kind: "trap",
+          id: "time-to-fall",
           title: "Faster sideways doesn’t mean longer in the air",
           md: md`The time to fall depends only on the vertical motion. Two balls leaving the same table horizontally at different speeds land at the same moment. The faster one lands further away.`,
         },

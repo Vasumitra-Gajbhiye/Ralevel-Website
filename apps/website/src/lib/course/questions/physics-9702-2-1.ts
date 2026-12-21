@@ -1,0 +1,1360 @@
+// Practice questions for 2.1 Equations of motion, Cambridge 9702, exam years
+// 2025–2027. Original questions, not taken from any paper.
+//
+// Not yet checked by a Physics reviewer, so they are shown only while the
+// local pilot is on. Raise a question's `revision` with every change.
+
+import type { Review } from "../types";
+import type { ChoiceQuestion, NumberQuestion, Question, QuestionBank } from "./types";
+
+const md = String.raw;
+const COURSE = "cambridge/physics/9702/2025-2027";
+const review: Review = { status: "unverified", note: "Draft. Awaiting a Physics reviewer." };
+
+type Shared = "course" | "topicId" | "review" | "marks" | "revision";
+const base = { course: COURSE, topicId: "2.1", review, marks: 1, revision: 1 } as const;
+const choice = (q: Omit<ChoiceQuestion, "format" | Shared>): ChoiceQuestion => ({ ...base, format: "choice", ...q });
+const number = (q: Omit<NumberQuestion, "format" | Shared>): NumberQuestion => ({ ...base, format: "number", ...q });
+
+/* ----------------------------- Describing motion ---------------------------- */
+
+const quantities: Question[] = [
+  choice({
+    id: "p21-swimmer",
+    skill: "distance-displacement",
+    points: ["2.1.1"],
+    difficulty: 1,
+    prompt: md`A swimmer swims one 50 m length of a pool, turns, and swims 20 m back. This takes 50 s altogether.
+
+What is the magnitude of the swimmer’s average velocity?`,
+    ordered: true,
+    choices: [
+      {
+        id: "a",
+        md: md`$0.40\ \text{m s}^{-1}$`,
+        reply: md`This uses only the 20 m swum on the way back. Displacement runs from the start of the whole swim to the end of it: $50 - 20 = 30\ \text{m}$.`,
+      },
+      { id: "b", md: md`$0.60\ \text{m s}^{-1}$` },
+      {
+        id: "c",
+        md: md`$1.0\ \text{m s}^{-1}$`,
+        reply: md`This uses the 50 m length and leaves out the swim back. The swimmer finishes only $50 - 20 = 30\ \text{m}$ from the start.`,
+      },
+      {
+        id: "d",
+        md: md`$1.4\ \text{m s}^{-1}$`,
+        reply: md`$70 \div 50 = 1.4$ is the average **speed**. It uses the whole distance swum. Velocity uses displacement, which is only 30 m.`,
+        misconception: "distance-as-displacement",
+      },
+    ],
+    answer: "b",
+    hint: "How far from the starting end is the swimmer when the time stops?",
+    right: md`The swimmer finishes $50 - 20 = 30\ \text{m}$ from the start, and $30 \div 50 = 0.60\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "Find the displacement", md: md`$50 - 20 = 30\ \text{m}$ from the start.` },
+      { title: "Divide by the whole time", md: md`$$\frac{30}{50} = 0.60\ \text{m s}^{-1}$$` },
+    ],
+    explain: { section: "quantities", block: "average-velocity", title: "A walk that turns back" },
+  }),
+  number({
+    id: "p21-cyclist",
+    skill: "distance-displacement",
+    points: ["2.1.1"],
+    difficulty: 1,
+    prompt: md`A cyclist rides 600 m east, then 200 m west. The whole ride takes 80 s. Take east as positive.
+
+What is the cyclist’s average velocity?`,
+    answer: { value: 5, unit: "m/s", tolerance: 0.05, md: md`$+5.0\ \text{m s}^{-1}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 10,
+        reply: md`$800 \div 80 = 10$ is the average **speed**, because 800 m is the whole distance. Riding west takes the cyclist back towards the start, so the displacement is $600 - 200 = 400\ \text{m}$.`,
+        misconception: "distance-as-displacement",
+      },
+      {
+        value: 7.5,
+        reply: md`This leaves out the 200 m ridden west. The displacement is $600 - 200 = 400\ \text{m}$.`,
+      },
+      {
+        value: -5,
+        reply: md`The size is right. The cyclist finishes east of the start, and east is positive, so the velocity is positive.`,
+        misconception: "sign-of-direction",
+      },
+    ],
+    otherwise: md`Average velocity is displacement divided by time. The displacement is $600 - 200 = 400\ \text{m}$ east.`,
+    hint: "West counts as negative. Where does the cyclist finish, compared with the start?",
+    right: md`The displacement is $600 - 200 = +400\ \text{m}$, and $400 \div 80 = +5.0\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "Find the displacement", md: md`$600 - 200 = +400\ \text{m}$` },
+      { title: "Divide by the time", md: md`$$\frac{+400}{80} = +5.0\ \text{m s}^{-1}$$` },
+    ],
+    explain: { section: "quantities", block: "average-velocity", title: "A walk that turns back" },
+  }),
+  number({
+    id: "p21-lift",
+    skill: "distance-displacement",
+    points: ["2.1.1"],
+    difficulty: 2,
+    prompt: md`A lift goes up 12 m from the ground floor, then straight down 20 m to the basement. This takes 16 s altogether. Take up as positive.
+
+What is the lift’s average velocity?`,
+    answer: { value: -0.5, unit: "m/s", tolerance: 0.005, md: md`$-0.50\ \text{m s}^{-1}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 0.5,
+        reply: md`The size is right, but the lift finishes 8 m **below** where it started. Up is positive, so the velocity is negative.`,
+        misconception: "sign-of-direction",
+      },
+      {
+        value: 2,
+        reply: md`$32 \div 16 = 2.0$ is the average **speed**, because 32 m is the whole distance. The displacement is $12 - 20 = -8\ \text{m}$.`,
+        misconception: "distance-as-displacement",
+      },
+      {
+        value: -1.25,
+        reply: md`This uses only the 20 m down. The lift went up 12 m first, so the displacement is $12 - 20 = -8\ \text{m}$.`,
+      },
+    ],
+    otherwise: md`Average velocity is displacement divided by time. With up as positive, the displacement is $12 - 20 = -8\ \text{m}$.`,
+    hint: "Is the basement above or below the ground floor? What does that make the sign of the displacement?",
+    right: md`The lift finishes 8 m below its start. With up as positive, that is $-8 \div 16 = -0.50\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "Find the displacement", md: md`$12 - 20 = -8\ \text{m}$. The lift ends below where it started.` },
+      { title: "Divide by the time", md: md`$$\frac{-8}{16} = -0.50\ \text{m s}^{-1}$$` },
+    ],
+    explain: { section: "quantities", block: "average-velocity", title: "A walk that turns back" },
+  }),
+  choice({
+    id: "p21-train-sign",
+    skill: "acceleration-sign",
+    points: ["2.1.1"],
+    difficulty: 2,
+    prompt: md`Forwards is positive. At one moment a train has a velocity of $-12\ \text{m s}^{-1}$ and an acceleration of $-0.5\ \text{m s}^{-2}$.
+
+What is the train doing?`,
+    choices: [
+      {
+        id: "a",
+        md: "Moving backwards and slowing down",
+        reply: md`The direction is right. But a negative acceleration slows a train only when its velocity is **positive**. Here both are negative, so the velocity goes to $-12.5$, then $-13$: faster backwards.`,
+        misconception: "negative-means-slowing",
+      },
+      {
+        id: "b",
+        md: "Moving forwards and slowing down",
+        reply: md`Forwards is positive, so a velocity of $-12\ \text{m s}^{-1}$ means the train is moving **backwards**. The acceleration points the same way, so it speeds up.`,
+      },
+      {
+        id: "c",
+        md: "Moving forwards and speeding up",
+        reply: md`The train is speeding up, but forwards is positive, so a velocity of $-12\ \text{m s}^{-1}$ means it is moving **backwards**.`,
+      },
+      { id: "d", md: "Moving backwards and speeding up" },
+    ],
+    answer: "d",
+    hint: md`Work out the velocity one second later.`,
+    right: "Velocity and acceleration are both negative. They point the same way, so the train gets faster while moving backwards.",
+    solution: [
+      { title: "Read the direction from the velocity", md: "Forwards is positive and the velocity is negative, so the train is moving backwards." },
+      {
+        title: "Compare the two signs",
+        md: md`Each second the velocity changes by $-0.5\ \text{m s}^{-1}$. It goes from $-12$ to $-12.5$ to $-13$, so the speed increases. Matching signs mean speeding up.`,
+      },
+    ],
+    explain: { section: "quantities", block: "negative-acceleration", title: "A negative acceleration isn’t always slowing down" },
+  }),
+  choice({
+    id: "p21-trolley-sign",
+    skill: "acceleration-sign",
+    points: ["2.1.1"],
+    difficulty: 2,
+    prompt: "Right is positive. A trolley is moving to the left and slowing down.\n\nWhat are the signs of its velocity and its acceleration?",
+    choices: [
+      {
+        id: "a",
+        md: "Velocity negative, acceleration negative",
+        reply: "Slowing down doesn’t make an acceleration negative. If both were negative, the trolley would speed up to the left. To slow it, the acceleration must point the other way: right, which is positive.",
+        misconception: "negative-means-slowing",
+      },
+      { id: "b", md: "Velocity negative, acceleration positive" },
+      {
+        id: "c",
+        md: "Velocity positive, acceleration negative",
+        reply: "This describes a trolley moving to the **right** and slowing down. This one moves left, so its velocity is negative.",
+      },
+      {
+        id: "d",
+        md: "Velocity positive, acceleration positive",
+        reply: "This describes a trolley moving to the **right** and speeding up. This one moves left, so its velocity is negative.",
+      },
+    ],
+    answer: "b",
+    hint: "Which way must the acceleration point to slow something that is moving left?",
+    right: "It moves left, so its velocity is negative. It slows down, so its acceleration points the opposite way, which is positive.",
+    solution: [
+      { title: "Velocity", md: "The trolley moves left. Right is positive, so the velocity is negative." },
+      { title: "Acceleration", md: "It is slowing down, so the acceleration is opposite to the velocity. That is to the right, so it’s positive." },
+    ],
+    explain: { section: "quantities", block: "negative-acceleration", title: "A negative acceleration isn’t always slowing down" },
+  }),
+];
+
+/* ------------------------------- Motion graphs ------------------------------ */
+
+const signs = { section: "motion-graphs", block: "area-with-signs", title: "Distance or displacement?" } as const;
+const gradients = { section: "motion-graphs", block: "gradient-and-area", title: "What the gradient and the area tell you" } as const;
+const tangents = { section: "motion-graphs", block: "tangents", title: "Finding the velocity at one instant" } as const;
+const reading = { section: "motion-graphs", block: "reading-velocity-graphs", title: "What the line’s height tells you" } as const;
+
+const graphs: Question[] = [
+  choice({
+    id: "p21-robot",
+    skill: "signed-area",
+    points: ["2.1.3", "2.1.2"],
+    difficulty: 2,
+    prompt: "The graph shows the velocity of a robot moving along a straight track.\n\nWhat is its displacement after 6 s?",
+    graph: { start: 4, end: -2, duration: 6 },
+    reveal: "area",
+    ordered: true,
+    choices: [
+      {
+        id: "a",
+        md: md`$-1\ \text{m}$`,
+        reply: md`$-1$ is the **gradient**, $(-2 - 4) \div 6$. That is the acceleration in $\text{m s}^{-2}$. Displacement is the area between the line and the time axis.`,
+        misconception: "gradient-for-area",
+      },
+      { id: "b", md: md`$6\ \text{m}$` },
+      {
+        id: "c",
+        md: md`$8\ \text{m}$`,
+        reply: md`8 m is right for the first 4 s. In the last 2 s the line is below the axis, so the robot comes back 2 m.`,
+        misconception: "area-below-axis",
+      },
+      {
+        id: "d",
+        md: md`$10\ \text{m}$`,
+        reply: md`10 m is the **distance**. It adds the two areas as if both were forwards. In the last 2 s the robot moves backwards, so that area counts as $-2\ \text{m}$.`,
+        misconception: "area-below-axis",
+      },
+    ],
+    answer: "b",
+    hint: "Split the area where the line crosses the time axis. Which way is the robot moving in each part?",
+    right: "The robot goes 8 m forwards in 4 s, then 2 m back.",
+    solution: [
+      { title: "Find where it turns round", md: md`The line crosses the time axis at 4 s.` },
+      {
+        title: "Find each area",
+        md: md`Above the axis: $\tfrac{1}{2} \times 4 \times 4 = +8\ \text{m}$
+
+Below the axis: $\tfrac{1}{2} \times 2 \times (-2) = -2\ \text{m}$`,
+      },
+      { title: "Add them with their signs", md: md`$8 - 2 = 6\ \text{m}$` },
+    ],
+    explain: signs,
+  }),
+  number({
+    id: "p21-drone",
+    skill: "signed-area",
+    points: ["2.1.3", "2.1.2"],
+    difficulty: 2,
+    prompt: "The graph shows the velocity of a drone flying along a straight line.\n\nWhat is its displacement after 6 s?",
+    graph: { start: -4, end: 2, duration: 6 },
+    reveal: "area",
+    answer: { value: -6, unit: "m", tolerance: 0.05, md: md`$-6\ \text{m}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 6,
+        reply: md`The size is right. The drone goes back 8 m and returns only 2 m, so it ends **behind** its start. The displacement is negative.`,
+        misconception: "area-below-axis",
+      },
+      {
+        value: 10,
+        reply: md`10 m is the **distance**. It adds both areas as if they were in the same direction. The area below the axis counts as $-8\ \text{m}$.`,
+        misconception: "area-below-axis",
+      },
+      {
+        value: -8,
+        reply: md`That is right for the first 4 s. In the last 2 s the line is above the axis, so the drone moves 2 m forwards.`,
+      },
+      {
+        value: 1,
+        reply: md`1 is the **gradient**, $(2 - (-4)) \div 6$. That is the acceleration in $\text{m s}^{-2}$. Displacement is the area between the line and the time axis.`,
+        misconception: "gradient-for-area",
+      },
+    ],
+    otherwise: md`Displacement is the signed area. The line is below the axis for 4 s, which gives $-8\ \text{m}$, and above it for 2 s, which gives $+2\ \text{m}$.`,
+    hint: "The line crosses the time axis at 4 s. Find the area on each side, with its sign.",
+    right: md`It flies 8 m backwards, then 2 m forwards: $-8 + 2 = -6\ \text{m}$.`,
+    solution: [
+      {
+        title: "Find each area",
+        md: md`Below the axis: $\tfrac{1}{2} \times 4 \times (-4) = -8\ \text{m}$
+
+Above the axis: $\tfrac{1}{2} \times 2 \times 2 = +2\ \text{m}$`,
+      },
+      { title: "Add them with their signs", md: md`$-8 + 2 = -6\ \text{m}$. The drone ends 6 m behind its start.` },
+    ],
+    explain: signs,
+  }),
+  number({
+    id: "p21-ball-slope",
+    skill: "signed-area",
+    points: ["2.1.3", "2.1.2"],
+    difficulty: 2,
+    prompt: "A ball rolls up a slope and back down. The graph shows its velocity along the slope.\n\nWhat total **distance** does it roll in 6 s?",
+    graph: { start: 6, end: -3, duration: 6 },
+    reveal: "area",
+    answer: { value: 15, unit: "m", tolerance: 0.05, md: md`$15\ \text{m}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 9,
+        reply: md`$12 - 3 = 9\ \text{m}$ is the **displacement**. Distance counts every metre, whichever way the ball rolls, so add the sizes: $12 + 3$.`,
+        misconception: "distance-as-displacement",
+      },
+      {
+        value: 12,
+        reply: "12 m is the distance up the slope. The ball also rolls 3 m back down in the last 2 s, and that counts towards the distance.",
+      },
+      {
+        value: -1.5,
+        reply: md`$-1.5$ is the **gradient**, which is the acceleration in $\text{m s}^{-2}$. Distance comes from the area between the line and the time axis.`,
+        misconception: "gradient-for-area",
+      },
+    ],
+    otherwise: "Distance is the total size of the areas. There is 12 m above the axis and 3 m below it.",
+    hint: "The question asks for distance, not displacement. Does rolling back down take any distance away?",
+    right: "It rolls 12 m up and 3 m back down. Distance adds the sizes of both areas.",
+    solution: [
+      {
+        title: "Find each area",
+        md: md`Up the slope: $\tfrac{1}{2} \times 4 \times 6 = 12\ \text{m}$
+
+Back down: $\tfrac{1}{2} \times 2 \times 3 = 3\ \text{m}$`,
+      },
+      { title: "Add the sizes", md: md`$12 + 3 = 15\ \text{m}$` },
+    ],
+    explain: signs,
+  }),
+  choice({
+    id: "p21-furthest",
+    skill: "reading-graphs",
+    points: ["2.1.2", "2.1.3"],
+    difficulty: 2,
+    prompt: "The graph shows the velocity of a toy car on a straight track.\n\nAt what time is the car furthest from where it started?",
+    graph: { start: 6, end: -6, duration: 6 },
+    reveal: "area",
+    ordered: true,
+    choices: [
+      {
+        id: "a",
+        md: "0 s",
+        reply: "The line is highest at 0 s, so that is when the car is **fastest** forwards. The height of this graph is velocity, not position. At 0 s the car hasn’t moved yet.",
+        misconception: "height-as-position",
+      },
+      {
+        id: "b",
+        md: "1.5 s",
+        reply: "At 1.5 s the line is still above the axis, so the car is still moving away from the start.",
+      },
+      { id: "c", md: "3 s" },
+      {
+        id: "d",
+        md: "6 s",
+        reply: "From 3 s the line is below the axis, so the car is on its way back. By 6 s the two areas cancel and it is back where it started.",
+        misconception: "area-below-axis",
+      },
+    ],
+    answer: "c",
+    hint: "When does the car stop moving away and start coming back?",
+    right: "The car moves away until its velocity reaches zero at 3 s. After that its velocity is negative, so it is coming back.",
+    solution: [
+      { title: "Read the direction", md: "From 0 s to 3 s the velocity is positive, so the car moves away. From 3 s to 6 s it is negative, so the car comes back." },
+      { title: "Find the turning point", md: "It is furthest away at the moment it turns round, when its velocity is zero. That is at 3 s." },
+    ],
+    explain: reading,
+  }),
+  choice({
+    id: "p21-flat-line",
+    skill: "reading-graphs",
+    points: ["2.1.2"],
+    difficulty: 1,
+    prompt: md`On a velocity–time graph, a cyclist’s motion is a horizontal line at $+5\ \text{m s}^{-1}$.
+
+What does the cyclist’s displacement–time graph look like?`,
+    choices: [
+      { id: "a", md: "A straight line sloping up" },
+      {
+        id: "b",
+        md: "A horizontal line",
+        reply: md`On a displacement–time graph a horizontal line means the cyclist is **at rest**. This cyclist gains 5 m every second, so the line must slope up.`,
+        misconception: "height-as-position",
+      },
+      {
+        id: "c",
+        md: "A curve that gets steeper",
+        reply: "A steeper and steeper curve means the velocity is increasing. Here the velocity stays the same, so the gradient of the displacement–time graph stays the same.",
+      },
+      {
+        id: "d",
+        md: "A straight line sloping down",
+        reply: "Sloping down means the displacement is falling, so the velocity would be negative. This velocity is positive.",
+      },
+    ],
+    answer: "a",
+    hint: "How much further does the cyclist get in each second?",
+    right: "The cyclist gains the same 5 m every second. That is a steady upward gradient.",
+    solution: [
+      { title: "Use the gradient", md: "The gradient of a displacement–time graph is the velocity." },
+      { title: "Compare", md: md`The velocity is constant and positive, so the gradient is too: a straight line sloping up at 5 m for each second.` },
+    ],
+    explain: reading,
+  }),
+  number({
+    id: "p21-sledge",
+    skill: "gradient-acceleration",
+    points: ["2.1.5", "2.1.2"],
+    difficulty: 1,
+    prompt: "The graph shows the velocity of a sledge.\n\nWhat is its acceleration?",
+    graph: { start: 5, end: -1, duration: 4 },
+    reveal: "gradient",
+    answer: { value: -1.5, unit: "m/s2", tolerance: 0.02, md: md`$-1.5\ \text{m s}^{-2}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 1.5,
+        reply: "The size is right. The line slopes down, so the velocity is decreasing and the acceleration is negative.",
+        misconception: "gradient-sign",
+      },
+      {
+        value: 8,
+        reply: md`8 is the signed **area**, which is the displacement in metres. Acceleration is the gradient: change in velocity divided by time.`,
+        misconception: "area-for-gradient",
+      },
+      {
+        value: -1,
+        reply: md`From $5$ to $-1$ is a change of $-6\ \text{m s}^{-1}$, not $-4$. Going past zero adds to the change.`,
+        misconception: "change-across-zero",
+      },
+      {
+        value: -6,
+        reply: md`$-6\ \text{m s}^{-1}$ is the change in velocity. Divide it by the 4 s it takes.`,
+      },
+    ],
+    otherwise: md`Acceleration is the gradient. The velocity changes by $-1 - 5 = -6\ \text{m s}^{-1}$ in 4 s.`,
+    hint: "Work out the final velocity minus the starting velocity, and keep the signs.",
+    right: md`The gradient is $(-1 - 5) \div 4 = -1.5\ \text{m s}^{-2}$.`,
+    solution: [
+      { title: "Find the change in velocity", md: md`$-1 - 5 = -6\ \text{m s}^{-1}$` },
+      { title: "Divide by the time", md: md`$$\frac{-6}{4} = -1.5\ \text{m s}^{-2}$$` },
+    ],
+    explain: gradients,
+  }),
+  choice({
+    id: "p21-boat",
+    skill: "gradient-acceleration",
+    points: ["2.1.5", "2.1.2"],
+    difficulty: 2,
+    prompt: "The graph shows the velocity of a boat.\n\nWhat is its acceleration?",
+    graph: { start: -6, end: 2, duration: 4 },
+    reveal: "gradient",
+    ordered: true,
+    choices: [
+      {
+        id: "a",
+        md: md`$-8.0\ \text{m s}^{-2}$`,
+        reply: md`$-8$ is the signed **area**, which is the displacement in metres. Acceleration is the gradient: change in velocity divided by time.`,
+        misconception: "area-for-gradient",
+      },
+      {
+        id: "b",
+        md: md`$-2.0\ \text{m s}^{-2}$`,
+        reply: "The size is right. The line slopes **up**, so the acceleration is positive, even while the velocity is negative.",
+        misconception: "gradient-sign",
+      },
+      {
+        id: "c",
+        md: md`$+1.0\ \text{m s}^{-2}$`,
+        reply: md`From $-6$ to $2$ is a change of $+8\ \text{m s}^{-1}$, not 4. Subtracting a negative number adds: $2 - (-6) = 8$.`,
+        misconception: "change-across-zero",
+      },
+      { id: "d", md: md`$+2.0\ \text{m s}^{-2}$` },
+    ],
+    answer: "d",
+    hint: "The gradient is the final velocity minus the starting velocity, divided by the time. Keep the minus signs.",
+    right: md`The gradient is $(2 - (-6)) \div 4 = +2.0\ \text{m s}^{-2}$.`,
+    solution: [
+      { title: "Find the change in velocity", md: md`$2 - (-6) = +8\ \text{m s}^{-1}$` },
+      { title: "Divide by the time", md: md`$$\frac{+8}{4} = +2.0\ \text{m s}^{-2}$$` },
+    ],
+    explain: gradients,
+  }),
+  number({
+    id: "p21-tangent-car",
+    skill: "tangent",
+    points: ["2.1.4"],
+    difficulty: 2,
+    prompt: md`A car pulls away from rest. Its displacement–time graph is a curve through $(0, 0)$ and $(4.0\ \text{s}, 16\ \text{m})$.
+
+The tangent to the curve at 4.0 s passes through $(2.0\ \text{s}, 0)$ and $(6.0\ \text{s}, 32\ \text{m})$.
+
+What is the car’s velocity at 4.0 s?`,
+    answer: { value: 8, unit: "m/s", tolerance: 0.05, md: md`$8.0\ \text{m s}^{-1}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 4,
+        reply: md`$16 \div 4.0 = 4.0$ is the **average** velocity over the first 4 s. The car is speeding up, so at 4.0 s it is moving faster than that. Use the gradient of the tangent.`,
+        misconception: "average-for-instant",
+      },
+      {
+        value: 32 / 6,
+        tolerance: 0.05,
+        reply: md`$32 \div 6.0$ would be right only if the tangent passed through the origin. It starts at $(2.0\ \text{s}, 0)$, so use the **change** in each value: $32 \div (6.0 - 2.0)$.`,
+        misconception: "one-point-gradient",
+      },
+    ],
+    otherwise: md`The velocity at one instant is the gradient of the tangent there: $(32 - 0) \div (6.0 - 2.0)$.`,
+    hint: "Two gradients are possible here. Which line has the car’s velocity at that instant?",
+    right: md`The tangent’s gradient is $(32 - 0) \div (6.0 - 2.0) = 8.0\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "Choose the tangent", md: "Its gradient gives the velocity at 4.0 s. A line from the origin to the curve would give the average instead." },
+      { title: "Use two points on the tangent", md: md`$$\frac{32 - 0}{6.0 - 2.0} = 8.0\ \text{m s}^{-1}$$` },
+    ],
+    explain: tangents,
+  }),
+  choice({
+    id: "p21-tangent-skater",
+    skill: "tangent",
+    points: ["2.1.4"],
+    difficulty: 2,
+    prompt: md`A skater is slowing down. The displacement–time graph is a curve through $(0, 0)$ and $(2.0\ \text{s}, 16\ \text{m})$.
+
+The tangent to the curve at 2.0 s passes through $(0, 4\ \text{m})$ and $(4.0\ \text{s}, 28\ \text{m})$.
+
+What is the skater’s velocity at 2.0 s?`,
+    ordered: true,
+    choices: [
+      {
+        id: "a",
+        md: md`$4.0\ \text{m s}^{-1}$`,
+        reply: "4 is where the tangent meets the displacement axis, in metres. The velocity is the tangent’s **gradient**.",
+      },
+      { id: "b", md: md`$6.0\ \text{m s}^{-1}$` },
+      {
+        id: "c",
+        md: md`$7.0\ \text{m s}^{-1}$`,
+        reply: md`$28 \div 4.0$ would be right only if the tangent passed through the origin. It starts at $(0, 4\ \text{m})$, so use the **change** in displacement: $28 - 4$.`,
+        misconception: "one-point-gradient",
+      },
+      {
+        id: "d",
+        md: md`$8.0\ \text{m s}^{-1}$`,
+        reply: md`$16 \div 2.0$ is the **average** velocity over the first 2 s. The skater is slowing down, so at 2.0 s they are moving slower than that.`,
+        misconception: "average-for-instant",
+      },
+    ],
+    answer: "b",
+    hint: "Use two points on the tangent, not on the curve.",
+    right: md`The tangent’s gradient is $(28 - 4) \div (4.0 - 0) = 6.0\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "Choose the tangent", md: "The velocity at one instant is the gradient of the tangent at that time." },
+      { title: "Use two points on it", md: md`$$\frac{28 - 4}{4.0 - 0} = 6.0\ \text{m s}^{-1}$$` },
+    ],
+    explain: tangents,
+  }),
+];
+
+/* --------------------------------- Equations -------------------------------- */
+
+const choosing = { section: "equations", block: "choosing-an-equation", title: "Choosing an equation" } as const;
+const converting = { section: "equations", block: "converting-units", title: "Braking to a stop" } as const;
+
+const equations: Question[] = [
+  number({
+    id: "p21-overtake",
+    skill: "choose-equation",
+    points: ["2.1.7"],
+    difficulty: 2,
+    prompt: md`A car on a straight road speeds up uniformly from $10\ \text{m s}^{-1}$ to $30\ \text{m s}^{-1}$ while it travels 200 m.
+
+What is its acceleration?`,
+    answer: { value: 2, unit: "m/s2", tolerance: 0.02, md: md`$2.0\ \text{m s}^{-2}$` },
+    units: ["m", "s", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 4,
+        reply: md`You’ve used the right equation but missed the 2. In $v^2 = u^2 + 2as$, dividing by $s$ leaves $2a$.`,
+        misconception: "missing-factor-two",
+      },
+      {
+        value: 1,
+        reply: md`This squares the difference, $(30 - 10)^2$. The equation needs the difference of the squares: $30^2 - 10^2 = 800$.`,
+        misconception: "square-of-difference",
+      },
+      {
+        value: 0.1,
+        tolerance: 0.001,
+        reply: md`This divides the change in velocity by the **distance**. Acceleration is the change in velocity divided by **time**, and the time isn’t given. Use the equation without $t$.`,
+        misconception: "distance-for-time",
+      },
+    ],
+    otherwise: md`You know $u$, $v$ and $s$, and you want $a$. The equation without $t$ is $v^2 = u^2 + 2as$.`,
+    hint: md`List $u$, $v$ and $s$. Which quantity do you not have and not want?`,
+    right: md`Time is neither given nor wanted, so $v^2 = u^2 + 2as$ gives $a = (900 - 100) \div 400 = 2.0\ \text{m s}^{-2}$.`,
+    solution: [
+      { title: "List what you know", md: md`$u = 10\ \text{m s}^{-1}$, $v = 30\ \text{m s}^{-1}$, $s = 200\ \text{m}$. Leave out $t$.` },
+      {
+        title: "Use the equation without t",
+        md: md`$$\begin{aligned} v^2 &= u^2 + 2as \\ 30^2 &= 10^2 + 2a(200) \\ a &= \frac{900 - 100}{400} \\[4pt] &= 2.0\ \text{m s}^{-2} \end{aligned}$$`,
+      },
+    ],
+    explain: choosing,
+  }),
+  number({
+    id: "p21-cyclist-brakes",
+    skill: "choose-equation",
+    points: ["2.1.7"],
+    difficulty: 2,
+    prompt: md`A cyclist moving at $9.0\ \text{m s}^{-1}$ brakes with a constant deceleration of $2.0\ \text{m s}^{-2}$.
+
+How far does the cyclist travel before stopping? Give at least 2 significant figures.`,
+    answer: { value: 20.25, unit: "m", tolerance: 0.3, figures: 2, md: md`$20\ \text{m}$` },
+    units: ["m", "s", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 40.5,
+        tolerance: 0.6,
+        reply: md`This is twice the right distance. In $v^2 = u^2 + 2as$ the 2 stays with $as$, so $s = u^2 \div 2a$ in size.`,
+        misconception: "missing-factor-two",
+      },
+      {
+        value: 4.5,
+        reply: md`4.5 is the **time** to stop in seconds, $9.0 \div 2.0$. The question asks how far.`,
+      },
+      {
+        value: -20.25,
+        tolerance: 0.3,
+        reply: md`The size is right. The cyclist keeps moving forwards while braking, so the distance is positive. With forwards as positive, $a = -2.0\ \text{m s}^{-2}$.`,
+        misconception: "sign-of-direction",
+      },
+    ],
+    otherwise: md`You know $u = 9.0$, $v = 0$ and $a = -2.0$, and you want $s$. The equation without $t$ is $v^2 = u^2 + 2as$.`,
+    hint: md`What is the final velocity? Which sign does $a$ need if forwards is positive?`,
+    right: md`$0 = 9.0^2 - 2(2.0)s$, so $s = 81 \div 4.0 = 20\ \text{m}$ to 2 significant figures.`,
+    solution: [
+      { title: "List what you know", md: md`Forwards is positive: $u = 9.0\ \text{m s}^{-1}$, $v = 0$, $a = -2.0\ \text{m s}^{-2}$.` },
+      {
+        title: "Use the equation without t",
+        md: md`$$\begin{aligned} 0 &= 9.0^2 + 2(-2.0)s \\ s &= \frac{81}{4.0} \\[4pt] &= 20\ \text{m (2 s.f.)} \end{aligned}$$`,
+      },
+    ],
+    explain: choosing,
+  }),
+  choice({
+    id: "p21-landing",
+    skill: "choose-equation",
+    points: ["2.1.7"],
+    difficulty: 1,
+    prompt: md`An aircraft lands at $70\ \text{m s}^{-1}$ and stops after 1400 m. Its acceleration is constant.
+
+Which equation gives the time taken in one step?`,
+    choices: [
+      {
+        id: "a",
+        md: md`$v = u + at$`,
+        reply: md`This needs the acceleration, which isn’t given. You know $u$, $v$ and $s$, so use the equation that leaves out $a$.`,
+        misconception: "unknown-in-equation",
+      },
+      {
+        id: "b",
+        md: md`$v^2 = u^2 + 2as$`,
+        reply: md`This would find the acceleration, but it has no $t$ in it, so you would need a second step.`,
+        misconception: "unknown-in-equation",
+      },
+      { id: "c", md: md`$s = \tfrac{1}{2}(u + v)t$` },
+      {
+        id: "d",
+        md: md`$s = ut + \tfrac{1}{2}at^2$`,
+        reply: md`This needs the acceleration, which isn’t given. You know $u$, $v$ and $s$, so use the equation that leaves out $a$.`,
+        misconception: "unknown-in-equation",
+      },
+    ],
+    answer: "c",
+    hint: md`Which of $s$, $u$, $v$, $a$ and $t$ is neither given nor wanted?`,
+    right: md`Acceleration is neither given nor wanted. This is the equation without it, and it gives $t = 40\ \text{s}$.`,
+    solution: [
+      { title: "List what you know", md: md`$u = 70\ \text{m s}^{-1}$, $v = 0$, $s = 1400\ \text{m}$. You want $t$, so leave out $a$.` },
+      {
+        title: "Use the equation without a",
+        md: md`$$\begin{aligned} 1400 &= \tfrac{1}{2}(70 + 0)t \\ t &= 40\ \text{s} \end{aligned}$$`,
+      },
+    ],
+    explain: choosing,
+  }),
+  number({
+    id: "p21-bus-stop",
+    skill: "convert-units",
+    points: ["2.1.7"],
+    difficulty: 2,
+    prompt: md`A bus travelling at $90\ \text{km h}^{-1}$ brakes uniformly and stops in 5.0 s. Take its direction of travel as positive.
+
+What is its acceleration in $\text{m s}^{-2}$?`,
+    answer: { value: -5, unit: "m/s2", tolerance: 0.05, md: md`$-5.0\ \text{m s}^{-2}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 5,
+        reply: "The size is right. The bus is slowing down while moving in the positive direction, so its acceleration is negative.",
+        misconception: "sign-of-direction",
+      },
+      {
+        value: -18,
+        reply: md`This divides $90$ by $5.0$ without converting. First, $90\ \text{km h}^{-1} = 90 \div 3.6 = 25\ \text{m s}^{-1}$.`,
+        misconception: "unconverted-units",
+      },
+      {
+        value: 18,
+        reply: md`This divides $90$ by $5.0$ without converting. First, $90\ \text{km h}^{-1} = 25\ \text{m s}^{-1}$. The bus is slowing down, so the acceleration is also negative.`,
+        misconception: "unconverted-units",
+      },
+      {
+        value: -64.8,
+        tolerance: 0.1,
+        reply: md`This multiplies by 3.6. Going from $\text{km h}^{-1}$ to $\text{m s}^{-1}$ you **divide** by 3.6, so $90\ \text{km h}^{-1} = 25\ \text{m s}^{-1}$.`,
+        misconception: "unconverted-units",
+      },
+    ],
+    otherwise: md`Convert first: $90\ \text{km h}^{-1} = 25\ \text{m s}^{-1}$. The velocity then changes from $25$ to $0$ in 5.0 s.`,
+    hint: md`Change $\text{km h}^{-1}$ to $\text{m s}^{-1}$ before anything else.`,
+    right: md`$90\ \text{km h}^{-1}$ is $25\ \text{m s}^{-1}$, and $(0 - 25) \div 5.0 = -5.0\ \text{m s}^{-2}$.`,
+    solution: [
+      { title: "Convert the speed", md: md`$$\frac{90 \times 1000}{3600} = 25\ \text{m s}^{-1}$$` },
+      {
+        title: "Use the definition of acceleration",
+        md: md`$$\begin{aligned} a &= \frac{0 - 25}{5.0} \\[4pt] &= -5.0\ \text{m s}^{-2} \end{aligned}$$`,
+      },
+    ],
+    explain: converting,
+  }),
+  number({
+    id: "p21-train-distance",
+    skill: "convert-units",
+    points: ["2.1.7"],
+    difficulty: 3,
+    prompt: md`A train starts from rest. Its velocity increases uniformly to $108\ \text{km h}^{-1}$ in 60 s.
+
+How far does it travel in this time?`,
+    answer: { value: 900, unit: "m", tolerance: 5, md: md`$900\ \text{m}$` },
+    units: ["m", "km", "m/s"],
+    slips: [
+      {
+        value: 3240,
+        tolerance: 5,
+        reply: md`This uses 108 as if it were in $\text{m s}^{-1}$. First, $108\ \text{km h}^{-1} = 108 \div 3.6 = 30\ \text{m s}^{-1}$.`,
+        misconception: "unconverted-units",
+      },
+      {
+        value: 1800,
+        reply: md`$30 \times 60$ treats the train as moving at its top speed all the time. It starts from rest, so its average velocity is half of that, $15\ \text{m s}^{-1}$.`,
+        misconception: "final-for-average",
+      },
+      {
+        value: 6480,
+        tolerance: 5,
+        reply: md`Two things to fix. First convert: $108\ \text{km h}^{-1} = 30\ \text{m s}^{-1}$. Then use the average velocity, $15\ \text{m s}^{-1}$, because the train starts from rest.`,
+        misconception: "unconverted-units",
+      },
+    ],
+    otherwise: md`Convert first: $108\ \text{km h}^{-1} = 30\ \text{m s}^{-1}$. Then use $s = \tfrac{1}{2}(u + v)t$ with $u = 0$.`,
+    hint: "Convert the velocity first. Then ask what the train’s average velocity is.",
+    right: md`The top speed is $30\ \text{m s}^{-1}$, so the average is $15\ \text{m s}^{-1}$, and $15 \times 60 = 900\ \text{m}$.`,
+    solution: [
+      { title: "Convert the velocity", md: md`$108 \div 3.6 = 30\ \text{m s}^{-1}$` },
+      {
+        title: "Use the equation without a",
+        md: md`$$\begin{aligned} s &= \tfrac{1}{2}(u + v)t \\ &= \tfrac{1}{2}(0 + 30)(60) \\ &= 900\ \text{m} \end{aligned}$$`,
+      },
+    ],
+    explain: converting,
+  }),
+  choice({
+    id: "p21-average-assumption",
+    skill: "derivation",
+    points: ["2.1.6"],
+    difficulty: 2,
+    prompt: md`To derive $s = \tfrac{1}{2}(u + v)t$, the average velocity is taken as $\tfrac{1}{2}(u + v)$.
+
+What makes this true?`,
+    choices: [
+      {
+        id: "a",
+        md: "The object starts from rest",
+        reply: md`The object can start at any velocity $u$. Starting from rest only makes $u = 0$. It doesn’t make the velocity change steadily.`,
+      },
+      { id: "b", md: "The velocity changes at a steady rate" },
+      {
+        id: "c",
+        md: "The object never changes direction",
+        reply: md`$u$ and $v$ can have opposite signs, and the equation still gives the right displacement. What matters is that the acceleration is constant.`,
+      },
+      {
+        id: "d",
+        md: "The object is at rest at the end",
+        reply: md`The object can finish at any velocity $v$. Stopping at the end only makes $v = 0$. It doesn’t make the velocity change steadily.`,
+      },
+    ],
+    answer: "b",
+    hint: "Picture the velocity–time graph. What shape must the line be for its average height to be halfway between the ends?",
+    right: md`When velocity changes steadily, its graph is a straight line, so the average is halfway between $u$ and $v$.`,
+    solution: [
+      { title: "Picture the graph", md: "Constant acceleration gives a straight line on a velocity–time graph." },
+      { title: "Find its average height", md: md`The average height of a straight line is halfway between its ends, $\tfrac{1}{2}(u + v)$. A curve would have a different average.` },
+    ],
+    explain: { section: "equations", block: "deriving-the-equations", title: "Where the equations come from" },
+  }),
+  choice({
+    id: "p21-does-not-apply",
+    skill: "derivation",
+    points: ["2.1.6", "2.1.7"],
+    difficulty: 2,
+    prompt: md`Which motion can **not** be described from start to finish by one use of $v^2 = u^2 + 2as$?`,
+    choices: [
+      {
+        id: "a",
+        md: "A block slides up a smooth slope, stops and slides back down",
+        reply: "On a smooth slope the acceleration is the same going up, at the top and coming down. The block changes direction, but its acceleration doesn’t change.",
+        misconception: "turning-changes-acceleration",
+      },
+      {
+        id: "b",
+        md: "A car brakes to rest with a constant deceleration",
+        reply: "Constant deceleration is constant acceleration in the opposite direction, so the equation applies.",
+      },
+      {
+        id: "c",
+        md: "A stone falls in a vacuum near the Earth’s surface",
+        reply: md`With no air, the stone falls with the same acceleration all the way, $9.81\ \text{m s}^{-2}$, so the equation applies.`,
+      },
+      { id: "d", md: "A skydiver falls through air until reaching a steady speed" },
+    ],
+    answer: "d",
+    hint: "The equation needs constant acceleration. In which motion does the acceleration change?",
+    right: "Air resistance grows as the skydiver gets faster, so the acceleration falls from $g$ to zero. It isn’t constant.",
+    solution: [
+      { title: "Check the condition", md: "The equations of motion need constant acceleration." },
+      {
+        title: "Apply it to each motion",
+        md: "The slope, the braking car and the stone in a vacuum all have constant acceleration. For the skydiver, air resistance increases with speed, so the acceleration keeps decreasing until it reaches zero.",
+      },
+    ],
+    explain: { section: "equations", block: "constant-acceleration", title: "Check the acceleration is constant" },
+  }),
+];
+
+/* --------------------------------- Free fall -------------------------------- */
+
+const upAndDown = { section: "free-fall", block: "up-and-down", title: "Straight up and back" } as const;
+const findingG = { section: "free-fall", block: "finding-g", title: "Method and analysis" } as const;
+
+const freeFall: Question[] = [
+  choice({
+    id: "p21-highest-point",
+    skill: "vertical-throw",
+    points: ["2.1.7"],
+    difficulty: 1,
+    prompt: "A ball is thrown straight up. Ignore air resistance.\n\nWhat are its velocity and acceleration at its highest point?",
+    choices: [
+      {
+        id: "a",
+        md: "Velocity zero, acceleration zero",
+        reply: md`If the acceleration were zero too, the ball would stay there. Gravity still acts at the top, so the acceleration is still $9.81\ \text{m s}^{-2}$ downwards.`,
+        misconception: "zero-acceleration-at-top",
+      },
+      {
+        id: "b",
+        md: md`Velocity zero, acceleration $9.81\ \text{m s}^{-2}$ upwards`,
+        reply: "The velocity is right. But gravity pulls the ball **down** for the whole flight, so the acceleration never points up.",
+      },
+      { id: "c", md: md`Velocity zero, acceleration $9.81\ \text{m s}^{-2}$ downwards` },
+      {
+        id: "d",
+        md: md`Velocity upwards, acceleration $9.81\ \text{m s}^{-2}$ downwards`,
+        reply: "The acceleration is right. But if the ball still had an upward velocity it would keep rising, so this couldn’t be its highest point.",
+      },
+    ],
+    answer: "c",
+    hint: "Gravity is the only force. Does it switch off at the top?",
+    right: md`The ball stops for an instant, but gravity still acts, so its acceleration stays $9.81\ \text{m s}^{-2}$ downwards.`,
+    solution: [
+      { title: "Velocity", md: "The ball is changing from moving up to moving down, so its velocity is zero for an instant." },
+      { title: "Acceleration", md: md`Its weight is the only force and never changes. The acceleration is $9.81\ \text{m s}^{-2}$ downwards throughout.` },
+    ],
+    explain: { section: "free-fall", block: "top-of-the-flight", title: "The acceleration isn’t zero at the top" },
+  }),
+  number({
+    id: "p21-stone-later",
+    skill: "vertical-throw",
+    points: ["2.1.7"],
+    difficulty: 2,
+    prompt: md`A stone is thrown vertically upwards at $15\ \text{m s}^{-1}$. Ignore air resistance and take up as positive. $g = 9.81\ \text{m s}^{-2}$
+
+What is its velocity 2.0 s later? Give at least 2 significant figures.`,
+    answer: { value: 15 - 9.81 * 2, unit: "m/s", tolerance: 0.05, figures: 2, md: md`$-4.6\ \text{m s}^{-1}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 4.62,
+        tolerance: 0.05,
+        reply: md`The size is right. After 2.0 s the stone is on its way **down**. Up is positive, so its velocity is negative.`,
+        misconception: "sign-of-direction",
+      },
+      {
+        value: 34.62,
+        tolerance: 0.4,
+        reply: md`This adds $9.81 \times 2.0$, so the stone would get faster as it rises. Up is positive and gravity acts down, so use $a = -9.81\ \text{m s}^{-2}$.`,
+        misconception: "sign-of-g",
+      },
+      {
+        value: -5,
+        tolerance: 0.01,
+        reply: md`Your method is right, but this uses $g = 10\ \text{m s}^{-2}$. Use $9.81\ \text{m s}^{-2}$, as the question says.`,
+      },
+      {
+        value: 10.38,
+        tolerance: 0.4,
+        reply: md`This is the **displacement** after 2.0 s, in metres. For the velocity, use $v = u + at$.`,
+      },
+    ],
+    otherwise: md`Use $v = u + at$ with $u = +15$, $a = -9.81$ and $t = 2.0$.`,
+    hint: md`Which sign does $g$ need when up is positive?`,
+    right: md`$15 - 9.81 \times 2.0 = -4.6\ \text{m s}^{-1}$. The minus sign shows it is already falling.`,
+    solution: [
+      { title: "Set the signs", md: md`Up is positive: $u = +15\ \text{m s}^{-1}$, $a = -9.81\ \text{m s}^{-2}$.` },
+      {
+        title: "Use the equation without s",
+        md: md`$$\begin{aligned} v &= u + at \\ &= 15 - 9.81 \times 2.0 \\ &= -4.6\ \text{m s}^{-1} \end{aligned}$$`,
+      },
+    ],
+    explain: upAndDown,
+  }),
+  number({
+    id: "p21-return-time",
+    skill: "vertical-throw",
+    points: ["2.1.7"],
+    difficulty: 3,
+    prompt: md`A ball is thrown vertically upwards and caught at the same height 3.0 s later. Ignore air resistance. $g = 9.81\ \text{m s}^{-2}$
+
+At what speed was it thrown? Give at least 2 significant figures.`,
+    answer: { value: 14.715, unit: "m/s", tolerance: 0.3, figures: 2, md: md`$15\ \text{m s}^{-1}$ (14.7 to 3 significant figures)` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 29.43,
+        tolerance: 0.6,
+        reply: md`This uses the whole 3.0 s to reach the top. The ball rises for only half of that, 1.5 s, and falls for the other half.`,
+        misconception: "whole-flight-for-rise",
+      },
+      {
+        value: 44.145,
+        tolerance: 0.5,
+        reply: md`This is how far a ball would fall from rest in 3.0 s, in metres. Here the ball goes up and comes back, so use the 1.5 s it takes to rise.`,
+      },
+      {
+        value: -14.715,
+        tolerance: 0.3,
+        reply: "The size is right, but a speed has no direction, so it is never negative.",
+      },
+    ],
+    otherwise: md`Rising and falling take equal times, 1.5 s each. At the top the velocity is zero, so $0 = u - 9.81 \times 1.5$.`,
+    hint: "How long does the ball take to reach its highest point?",
+    right: md`It rises for 1.5 s until its velocity is zero, so $u = 9.81 \times 1.5 = 14.7\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "Find the time to rise", md: "It returns to the same height, so rising takes half the flight: 1.5 s." },
+      {
+        title: "At the top, the velocity is zero",
+        md: md`$$\begin{aligned} 0 &= u - 9.81 \times 1.5 \\ u &= 14.7\ \text{m s}^{-1} \end{aligned}$$`,
+      },
+    ],
+    explain: upAndDown,
+  }),
+  number({
+    id: "p21-g-gradient",
+    skill: "measure-g",
+    points: ["2.1.8"],
+    difficulty: 1,
+    prompt: md`A student drops a ball from rest from different heights $h$ and times each fall, $t$. A graph of $h$ against $t^2$ is a straight line through the origin with gradient $4.85\ \text{m s}^{-2}$.
+
+What value does this give for $g$?`,
+    answer: { value: 9.7, unit: "m/s2", tolerance: 0.02, md: md`$9.70\ \text{m s}^{-2}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 4.85,
+        tolerance: 0.02,
+        reply: md`This takes the gradient as $g$. From $h = \tfrac{1}{2}gt^2$, the gradient is $\tfrac{1}{2}g$, so double it.`,
+        misconception: "gradient-is-g",
+      },
+      {
+        value: 2.425,
+        tolerance: 0.03,
+        reply: md`This halves the gradient. The gradient is already $\tfrac{1}{2}g$, so **double** it to get $g$.`,
+        misconception: "gradient-is-g",
+      },
+      {
+        value: 9.81,
+        tolerance: 0.005,
+        reply: md`$9.81$ is the accepted value. The question asks what this experiment gives: $2 \times 4.85$.`,
+      },
+    ],
+    otherwise: md`Compare $h = \tfrac{1}{2}gt^2$ with $y = mx$. The gradient is $\tfrac{1}{2}g$, so $g = 2 \times 4.85$.`,
+    hint: md`Compare $h = \tfrac{1}{2}gt^2$ with the equation of a straight line. What is the gradient?`,
+    right: md`$h = \tfrac{1}{2}gt^2$, so the gradient is $\tfrac{1}{2}g$ and $g = 2 \times 4.85$.`,
+    solution: [
+      { title: "Compare with a straight line", md: md`$h = \tfrac{1}{2}g \times t^2$, so the gradient is $\tfrac{1}{2}g$.` },
+      { title: "Double the gradient", md: md`$g = 2 \times 4.85 = 9.70\ \text{m s}^{-2}$` },
+    ],
+    explain: findingG,
+  }),
+  choice({
+    id: "p21-late-timer",
+    skill: "measure-g",
+    points: ["2.1.8"],
+    difficulty: 2,
+    prompt: md`A ball is dropped from a height $h$. The timer is started by hand, slightly **after** the ball leaves. It stops automatically when the ball lands.
+
+The student uses $g = \dfrac{2h}{t^2}$. How does the late start affect the result?`,
+    choices: [
+      {
+        id: "a",
+        md: md`$t$ is too long, so $g$ is too small`,
+        reply: "The timer misses the start of the fall, so the measured time is **shorter** than the real one, not longer.",
+      },
+      {
+        id: "b",
+        md: md`$t$ is too short, so $g$ is too small`,
+        reply: md`The time is too short, that’s right. But $t^2$ is on the bottom of the fraction, so a smaller $t$ makes $g$ **larger**.`,
+        misconception: "inverse-effect",
+      },
+      {
+        id: "c",
+        md: md`$t$ is too long, so $g$ is too large`,
+        reply: md`The timer misses the start of the fall, so the measured time is too **short**. That does make $g$ too large.`,
+      },
+      { id: "d", md: md`$t$ is too short, so $g$ is too large` },
+    ],
+    answer: "d",
+    hint: "First decide whether the timer reads more or less than the real time.",
+    right: md`The timer misses the start of the fall, so $t$ is too short. Dividing by a smaller $t^2$ gives a larger $g$.`,
+    solution: [
+      { title: "What happens to the time?", md: md`The timer starts after the ball does, so it records less than the real time.` },
+      { title: "What does that do to g?", md: md`In $g = 2h \div t^2$, a smaller $t$ gives a larger answer, so $g$ comes out too large.` },
+    ],
+    explain: { section: "free-fall", block: "late-release", title: "What if the magnet lets go late?" },
+  }),
+  choice({
+    id: "p21-height-error",
+    skill: "measure-g",
+    points: ["2.1.8"],
+    difficulty: 3,
+    prompt: md`A student measures every height $h$ to the **top** of the ball instead of the bottom, so each one is too large by the same amount. The times $t$ are correct.
+
+The student plots $h$ against $t^2$ and uses the gradient to find $g$. What happens?`,
+    choices: [
+      { id: "a", md: md`The line moves up, and the value of $g$ isn’t affected` },
+      {
+        id: "b",
+        md: md`The line gets steeper, so $g$ is too large`,
+        reply: md`Every height is too large by the **same** amount, so every point moves up equally. That doesn’t change the gradient. A single drop with $g = 2h/t^2$ would give a value that is too large.`,
+        misconception: "offset-changes-gradient",
+      },
+      {
+        id: "c",
+        md: md`The line gets less steep, so $g$ is too small`,
+        reply: "Every point moves up by the same amount, so the line keeps the same gradient.",
+        misconception: "offset-changes-gradient",
+      },
+      {
+        id: "d",
+        md: md`The points no longer lie on a straight line`,
+        reply: "Adding the same amount to every height moves the whole line up. The points still lie on a straight line.",
+      },
+    ],
+    answer: "a",
+    hint: "Imagine adding 2 cm to every point on the graph. What happens to the line?",
+    right: "The same extra height moves every point up equally. The gradient stays the same, so $g$ does too.",
+    solution: [
+      { title: "Write the error into the equation", md: md`Each measured height is $h = \tfrac{1}{2}gt^2 + d$, where $d$ is the ball’s diameter.` },
+      { title: "Compare with a straight line", md: md`The gradient is still $\tfrac{1}{2}g$. Only the intercept changes, from zero to $d$. This is why plotting a graph is better than using one drop.` },
+    ],
+    explain: findingG,
+  }),
+];
+
+/* -------------------------------- Projectiles ------------------------------- */
+
+const separate = { section: "projectiles", block: "separate-directions", title: "Two motions that share the same time" } as const;
+const angled = { section: "projectiles", block: "launched-at-an-angle", title: "Launched at an angle" } as const;
+
+const projectiles: Question[] = [
+  choice({
+    id: "p21-two-marbles",
+    skill: "independent-motion",
+    points: ["2.1.9"],
+    difficulty: 1,
+    prompt: md`Two marbles roll off the same table at the same moment. Marble P leaves at $1\ \text{m s}^{-1}$ and marble Q at $3\ \text{m s}^{-1}$, both horizontally. Ignore air resistance.
+
+Which statement is correct?`,
+    choices: [
+      {
+        id: "a",
+        md: "Q lands first, because it is moving faster",
+        reply: "Q’s extra speed is **sideways**. It doesn’t help Q fall. Both start with zero vertical velocity and fall the same height, so they land together.",
+        misconception: "sideways-speed-changes-fall",
+      },
+      { id: "b", md: "They land together, and Q lands three times as far from the table" },
+      {
+        id: "c",
+        md: "P lands first, because it travels a shorter path",
+        reply: "Q’s path is longer, but Q also moves faster along it. The time depends only on the vertical motion, which is the same for both.",
+        misconception: "sideways-speed-changes-fall",
+      },
+      {
+        id: "d",
+        md: "They land together, at the same distance from the table",
+        reply: md`They do land together. In that time Q travels three times as far sideways, because $x = u_x t$.`,
+      },
+    ],
+    answer: "b",
+    hint: "Compare only the vertical motions first. What is different about them?",
+    right: "Their vertical motions are identical, so they land together. In the same time, Q goes three times as far sideways.",
+    solution: [
+      { title: "Vertical motion", md: "Both start with zero vertical velocity and fall the same height with the same acceleration, so they take the same time." },
+      { title: "Horizontal motion", md: md`$x = u_x t$ with the same $t$, so three times the speed gives three times the distance.` },
+    ],
+    explain: { section: "projectiles", block: "time-to-fall", title: "Faster sideways doesn’t mean longer in the air" },
+  }),
+  number({
+    id: "p21-bench",
+    skill: "independent-motion",
+    points: ["2.1.9", "2.1.7"],
+    difficulty: 2,
+    prompt: md`A ball rolls horizontally off a bench 1.25 m high at $2.0\ \text{m s}^{-1}$. Ignore air resistance. $g = 9.81\ \text{m s}^{-2}$
+
+How far from the bench does it land, measured horizontally? Give at least 2 significant figures.`,
+    answer: { value: 2 * Math.sqrt(2.5 / 9.81), unit: "m", tolerance: 0.015, figures: 2, md: md`$1.0\ \text{m}$` },
+    units: ["m", "s", "m/s"],
+    slips: [
+      {
+        value: Math.sqrt(2.5 / 9.81),
+        tolerance: 0.01,
+        reply: md`That is the **time** to fall, 0.505 s. The ball moves sideways at $2.0\ \text{m s}^{-1}$ for that long, so multiply them.`,
+      },
+      {
+        value: (2 * (Math.sqrt(4 + 2 * 9.81 * 1.25) - 2)) / 9.81,
+        tolerance: 0.01,
+        reply: md`This uses $2.0\ \text{m s}^{-1}$ as the starting velocity **downwards**. The ball leaves horizontally, so its vertical velocity starts at zero.`,
+        misconception: "mixed-components",
+      },
+    ],
+    otherwise: md`Find the time from the vertical motion, $1.25 = \tfrac{1}{2}(9.81)t^2$. Then multiply it by the horizontal velocity.`,
+    hint: "How long does the ball take to fall 1.25 m? Its sideways speed doesn’t matter for that.",
+    right: md`It falls for 0.505 s, and $2.0 \times 0.505 = 1.0\ \text{m}$.`,
+    solution: [
+      {
+        title: "Vertical motion gives the time",
+        md: md`$$\begin{aligned} 1.25 &= \tfrac{1}{2}(9.81)t^2 \\ t &= 0.505\ \text{s} \end{aligned}$$`,
+      },
+      { title: "Horizontal motion gives the distance", md: md`$$x = 2.0 \times 0.505 = 1.0\ \text{m}$$` },
+    ],
+    explain: separate,
+  }),
+  number({
+    id: "p21-cliff",
+    skill: "independent-motion",
+    points: ["2.1.9", "2.1.7"],
+    difficulty: 2,
+    prompt: md`A stone is thrown horizontally at $12\ \text{m s}^{-1}$ from the top of a cliff. It lands in the sea 36 m from the foot of the cliff. Ignore air resistance. $g = 9.81\ \text{m s}^{-2}$
+
+How high is the cliff? Give at least 2 significant figures.`,
+    answer: { value: 44.145, unit: "m", tolerance: 0.3, figures: 2, md: md`$44\ \text{m}$` },
+    units: ["m", "s", "m/s"],
+    slips: [
+      {
+        value: 80.145,
+        tolerance: 0.4,
+        reply: md`This adds $12 \times 3.0$ to the fall. The $12\ \text{m s}^{-1}$ is horizontal, so it plays no part in the vertical motion. The stone’s vertical velocity starts at zero.`,
+        misconception: "mixed-components",
+      },
+      {
+        value: 29.43,
+        tolerance: 0.5,
+        reply: md`$9.81 \times 3.0$ is the vertical **velocity** as it lands, in $\text{m s}^{-1}$. For the height, use $s = ut + \tfrac{1}{2}at^2$.`,
+      },
+      {
+        value: 88.29,
+        tolerance: 0.3,
+        reply: md`This leaves out the $\tfrac{1}{2}$ in $s = ut + \tfrac{1}{2}at^2$.`,
+        misconception: "missing-factor-two",
+      },
+      {
+        value: 45,
+        reply: md`Your method is right, but this uses $g = 10\ \text{m s}^{-2}$. Use $9.81\ \text{m s}^{-2}$, as the question says.`,
+      },
+      {
+        value: 36,
+        reply: "36 m is how far the stone travels horizontally. Use it to find the time, then use the time to find the height.",
+      },
+    ],
+    otherwise: md`The horizontal motion gives the time, $36 \div 12 = 3.0\ \text{s}$. Then the fall is $\tfrac{1}{2}(9.81)(3.0)^2$.`,
+    hint: "The horizontal motion tells you how long the stone is in the air.",
+    right: md`It is in the air for $36 \div 12 = 3.0\ \text{s}$ and falls $\tfrac{1}{2}(9.81)(3.0)^2 = 44\ \text{m}$.`,
+    solution: [
+      { title: "Horizontal motion gives the time", md: md`$t = 36 \div 12 = 3.0\ \text{s}$` },
+      {
+        title: "Vertical motion gives the height",
+        md: md`Its vertical velocity starts at zero.
+
+$$\begin{aligned} s &= \tfrac{1}{2}(9.81)(3.0)^2 \\ &= 44\ \text{m} \end{aligned}$$`,
+      },
+    ],
+    explain: separate,
+  }),
+  number({
+    id: "p21-kicked-ball",
+    skill: "components",
+    points: ["2.1.9"],
+    difficulty: 3,
+    prompt: md`A ball is kicked at $20\ \text{m s}^{-1}$, at $30^\circ$ above the horizontal. Ignore air resistance.
+
+What is its speed at the highest point? Give at least 2 significant figures.`,
+    answer: { value: 20 * Math.cos(Math.PI / 6), unit: "m/s", tolerance: 0.35, figures: 2, md: md`$17\ \text{m s}^{-1}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 0,
+        tolerance: 0.001,
+        reply: "Only the **vertical** velocity is zero at the top. The ball is still moving sideways as fast as it was at the start.",
+        misconception: "stops-at-top",
+      },
+      {
+        value: 10,
+        tolerance: 0.1,
+        reply: md`$20 \sin 30^\circ = 10$ is the starting **vertical** velocity, and that has dropped to zero at the top. The horizontal velocity is $20 \cos 30^\circ$.`,
+        misconception: "wrong-component",
+      },
+      {
+        value: 20,
+        tolerance: 0.1,
+        reply: md`The ball has lost its vertical velocity by the top, so it is slower than when it was kicked. Only the horizontal part, $20 \cos 30^\circ$, is left.`,
+      },
+    ],
+    otherwise: md`At the top the vertical velocity is zero, so only the horizontal velocity is left: $20 \cos 30^\circ$.`,
+    hint: "Which part of the velocity is zero at the top? Which part never changes?",
+    right: md`At the top only the horizontal velocity is left, and it never changes: $20 \cos 30^\circ = 17\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "What is zero at the top?", md: "Only the vertical velocity." },
+      { title: "What is left?", md: md`The horizontal velocity, which stays the same for the whole flight.
+
+$$20 \cos 30^\circ = 17\ \text{m s}^{-1}$$` },
+    ],
+    explain: angled,
+  }),
+  choice({
+    id: "p21-zero-at-top",
+    skill: "components",
+    points: ["2.1.9"],
+    difficulty: 1,
+    prompt: "A javelin is thrown at an angle above the horizontal. Ignore air resistance.\n\nWhich quantity is zero at its highest point?",
+    choices: [
+      {
+        id: "a",
+        md: "Its velocity",
+        reply: "Only the vertical part of the velocity is zero. The javelin is still moving sideways, so its velocity isn’t zero.",
+        misconception: "stops-at-top",
+      },
+      {
+        id: "b",
+        md: "Its acceleration",
+        reply: md`Gravity still acts at the top. The acceleration is $9.81\ \text{m s}^{-2}$ downwards for the whole flight.`,
+        misconception: "zero-acceleration-at-top",
+      },
+      {
+        id: "c",
+        md: "The horizontal component of its velocity",
+        reply: "No horizontal force acts, so the horizontal component stays the same for the whole flight. It is the **vertical** component that falls to zero.",
+        misconception: "wrong-component",
+      },
+      { id: "d", md: "The vertical component of its velocity" },
+    ],
+    answer: "d",
+    hint: "At the top the javelin stops rising. Does it stop moving?",
+    right: "The javelin stops rising, so its vertical velocity is zero for an instant. It keeps moving sideways, and gravity still acts.",
+    solution: [
+      { title: "Vertical motion", md: "It changes from rising to falling, so the vertical component is zero for an instant." },
+      { title: "Everything else", md: md`The horizontal component is constant and not zero. The acceleration is still $9.81\ \text{m s}^{-2}$ downwards.` },
+    ],
+    explain: angled,
+  }),
+];
+
+export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
+  course: COURSE,
+  topicId: "2.1",
+  skills: [
+    { id: "distance-displacement", section: "quantities", title: "average velocity" },
+    { id: "acceleration-sign", section: "quantities", title: "the sign of an acceleration" },
+    { id: "signed-area", section: "motion-graphs", title: "areas on velocity–time graphs" },
+    { id: "reading-graphs", section: "motion-graphs", title: "reading motion graphs" },
+    { id: "gradient-acceleration", section: "motion-graphs", title: "gradients of velocity–time graphs" },
+    { id: "tangent", section: "motion-graphs", title: "tangents" },
+    { id: "choose-equation", section: "equations", title: "choosing an equation" },
+    { id: "convert-units", section: "equations", title: "converting units" },
+    { id: "derivation", section: "equations", title: "when the equations apply" },
+    { id: "vertical-throw", section: "free-fall", title: "objects thrown straight up" },
+    { id: "measure-g", section: "free-fall", title: "measuring g" },
+    { id: "independent-motion", section: "projectiles", title: "motion in two directions" },
+    { id: "components", section: "projectiles", title: "the top of a projectile’s path" },
+  ],
+  misconceptions: [
+    { id: "distance-as-displacement", label: "distance and displacement" },
+    { id: "sign-of-direction", label: "the sign that shows direction" },
+    { id: "negative-means-slowing", label: "taking a negative acceleration to mean slowing down" },
+    { id: "gradient-for-area", label: "using the gradient where the area was needed" },
+    { id: "area-for-gradient", label: "using the area where the gradient was needed" },
+    { id: "area-below-axis", label: "the area below the time axis" },
+    { id: "height-as-position", label: "reading a velocity–time graph as if it showed position" },
+    { id: "gradient-sign", label: "the sign of a gradient" },
+    { id: "change-across-zero", label: "finding a change that goes past zero" },
+    { id: "average-for-instant", label: "using an average for the velocity at one instant" },
+    { id: "one-point-gradient", label: "finding a gradient from one point instead of two" },
+    { id: "missing-factor-two", label: "losing the 2 or the ½ in an equation" },
+    { id: "square-of-difference", label: "squaring a difference" },
+    { id: "distance-for-time", label: "dividing by distance instead of time" },
+    { id: "unknown-in-equation", label: "choosing an equation with a quantity you don’t have" },
+    { id: "unconverted-units", label: "converting km h⁻¹ to m s⁻¹" },
+    { id: "final-for-average", label: "using the final velocity as the average" },
+    { id: "turning-changes-acceleration", label: "thinking the acceleration changes when an object turns round" },
+    { id: "zero-acceleration-at-top", label: "taking the acceleration as zero at the highest point" },
+    { id: "sign-of-g", label: "the sign of g" },
+    { id: "whole-flight-for-rise", label: "using the whole flight time for the way up" },
+    { id: "gradient-is-g", label: "how the gradient gives g" },
+    { id: "inverse-effect", label: "how an error in time changes g" },
+    { id: "offset-changes-gradient", label: "how a constant error affects a gradient" },
+    { id: "sideways-speed-changes-fall", label: "thinking sideways speed changes the time to fall" },
+    { id: "mixed-components", label: "mixing horizontal and vertical motion" },
+    { id: "stops-at-top", label: "taking the whole velocity as zero at the highest point" },
+    { id: "wrong-component", label: "mixing up the horizontal and vertical parts of a velocity" },
+  ],
+  checks: {
+    quantities: "p21-swimmer",
+    "motion-graphs": "p21-robot",
+    equations: "p21-overtake",
+    "free-fall": "p21-highest-point",
+    projectiles: "p21-two-marbles",
+  },
+  questions: [...quantities, ...graphs, ...equations, ...freeFall, ...projectiles],
+};

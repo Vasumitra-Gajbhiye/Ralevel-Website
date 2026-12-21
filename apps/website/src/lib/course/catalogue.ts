@@ -14,6 +14,8 @@ import Topic from "@/models/Topic";
 import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
 import { lessonRevision } from "./lessons";
 import { pilotEntry } from "./pilot";
+import { summaries } from "./practice/bank";
+import { setupHref } from "./practice/urls";
 import { defaultEntry, entryForUrl, type CourseEntry } from "./registry";
 import type { SavedLesson } from "./saved";
 import { getCourseTree, getLesson } from "./server";
@@ -309,5 +311,20 @@ async function sectionLinks(entry: CourseEntry): Promise<StudyLink[]> {
         }));
     }),
   );
-  return links.flat();
+  return [...links.flat(), ...practiceLinks(entry)];
+}
+
+/** "2.1 practice", "9702 questions" and "Physics questions" open practice with the topic chosen. */
+function practiceLinks(entry: CourseEntry): StudyLink[] {
+  const { subject, code, board, chapters, key } = entry.edition;
+  return chapters
+    .flatMap((chapter) => chapter.topics)
+    .filter((topic) => summaries(entry, [topic.id]).length)
+    .map((topic) => ({
+      kind: "practice",
+      title: `${topic.title} questions`,
+      detail: [`Practice ${topic.id}`, `${formatSubjectLabel(subject)} ${code}`, formatBoardLabel(board), "AS Level"].join(" · "),
+      href: setupHref({ course: key, topics: [topic.id] }),
+      keywords: "practise quiz multiple choice calculations",
+    }));
 }

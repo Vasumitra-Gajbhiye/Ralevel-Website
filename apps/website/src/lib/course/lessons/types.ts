@@ -25,14 +25,16 @@ export type GraphPrediction = {
 
 export type Step = { title: string; md: string };
 
-export type LessonBlock =
+/** `id` is a stable anchor inside the section, for links to one exact explanation. */
+export type LessonBlock = { id?: string } & (
   | { kind: "text"; md: string }
   | { kind: "formula"; tex: string; condition: string }
   | { kind: "trap"; title: string; md: string }
   | { kind: "steps"; title: string; md?: string; steps: readonly Step[] }
   | { kind: "example"; title: string; question: string; graph?: MotionGraph; steps: readonly Step[]; answer: string }
-  | { kind: "figure"; id: FigureId; caption: string }
-  | { kind: "motion-graph"; graph: MotionGraph; prediction: GraphPrediction };
+  | { kind: "figure"; figure: FigureId; caption: string }
+  | { kind: "motion-graph"; graph: MotionGraph; prediction: GraphPrediction }
+);
 
 export type QuickSection = {
   /** Relationships with their conditions and units. */

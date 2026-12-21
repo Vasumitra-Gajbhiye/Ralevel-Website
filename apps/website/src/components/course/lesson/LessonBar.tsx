@@ -8,16 +8,29 @@ import { useRef, useState } from "react";
 import { useLessonPosition } from "./LessonPosition";
 import LessonRail, { type RailProps } from "./LessonRail";
 
-const VIEWS: { id: LessonView; label: string }[] = [
+const VIEWS: { id: LessonView; label: string; short?: string }[] = [
   { id: "full", label: "Notes" },
-  { id: "quick", label: "Quick revision" },
+  { id: "quick", label: "Quick revision", short: "Quick" },
 ];
+const tab =
+  "flex min-h-[52px] items-center border-b-[3px] border-transparent pt-[3px] text-slate-600 hover:text-sky-700 aria-[current=page]:border-cyan-500 aria-[current=page]:text-sky-700";
 
 /**
  * Stays below the site header while reading. Switching view keeps the section,
  * so a student can check the full explanation and come straight back.
  */
-export default function LessonBar({ view, hrefs, rail }: { view: LessonView; hrefs: Record<LessonView, string> | null; rail: RailProps }) {
+export default function LessonBar({
+  view,
+  hrefs,
+  rail,
+  practiceHref,
+}: {
+  view: LessonView;
+  hrefs: Record<LessonView, string> | null;
+  rail: RailProps;
+  /** Left out when the lesson has no questions. */
+  practiceHref?: string;
+}) {
   const { active } = useLessonPosition();
   const [open, setOpen] = useState(false);
   const chosen = useRef<string | null>(null);
@@ -58,16 +71,29 @@ export default function LessonBar({ view, hrefs, rail }: { view: LessonView; hre
         </Sheet>
         {hrefs && (
           <nav aria-label="Lesson view" className="flex shrink-0 gap-4 text-sm font-medium sm:gap-6">
-            {VIEWS.map(({ id, label }) => (
+            {VIEWS.map(({ id, label, short }) => (
               <Link
                 key={id}
                 href={hrefs[id] + (active ? `#${active}` : "")}
                 aria-current={view === id ? "page" : undefined}
-                className="flex min-h-[52px] items-center border-b-[3px] border-transparent pt-[3px] text-slate-600 hover:text-sky-700 aria-[current=page]:border-cyan-500 aria-[current=page]:text-sky-700"
+                aria-label={label}
+                className={tab}
               >
-                {label}
+                {short && practiceHref ? (
+                  <>
+                    <span className="sm:hidden">{short}</span>
+                    <span className="hidden sm:inline">{label}</span>
+                  </>
+                ) : (
+                  label
+                )}
               </Link>
             ))}
+            {practiceHref && (
+              <Link href={practiceHref} className={tab}>
+                Practice
+              </Link>
+            )}
           </nav>
         )}
       </div>

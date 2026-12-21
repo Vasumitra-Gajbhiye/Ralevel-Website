@@ -1,6 +1,8 @@
 import type { ResolvedLesson } from "@/lib/course/adapter";
 import type { LessonRevision } from "@/lib/course/lessons/types";
 import type { LessonView } from "@/lib/course/urls";
+import LessonCheck from "@/components/practice/LessonCheck";
+import type { PublicQuestion } from "@/lib/course/practice/types";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -24,6 +26,9 @@ export default function LessonReader({
   glossary,
   breadcrumb,
   footer,
+  checks = {},
+  practiceHref,
+  explicitEdition,
 }: {
   courseId: string;
   lesson: ResolvedLesson;
@@ -34,6 +39,10 @@ export default function LessonReader({
   glossary: Glossary;
   breadcrumb: ReactNode;
   footer: ReactNode;
+  /** One question for the end of a section, by section ID. */
+  checks?: Record<string, PublicQuestion | null>;
+  practiceHref?: string;
+  explicitEdition?: boolean;
 }) {
   const lessonTitle = `${lesson.topicId} ${lesson.title}`;
   const place = { course: lesson.course, topicId: lesson.topicId, revision: revision.revision };
@@ -56,11 +65,12 @@ export default function LessonReader({
           )}
           <LessonNotice />
           <div className="mt-4 contents">
-            <LessonBar view={view} hrefs={hrefs} rail={rail} />
+            <LessonBar view={view} hrefs={hrefs} rail={rail} practiceHref={practiceHref} />
           </div>
           {revision.sections.map((section) => {
             const plan = lesson.sections.find((s) => s.id === section.id);
             if (!plan) return null;
+            const check = checks[section.id];
             return (
               <section
                 key={section.id}
@@ -78,6 +88,16 @@ export default function LessonReader({
                   <QuickSectionBody quick={section.quick} glossary={glossary} />
                 ) : (
                   <FullSection id={section.id} blocks={section.blocks} glossary={glossary} />
+                )}
+                {view === "full" && check && (
+                  <div className="mt-8">
+                    <LessonCheck
+                      course={lesson.course}
+                      question={check}
+                      sectionTitle={plan.title}
+                      explicitEdition={explicitEdition}
+                    />
+                  </div>
                 )}
                 <div className="mt-6 flex max-w-[42rem] flex-wrap items-start justify-between gap-x-6">
                   {view === "full" ? (
@@ -110,7 +130,7 @@ export default function LessonReader({
           })}
           {revision.review.status !== "approved" && (
             <p className="mt-2 max-w-[42rem] text-sm text-slate-600">
-              Draft {revision.revision}. Not yet checked by a Physics reviewer.
+              Draft {revision.revision}. The notes and questions haven’t been checked by a Physics reviewer yet.
             </p>
           )}
           {footer}

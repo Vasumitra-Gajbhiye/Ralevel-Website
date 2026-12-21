@@ -12,7 +12,7 @@ export type StudyLink = {
   detail: string;
   href: string;
   keywords?: string;
-  kind?: "course" | "lesson" | "section";
+  kind?: "course" | "lesson" | "section" | "practice";
   /** Exact syllabus reference: "9702" for a course, "2.1" for a lesson. */
   ref?: string;
   /** Subject slug. Set on courses. */

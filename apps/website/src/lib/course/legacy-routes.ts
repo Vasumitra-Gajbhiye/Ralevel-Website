@@ -9,7 +9,7 @@
 // - replace: keep the URL, replace sample content with a working scoped view
 //   or an honest availability state.
 // - exclude-from-pilot: keeps working for other subjects, but pilot pages must
-//   not link to it.
+//   not link to it. Practice pages redirect to /practice there.
 
 export type RouteDecision = "keep" | "redirect-when-equivalent" | "replace" | "exclude-from-pilot";
 
@@ -88,7 +88,7 @@ export const LEGACY_ROUTES: readonly LegacyRoute[] = [
   },
   ...(
     [
-      ["mcq-practice", "Published Topic, honest 'not published yet' state"],
+      ["mcq-practice", "Published Topic, honest 'not published yet' state; opens /practice when the topic has questions"],
       ["theory-practice", "Published Topic, honest 'not published yet' state"],
       ["solved-questions", "Published Topic, honest 'not published yet' state"],
       ["diagrams", "Published Topic, honest 'not published yet' state"],
@@ -178,6 +178,22 @@ export const LEGACY_ROUTES: readonly LegacyRoute[] = [
     issues: [],
     decision: "keep",
     phase: 2,
+  },
+  {
+    pattern: "/practice",
+    file: "(others)/practice/page.tsx",
+    data: "Question banks in the repository; redirects to /mcq-practice while no course has one",
+    issues: ["Questions not reviewed"],
+    decision: "keep",
+    phase: 4,
+  },
+  {
+    pattern: "/practice/session",
+    file: "(others)/practice/session/page.tsx",
+    data: "Question banks in the repository, with answers saved on the student's device",
+    issues: ["Questions not reviewed"],
+    decision: "keep",
+    phase: 4,
   },
   {
     pattern: "/mcq-practice",
