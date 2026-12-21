@@ -12,30 +12,58 @@ export type StudyLink = {
   detail: string;
   href: string;
   keywords?: string;
+  kind?: "course" | "lesson" | "section";
+  /** Exact syllabus reference: "9702" for a course, "2.1" for a lesson. */
+  ref?: string;
+  /** Subject slug. Set on courses. */
+  subject?: string;
 };
 
 export type StudyCatalogue = {
   subjects: StudySubject[];
+  courses: StudyLink[];
   topics: StudyLink[];
+  sections: StudyLink[];
   decks: StudyLink[];
 };
 
 export function normalizeStudyQuery(value: string) {
-  return value
-    .toLowerCase()
-    .replace(/\bmaths?\b/g, "mathematics")
-    .replace(/\bcs\b/g, "computer science")
-    .replace(/\b(cie|cambridge)\b/g, "caie")
-    .replace(/\bmcqs?\b/g, "practice")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+  return (
+    value
+      .toLowerCase()
+      .replace(/\bmaths?\b/g, "mathematics")
+      .replace(/\bcs\b/g, "computer science")
+      .replace(/\b(cie|cambridge)\b/g, "caie")
+      .replace(/\bmcqs?\b/g, "practice")
+      .replace(/[^a-z0-9.]+/g, " ")
+      // Keep a full stop only between digits, so "2.1" stays one token.
+      .replace(/\.+/g, (dots, at: number, all: string) =>
+        dots.length === 1 && /\d/.test(all[at - 1]) && /\d/.test(all[at + 1])
+          ? "."
+          : " ",
+      )
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
+
+const isReference = (word: string) => /^\d+(\.\d+)+$/.test(word);
 
 export function matchesStudyQuery(text: string, query: string) {
   const haystack = normalizeStudyQuery(text);
+  const tokens = haystack.split(" ");
   return normalizeStudyQuery(query)
     .split(" ")
-    .every((word) => haystack.includes(word));
+    .every((word) => {
+      // "2.1" matches the reference 2.1 and its children, never 12.1 or 2.10.
+      if (isReference(word))
+        return tokens.some((t) => t === word || t.startsWith(word + "."));
+      if (haystack.includes(word)) return true;
+      // "graphs" also finds "graph"; "stress" and "maths" are left alone.
+      return (
+        word.length > 4 && /[^s]s$/.test(word) && haystack.includes(word.slice(0, -1))
+      );
+    });
 }
 
 export function subjectKeywords(s: StudySubject) {
@@ -44,7 +72,9 @@ export function subjectKeywords(s: StudySubject) {
 
 export function searchIndex({
   subjects,
+  courses,
   topics,
+  sections,
   decks,
 }: StudyCatalogue): StudyLink[] {
   const items: StudyLink[] = [];
@@ -75,8 +105,10 @@ export function searchIndex({
       });
   }
   return [
-    ...items,
+    ...courses,
     ...topics,
+    ...sections,
+    ...items,
     ...decks,
     {
       title: "Past papers",
@@ -101,18 +133,37 @@ export function searchIndex({
 export function searchStudy(items: StudyLink[], query: string) {
   const q = normalizeStudyQuery(query);
   if (!q) return [];
+  const words = q.split(" ");
+  const reference = words.find(isReference);
   const rank = (item: StudyLink) => {
     const title = normalizeStudyQuery(item.title);
-    if (title === q) return 0;
-    if (title.startsWith(q)) return 1;
-    if (title.includes(q)) return 2;
-    return item.detail === "Resources" ? 3 : 4;
+    const own = [item.subject, item.ref, title].join(" ");
+    const isCode =
+      !reference &&
+      item.kind === "course" &&
+      !!item.ref &&
+      words.includes(item.ref) &&
+      words.every((w) => own.split(" ").includes(w));
+    if (isCode || (reference && item.ref === reference)) return 0;
+    if (
+      reference &&
+      item.kind === "section" &&
+      normalizeStudyQuery(item.keywords ?? "").split(" ").includes(reference)
+    )
+      return 1;
+    if (title === q) return 2;
+    if (title.startsWith(q)) return 3;
+    if (item.kind === "section" || item.kind === "lesson") return 4;
+    if (title.includes(q)) return 5;
+    return 6;
   };
   return items
     .filter((item) =>
       matchesStudyQuery([item.title, item.detail, item.keywords].join(" "), q),
     )
-    .sort((a, b) => rank(a) - rank(b));
+    .map((item, order) => ({ item, order, score: rank(item) }))
+    .sort((a, b) => a.score - b.score || a.order - b.order)
+    .map(({ item }) => item);
 }
 
 export function filterSubjects(

@@ -1,17 +1,11 @@
 import { publishedPapers } from "@/lib/study-resources";
+import { getCourseLinks } from "@/lib/course/catalogue";
 import { cachedQuery } from "@/lib/data-cache";
 import connectDB from "@/lib/mongodb";
-import {
-  formatBoardLabel,
-  formatLevelLabel,
-  formatSubjectLabel,
-} from "@/lib/curriculum-labels";
-import { topicPath } from "@/lib/curriculum-routes";
 import { getCachedResourceSubjects } from "./resources-homepage";
 import { FLASHCARDS_TAG } from "@/lib/flashcards/types";
 import type { StudySubject, StudyCatalogue } from "@/lib/study-catalogue";
 import resources2Data from "@/models/resources2Data";
-import Topic from "@/models/Topic";
 import FlashcardDeck from "@/models/flashcardDeck";
 
 type SubjectRow = Pick<StudySubject, "subject" | "slug" | "notes"> & {
@@ -72,60 +66,6 @@ export function getStudySubjects() {
       );
     },
     { revalidate: 3600, tags: ["resources"] },
-  );
-}
-
-type TopicRow = {
-  title: string;
-  board: string;
-  level: string;
-  subject: string;
-  code: string;
-  chapterSlug: string;
-  chapterTitle: string;
-  slug: string;
-};
-export function getStudyTopics() {
-  return cachedQuery(
-    ["study", "topics"],
-    async () => {
-      await connectDB();
-      const topics = await Topic.find(
-        { published: true },
-        {
-          _id: 0,
-          title: 1,
-          board: 1,
-          level: 1,
-          subject: 1,
-          code: 1,
-          chapterTitle: 1,
-          chapterSlug: 1,
-          slug: 1,
-        },
-      )
-        .sort({ subject: 1, chapter: 1, topicId: 1 })
-        .lean<TopicRow[]>();
-      return topics.map((t) => ({
-        title: t.title,
-        detail: [
-          formatSubjectLabel(t.subject),
-          formatBoardLabel(t.board),
-          formatLevelLabel(t.level),
-          t.code,
-        ].join(" · "),
-        href: topicPath(
-          t.board,
-          t.level,
-          t.subject,
-          t.code,
-          t.chapterSlug,
-          t.slug,
-        ),
-        keywords: "Notes " + t.chapterTitle,
-      }));
-    },
-    { revalidate: 3600, tags: ["curriculum"] },
   );
 }
 
@@ -193,14 +133,14 @@ export async function getStudyDecks() {
 export type LibraryDeck = Awaited<ReturnType<typeof getStudyDecks>>[number];
 
 export async function getStudyCatalogue(): Promise<StudyCatalogue> {
-  const [subjects, topics, decks] = await Promise.all([
+  const [subjects, links, decks] = await Promise.all([
     getStudySubjects(),
-    getStudyTopics(),
+    getCourseLinks(),
     getStudyDecks(),
   ]);
   return {
     subjects,
-    topics,
+    ...links,
     decks: decks.map(({ title, detail, keywords, href }) => ({
       title,
       detail,
