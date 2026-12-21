@@ -5,6 +5,7 @@
 import connectDB from "@/lib/mongodb";
 import FlashcardDeck from "@/models/flashcardDeck";
 import FlashcardProgress from "@/models/flashcardProgress";
+import mongoose from "mongoose";
 import { dueBy } from "./schedule";
 import type { Rating } from "./session";
 import type { LiveDeck } from "./types";
@@ -118,4 +119,107 @@ export async function getNextDue(userId: string, now = new Date()): Promise<Date
     decks.flatMap((deck) => deck.live.cards.map((card) => `${deck._id}:${card.id}`)),
   );
   return rows.find((row) => live.has(`${row.deckId}:${row.cardId}`))?.due ?? null;
+}
+
+/* ------------------------------- My study -------------------------------- */
+
+export type OverviewDeck = {
+  subject: string;
+  subjectName: string;
+  slug: string;
+  title: string;
+  /** Capped at `total`, so a removed card can't push a deck past 100%. */
+  learned: number;
+  total: number;
+  lastReview: Date;
+};
+
+export type OverviewSubject = {
+  slug: string;
+  name: string;
+  decks: number;
+  learned: number;
+};
+
+export type StudyOverview = {
+  /** Live decks the student has studied, latest review first. */
+  decks: OverviewDeck[];
+  /** Their subjects, by name. */
+  subjects: OverviewSubject[];
+};
+
+/** isLearned, inside an aggregate. */
+const LEARNED_EXPR = {
+  $cond: [
+    { $ifNull: ["$lastRating", false] },
+    { $ne: ["$lastRating", "forgot"] },
+    { $gt: ["$interval", 1] },
+  ],
+};
+
+/**
+ * Every live deck the student has studied and their subjects. One pass over
+ * the student's rows on the { userId, due } index, grouped by deck, then one
+ * read of those decks' details (no cards). Learned counts every row, so it is
+ * capped at the live card count.
+ */
+export async function getStudyOverview(
+  userId: string,
+  subjectNames: ReadonlyMap<string, string>,
+): Promise<StudyOverview> {
+  await connectDB();
+  const groups = await FlashcardProgress.aggregate<{
+    _id: unknown;
+    learned: number;
+    lastReview: Date;
+  }>([
+    { $match: { userId: new mongoose.Types.ObjectId(userId) } },
+    {
+      $group: {
+        _id: "$deckId",
+        learned: { $sum: { $cond: [LEARNED_EXPR, 1, 0] } },
+        lastReview: { $max: "$lastReview" },
+      },
+    },
+  ]);
+  if (groups.length === 0) return { decks: [], subjects: [] };
+
+  const docs = await FlashcardDeck.find(
+    { _id: { $in: groups.map((group) => group._id) }, live: { $ne: null } },
+    { subject: 1, slug: 1, "live.title": 1, "live.cardCount": 1 },
+  ).lean<
+    { _id: unknown; subject: string; slug: string; live: { title: string; cardCount: number } }[]
+  >();
+  const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
+
+  const decks = groups
+    .flatMap((group): OverviewDeck[] => {
+      const doc = byId.get(String(group._id));
+      // A subject without a page has nowhere to link to.
+      const subjectName = doc && subjectNames.get(doc.subject);
+      if (!doc || !subjectName) return [];
+      return [
+        {
+          subject: doc.subject,
+          subjectName,
+          slug: doc.slug,
+          title: doc.live.title,
+          learned: Math.min(group.learned, doc.live.cardCount),
+          total: doc.live.cardCount,
+          lastReview: group.lastReview,
+        },
+      ];
+    })
+    .sort((a, b) => b.lastReview.getTime() - a.lastReview.getTime());
+
+  const subjects = [...Map.groupBy(decks, (deck) => deck.subject)]
+    .map(([slug, list]) => ({
+      slug,
+      name: list[0].subjectName,
+      decks: list.length,
+      learned: list.reduce((sum, deck) => sum + deck.learned, 0),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+  return { decks, subjects };
 }
