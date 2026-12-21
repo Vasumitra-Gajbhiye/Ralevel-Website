@@ -14,7 +14,7 @@
 // });
 
 // lib/googleDrive.ts
-import { google } from "googleapis";
+import * as google from "@googleapis/drive";
 
 let _drive: ReturnType<typeof google.drive> | null = null;
 
