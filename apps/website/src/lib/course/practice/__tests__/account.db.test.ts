@@ -427,7 +427,9 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
 
   describe("the exit test: a missed idea comes back tomorrow", () => {
     const MISSED = "p21-ball-slope";
-    const SIMILAR = "p21-robot";
+    const SIMILAR = "p21-cable-car";
+    /** The third ordinary question on the idea. */
+    const LAST = "p21-robot";
     const RESERVE = "p21-drone";
     const dayOne = async () => {
       const miss = await answer(MISSED, false);
@@ -450,7 +452,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
         status: "later",
         due: DAY2,
         missedOn: DAY1,
-        more: false,
+        more: true,
         mixUp: expect.stringContaining("distance"),
       });
       expect(item(nb)).not.toHaveProperty("clearedOn");
@@ -505,10 +507,11 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
 
     it("opens again, due the day after, when the check is wrong", async () => {
       await dayOne();
+      await answer(LAST, true, { extra: true });
       env.days = 1;
       const res = await answer(RESERVE, false, { set: uuid() });
       expect(res.body).toMatchObject({ saved: true, feedback: { correct: false, misconception: { id: "area-below-axis" } } });
-      expect(await followUps()).toMatchObject([{ skill: "signed-area", open: true, due: DAY3, answers: 3 }]);
+      expect(await followUps()).toMatchObject([{ skill: "signed-area", open: true, due: DAY3, answers: 4 }]);
 
       const nb = (await notebook()).body;
       // The idea is still open and its next check is the day after. Every question on it has been used, so it
@@ -577,13 +580,14 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
     it("sees none of it in the notebook, the set or the similar question", async () => {
       await answer("p21-ball-slope", false);
       await answer("p21-robot", true, { extra: true });
+      await answer("p21-cable-car", true, { extra: true });
       const other = newSignedIn();
       const otherClerk = `clerk_${other}`;
 
       const nb = (await notebook({}, other)).body;
       expect(nb).toMatchObject({ items: [], evidence: { answered: 0, right: 0 } });
 
-      // The first student has used both ordinary questions on the idea. The second hasn't.
+      // The first student has used every ordinary question on the idea. The second hasn't.
       signIn(student);
       const mine = await send({ course: COURSE, topics: ["2.1"], section: "motion-graphs", count: 20, seen: [], account: clerk }, setRoute);
       signIn(other);
@@ -598,7 +602,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
       signIn(other);
       const similarTheirs = await send({ course: COURSE, id: "p21-ball-slope", seen: [], current: ["p21-ball-slope"], account: otherClerk }, similar);
       expect(similarMine.body.items).toMatchObject([{ seen: "repeat" }]);
-      expect(similarTheirs.body.items).toMatchObject([{ seen: "new", ref: { id: "p21-robot" } }]);
+      expect(similarTheirs.body.items).toMatchObject([{ seen: "new", ref: { id: "p21-cable-car" } }]);
 
       // The second student's own review set is for their own misses.
       const review = await send({ course: COURSE, topics: ["2.1"], count: 5, seen: [], review: ["signed-area"], account: otherClerk }, setRoute);
@@ -987,6 +991,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
     it("counts, for staff, ideas that students have run out of questions on, without naming anyone", async () => {
       await answer("p21-ball-slope", false);
       await answer("p21-robot", true, { extra: true });
+      await answer("p21-cable-car", true, { extra: true });
       env.days = 1;
       await answer("p21-drone", false, { set: uuid() });
       const gaps = await notebookLib.contentGaps((await bank.practiceCourse(COURSE))!);
