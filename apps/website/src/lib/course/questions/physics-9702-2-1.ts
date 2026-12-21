@@ -26,7 +26,7 @@ const quantities: Question[] = [
     difficulty: 1,
     prompt: md`A swimmer swims one 50 m length of a pool, turns, and swims 20 m back. This takes 50 s altogether.
 
-What is the size of the swimmer’s average velocity?`,
+What is the magnitude of the swimmer’s average velocity?`,
     ordered: true,
     choices: [
       {
@@ -216,6 +216,7 @@ const graphs: Question[] = [
     difficulty: 2,
     prompt: "The graph shows the velocity of a robot moving along a straight track.\n\nWhat is its displacement after 6 s?",
     graph: { start: 4, end: -2, duration: 6 },
+    reveal: "area",
     ordered: true,
     choices: [
       {
@@ -260,6 +261,7 @@ Below the axis: $\tfrac{1}{2} \times 2 \times (-2) = -2\ \text{m}$`,
     difficulty: 2,
     prompt: "The graph shows the velocity of a drone flying along a straight line.\n\nWhat is its displacement after 6 s?",
     graph: { start: -4, end: 2, duration: 6 },
+    reveal: "area",
     answer: { value: -6, unit: "m", tolerance: 0.05, md: md`$-6\ \text{m}$` },
     units: ["m", "m/s", "m/s2"],
     slips: [
@@ -304,6 +306,7 @@ Above the axis: $\tfrac{1}{2} \times 2 \times 2 = +2\ \text{m}$`,
     difficulty: 2,
     prompt: "A ball rolls up a slope and back down. The graph shows its velocity along the slope.\n\nWhat total **distance** does it roll in 6 s?",
     graph: { start: 6, end: -3, duration: 6 },
+    reveal: "area",
     answer: { value: 15, unit: "m", tolerance: 0.05, md: md`$15\ \text{m}$` },
     units: ["m", "m/s", "m/s2"],
     slips: [
@@ -343,6 +346,7 @@ Back down: $\tfrac{1}{2} \times 2 \times 3 = 3\ \text{m}$`,
     difficulty: 2,
     prompt: "The graph shows the velocity of a toy car on a straight track.\n\nAt what time is the car furthest from where it started?",
     graph: { start: 6, end: -6, duration: 6 },
+    reveal: "area",
     ordered: true,
     choices: [
       {
@@ -416,6 +420,7 @@ What does the cyclist’s displacement–time graph look like?`,
     difficulty: 1,
     prompt: "The graph shows the velocity of a sledge.\n\nWhat is its acceleration?",
     graph: { start: 5, end: -1, duration: 4 },
+    reveal: "gradient",
     answer: { value: -1.5, unit: "m/s2", tolerance: 0.02, md: md`$-1.5\ \text{m s}^{-2}$` },
     units: ["m", "m/s", "m/s2"],
     slips: [
@@ -455,6 +460,7 @@ What does the cyclist’s displacement–time graph look like?`,
     difficulty: 2,
     prompt: "The graph shows the velocity of a boat.\n\nWhat is its acceleration?",
     graph: { start: -6, end: 2, duration: 4 },
+    reveal: "gradient",
     ordered: true,
     choices: [
       {
@@ -573,7 +579,7 @@ const equations: Question[] = [
     skill: "choose-equation",
     points: ["2.1.7"],
     difficulty: 2,
-    prompt: md`A car speeds up uniformly from $10\ \text{m s}^{-1}$ to $30\ \text{m s}^{-1}$ while it travels 200 m.
+    prompt: md`A car on a straight road speeds up uniformly from $10\ \text{m s}^{-1}$ to $30\ \text{m s}^{-1}$ while it travels 200 m.
 
 What is its acceleration?`,
     answer: { value: 2, unit: "m/s2", tolerance: 0.02, md: md`$2.0\ \text{m s}^{-2}$` },
@@ -796,8 +802,8 @@ What makes this true?`,
       },
       {
         id: "d",
-        md: "The acceleration is zero",
-        reply: md`With zero acceleration $u$ and $v$ would be equal. The equation also works for any **constant** acceleration.`,
+        md: "The object is at rest at the end",
+        reply: md`The object can finish at any velocity $v$. Stopping at the end only makes $v = 0$.`,
       },
     ],
     answer: "b",
@@ -979,7 +985,7 @@ At what speed was it thrown? Give at least 2 significant figures.`,
     skill: "measure-g",
     points: ["2.1.8"],
     difficulty: 1,
-    prompt: md`A student drops a ball from different heights $h$ and times each fall, $t$. A graph of $h$ against $t^2$ is a straight line through the origin with gradient $4.85\ \text{m s}^{-2}$.
+    prompt: md`A student drops a ball from rest from different heights $h$ and times each fall, $t$. A graph of $h$ against $t^2$ is a straight line through the origin with gradient $4.85\ \text{m s}^{-2}$.
 
 What value does this give for $g$?`,
     answer: { value: 9.7, unit: "m/s2", tolerance: 0.02, md: md`$9.70\ \text{m s}^{-2}$` },

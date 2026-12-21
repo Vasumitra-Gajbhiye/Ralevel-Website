@@ -40,6 +40,8 @@ type Base = {
   marks: number;
   prompt: string;
   graph?: MotionGraph;
+  /** What to mark on the graph once the question has been answered. */
+  reveal?: "area" | "gradient";
   /** Points the way without giving the answer. */
   hint: string;
   /** Why the right answer is right, in a sentence or two. */

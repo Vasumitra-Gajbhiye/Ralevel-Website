@@ -1,0 +1,258 @@
+"use client";
+
+import MotionReadings from "@/components/course/lesson/MotionReadings";
+import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
+import { describeMotion } from "@/lib/course/motion-graph";
+import { parseNumber } from "@/lib/course/practice/number";
+import type { SessionItem } from "@/lib/course/practice/session";
+import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
+import { ArrowUpRight, Check, ChevronDown, Lightbulb, X } from "lucide-react";
+import Link from "next/link";
+import { type ReactNode, useEffect, useId, useRef } from "react";
+import { ChoiceAnswer, NumberAnswer } from "./Answer";
+import Html from "./Html";
+import type { Practice } from "./usePracticeSession";
+
+export const primary =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white hover:bg-sky-800 aria-disabled:opacity-60";
+export const secondary =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 aria-disabled:opacity-60";
+export const quiet = "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-sky-700 hover:underline";
+
+const FAILED = {
+  check: "Couldn’t check your answer. It’s still here, so you can try again.",
+  similar: "Couldn’t get another question. Try again.",
+  questions: "Couldn’t load this. Try again.",
+  limit: "Too many checks from your network. Your answer is still here. Try again in a few minutes.",
+};
+
+/** Points out something missing before anything is sent. */
+function missing(question: PublicQuestion, answer: AnswerInput) {
+  if (question.format === "choice") return !answer.choice;
+  const parsed = parseNumber(answer.text ?? "");
+  return !parsed.ok || !(answer.unit || parsed.unit);
+}
+
+/** One question, from the first look to the feedback. Shared by lessons, sets and results. */
+export default function Question({
+  practice,
+  item,
+  question,
+  actions,
+  after,
+  review = false,
+  onLeave,
+}: {
+  practice: Practice;
+  item: SessionItem;
+  question: PublicQuestion;
+  /** Beside “Check answer”. */
+  actions?: ReactNode;
+  /** What to do next, once there is feedback. */
+  after?: (feedback: Feedback) => ReactNode;
+  /** In results the answer is already marked, so nothing takes focus. */
+  review?: boolean;
+  /** Runs before following a link out of a set. */
+  onLeave?: (event: React.MouseEvent) => void;
+}) {
+  const uid = useId();
+  const { id } = item.ref;
+  const { attempt } = item;
+  const feedback = practice.feedback[id];
+  const answer = attempt?.answer ?? item.draft ?? {};
+  const locked = !!attempt;
+  const form = useRef<HTMLFormElement>(null);
+  const result = useRef<HTMLHeadingElement>(null);
+  const checking = useRef(false);
+
+  // Only after checking, so opening a page never moves focus.
+  useEffect(() => {
+    if (feedback && checking.current) {
+      checking.current = false;
+      result.current?.focus({ preventScroll: true });
+      result.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [feedback]);
+
+  const { invalid } = practice;
+  useEffect(() => {
+    if (!invalid || review) return;
+    const target = invalid.field === "text" ? "input[type=text]" : "input[type=radio]";
+    form.current?.querySelector<HTMLElement>(target)?.focus();
+  }, [invalid, review]);
+
+  const props = {
+    answer,
+    locked,
+    feedback,
+    invalid,
+    labelledBy: `${uid}-prompt`,
+    errorId: `${uid}-error`,
+    onChange: (next: AnswerInput) => practice.draft(id, next),
+  };
+
+  return (
+    <div>
+      <form
+        ref={form}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (locked) return;
+          checking.current = !missing(question, answer);
+          void practice.submit(id, answer);
+        }}
+      >
+        <div id={`${uid}-prompt`} className="text-[17px] leading-[1.7] text-slate-900">
+          <Html html={question.prompt} />
+        </div>
+        {question.graph && (
+          <figure className="mt-4 max-w-[480px]">
+            <VelocityTimeChart
+              id={uid.replace(/[^a-zA-Z0-9]/g, "") + "graph"}
+              graph={question.graph}
+              show={feedback?.reveal ?? null}
+              label="Velocity–time graph"
+              description={describeMotion(question.graph)}
+            />
+            <figcaption className="text-center text-sm text-slate-600">Time / s</figcaption>
+            <MotionReadings graph={question.graph} />
+          </figure>
+        )}
+        <div className="mt-5">
+          {question.format === "choice" ? (
+            <ChoiceAnswer {...props} question={question} />
+          ) : (
+            <NumberAnswer {...props} question={question} />
+          )}
+        </div>
+
+        {invalid && !locked && (
+          <p id={`${uid}-error`} role="alert" className="mt-3 text-sm font-medium text-amber-900">
+            {invalid.message}
+          </p>
+        )}
+        {(item.hint || attempt?.hint) && !feedback && (
+          <div className="mt-4 flex gap-2.5 rounded-xl bg-sky-50 px-4 py-3 text-base leading-relaxed text-slate-700">
+            <Lightbulb aria-hidden size={18} className="mt-1 shrink-0 text-sky-700" />
+            <div role="status" className="min-w-0">
+              <span className="sr-only">Hint. </span>
+              <Html html={question.hint} />
+            </div>
+          </div>
+        )}
+        {practice.failed && !review && (
+          <p role="alert" className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            {FAILED[practice.failed]}
+          </p>
+        )}
+        {!locked && (
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <button className={primary} aria-disabled={practice.busy === "check"}>
+              {practice.busy === "check" ? "Checking…" : practice.failed === "check" ? "Try again" : "Check answer"}
+            </button>
+            {!item.hint && (
+              <button type="button" className={quiet} onClick={() => practice.hint(id)}>
+                Show a hint
+              </button>
+            )}
+            {actions}
+          </div>
+        )}
+      </form>
+
+      {locked && !feedback && (
+        <div className="mt-5">
+          <p className="text-slate-700">
+            {attempt.correct ? "You got this right." : "You didn’t get this right first time."}
+          </p>
+          <button type="button" className={quiet} onClick={() => void practice.explain(id)}>
+            Show feedback
+          </button>
+        </div>
+      )}
+
+      {feedback && (
+        <div className="mt-6">
+          <div
+            className={
+              "rounded-2xl px-4 py-4 sm:px-5 " + (feedback.correct ? "bg-emerald-50" : "bg-amber-50")
+            }
+          >
+            <h3
+              ref={result}
+              tabIndex={-1}
+              className="flex scroll-mt-32 items-center gap-2 text-lg font-semibold text-slate-900 focus:!outline-none"
+            >
+              {feedback.correct ? (
+                <Check aria-hidden size={20} className="shrink-0 text-emerald-700" />
+              ) : (
+                <X aria-hidden size={20} className="shrink-0 text-amber-700" />
+              )}
+              {feedback.correct ? "Right" : "Not quite"}
+            </h3>
+            <Html html={feedback.reply} className="mt-1.5 text-base leading-relaxed text-slate-700" />
+            {!feedback.correct && !feedback.answerChoice && (
+              <div className="mt-3 flex flex-wrap items-baseline gap-x-2 text-base text-slate-900">
+                <span className="font-semibold">Answer:</span>
+                <Html html={feedback.answer} />
+              </div>
+            )}
+            <Link href={feedback.explain.href} onClick={onLeave} className={`${quiet} mt-1`}>
+              Read “{feedback.explain.title}”
+              <ArrowUpRight aria-hidden size={16} />
+            </Link>
+          </div>
+          <details className="group/solution mt-2">
+            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
+              Worked solution
+              <ChevronDown aria-hidden size={17} className="group-open/solution:rotate-180 motion-safe:transition-transform" />
+            </summary>
+            <ol className="space-y-4 pb-2 pt-2 text-base leading-relaxed text-slate-700">
+              {feedback.solution.map((step, index) => (
+                <li key={step.title} className="flex gap-3">
+                  <span
+                    aria-hidden
+                    className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-cyan-100 text-xs font-semibold tabular-nums text-cyan-900"
+                  >
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="mb-1 font-semibold text-slate-900">{step.title}</p>
+                    <Html html={step.html} />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </details>
+          {after && <div className="mt-4">{after(feedback)}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Offers another question on the same idea, and never hides that it’s been seen. */
+export function SimilarButton({ practice, id, feedback, className }: { practice: Practice; id: string; feedback: Feedback; className: string }) {
+  if (!feedback.similar) {
+    return (
+      <p className="text-sm text-slate-600">
+        There isn’t another question on {feedback.skill.title} yet. The worked solution shows each step.
+      </p>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-disabled={practice.busy === "similar"}
+      onClick={() => void practice.similar(id)}
+    >
+      {practice.busy === "similar"
+        ? "Finding one…"
+        : feedback.similar === "new"
+          ? "Try a similar question"
+          : "Try one you’ve seen before"}
+    </button>
+  );
+}

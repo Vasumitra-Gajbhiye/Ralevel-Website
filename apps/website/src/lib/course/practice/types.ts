@@ -51,6 +51,8 @@ export type Feedback = {
   answerChoice?: string;
   solution: { title: string; html: string }[];
   explain: { title: string; href: string };
+  /** What to mark on the question's graph. */
+  reveal?: "area" | "gradient";
   skill: { id: string; title: string };
   misconception?: { id: string; label: string };
   /** Whether another question on the same idea is ready, and if it's new. */
@@ -65,12 +67,20 @@ export type CheckResult =
 /** How a question reached the student. Only `new` counts as a first attempt. */
 export type Seen = "new" | "repeat";
 
-export type LessonRef = { topicId: string; title: string; href: string };
+export type LessonRef = {
+  topicId: string;
+  title: string;
+  href: string;
+  /** Section titles by ID. */
+  sections: Record<string, string>;
+};
 
 export type SetResponse = {
   items: { ref: QuestionRef; section: string; skill: string; seen: Seen }[];
   questions: PublicQuestion[];
   lessons: LessonRef[];
+  /** Every question that fits, seen or not. Zero means there are none yet. */
+  available: number;
 };
 
 export type SetRequest = {

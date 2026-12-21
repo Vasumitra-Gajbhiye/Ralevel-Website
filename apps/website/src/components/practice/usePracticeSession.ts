@@ -5,7 +5,6 @@ import {
   loadSeen,
   markSeen,
   openHint,
-  PRACTICE_EVENT,
   type PracticeSession,
   rebase,
   recordAttempt,
@@ -67,8 +66,8 @@ const failure = (error: unknown, otherwise: Failure): Failure =>
  * One set of questions: the saved record, the questions' text and the marking.
  * Every change starts from what is stored, so a second tab never undoes one.
  */
-export function usePracticeSession(store: Store, initial: PublicQuestion[] = []) {
-  const [session, setSession] = useState<PracticeSession | null>(null);
+export function usePracticeSession(store: Store, initial: PublicQuestion[] = [], first: PracticeSession | null = null) {
+  const [session, setSession] = useState<PracticeSession | null>(first);
   const [questions, setQuestions] = useState<Record<string, PublicQuestion>>(() =>
     Object.fromEntries(initial.map((q) => [q.id, q])),
   );
@@ -79,7 +78,7 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [])
   const [failed, setFailed] = useState<Failure | null>(null);
   const [saving, setSaving] = useState(true);
   // State is a render behind, so a quick second tap checks these instead.
-  const latest = useRef<PracticeSession | null>(null);
+  const latest = useRef<PracticeSession | null>(first);
   const working = useRef(false);
   const stored = useRef(store);
   useEffect(() => {
@@ -271,6 +270,8 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [])
     saving,
     begin,
     open,
+    /** Shows a set without saving it or fetching anything. */
+    adopt: show,
     update,
     submit,
     similar,
@@ -295,4 +296,3 @@ function saveIfNew(session: PracticeSession, id: string, answer: AnswerInput) {
 }
 
 export type Practice = ReturnType<typeof usePracticeSession>;
-export { PRACTICE_EVENT };

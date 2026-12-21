@@ -93,25 +93,24 @@ export default function Calculator({ onUse }: { onUse: (value: string) => void }
           event.preventDefault();
           run();
         }}
-        className="mt-1 h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-base tabular-nums text-slate-900 focus:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+        className="mt-1 h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-base tabular-nums text-slate-900 focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
       />
 
-      <div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-2" role="status">
-        {shown?.ok ? (
-          <>
-            <span className="text-lg font-semibold tabular-nums text-slate-900">= {shown.text}</span>
-            <button
-              type="button"
-              onMouseDown={keepFocus}
-              onClick={() => onUse(shown.text)}
-              className="min-h-11 rounded-xl bg-sky-700 px-3 text-sm font-medium text-white hover:bg-sky-800"
-            >
-              Use this answer
-            </button>
-          </>
-        ) : shown ? (
-          <span className="text-sm text-slate-700">Check the calculation.</span>
-        ) : null}
+      <div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-2">
+        <p role="status">
+          {shown?.ok && <span className="text-lg font-semibold tabular-nums text-slate-900">= {shown.text}</span>}
+          {shown && !shown.ok && <span className="text-sm">Check the calculation.</span>}
+        </p>
+        {shown?.ok && (
+          <button
+            type="button"
+            onMouseDown={keepFocus}
+            onClick={() => onUse(shown.text)}
+            className="min-h-11 rounded-xl px-2 text-sm font-medium text-sky-700 hover:underline"
+          >
+            Use this answer
+          </button>
+        )}
       </div>
 
       <div className="mt-2 grid grid-cols-5 gap-1.5">
@@ -150,12 +149,12 @@ export default function Calculator({ onUse }: { onUse: (value: string) => void }
           aria-label="equals"
           onMouseDown={keepFocus}
           onClick={run}
-          className="col-span-5 min-h-11 rounded-xl bg-sky-700 text-sm font-semibold text-white hover:bg-sky-800"
+          className="col-span-5 min-h-11 rounded-xl border border-sky-200 bg-sky-50 text-base font-semibold text-sky-800 hover:border-sky-300 hover:bg-sky-100"
         >
           =
         </button>
       </div>
-      <p className="mt-2 text-xs text-slate-500">Angles in degrees</p>
+      <p className="mt-2 text-xs text-slate-600">Angles in degrees</p>
     </div>
   );
 }

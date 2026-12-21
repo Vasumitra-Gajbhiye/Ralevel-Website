@@ -123,7 +123,9 @@ export function lessonRefs(entry: CourseEntry, topics: readonly string[], explic
   return topics.flatMap((topicId) => {
     const topic = all.find((t) => t.id === topicId);
     const href = topic && lessonUrl(entry, topicId, { explicitEdition });
-    return href ? [{ topicId, title: topic.title, href }] : [];
+    const plan = entry.associations.lessons.find((lesson) => lesson.topicId === topicId);
+    const sections = Object.fromEntries((plan?.sections ?? []).map(({ id, title }) => [id, title]));
+    return href ? [{ topicId, title: topic.title, href, sections }] : [];
   });
 }
 
@@ -133,6 +135,7 @@ const respond = (
   { topics, explicitEdition }: Pick<SetRequest, "topics" | "explicitEdition">,
   random: () => number,
   banks: readonly QuestionBank[],
+  available: number,
 ): SetResponse => {
   const items = picked.map(({ question, seen }) => ({
     ref: makeRef(banks, question.id, question.revision, random),
@@ -144,6 +147,7 @@ const respond = (
     items,
     questions: readQuestions(entry, items.map((i) => i.ref), banks).filter((q): q is PublicQuestion => !("withdrawn" in q)),
     lessons: lessonRefs(entry, topics, explicitEdition),
+    available,
   };
 };
 
@@ -158,7 +162,7 @@ export function makeSet(
   const picked = request.like?.length
     ? pickLike(pool, request.like, request, random)
     : pickSet(pool, request, random);
-  return respond(entry, picked, request, random, banks);
+  return respond(entry, picked, request, random, banks, pool.length);
 }
 
 /** Another question on the same idea as `id`, or an empty set. */
@@ -169,7 +173,7 @@ export function makeSimilar(
   banks: readonly QuestionBank[] = questionBanks(entry.edition.key),
 ): SetResponse {
   const picked = pickSimilar(summaries(entry, undefined, banks), id, { seen, current }, random);
-  return respond(entry, picked ? [picked] : [], { topics: picked ? [picked.question.topicId] : [], explicitEdition }, random, banks);
+  return respond(entry, picked ? [picked] : [], { topics: picked ? [picked.question.topicId] : [], explicitEdition }, random, banks, picked ? 1 : 0);
 }
 
 /** Marks an answer against the exact revision shown. Null when it has been withdrawn. */
@@ -206,6 +210,7 @@ export function check(
       solution: q.solution.map(({ title, md }) => ({ title, html: toHtml(md) })),
       explain: { title: q.explain.title, href: `${lesson}#${q.explain.block}` },
       skill: { id: skill.id, title: skill.title },
+      ...(q.reveal && { reveal: q.reveal }),
       similar: similar?.seen ?? null,
       ...(misconception && { misconception }),
     },

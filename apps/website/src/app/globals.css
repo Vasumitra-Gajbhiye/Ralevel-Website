@@ -141,6 +141,19 @@ article h2 .counter-h2::before {
   .study-section {
     @apply text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl;
   }
+  /* Question text from the practice routes. */
+  .practice-text > * + * {
+    @apply mt-3;
+  }
+  .practice-text strong {
+    @apply font-semibold text-slate-900;
+  }
+  .practice-text .katex-display {
+    @apply relative my-3 overflow-x-auto overflow-y-hidden py-1;
+  }
+  .practice-text .katex-display > .katex {
+    @apply text-left;
+  }
   .study-input {
     @apply h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100;
   }

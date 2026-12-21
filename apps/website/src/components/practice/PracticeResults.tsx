@@ -1,0 +1,207 @@
+"use client";
+
+import { type PracticeSession, results, type Results, type SessionItem } from "@/lib/course/practice/session";
+import type { Feedback, LessonRef } from "@/lib/course/practice/types";
+import { setupHref } from "@/lib/course/practice/urls";
+import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
+import Link from "next/link";
+import { type RefObject, useEffect } from "react";
+import Question, { primary, quiet, secondary } from "./Question";
+import type { Practice } from "./usePracticeSession";
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+function headline({ attempted, correct, repeats }: Results) {
+  if (attempted) return `You got ${correct} of ${attempted} right on the first try.`;
+  if (repeats.attempted) return `You got ${repeats.correct} of ${repeats.attempted} repeat questions right.`;
+  return "You haven’t answered any questions in this set yet.";
+}
+
+/** Everything kept out of the headline, each under its own name. */
+function details(r: Results) {
+  return [
+    r.hinted > 0 && `${r.hinted} answered with a hint`,
+    r.skipped > 0 && `${r.skipped} skipped`,
+    r.attempted > 0 && r.repeats.attempted > 0 && `${count(r.repeats.attempted, "repeat question")}, ${r.repeats.correct} right`,
+    r.retries.attempted > 0 && `${count(r.retries.attempted, "extra question")}, ${r.retries.correct} right`,
+    r.flagged > 0 && `${r.flagged} flagged`,
+    r.withdrawn > 0 && `${count(r.withdrawn, "question")} taken out because of a mistake`,
+  ].filter((text): text is string => !!text);
+}
+
+function Status({ item }: { item: SessionItem }) {
+  const [Icon, label, tone] = item.withdrawn
+    ? ([Minus, "Taken out", "text-slate-500"] as const)
+    : !item.attempt
+      ? ([Minus, "Skipped", "text-slate-600"] as const)
+      : item.attempt.correct
+        ? ([Check, "Right", "text-emerald-800"] as const)
+        : ([X, "Not quite", "text-amber-900"] as const);
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${tone}`}>
+      <Icon aria-hidden size={16} />
+      {label}
+    </span>
+  );
+}
+
+export default function PracticeResults({
+  practice,
+  session,
+  lesson,
+  empty,
+  headingRef,
+  onOpen,
+  onMore,
+}: {
+  practice: Practice;
+  session: PracticeSession;
+  lesson?: LessonRef;
+  /** No new question was found for the last request. */
+  empty: boolean;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onOpen: (id: string) => void;
+  onMore: (like: string[]) => void;
+}) {
+  const r = results(session);
+  const { explain, feedback } = practice;
+  // Names the mix-up and what to read. A few small requests, only for misses.
+  const wanted = r.missed.map((item) => item.ref.id).filter((id) => !feedback[id]).join();
+  const ready = practice.busy !== "questions";
+  useEffect(() => {
+    if (ready && wanted) for (const id of wanted.split(",")) void explain(id);
+  }, [wanted, ready, explain]);
+
+  const missed = r.missed.map((item) => feedback[item.ref.id]).filter((f): f is Feedback => !!f);
+  const same = r.pattern && missed.find((f) => f.misconception?.id === r.pattern!.misconception);
+  const read = same ?? missed[0];
+  const skipped = session.items.find((item) => !item.attempt && !item.withdrawn);
+  const setup = setupHref({ course: session.course, topics: session.topics, explicitEdition: session.explicitEdition });
+  let place = 0;
+
+  return (
+    <>
+      {lesson && <p className="text-sm font-medium text-sky-700">{`${lesson.topicId} ${lesson.title}`}</p>}
+      <h1 ref={headingRef} tabIndex={-1} className="study-title mt-1 !text-2xl sm:!text-3xl focus:!outline-none">
+        {headline(r)}
+      </h1>
+      {details(r).length > 0 && <p className="mt-2 text-slate-600">{details(r).join(" · ")}</p>}
+
+      <section aria-label="What to do next" className="mt-6 rounded-2xl bg-gradient-to-br from-sky-50 via-cyan-50 to-sky-100 p-5 sm:p-6">
+        {r.missed.length > 0 ? (
+          <>
+            <p className="leading-relaxed text-slate-800">
+              {same && `${WORDS[r.pattern!.count] ?? r.pattern!.count} of your answers showed the same mix-up: ${same.misconception!.label}. `}
+              {read ? (
+                <>
+                  Read{" "}
+                  <Link href={read.explain.href} className="font-medium text-sky-800 underline underline-offset-4">
+                    {read.explain.title}
+                  </Link>
+                  , then try new questions on the same {r.missed.length > 1 && !same ? "ideas" : "idea"}.
+                </>
+              ) : (
+                "Go over what you missed, then try new questions on the same ideas."
+              )}
+            </p>
+            {empty ? (
+              <p role="status" className="mt-4 text-slate-800">
+                We don’t have a new question on that right now. Your worked solutions are below.
+              </p>
+            ) : (
+              <button type="button" className={`${primary} mt-4`} onClick={() => onMore(r.missed.map((i) => i.ref.id))}>
+                Practise what you missed
+              </button>
+            )}
+          </>
+        ) : skipped ? (
+          <>
+            <p className="leading-relaxed text-slate-800">
+              {r.attempted ? "Everything you answered was right. " : ""}
+              You skipped {count(r.skipped, "question")}. It’s fine to try {r.skipped === 1 ? "it" : "them"} now.
+            </p>
+            <button type="button" className={`${primary} mt-4`} onClick={() => onOpen(skipped.ref.id)}>
+              Answer {r.skipped === 1 ? "it" : "the first one"}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="leading-relaxed text-slate-800">Everything here was right. Try another set, or move on.</p>
+            <Link href={setup} className={`${primary} mt-4`}>
+              Choose another set
+            </Link>
+          </>
+        )}
+      </section>
+
+      <h2 className="study-section mt-10">Your answers</h2>
+      <ol className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200">
+        {session.items.map((item) => {
+          const { id } = item.ref;
+          const question = practice.questions[id];
+          const label = item.retryOf ? "Extra" : `Question ${++place}`;
+          const section = lesson?.sections[item.section];
+          const row = (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="font-medium text-slate-900">{label}</span>
+                {section && <span className="block text-sm text-slate-600 sm:ml-2 sm:inline">{section}</span>}
+              </span>
+              {item.flagged && (
+                <span className="text-sky-700">
+                  <Flag aria-hidden size={15} fill="currentColor" />
+                  <span className="sr-only">Flagged</span>
+                </span>
+              )}
+              <Status item={item} />
+            </>
+          );
+          if (!item.attempt || !question) {
+            return (
+              <li key={id} className="flex min-h-14 flex-wrap items-center gap-x-3 px-4 py-2 sm:px-5">
+                {row}
+                {!item.attempt && !item.withdrawn && (
+                  <button type="button" className={quiet} onClick={() => onOpen(id)}>
+                    Answer it<span className="sr-only">: {label}</span>
+                  </button>
+                )}
+              </li>
+            );
+          }
+          return (
+            <li key={id}>
+              <details
+                className="group/row"
+                onToggle={(event) => {
+                  if (event.currentTarget.open && !feedback[id]) void explain(id);
+                }}
+              >
+                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 hover:bg-slate-50 sm:px-5 [&::-webkit-details-marker]:hidden">
+                  {row}
+                  <ChevronDown aria-hidden size={18} className="shrink-0 text-slate-400 group-open/row:rotate-180 motion-safe:transition-transform" />
+                </summary>
+                <div className="px-4 pb-5 pt-2 sm:px-5">
+                  <Question practice={practice} item={item} question={question} review />
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        {lesson && (
+          <Link href={lesson.href} className={secondary}>
+            Back to the lesson
+          </Link>
+        )}
+        {(r.missed.length > 0 || skipped) && (
+          <Link href={setup} className={quiet}>
+            Choose another set
+          </Link>
+        )}
+      </div>
+      <p className="mt-6 text-sm text-slate-600">Saved on this device.</p>
+    </>
+  );
+}
