@@ -1,8 +1,8 @@
 import { BOARD_SLUGS, isValidBoardSlug } from "@/lib/boards";
 import { notFound } from "next/navigation";
 
-export const dynamicParams = false;
-
+// Leave dynamicParams on: turning it off here also blocks every nested course
+// and lesson that wasn't known at build time. Unknown boards 404 below.
 export function generateStaticParams() {
   return BOARD_SLUGS.map((board) => ({ board }));
 }

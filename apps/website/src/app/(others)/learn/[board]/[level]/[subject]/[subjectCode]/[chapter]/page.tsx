@@ -1,243 +1,198 @@
-import connectDB from "@/lib/mongodb";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import StartCard from "@/components/course/StartCard";
+import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
-import { chapterPath } from "@/lib/curriculum-routes";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import subjectGuide from "@/models/subjectGuide";
-import { SquareArrowOutUpRight } from "lucide-react";
+import { getChapterGuide, readCourse, type CourseRoute } from "@/lib/course/catalogue";
+import { chapterUrl, FULL_COURSE_LEVEL } from "@/lib/course/urls";
+import { chapterInView } from "@/lib/course/view";
+import { countChapterMcqs } from "@/lib/data/mcq";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import ExpandableMistakes from "./components/ExpandableMistakes";
-import { Fragment } from "react";
+import { notFound, redirect } from "next/navigation";
+import type { ReactNode } from "react";
 
-function hasItems<T>(value: T[] | undefined | null): value is T[] {
-  return Array.isArray(value) && value.length > 0;
+export const revalidate = 86400;
+
+type Props = {
+  params: Promise<CourseRoute & { chapter: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const route = await params;
+  const course = await readCourse(route, searchParams);
+  const found = course?.kind === "course" && chapterInView(course.view, route.chapter);
+  if (!found) return { title: "Chapter not found | r/alevel", robots: { index: false } };
+  const { chapter } = found;
+  const title = `${chapter.title} · ${course.view.title} ${course.view.levelLabel} notes | r/alevel`;
+  return {
+    title,
+    description: `${course.view.boardLabel} ${course.view.title} chapter ${chapter.id}: ${chapter.topics.map((t) => t.title).join(", ")}.`,
+    alternates: { canonical: chapter.href! },
+  };
 }
 
-function hasText(value: string | undefined | null): value is string {
-  return typeof value === "string" && value.trim().length > 0;
-}
+export default async function ChapterPage({ params, searchParams }: Props) {
+  const route = await params;
+  const { board, level, subject, subjectCode, chapter: slug } = route;
+  const course = await readCourse(route, searchParams);
+  if (!course) notFound();
+  if (course.kind === "unknown-edition") return <UnknownEdition {...course} />;
+  if (course.kind === "redirect") notFound();
 
-export default async function ChapterPage({
-  params,
-}: {
-  params: Promise<{
-    board: string;
-    level: string;
-    subject: string;
-    subjectCode: string;
-    chapter: string;
-  }>;
-}) {
-  const { board, level, subject, subjectCode, chapter } = await params;
-  await connectDB();
-  const chapterData = (await subjectGuide
-    .findOne(
-      { examCode: subjectCode, "chapters.slug": chapter },
-      { "chapters.$": 1 },
-    )
-    .lean()) as any;
+  const { view, entry, explicitEdition } = course;
+  const found = chapterInView(view, slug);
+  if (!found) notFound();
+  const { chapter, previous, next } = found;
+  // A chapter has one address, whichever level the student came from.
+  if (entry && level === FULL_COURSE_LEVEL) redirect(chapterUrl(entry, chapter.id, { explicitEdition })!);
 
-  const foundChapter = chapterData?.chapters?.[0];
-
-  const baseUrl = chapterPath(board, level, subject, subjectCode, chapter);
-  const chapterTitle =
-    foundChapter?.title ?? chapter.replace(/-/g, " ");
-
-  const hasKeyConcepts = hasItems(foundChapter?.keyConcepts);
-  const hasTopics = hasItems(foundChapter?.topics);
-  const hasCommonMistakes = hasItems(foundChapter?.commonMistakes);
-  const hasExamTips = hasItems(foundChapter?.examinerTips);
-  const hasChapterSummary = hasText(foundChapter?.chapterSummary);
-  const hasIntroduction = hasText(foundChapter?.introduction);
-
-  const hasAnyContent =
-    hasKeyConcepts ||
-    hasTopics ||
-    hasCommonMistakes ||
-    hasExamTips ||
-    hasChapterSummary;
-
-  const contentSections = [
-    hasKeyConcepts ? (
-      <section key="key-concepts" className="space-y-6">
-        <h2 className="text-2xl font-semibold">Key Concepts</h2>
-
-        <ExpandableMistakes size={410}>
-          <div className="grid gap-4 md:grid-cols-2">
-            {foundChapter.keyConcepts.map((concept: any, i: number) => {
-              return (
-                <Card key={i}>
-                  <CardHeader>
-                    <CardTitle>{concept.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-neutral-600">
-                    {concept.description}
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </ExpandableMistakes>
-      </section>
-    ) : null,
-    hasTopics ? (
-      <section key="topics" className="space-y-6">
-        <h2 className="text-2xl font-semibold">Topics in this Chapter</h2>
-
-        <div className="grid gap-3">
-          {foundChapter.topics.map((topic: any, i: number) => {
-            return (
-              <Link href={`${baseUrl}/${topic.slug}`} key={i}>
-                <Button
-                  variant="outline"
-                  className="w-full flex justify-between"
-                >
-                  {topic.title} <SquareArrowOutUpRight className="ml-2" />
-                </Button>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-    ) : null,
-    hasCommonMistakes ? (
-      <section key="common-mistakes" className="space-y-6">
-        <h2 className="text-2xl font-semibold">Common Mistakes</h2>
-
-        <ExpandableMistakes size={250}>
-          <Accordion type="single" collapsible>
-            {foundChapter.commonMistakes.map((mistake: any, i: number) => (
-              <AccordionItem value={`item-${i + 1}`} key={i}>
-                <AccordionTrigger>{mistake.mistakeTitle}</AccordionTrigger>
-                <AccordionContent>{mistake.explanation}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </ExpandableMistakes>
-      </section>
-    ) : null,
-    hasExamTips ? (
-      <section key="exam-tips" className="space-y-6">
-        <h2 className="text-2xl font-semibold">Exam Tips</h2>
-
-        {foundChapter.examinerTips.map((tip: any, i: number) => {
-          return (
-            <Card key={i}>
-              <CardContent className="pt-6 text-neutral-600 leading-relaxed">
-                {tip}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </section>
-    ) : null,
-    hasAnyContent ? (
-      <section key="practice" className="space-y-6">
-        <h2 className="text-2xl font-semibold">Practice</h2>
-
-        <div className="flex flex-wrap gap-3">
-          <Link href={`${baseUrl}/practice/topic-mcq-questions`}>
-            <Button>
-              Practice Topic MCQs <SquareArrowOutUpRight />{" "}
-            </Button>
-          </Link>
-
-          <Link href={`${baseUrl}/flashcards`}>
-            <Button variant="outline">
-              Flashcards <SquareArrowOutUpRight />
-            </Button>
-          </Link>
-          <Link href={`${baseUrl}/solved-questions`}>
-            <Button variant="outline">
-              Solved Questions <SquareArrowOutUpRight />
-            </Button>
-          </Link>
-          <Link href={`${baseUrl}/practice/theory-topic-questions`}>
-            <Button variant="outline">
-              Theory Topic Questions <SquareArrowOutUpRight />
-            </Button>
-          </Link>
-          <Link href={`${baseUrl}/diagrams-explained`}>
-            <Button variant="outline">
-              Diagrams Explained <SquareArrowOutUpRight />
-            </Button>
-          </Link>
-        </div>
-      </section>
-    ) : null,
-    hasChapterSummary ? (
-      <section key="chapter-summary" className="space-y-4">
-        <h2 className="text-2xl font-semibold">Chapter Summary</h2>
-        <p className="text-neutral-600 leading-relaxed">
-          {foundChapter.chapterSummary}
-        </p>
-      </section>
-    ) : null,
-  ].filter(Boolean);
-
+  const lessons = chapter.topics.filter((topic) => topic.href);
+  const [guide, mcqs] = await Promise.all([
+    getChapterGuide({ board, subject, code: subjectCode }, { id: chapter.id, slug }),
+    // Reviewed practice replaces these questions in a later phase.
+    entry ? 0 : countChapterMcqs({ board, level, subject, subjectCode, chapter: slug }),
+  ]);
   return (
-    <div className="max-w-4xl mx-auto px-6 pt-12 pb-16 space-y-12">
-      <SubjectBreadcrumb
-        className="mb-2"
-        board={board}
-        level={level}
-        subject={subject}
-        subjectCode={subjectCode}
-        currentPage={chapterTitle}
-      />
+    <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
+      <SubjectBreadcrumb {...route} chapter={undefined} currentPage={chapter.title} />
+      <div className="max-w-3xl">
+        <p className="mt-5 text-sm font-medium text-sky-700">Chapter {chapter.id}</p>
+        <h1 className="study-title mt-1">{chapter.title}</h1>
+        {guide?.introduction && <p className="mt-3 leading-relaxed text-slate-600">{guide.introduction}</p>}
 
-      <div className="space-y-4">
-        <h1 className="text-4xl font-semibold tracking-tight">{chapterTitle}</h1>
-        {hasIntroduction && (
-          <p className="text-neutral-600 text-lg leading-relaxed">
-            {foundChapter.introduction}
-          </p>
+        <div className="mt-7">
+          <StartCard
+            courseId={view.id}
+            first={{ title: `${lessons[0].id} ${lessons[0].title}`, href: lessons[0].href! }}
+            within={lessons.map((topic) => topic.id)}
+          />
+        </div>
+
+        <section aria-labelledby="lessons" className="mt-9">
+          <h2 id="lessons" className="study-section mb-3">
+            {lessons.length === 1 ? "In this lesson" : "Lessons"}
+          </h2>
+          <ol className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
+            {lessons.map((topic) => (
+              <li key={topic.id} className="p-2">
+                <Link
+                  href={topic.href!}
+                  className="group flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sky-50"
+                >
+                  <span className="w-9 shrink-0 text-sm tabular-nums text-sky-700">{topic.id}</span>
+                  <span className="min-w-0 flex-1 break-words font-medium group-hover:text-sky-700">{topic.title}</span>
+                  <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
+                </Link>
+                {topic.sections.length > 0 && (
+                  <ul className="pb-1">
+                    {topic.sections.map((section) => (
+                      <li key={section.href}>
+                        <Link
+                          href={section.href}
+                          className="flex min-h-11 items-center rounded-xl py-2 pl-[60px] pr-3 text-sm text-slate-600 hover:bg-sky-50 hover:text-sky-700"
+                        >
+                          {section.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {mcqs > 0 && (
+          <Link
+            href={`${chapter.href!.split("?")[0]}/practice/topic-mcq-questions/set-1`}
+            className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline"
+          >
+            Practise multiple choice questions
+            <ChevronRight size={16} aria-hidden />
+          </Link>
+        )}
+
+        {guide && (
+          <div className="mt-10 space-y-3">
+            {guide.keyConcepts.length > 0 && (
+              <Fold title="Key ideas" count={guide.keyConcepts.length}>
+                <dl className="divide-y divide-slate-100">
+                  {guide.keyConcepts.map((concept) => (
+                    <div key={concept.title} className="py-3">
+                      <dt className="font-medium text-slate-900">{concept.title}</dt>
+                      <dd className="mt-1 text-slate-600">{concept.description}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Fold>
+            )}
+            {guide.commonMistakes.length > 0 && (
+              <Fold title="Common mistakes" count={guide.commonMistakes.length}>
+                <dl className="divide-y divide-slate-100">
+                  {guide.commonMistakes.map((mistake) => (
+                    <div key={mistake.mistakeTitle} className="py-3">
+                      <dt className="font-medium text-slate-900">{mistake.mistakeTitle}</dt>
+                      <dd className="mt-1 text-slate-600">{mistake.explanation}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Fold>
+            )}
+            {guide.examinerTips.length > 0 && (
+              <Fold title="Exam tips" count={guide.examinerTips.length}>
+                <ul className="list-disc space-y-2 py-2 pl-5 text-slate-600 marker:text-cyan-500">
+                  {guide.examinerTips.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              </Fold>
+            )}
+            {guide.chapterSummary && (
+              <Fold title="Summary">
+                <p className="py-2 leading-relaxed text-slate-600">{guide.chapterSummary}</p>
+              </Fold>
+            )}
+          </div>
+        )}
+
+        {(previous || next) && (
+          <nav
+            aria-label="Chapters"
+            className="mt-12 flex flex-wrap justify-between gap-x-6 border-t border-slate-200 pt-4 text-sm font-medium text-sky-700"
+          >
+            {previous ? (
+              <Link href={previous.href!} className="flex min-h-11 items-center hover:underline">
+                ← {previous.id} {previous.title}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <Link href={next.href!} className="flex min-h-11 items-center hover:underline">
+                {next.id} {next.title} →
+              </Link>
+            )}
+          </nav>
         )}
       </div>
-
-      {hasAnyContent ? (
-        contentSections.map((section, index) => (
-          <Fragment key={index}>
-            {index > 0 && <Separator className="my-12" />}
-            {section}
-          </Fragment>
-        ))
-      ) : (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 sm:p-10">
-          <h2 className="text-2xl font-semibold text-ink">
-            No resources available yet
-          </h2>
-
-          <p className="mt-4 text-slate-600 leading-relaxed">
-            We don&apos;t have notes, practice questions, or study materials for{" "}
-            <span className="font-medium text-ink">{chapterTitle}</span> right
-            now.
-          </p>
-
-          <p className="mt-4 text-slate-600 leading-relaxed">
-            You can still find helpful materials in our{" "}
-            <Link
-              href="/resources"
-              className="font-medium text-cyan-600 hover:text-cyan-700 hover:underline"
-            >
-              resource repository
-            </Link>
-            .
-          </p>
-        </div>
-      )}
     </div>
+  );
+}
+
+function Fold({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+  return (
+    <details className="group rounded-2xl border border-slate-200">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-5 font-semibold tracking-tight hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+        <h2>{title}</h2>
+        {count !== undefined && <span className="text-sm font-normal text-slate-500">{count}</span>}
+        <ChevronDown
+          aria-hidden
+          size={18}
+          className="ml-auto text-slate-400 group-open:rotate-180 motion-safe:transition-transform"
+        />
+      </summary>
+      <div className="px-5 pb-4">{children}</div>
+    </details>
   );
 }

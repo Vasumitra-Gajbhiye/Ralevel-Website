@@ -101,13 +101,19 @@ const nextConfig = {
       },
       {
         source: "/boards",
-        destination: "/learn",
+        destination: "/notes",
         permanent: true,
       },
       {
         source: "/home",
-        destination: "/learn",
+        destination: "/notes",
         permanent: true,
+      },
+      // Only the old index. Every course, chapter and lesson stays under /learn.
+      {
+        source: "/learn",
+        destination: "/notes",
+        permanent: false,
       },
       {
         source: `/:board(${BOARD_ROUTE_PATTERN})`,

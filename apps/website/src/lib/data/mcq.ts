@@ -1,3 +1,4 @@
+import { cachedQuery } from "@/lib/data-cache";
 import connectDB from "@/lib/mongodb";
 import type {
   McqPracticeSet,
@@ -97,6 +98,27 @@ type McqSetParams = {
   chapter: string;
   set: string;
 };
+
+/** How many questions the chapter set really has, before any demo fallback. */
+export function countChapterMcqs(params: Omit<McqSetParams, "set">): Promise<number> {
+  const { board, level, subject, subjectCode, chapter } = params;
+  return cachedQuery(
+    ["curriculum", "chapter-mcqs", board, level, subject, subjectCode, chapter],
+    async () => {
+      await connectDB();
+      return MCQ.countDocuments({
+        board,
+        level,
+        subject,
+        code: subjectCode,
+        chapterSlug: chapter,
+        type: "calculation",
+        published: true,
+      });
+    },
+    { revalidate: 86400, tags: ["curriculum"] },
+  );
+}
 
 export async function getMcqPracticeSet(
   params: McqSetParams,
