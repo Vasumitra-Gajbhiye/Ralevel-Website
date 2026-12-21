@@ -16,14 +16,16 @@ import { lessonRevision } from "./lessons";
 import { pilotEntry } from "./pilot";
 import { summaries } from "./practice/bank";
 import { setupHref } from "./practice/urls";
-import { defaultEntry, entryForUrl, type CourseEntry } from "./registry";
+import { COURSE_ENTRIES, defaultEntry, entryForUrl, type CourseEntry } from "./registry";
 import type { SavedLesson } from "./saved";
 import { getCourseTree, getLesson } from "./server";
 import { courseUrl, lessonUrl } from "./urls";
 import {
   courseId,
   editionView,
+  publishedLessons,
   publishedView,
+  viewChapters,
   type AnchoredSections,
   type CourseSummary,
   type CourseView,
@@ -211,6 +213,27 @@ export async function getSavedLessons(): Promise<SavedLesson[]> {
     }),
   );
   return lessons.flat();
+}
+
+/** One published lesson, in syllabus order. */
+export type CourseLesson = { course: string; topicId: string; title: string; subject: string; href: string };
+
+/** Every published AS lesson of the verified editions, for saying what is next. Pilot editions only. */
+export async function getCourseLessons(): Promise<CourseLesson[]> {
+  const lists = await Promise.all(
+    COURSE_ENTRIES.filter((entry) => entry.isDefault && pilotEntry(entry.edition) === entry).map(async (entry) => {
+      const { key, subject } = entry.edition;
+      const view = editionView(entry, await getCourseTree(key, "as"));
+      return publishedLessons(viewChapters(view).flatMap((chapter) => chapter.topics)).map(({ id, title, href }) => ({
+        course: key,
+        topicId: id,
+        title: `${id} ${title}`,
+        subject,
+        href,
+      }));
+    }),
+  );
+  return lists.flat();
 }
 
 export type ChapterGuide = {

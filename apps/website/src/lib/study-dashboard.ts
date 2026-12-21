@@ -53,7 +53,7 @@ export type SuggestionInput = {
   recent?: { title: string; path: string } | null;
   savedSection?: { title: string; lesson: string; href: string };
   savedDeck?: { title: string; href: string };
-  /** The first lesson not marked read, in one of the student's subjects. */
+  /** The next lesson not marked read, in one of the student's subjects. */
   next?: { title: string; href: string; subject: string };
   subject?: DashboardSubject;
   /** Due cards were already followed on this visit, so other work gets a turn. */
@@ -223,6 +223,12 @@ function subjectSuggestion(subject: DashboardSubject): Suggestion {
     href: path,
     action: "Open resources",
   };
+}
+
+/** The first unread lesson after the last one marked read, or the first left unread before it. */
+export function nextLesson<T>(lessons: readonly T[], isRead: (lesson: T) => boolean): T | undefined {
+  const last = lessons.findLastIndex(isRead);
+  return lessons.slice(last + 1).find((l) => !isRead(l)) ?? lessons.find((l) => !isRead(l));
 }
 
 /** The first suggestion not skipped today. After the last, they come round again. */

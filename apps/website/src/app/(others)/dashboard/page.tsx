@@ -18,7 +18,7 @@ import {
   getStudyProgress,
   type OverviewSubject,
 } from "@/lib/flashcards/stats";
-import { getCourses, getSavedLessons } from "@/lib/course/catalogue";
+import { getCourseLessons, getCourses, getSavedLessons } from "@/lib/course/catalogue";
 import { practiceEntries } from "@/lib/course/practice/bank";
 import { accountNotebook } from "@/lib/course/practice/notebook";
 import { matchCourses } from "@/lib/course/view";
@@ -35,11 +35,12 @@ export const metadata = {
 };
 
 export default async function DashboardPage() {
-  const [session, courseList, savedLessons, subjects, decks] = await Promise.all([
+  const [session, courseList, savedLessons, lessons, subjects, decks] = await Promise.all([
     getAuthSession(),
     // Course links are a shortcut, so the dashboard loads without them.
     getCourses().catch(() => []),
     getSavedLessons().catch(() => []),
+    getCourseLessons().catch(() => []),
     getStudySubjects(),
     getStudyDecks(),
   ]);
@@ -122,6 +123,7 @@ export default async function DashboardPage() {
       }))}
       unmatched={[...unmatched]}
       savedLessons={savedLessons}
+      lessons={lessons}
       decks={decks.map(({ title, href, cardCount, name }) => ({
         title,
         href,
@@ -139,6 +141,7 @@ export default async function DashboardPage() {
       dailyGoal={
         today && (
           <TodaySection
+            key="today"
             today={today}
             now={now}
             nextDue={progress?.some((d) => d.due) ? null : nextDue}
@@ -149,6 +152,7 @@ export default async function DashboardPage() {
         session &&
         studied.length > 0 && (
           <Suspense
+            key="subjects"
             fallback={<SubjectsSection subjects={studied} coverage={{}} />}
           >
             <SubjectCoverage userId={session.userData.id} subjects={studied} />

@@ -27,11 +27,12 @@ import SubjectEvidence from "@/components/study/SubjectEvidence";
 import type { Notebook } from "@/lib/course/practice/notebook-types";
 import { MAX_REVIEW } from "@/lib/course/practice/pick";
 import { reviewHref } from "@/lib/course/practice/urls";
+import type { CourseLesson } from "@/lib/course/catalogue";
 import { resolveSaved, type SavedLesson } from "@/lib/course/saved";
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import { plural } from "@/lib/flashcards/browse";
 import type { StudyProgress } from "@/lib/flashcards/stats";
-import { suggestions, type DashboardSubject } from "@/lib/study-dashboard";
+import { nextLesson, suggestions, type DashboardSubject } from "@/lib/study-dashboard";
 import UpNext, { useSuggestionState } from "./UpNext";
 import { useNewDay, useStudyPlan } from "./useStudyPlan";
 import WeeklyGoal from "./WeeklyGoal";
@@ -43,6 +44,8 @@ type Props = {
   subjects: DashboardSubject[];
   unmatched: string[];
   savedLessons: SavedLesson[];
+  /** Published lessons in syllabus order, where the site has a verified course. */
+  lessons: CourseLesson[];
   decks: { href: string; title: string; cardCount: number; name: string }[];
   dailyGoal: ReactNode;
   subjectProgress: ReactNode;
@@ -60,7 +63,7 @@ const action =
   "inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800";
 
 /** "2.1 Equations of motion", or how many topics a set covers. */
-function topicTitle(lessons: SavedLesson[], course: string | undefined, topics: string[]) {
+function topicTitle(lessons: CourseLesson[], course: string | undefined, topics: string[]) {
   if (topics.length !== 1) return `${topics.length} topics`;
   return lessons.find((l) => l.course === course && l.topicId === topics[0])?.title ?? topics[0];
 }
@@ -72,6 +75,7 @@ export default function Dashboard({
   subjects,
   unmatched,
   savedLessons,
+  lessons,
   decks,
   progress,
   dailyGoal,
@@ -109,17 +113,17 @@ export default function Dashboard({
   );
   const settled = !!plan && !!choices && !!savedSections && (!practice || !!notebook || notebookFailed || waited);
 
-  const readIn = (lesson: SavedLesson) =>
+  const readIn = (lesson: CourseLesson) =>
     Object.hasOwn(plan?.marks[lesson.course.split("/").slice(0, 3).join("/")] ?? {}, lesson.topicId);
   const nameOf = (slug: string) => subjects.find((s) => s.slug === slug)?.subject ?? "";
   // Someone who has practised a subject is studying it, whether or not it's in their list.
   const studying = selected.length ? selected.map((s) => s.slug) : practice && notebook?.evidence.answered ? [practice.subject] : [];
-  const unread = studying.flatMap((slug) => savedLessons.filter((l) => l.subject === slug && !readIn(l)));
+  const next = studying.flatMap((slug) => nextLesson(lessons.filter((l) => l.subject === slug), readIn) ?? [])[0];
   const due = (notebook?.items ?? []).filter((item) => item.status === "due").slice(0, MAX_REVIEW);
   const list = suggestions({
     progress: progress ?? [],
     cardsDone: choices?.cardsDone,
-    set: plan?.set && { ...plan.set, topic: topicTitle(savedLessons, practice?.course, plan.set.topics) },
+    set: plan?.set && { ...plan.set, topic: topicTitle(lessons, practice?.course, plan.set.topics) },
     mistakes: practice &&
       notebook && {
         due,
@@ -134,18 +138,14 @@ export default function Dashboard({
     recent: plan?.recent,
     savedSection: sections.find((s) => !s.removed),
     savedDeck: bookmarked[0],
-    next: unread[0] && {
-      title: unread[0].title,
-      href: unread[0].href,
-      subject: nameOf(unread[0].subject),
-    },
+    next: next && { title: next.title, href: next.href, subject: nameOf(next.subject) },
     subject: selected[0],
   });
   const evidence = (slug: string, title?: string) => {
-    const lessons = savedLessons.filter((l) => l.subject === slug);
+    const course = lessons.filter((l) => l.subject === slug);
     const own = practice?.subject === slug;
-    if (!settled || (!lessons.length && !own)) return null;
-    return <SubjectEvidence read={lessons.filter(readIn).length} lessons={lessons.length} notebook={own ? notebook : null} title={title} />;
+    if (!settled || (!course.length && !own)) return null;
+    return <SubjectEvidence read={course.filter(readIn).length} lessons={course.length} notebook={own ? notebook : null} title={title} />;
   };
   const options = subjects.filter((s) => matchesStudyQuery(s.subject, query));
   const openPicker = () => {
