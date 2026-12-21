@@ -1,20 +1,44 @@
-import { getCachedHomepageTeamMembers } from "@/lib/data/team";
-import AboutUs from "./ui/about-us";
+import ResumeStudy from "@/components/study/ResumeStudy";
+import StudyModeCards from "@/components/learn/StudyModeCards";
+import SubjectGrid from "@/components/study/SubjectGrid";
+import { getStudyCatalogue } from "@/lib/data/study";
+import { getCachedResourcesHomepage } from "@/lib/data/resources-homepage";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import Hero from "./ui/hero";
-import JoinBanner from "./ui/join-banner.client";
-import OurProgress from "./ui/our-progress";
-import OurTeam from "./ui/our-team";
+
+export const metadata = {
+  title: "Free A Level revision notes, past papers and flashcards | r/alevel",
+};
 
 export default async function Home() {
-  const homepageTeam = await getCachedHomepageTeamMembers();
-
+  const [catalogue, homepage] = await Promise.all([
+    getStudyCatalogue(),
+    getCachedResourcesHomepage(),
+  ]);
   return (
-    <main>
-      <Hero />
-      <AboutUs />
-      <OurProgress />
-      <OurTeam members={homepageTeam} />
-      <JoinBanner />
-    </main>
+    <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
+      <Hero catalogue={catalogue} />
+      <div className="mt-5">
+        <StudyModeCards />
+      </div>
+      <ResumeStudy />
+      <section className="mt-10">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="study-section">Subjects</h2>
+          <Link
+            href="/resources"
+            className="flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline"
+          >
+            View all {catalogue.subjects.length || ""} <ArrowRight size={16} />
+          </Link>
+        </div>
+        <SubjectGrid
+          subjects={catalogue.subjects}
+          priority={homepage.popularSlugs}
+          home
+        />
+      </section>
+    </div>
   );
 }

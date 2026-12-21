@@ -6,6 +6,8 @@ export default defineConfig({
     alias: { "@": path.resolve(__dirname, "src") },
   },
   test: {
+    // Integration suites share ralevel_test and clear the same collections.
+    fileParallelism: process.env.RUN_DB_TESTS !== "1",
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
   },

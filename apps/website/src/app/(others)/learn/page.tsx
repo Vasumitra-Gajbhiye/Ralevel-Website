@@ -1,25 +1,35 @@
-import BrowseBoardsSection from "@/components/learn/BrowseBoardsSection";
-import ContinueLearningSection from "@/components/learn/ContinueLearningSection";
-import LearnHero from "@/components/learn/LearnHero";
-import PopularSubjectsSection from "@/components/learn/PopularSubjectsSection";
-import RecentUpdatesSection from "@/components/learn/RecentUpdatesSection";
 import StudyModeCards from "@/components/learn/StudyModeCards";
+import StudySearch from "@/components/study/StudySearch";
+import { LinkList } from "@/components/study/Library";
+import { getStudyCatalogue } from "@/lib/data/study";
+import Link from "next/link";
 
-export const metadata = {
-  title: "Learn | r/alevel",
-  description:
-    "Your central hub for A Level notes, flashcards, MCQ practice, theory quizzes, and more.",
-};
-
-export default function LearnPage() {
+export const metadata = { title: "Learn | r/alevel" };
+export default async function Learn() {
+  const catalogue = await getStudyCatalogue();
+  const courses = new Map(
+    catalogue.topics.map((t) => {
+      const href = t.href.split("/").slice(0, 6).join("/");
+      return [href, { href, title: t.detail, detail: "Browse chapters" }];
+    }),
+  );
   return (
-    <div className="max-w-6xl mx-auto px-6 py-12 flex flex-col gap-28 md:gap-36">
-      <LearnHero />
+    <div className="study-wrap space-y-9 py-12">
+      <h1 className="study-title">Learn</h1>
+      <StudySearch catalogue={catalogue} />
       <StudyModeCards />
-      <ContinueLearningSection />
-      <BrowseBoardsSection />
-      <PopularSubjectsSection />
-      <RecentUpdatesSection />
+      {!!courses.size && (
+        <section>
+          <h2 className="study-section mb-4">Courses by exam board</h2>
+          <LinkList items={[...courses.values()]} />
+        </section>
+      )}
+      <Link
+        className="inline-block font-medium text-sky-700 hover:underline"
+        href="/resources"
+      >
+        Browse all subjects →
+      </Link>
     </div>
   );
 }

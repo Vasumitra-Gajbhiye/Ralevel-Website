@@ -111,6 +111,7 @@ export async function getSubjectTopics(
         code: String(subjectCode),
         published: true,
       })
+        .select("title topicId slug chapterTitle chapterSlug -_id")
         .sort({ topicId: 1 })
         .lean();
     },
@@ -155,7 +156,9 @@ export async function getTopicPageData(
           code: subjectCode,
           slug: topic,
           published: true,
-        }).lean<TopicDoc>(),
+        })
+          .select("title detailedNotesMarkdown topicId slug -_id")
+          .lean<TopicDoc>(),
         Topic.find({
           board,
           level,
@@ -164,6 +167,7 @@ export async function getTopicPageData(
           code: subjectCode,
           published: true,
         })
+          .select("title topicId slug chapterTitle chapterSlug -_id")
           .sort({ topicId: 1 })
           .lean(),
       ]);

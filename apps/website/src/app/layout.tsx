@@ -1,5 +1,5 @@
 import { ClerkProvider } from "@clerk/nextjs";
-import { GoogleAnalytics } from "@next/third-parties/google"; // <-- Official Package
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Poppins } from "next/font/google";
 import { Toaster } from "sonner";
@@ -44,14 +44,16 @@ export default function RootLayout({
       <head>
         <link rel="icon" href="/favicon.png" />
       </head>
-      <body className={poppins.className + " tracking-widest	"}>
+      <body className={poppins.className + " tracking-widest"}>
         <ClerkProvider appearance={clerkAppearance}>
           {children}
           <Toaster richColors position="top-right" />
-          <Analytics />
+          {process.env.NODE_ENV === "production" && <Analytics />}
         </ClerkProvider>
       </body>
-      <GoogleAnalytics gaId="G-8WQ1YNJQR8" />
+      {process.env.NODE_ENV === "production" && (
+        <GoogleAnalytics gaId="G-8WQ1YNJQR8" />
+      )}
     </html>
   );
 }

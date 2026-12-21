@@ -1,5 +1,6 @@
 "use client";
 
+import { recordStudyDay } from "@/lib/study-days";
 import EndScreen, { PRIMARY, SECONDARY } from "@/components/flashcards/EndScreen";
 import CardText, { cardSides } from "@/components/flashcards/CardText";
 import TodaySummary from "@/components/flashcards/TodaySummary";
@@ -49,6 +50,10 @@ function Finished({
   onRestart: () => void;
 }) {
   const pathname = usePathname();
+  useEffect(() => {
+    if (!signedIn) recordStudyDay(null);
+  }, [signedIn]);
+
   const [today, setToday] = useState<TodayResponse | null>(null);
 
   // Save what's left, then show the streak and goal with these ratings in.

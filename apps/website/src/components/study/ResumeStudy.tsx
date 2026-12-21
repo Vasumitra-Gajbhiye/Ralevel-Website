@@ -1,0 +1,102 @@
+"use client";
+
+import { History, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+
+const key = "ralevel.lastOpened";
+
+// Only the current tab remembers the last public page. No ratings or account data.
+export function RememberStudy({ title }: { title: string }) {
+  const path = usePathname();
+  useEffect(() => {
+    function remember() {
+      try {
+        const params = new URLSearchParams();
+        const search = new URLSearchParams(window.location.search);
+        const section = path.startsWith("/resources/")
+          ? window.location.hash
+          : "";
+        if (section === "#papers") {
+          for (const field of ["board", "year"]) {
+            const value = search.get(field);
+            if (value) params.set(field, value);
+          }
+        }
+        const label =
+          section === "#papers"
+            ? "past papers"
+            : section === "#notes"
+              ? "notes"
+              : "";
+        sessionStorage.setItem(
+          key,
+          JSON.stringify({
+            title: label ? title.replace(/resources$/, label) : title,
+            path: path + (params.size ? "?" + params : "") + section,
+          }),
+        );
+      } catch {
+        /* Storage can be unavailable in private browsing. */
+      }
+    }
+    remember();
+    window.addEventListener("hashchange", remember);
+    return () => window.removeEventListener("hashchange", remember);
+  }, [path, title]);
+  return null;
+}
+
+export function useRecentStudy() {
+  const [last, setLast] = useState<{ title: string; path: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    try {
+      const item = JSON.parse(sessionStorage.getItem(key) ?? "null");
+      if (
+        typeof item?.title === "string" &&
+        typeof item.path === "string" &&
+        /^\/(learn|resources|flashcards)\/[\w/-]+(?:\?[\w%&=+.-]+)?(?:#[\w-]+)?$/.test(
+          item.path,
+        )
+      )
+        setLast(item);
+    } catch {
+      /* Browsing works without session storage. */
+    }
+  }, []);
+  return { last, setLast };
+}
+
+export default function ResumeStudy() {
+  const { last, setLast } = useRecentStudy();
+  if (!last) return null;
+  return (
+    <div className="mt-5 flex items-center gap-3 rounded-xl bg-sky-50 pl-4 pr-1 text-sm text-sky-800">
+      <History size={17} className="shrink-0" aria-hidden />
+      <Link
+        className="min-w-0 flex-1 truncate py-3 hover:underline"
+        href={last.path}
+      >
+        Recently opened ·{" "}
+        <strong className="font-semibold">{last.title}</strong>
+      </Link>
+      <button
+        aria-label="Clear recently opened"
+        className="grid size-11 shrink-0 place-items-center"
+        onClick={() => {
+          setLast(null);
+          try {
+            sessionStorage.removeItem(key);
+          } catch {
+            /* Already hidden. */
+          }
+        }}
+      >
+        <X size={17} />
+      </button>
+    </div>
+  );
+}

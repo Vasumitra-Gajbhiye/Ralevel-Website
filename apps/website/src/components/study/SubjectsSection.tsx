@@ -13,14 +13,14 @@ export default function SubjectsSection({
   coverage: Record<string, CoverageLine[]>;
 }) {
   return (
-    <section aria-labelledby="subjects">
-      <h2 id="subjects" className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-        Your subjects
+    <section aria-labelledby="coverage" className="mt-8">
+      <h2 id="coverage" className="study-section">
+        Flashcard progress by subject
       </h2>
-      <ul className="mt-3 divide-y divide-slate-100 border-y border-slate-100">
+      <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
         {subjects.map((subject) => (
           <li key={subject.slug}>
-            <Link href={`/flashcards/${subject.slug}`} className="block py-3 hover:bg-slate-50">
+            <Link href={`/flashcards/${subject.slug}`} className="block break-words p-5 hover:bg-slate-50">
               <span className="block font-medium text-slate-900">{subject.name}</span>
               <span className="block text-sm text-slate-500">
                 {plural(subject.decks, "deck")} · {plural(subject.learned, "card")} learned
@@ -49,9 +49,9 @@ function Coverage({ line }: { line: CoverageLine }) {
         aria-valuemin={0}
         aria-valuemax={line.totalPoints}
         aria-valuenow={line.learnedPoints}
-        className="mt-1 block h-1 max-w-48 overflow-hidden rounded-full bg-slate-100"
+        className="mt-1 block h-2 overflow-hidden rounded-full bg-slate-100"
       >
-        <span className="block h-full rounded-full bg-blue-600" style={{ width: `${percent}%` }} />
+        <span className="block h-full rounded-full bg-cyan-500" style={{ width: `${percent}%` }} />
       </span>
     </span>
   );

@@ -1,5 +1,8 @@
+import { RememberStudy } from "@/components/study/ResumeStudy";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
-import TopicStudyModeButtons from "@/components/curriculum/TopicStudyModeButtons";
+import Link from "next/link";
+import { hasFlashcards } from "@/lib/flashcards/public";
+import { formatSubjectLabel } from "@/lib/curriculum-labels";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import {
   getTopicPageData,
@@ -57,6 +60,7 @@ export default async function TopicPage({
 
   return (
     <div className="max-w-3xl mx-auto px-6 pb-16 mt-12">
+      <RememberStudy title={topicDoc.title} />
       <SubjectBreadcrumb
         className="my-4"
         board={board}
@@ -74,14 +78,28 @@ export default async function TopicPage({
         {topicDoc.title}
       </h1>
 
-      <TopicStudyModeButtons
-        board={board}
-        level={level}
-        subject={subject}
-        subjectCode={subjectCode}
-        chapter={chapter}
-        topic={topic}
-      />
+      <div className="flex flex-wrap gap-3 text-sm font-medium text-sky-800">
+        <Link
+          className="rounded-xl bg-sky-50 px-4 py-3 hover:bg-sky-100"
+          href="/notes"
+        >
+          All revision notes
+        </Link>
+        {(await hasFlashcards(subject)) && (
+          <Link
+            className="rounded-xl bg-sky-50 px-4 py-3 hover:bg-sky-100"
+            href={"/flashcards/" + subject}
+          >
+            {formatSubjectLabel(subject)} flashcards
+          </Link>
+        )}
+        <Link
+          className="rounded-xl bg-sky-50 px-4 py-3 hover:bg-sky-100"
+          href="/mcq-practice"
+        >
+          Quick practice
+        </Link>
+      </div>
 
       <div className="mt-10">
         <MarkdownRenderer content={topicDoc.detailedNotesMarkdown} />
@@ -89,7 +107,7 @@ export default async function TopicPage({
 
       <div className="flex justify-between items-center mt-16 pt-8 border-t">
         {prevTopic ? (
-          <a
+          <Link
             href={topicPath(
               board,
               level,
@@ -101,13 +119,13 @@ export default async function TopicPage({
             className="text-cyan-600 font-medium hover:underline"
           >
             ← {prevTopic.title}
-          </a>
+          </Link>
         ) : (
           <div />
         )}
 
         {nextTopic && (
-          <a
+          <Link
             href={topicPath(
               board,
               level,
@@ -119,7 +137,7 @@ export default async function TopicPage({
             className="text-cyan-600 font-medium hover:underline"
           >
             {nextTopic.title} →
-          </a>
+          </Link>
         )}
       </div>
     </div>

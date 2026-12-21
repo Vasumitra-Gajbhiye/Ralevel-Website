@@ -34,7 +34,7 @@ export default function CanceledPage() {
             Your transaction was not completed.
           </p>
           <p className="text-sm text-gray-500 mb-8">
-            Don't worry — no charges were made to your account.
+            Don&apos;t worry — no charges were made to your account.
           </p>
 
           {/* Action Box */}

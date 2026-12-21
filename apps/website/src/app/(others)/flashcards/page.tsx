@@ -1,28 +1,56 @@
+import DeckHero from "@/components/flashcards/DeckHero";
+import DeckLibrary from "@/components/flashcards/DeckLibrary";
 import DueCards from "@/components/flashcards/DueCards";
-import SubjectPicker from "@/components/flashcards/SubjectPicker";
-import { getFlashcardSubjects } from "@/lib/flashcards/public";
-import type { Metadata } from "next";
+import { getStudyDecks } from "@/lib/data/study";
+import { getLiveDeck } from "@/lib/flashcards/public";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { Suspense } from "react";
 import { connection } from "next/server";
 
-export const metadata: Metadata = {
-  title: "Flashcards | r/alevel",
-  description: "Free A Level flashcards by subject, made and checked by the r/alevel team.",
+export const metadata = {
+  title: "A Level flashcards | r/alevel",
+  description:
+    "Preview A Level flashcards, save decks by subject and review cards as they come due.",
 };
 
 export default async function FlashcardsPage() {
   await connection();
-  const subjects = await getFlashcardSubjects();
-
+  const decks = await getStudyDecks();
+  const first = decks.find((deck) => deck.cardCount > 0);
+  const preview = first ? await getLiveDeck(first.subject, first.slug) : null;
   return (
-    <div className="flex min-h-[70lvh] flex-col items-center px-5 pb-24 sm:px-8 lg:px-12">
-      <h1 className="mb-12 mt-32 text-center text-4xl font-bold sm:text-5xl md:text-6xl">
-        Flashcards
-      </h1>
-      <DueCards />
-      {subjects.length > 0 ? (
-        <SubjectPicker subjects={subjects} />
+    <div className="study-wrap pb-20 pt-6 sm:pt-8">
+      <DeckHero subject={first?.name ?? ""} cards={preview?.deck.cards}>
+        <h1 className="text-4xl font-semibold tracking-[-0.045em] text-slate-900 sm:text-5xl lg:text-[3.5rem]">
+          Flashcards
+        </h1>
+        <p className="mt-4 max-w-sm leading-relaxed text-slate-600">
+          Try a few cards, then start a study session to rate your recall and
+          revisit tricky questions.
+        </p>
+        {first && preview && (
+          <Link
+            href={first.href + "/study"}
+            className="mt-6 inline-flex min-h-12 items-center gap-3 rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800 active:scale-[0.98]"
+          >
+            Study {first.name}
+            <ArrowRight size={18} />
+          </Link>
+        )}
+      </DeckHero>
+      <Suspense fallback={null}>
+        <DueCards />
+      </Suspense>
+      {decks.length ? (
+        <DeckLibrary decks={decks} />
       ) : (
-        <p className="text-slate-500">No decks yet. Check back soon.</p>
+        <p className="mt-8 text-slate-600">
+          No published decks yet.{" "}
+          <Link className="text-sky-700 underline" href="/mcq-practice">
+            Try a practice set
+          </Link>
+        </p>
       )}
     </div>
   );

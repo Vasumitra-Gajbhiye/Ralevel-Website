@@ -119,9 +119,6 @@ export default function CertificatesAdminPage({
   handler,
 }: Props) {
   const router = useRouter();
-  if (!handler) {
-    return <h1>No Handler Session Found</h1>;
-  }
   function normalizeCertificateMessage(cert: any): Certificate {
     return {
       ...cert,
@@ -136,6 +133,10 @@ export default function CertificatesAdminPage({
   const [modalOpen, setModalOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [selectedCert, setSelectedCert] = useState<Certificate | null>(null);
+
+  if (!handler) {
+    return <h1>No Handler Session Found</h1>;
+  }
 
   function generateUniqueCertId(existingIds: string[]): string {
     let id;

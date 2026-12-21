@@ -357,7 +357,7 @@ export default function FundPageClient({
 
           <div className="flex justify-center">
             {/* <MinecraftScene /> */}
-            <img src="/mc-img3.png" />
+            <img src="/mc-img3.png" alt="" />
           </div>
         </div>
       </section>
@@ -369,7 +369,7 @@ export default function FundPageClient({
         </h2>
         <div className="prose text-gray-600 leading-relaxed space-y-4 text-[15px]">
           <p>
-            r/alevel has always been about more than just exam help. It's a
+            r/alevel has always been about more than just exam help. It&apos;s a
             community — one where students from Pakistan, Sri Lanka, the UK,
             Nigeria, and dozens of other countries study together, stress
             together, and cheer each other on.

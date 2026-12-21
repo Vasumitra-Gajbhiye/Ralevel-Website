@@ -30,10 +30,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <main className="tracking-widest">
-      <Navigation variant="hero" />
-      <div className="pt-11">{children}</div>
+    <div className="tracking-normal">
+      <Navigation />
+      <main id="content" className="min-h-screen pt-[73px]">{children}</main>
       <ContactUs />
-    </main>
+    </div>
   );
 }

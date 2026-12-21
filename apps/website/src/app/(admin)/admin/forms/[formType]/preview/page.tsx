@@ -817,7 +817,7 @@ export default function FormPageClient() {
 
                     <p className="text-center text-sm text-muted-foreground max-w-md">
                       By submitting this application, you confirm that all
-                      information provided is accurate. We'll get back to you
+                      information provided is accurate. We&apos;ll get back to you
                       soon!
                     </p>
                   </div>

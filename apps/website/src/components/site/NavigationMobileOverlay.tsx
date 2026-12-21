@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { isNavItemActive, navItemsFor } from "./navigation-data";
+import { isNavItemActive, navListItems } from "./navigation-data";
 
 type NavigationMobileOverlayProps = {
   variant: "hero" | "default";
@@ -115,7 +115,7 @@ function HeroMobileOverlay({
               visible: { transition: { staggerChildren: 0.08 } },
             }}
           >
-            {navItemsFor(isSignedIn).map((item) => (
+            {navListItems.map((item) => (
               <motion.li
                 key={item.title}
                 variants={{
@@ -275,7 +275,7 @@ function DefaultMobileOverlay({
           }`}
         >
           <ul className="flex flex-col gap-2 p-6">
-            {navItemsFor(isSignedIn).map((item) => (
+            {navListItems.map((item) => (
               <li key={item.title}>
                 <Link
                   href={item.href}

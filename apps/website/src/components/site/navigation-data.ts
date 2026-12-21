@@ -1,27 +1,23 @@
-type NavItem = {
-  title: string;
-  href: string;
-  /** Shown only to signed-in visitors. */
-  signedIn?: boolean;
-};
-
-export const navListItems: readonly NavItem[] = [
+export const navListItems = [
   { title: "Home", href: "/" },
-  { title: "Certificates", href: "/certificates" },
   { title: "Resources", href: "/resources" },
+  { title: "Past papers", href: "/past-papers" },
   { title: "Flashcards", href: "/flashcards" },
-  { title: "My study", href: "/study", signedIn: true },
-  { title: "Scholarships", href: "/scholarships" },
-  { title: "Blogs", href: "/blogs" },
-  { title: "Apply", href: "/apply" },
+  { title: "Dashboard", href: "/dashboard" },
 ];
 
-/** The header links this visitor sees. */
-export const navItemsFor = (isSignedIn: boolean) =>
-  navListItems.filter((item) => !item.signedIn || isSignedIn);
+export const moreItems = [
+  { title: "Learn", href: "/learn" },
+  { title: "Revision notes", href: "/notes" },
+  { title: "Practice", href: "/mcq-practice" },
+  { title: "Scholarships", href: "/scholarships" },
+  { title: "Blogs", href: "/blogs" },
+  { title: "Certificates", href: "/certificates" },
+  { title: "Apply", href: "/apply" },
+  { title: "About us", href: "/about" },
+];
 
-/** Active on the item's own page and anything beneath it (except Home). */
 export function isNavItemActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/mcq-practice" && pathname === "/theory-practice") return true;
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }

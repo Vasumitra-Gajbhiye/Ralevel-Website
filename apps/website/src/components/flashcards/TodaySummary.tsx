@@ -40,7 +40,7 @@ export default function TodaySummary({ today }: { today: TodayResponse }) {
             className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100"
           >
             <div
-              className="h-full rounded-full bg-blue-600"
+              className="h-full rounded-full bg-sky-700"
               style={{ width: `${(today.doneToday / today.goal) * 100}%` }}
             />
           </div>
@@ -50,7 +50,7 @@ export default function TodaySummary({ today }: { today: TodayResponse }) {
         <p>
           {plural(today.dueNow, "more card")} due now ·{" "}
           {/* A full load, so the review page starts a new sitting. */}
-          <a href="/flashcards/review" className="font-medium text-blue-600 hover:underline">
+          <a href="/flashcards/review" className="font-medium text-sky-700 hover:underline">
             Review
           </a>
         </p>

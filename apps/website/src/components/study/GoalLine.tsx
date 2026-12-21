@@ -42,7 +42,7 @@ export default function GoalLine({ goal: saved, doneToday }: { goal: number; don
   const done = doneToday >= goal;
   return (
     <div className="text-sm text-slate-600">
-      <div className="flex items-baseline gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p>{done ? `Goal done · ${goal} cards` : `${doneToday} of ${goal} today`}</p>
         <button
           type="button"
@@ -60,10 +60,10 @@ export default function GoalLine({ goal: saved, doneToday }: { goal: number; don
           aria-valuemin={0}
           aria-valuemax={goal}
           aria-valuenow={doneToday}
-          className="mt-1.5 h-1 max-w-48 overflow-hidden rounded-full bg-slate-100"
+          className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100"
         >
           <div
-            className="h-full rounded-full bg-blue-600"
+            className="h-full rounded-full bg-sky-700"
             style={{ width: `${(doneToday / goal) * 100}%` }}
           />
         </div>
@@ -83,9 +83,9 @@ export default function GoalLine({ goal: saved, doneToday }: { goal: number; don
                 aria-checked={option === goal}
                 disabled={saving}
                 onClick={() => choose(option)}
-                className={`px-4 py-1.5 text-sm transition disabled:opacity-60 ${
+                className={`px-3 py-2.5 text-sm transition disabled:opacity-60 ${
                   option === goal
-                    ? "bg-blue-600 font-medium text-white"
+                    ? "bg-sky-700 font-medium text-white"
                     : "text-slate-700 hover:bg-slate-50"
                 }`}
               >

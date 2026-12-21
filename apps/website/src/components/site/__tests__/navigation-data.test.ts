@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { navItemsFor } from "../navigation-data";
+import { navListItems } from "../navigation-data";
 
-describe("navItemsFor", () => {
-  it("shows My study right after Flashcards when signed in", () => {
-    const titles = navItemsFor(true).map((item) => item.title);
-    expect(titles.slice(titles.indexOf("Flashcards"), titles.indexOf("Flashcards") + 2)).toEqual([
-      "Flashcards",
-      "My study",
-    ]);
-  });
-
-  it("hides My study when signed out", () => {
-    const signedOut = navItemsFor(false);
-    expect(signedOut.map((item) => item.href)).not.toContain("/study");
-    expect(signedOut).toHaveLength(navItemsFor(true).length - 1);
+describe("study navigation", () => {
+  it("places one study dashboard directly after Flashcards", () => {
+    const index = navListItems.findIndex((item) => item.href === "/flashcards");
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(navListItems[index + 1]).toEqual({
+      title: "Dashboard",
+      href: "/dashboard",
+    });
+    expect(
+      navListItems.filter(({ href }) =>
+        ["/study", "/dashboard"].includes(href),
+      ),
+    ).toHaveLength(1);
   });
 });

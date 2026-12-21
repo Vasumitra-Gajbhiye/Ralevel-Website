@@ -91,6 +91,35 @@ export async function getSubjectProgress(
   );
 }
 
+/** One student's started decks, most recently studied first. Only read the
+ * published card IDs for those decks, never drafts or the card bodies. */
+export async function getStudyProgress(userId: string, now = new Date()) {
+  await connectDB();
+  const rows = await FlashcardProgress.find({ userId }, { ...PROJECTION, lastReview: 1 })
+    .lean<(ProgressRow & { lastReview: Date })[]>();
+  if (!rows.length) return [];
+  const byDeck = Map.groupBy(rows, (row) => String(row.deckId));
+  const decks = await FlashcardDeck.find(
+    { _id: { $in: Array.from(byDeck.keys()) }, live: { $ne: null } },
+    { subject: 1, slug: 1, "live.title": 1, "live.cards.id": 1 },
+  ).lean<{_id: unknown; subject: string; slug: string; live: {title: string; cards: {id: string}[]}}[]>();
+  return decks.flatMap(({_id, slug, subject, live}) => {
+    const ids = new Set(live.cards.map(c=>c.id));
+    const current = byDeck.get(String(_id))!.filter(row=>ids.has(row.cardId));
+    if (!current.length) return [];
+    return [{
+      ...summarize(current, ids, now),
+      href: `/flashcards/${subject}/${slug}`,
+      title: live.title,
+      subject,
+      unseen: ids.size - current.length,
+      lastReview: current.reduce((latest, row) => Math.max(latest,row.lastReview.getTime()),0),
+    }];
+  }).sort((a,b)=>b.lastReview-a.lastReview);
+}
+
+export type StudyProgress = Awaited<ReturnType<typeof getStudyProgress>>[number];
+
 /** Rows looked at for the next due card, in case some are no longer live. */
 const NEXT_DUE_ROWS = 20;
 

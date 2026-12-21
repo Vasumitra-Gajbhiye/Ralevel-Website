@@ -1,3 +1,4 @@
+import type { Resource } from "@/lib/study-resources";
 import { cachedQuery } from "@/lib/data-cache";
 import connectDB from "@/lib/mongodb";
 import resources2Data from "@/models/resources2Data";
@@ -16,7 +17,9 @@ export async function getCachedResourceSlugs() {
     ["resources", "slugs"],
     async () => {
       await connectDB();
-      return resources2Data.find({}, { slug: 1, _id: 0 }).lean();
+      return resources2Data
+        .find({}, { slug: 1, _id: 0 })
+        .lean<{ slug: string }[]>();
     },
     { revalidate: 3600, tags: ["resources"] },
   );
@@ -42,7 +45,7 @@ export async function getCachedResourceBySlug(slug: string) {
       await connectDB();
       const resource = await resources2Data
         .findOne({ slug }, PUBLIC_RESOURCE_PROJECTION)
-        .lean();
+        .lean<(Resource & ResourceMeta) | null>();
       return resource;
     },
     { revalidate: 3600, tags: ["resources", `resource:${slug}`] },
