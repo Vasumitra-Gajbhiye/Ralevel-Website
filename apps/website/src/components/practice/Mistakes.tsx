@@ -225,7 +225,7 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
         </summary>
         <div className="px-4 pb-5 pt-1 sm:px-5">
           {item.hinted && status !== "cleared" && (
-            <p className="text-sm text-slate-600">You got the last one right with the hint, so there’s one more to try without it.</p>
+            <p className="text-sm text-slate-600">You got the last one right with the hint, so there’s one more to get right without it.</p>
           )}
           {status === "gap" && (
             <p className="text-sm text-slate-600">
@@ -239,7 +239,7 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
               <ArrowUpRight aria-hidden size={16} />
             </Link>
           </div>
-          {status === "later" && action && (
+          {status === "later" && action && !item.hinted && (
             <p className="mt-1 text-sm text-slate-600">Extra practice now won’t clear it. Your check is ready {dueDayWording(item.due, today)}.</p>
           )}
           {answers.length > 0 && (

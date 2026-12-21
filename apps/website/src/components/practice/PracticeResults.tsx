@@ -2,10 +2,12 @@
 
 import { type PracticeSession, results, type Results, type SessionItem } from "@/lib/course/practice/session";
 import type { Feedback, LessonRef } from "@/lib/course/practice/types";
+import { useStudy } from "@/components/study/StudyAccount";
 import { setupHref } from "@/lib/course/practice/urls";
 import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
 import Link from "next/link";
 import { type RefObject, useEffect, useRef } from "react";
+import Outcome from "./Outcome";
 import Question, { primary, quiet, secondary } from "./Question";
 import type { Practice } from "./usePracticeSession";
 
@@ -66,6 +68,7 @@ export default function PracticeResults({
 }) {
   const r = results(session);
   const { explain, feedback } = practice;
+  const { owner, behind } = useStudy();
   // Names the mix-up and what to read. A few small requests, only for misses.
   const wanted = r.missed.map((item) => item.ref.id).filter((id) => !feedback[id]).join();
   const ready = practice.busy !== "questions";
@@ -141,6 +144,8 @@ export default function PracticeResults({
         )}
       </section>
 
+      <Outcome session={session} />
+
       <h2 className="study-section mt-10">Your answers</h2>
       <ol className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200">
         {session.items.map((item) => {
@@ -207,7 +212,23 @@ export default function PracticeResults({
           </Link>
         )}
       </div>
-      <p className="mt-6 text-sm text-slate-600">Saved on this device.</p>
+      <p className="mt-6 text-sm text-slate-600">
+        {!practice.saving && !owner ? (
+          "Your browser is blocking saved progress, so this set will go when you leave."
+        ) : !owner ? (
+          <>
+            Saved on this device.{" "}
+            <Link href="/sign-in?redirect_url=/practice" className="font-medium text-sky-700 underline underline-offset-4">
+              Sign in
+            </Link>{" "}
+            to keep your work on all your devices.
+          </>
+        ) : behind ? (
+          "Saved on this device. We’ll add it to your account when you’re back online."
+        ) : (
+          "Saved to your account."
+        )}
+      </p>
     </>
   );
 }

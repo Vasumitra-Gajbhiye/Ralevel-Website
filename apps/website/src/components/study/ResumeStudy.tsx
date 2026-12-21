@@ -74,9 +74,8 @@ export function useRecentStudy() {
 
 type Recent = { title: string; path: string };
 
-/** The last page or lesson opened, whichever is newer. */
-function recent(owner: Owner): Recent | null {
-  const lesson = latestReading(loadReadings(owner));
+/** The last page opened in this tab, other than lessons, which keep their own place. */
+export function recentPage(): (Recent & { at?: number }) | null {
   try {
     const item = JSON.parse(sessionStorage.getItem(key) ?? "null");
     if (
@@ -84,13 +83,20 @@ function recent(owner: Owner): Recent | null {
       typeof item.path === "string" &&
       /^\/(learn|resources|flashcards)\/[\w/-]+(?:\?[\w%&=+.-]+)?(?:#[\w-]+)?$/.test(
         item.path,
-      ) &&
-      !(lesson && lesson.at > (Number(item.at) || 0))
+      )
     )
       return item;
   } catch {
     /* Browsing works without session storage. */
   }
+  return null;
+}
+
+/** The last page or lesson opened, whichever is newer. */
+function recent(owner: Owner): Recent | null {
+  const lesson = latestReading(loadReadings(owner));
+  const page = recentPage();
+  if (page && !(lesson && lesson.at > (Number(page.at) || 0))) return page;
   return lesson && { title: readingLabel(lesson), path: lesson.path };
 }
 

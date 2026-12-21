@@ -2,6 +2,7 @@ import LessonFooter from "@/components/course/LessonFooter";
 import LessonReader from "@/components/course/lesson/LessonReader";
 import PracticeLink from "@/components/practice/PracticeLink";
 import RememberLesson from "@/components/course/RememberLesson";
+import TrackLesson from "@/components/course/TrackLesson";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
@@ -144,6 +145,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
         title={topicDoc.title}
         sections={Object.fromEntries((lesson?.sections ?? []).map((s) => [s.id, s.title]))}
       />
+      <TrackLesson course={id} topic={topicId} view="full" />
       {breadcrumb}
       <h1 className="study-title">{topicDoc.title}</h1>
       <div className="mt-8">

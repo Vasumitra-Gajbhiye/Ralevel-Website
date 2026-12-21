@@ -7,19 +7,20 @@ import { CHECK_PREFIX } from "@/lib/study/sync-types";
 import type { AttemptInput } from "./record";
 import { loadChecks, loadSessions, type PracticeSession, type SessionItem } from "./session";
 
-export type LoggedAnswer = AttemptInput & { at: number; day: string };
+export type LoggedAnswer = AttemptInput & { course: string; at: number; day: string };
 
-const LOG_KEY = "ralevel.practiceLog";
+export const LOG_KEY = "ralevel.practiceLog";
 /** Far more than one browser is likely to need before signing in. */
 const MAX = 400;
 
 export const localToday = (now: number) => localDay(new Date(now), browserTimeZone() ?? "UTC");
 
-export function toAnswer(set: string, item: SessionItem): LoggedAnswer[] {
+function toAnswer(course: string, set: string, item: SessionItem): LoggedAnswer[] {
   const { attempt, ref, retryOf } = item;
   if (!attempt) return [];
   return [
     {
+      course,
       submission: attempt.submission,
       set,
       id: ref.id,
@@ -38,6 +39,7 @@ const isLogged = (value: unknown): value is LoggedAnswer => {
   const a = value as LoggedAnswer | null;
   return (
     !!a &&
+    typeof a.course === "string" &&
     typeof a.submission === "string" &&
     typeof a.set === "string" &&
     typeof a.id === "string" &&
@@ -59,19 +61,19 @@ function read(): LoggedAnswer[] {
   }
 }
 
-export function logAnswer(set: string, item: SessionItem) {
+export function logAnswer(course: string, set: string, item: SessionItem) {
   try {
     const known = read();
-    const fresh = toAnswer(set, item).filter((a) => !known.some((k) => k.submission === a.submission));
+    const fresh = toAnswer(course, set, item).filter((a) => !known.some((k) => k.submission === a.submission));
     if (fresh.length) localStorage.setItem(LOG_KEY, JSON.stringify([...known, ...fresh].slice(-MAX)));
   } catch {
     /* Practice works without storage. */
   }
 }
 
-/** Everything a guest has answered here, oldest first, including in sets from before the log. */
+/** Everything a guest has answered here, oldest first, including what an older set still holds. */
 export function loadLog(): LoggedAnswer[] {
-  const from = (set: string, session: PracticeSession) => session.items.flatMap((item) => toAnswer(set, item));
+  const from = (set: string, session: PracticeSession) => session.items.flatMap((item) => toAnswer(session.course, set, item));
   const all = [
     ...read(),
     ...loadSessions(null).flatMap((s) => from(s.id, s)),
@@ -80,4 +82,3 @@ export function loadLog(): LoggedAnswer[] {
   return [...new Map(all.map((a) => [a.submission, a])).values()].sort((a, b) => a.at - b.at);
 }
 
-export const clearLog = () => localStorage.removeItem(LOG_KEY);

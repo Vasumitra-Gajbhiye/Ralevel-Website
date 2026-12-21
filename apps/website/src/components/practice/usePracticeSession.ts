@@ -28,6 +28,7 @@ import { clientNow } from "@/lib/study/clock";
 import { SYNCED_EVENT } from "@/lib/study/device";
 import { enqueue } from "@/lib/study/outbox";
 import { browserTimeZone } from "@/lib/study/owner";
+import { recordStudyDay } from "@/lib/study-days";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Works on plain http too, such as a phone opening a local preview. */
@@ -265,7 +266,8 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
       const set = stored.current.setId(started!);
       if (!owner) {
         const saved = (next ?? stored.current.load(started!.id))?.items.find((i) => i.ref.id === id);
-        if (saved) logAnswer(set, saved);
+        if (saved) logAnswer(started!.course, set, saved);
+        recordStudyDay(null);
       } else if (!result.saved) {
         // Marked, but the account couldn't take it. It goes with the next sync.
         const { ref, hint, retryOf } = item;

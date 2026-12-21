@@ -74,8 +74,33 @@ function One({ bank, question: q }: { bank: QuestionBank; question: Question }) 
 }
 
 /** Every current question with its answer and marking, for a Physics reviewer. */
-export default function Questions({ banks, points }: { banks: readonly QuestionBank[]; points: Record<string, string[]> }) {
-  return banks.map((bank) => {
+export default function Questions({
+  banks,
+  points,
+  gaps,
+}: {
+  banks: readonly QuestionBank[];
+  points: Record<string, string[]>;
+  /** Missed ideas with no new question left, or null when they couldn't be read. */
+  gaps: { skill: string; title: string; students: number }[] | null;
+}) {
+  const waiting = !gaps ? (
+    <p className="text-sm text-slate-500">Couldn’t check which ideas need another question.</p>
+  ) : gaps.length ? (
+    <div className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">
+      <p className="font-medium">Students are waiting for a new question on:</p>
+      <ul className="mt-1 list-disc pl-5">
+        {gaps.map(({ skill, title, students }) => (
+          <li key={skill}>
+            {title}, {plural(students, "student")}
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : (
+    <p className="text-sm text-slate-500">No student is waiting for a new question.</p>
+  );
+  const lists = banks.map((bank) => {
     const questions = currentQuestions(bank);
     const uncovered = (points[bank.topicId] ?? []).filter((id) => !questions.some((q) => q.points[0] === id));
     return (
@@ -92,6 +117,7 @@ export default function Questions({ banks, points }: { banks: readonly QuestionB
                 <>
                   {q.id} <span className="font-normal text-slate-500">revision {q.revision}</span>
                   {Object.values(bank.checks).includes(q.id) && <span className="font-normal text-slate-500"> · in the lesson</span>}
+                  {Object.values(bank.reserves).includes(q.id) && <span className="font-normal text-slate-500"> · kept for a later day</span>}
                 </>
               }
               aside={<StatusPill status={q.review.status} />}
@@ -103,4 +129,10 @@ export default function Questions({ banks, points }: { banks: readonly QuestionB
       </div>
     );
   });
+  return (
+    <>
+      {waiting}
+      {lists}
+    </>
+  );
 }

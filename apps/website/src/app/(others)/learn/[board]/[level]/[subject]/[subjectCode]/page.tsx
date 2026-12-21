@@ -4,7 +4,9 @@ import EditionPicker from "@/components/course/EditionPicker";
 import StartCard from "@/components/course/StartCard";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
+import MistakesLink from "@/components/practice/MistakesLink";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
+import { practiceEntry } from "@/lib/course/practice/bank";
 import { publishedLessons, viewChapters, type CourseView } from "@/lib/course/view";
 import { getSubjectPathsForStaticParams } from "@/lib/data/curriculum";
 import type { Metadata } from "next";
@@ -54,6 +56,9 @@ export default async function CoursePage({ params, searchParams }: Props) {
       <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           <StartCard courseId={view.id} lessons={publishedLessons(viewChapters(view).flatMap((c) => c.topics))} />
+          {course.entry && practiceEntry(course.entry.edition.key) && (
+            <MistakesLink course={course.entry.edition.key} className="mt-4" />
+          )}
           <div className="mt-8">
             <CourseOutline courseId={view.id} stages={view.stages} />
           </div>

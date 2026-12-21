@@ -4,11 +4,13 @@ import { DEFAULT_SIZE, SET_SIZES } from "@/lib/course/practice/pick";
 import { loadSeen, loadSessions, type PracticeSession, setItems, unfinished } from "@/lib/course/practice/session";
 import type { QuestionSummary } from "@/lib/course/practice/types";
 import { sessionHref, startHref } from "@/lib/course/practice/urls";
+import KeepGuestWork from "@/components/study/KeepGuestWork";
 import { useStudy } from "@/components/study/StudyAccount";
 import { SYNCED_EVENT } from "@/lib/study/device";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
+import MistakesLink from "./MistakesLink";
 import { placeIn } from "./PracticeLink";
 import { primary, secondary } from "./Question";
 
@@ -87,6 +89,8 @@ export default function PracticeSetup({
         </p>
       ))}
 
+      <KeepGuestWork className="mt-6" />
+
       {resume && (
         <section
           aria-label="Continue"
@@ -109,6 +113,8 @@ export default function PracticeSetup({
           </Link>
         </section>
       )}
+
+      <MistakesLink course={course.key} className="mt-6" />
 
       <section aria-labelledby="course" className="mt-8 rounded-2xl border border-slate-200 p-5 sm:p-6">
         <h2 id="course" className="study-section">

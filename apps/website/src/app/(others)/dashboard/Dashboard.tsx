@@ -7,10 +7,9 @@ import {
   Layers,
   Plus,
   Settings2,
-  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   Dialog,
   DialogClose,
@@ -20,14 +19,21 @@ import {
 } from "@/components/ui/dialog";
 import SavedSections from "@/components/course/SavedSections";
 import { useSavedSections } from "@/components/course/useSavedSections";
+import { useNotebook } from "@/components/practice/useNotebook";
 import { SubjectIcon, useSaved } from "@/components/study/SubjectGrid";
 import { StudyFilter } from "@/components/study/Library";
-import { useRecentStudy } from "@/components/study/ResumeStudy";
+import KeepGuestWork from "@/components/study/KeepGuestWork";
+import SubjectEvidence from "@/components/study/SubjectEvidence";
+import type { Notebook } from "@/lib/course/practice/notebook-types";
+import { MAX_REVIEW } from "@/lib/course/practice/pick";
+import { reviewHref } from "@/lib/course/practice/urls";
 import { resolveSaved, type SavedLesson } from "@/lib/course/saved";
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import { plural } from "@/lib/flashcards/browse";
 import type { StudyProgress } from "@/lib/flashcards/stats";
-import { nextAction, type DashboardSubject } from "@/lib/study-dashboard";
+import { suggestions, type DashboardSubject } from "@/lib/study-dashboard";
+import UpNext, { useSuggestionState } from "./UpNext";
+import { useNewDay, useStudyPlan } from "./useStudyPlan";
 import WeeklyGoal from "./WeeklyGoal";
 
 type Props = {
@@ -41,12 +47,23 @@ type Props = {
   dailyGoal: ReactNode;
   subjectProgress: ReactNode;
   progress: StudyProgress[] | null;
+  /** The course with practice, and what the account has missed in it. */
+  practice?: { course: string; subject: string; notebook: Notebook | null };
 };
+
+/** Waits this long for what a student missed before suggesting something else. */
+const PATIENCE = 2500;
 
 const textLink =
   "inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline";
 const action =
   "inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800";
+
+/** "2.1 Equations of motion", or how many topics a set covers. */
+function topicTitle(lessons: SavedLesson[], course: string | undefined, topics: string[]) {
+  if (topics.length !== 1) return `${topics.length} topics`;
+  return lessons.find((l) => l.course === course && l.topicId === topics[0])?.title ?? topics[0];
+}
 
 export default function Dashboard({
   account,
@@ -59,11 +76,20 @@ export default function Dashboard({
   progress,
   dailyGoal,
   subjectProgress,
+  practice,
 }: Props) {
   const { saved, toggle, failed } = useSaved();
   const { saved: savedDecks } = useSaved("ralevel.savedDecks");
   const { saved: savedSections, toggle: toggleSection, failed: sectionsFailed } = useSavedSections();
-  const { last } = useRecentStudy();
+  const plan = useStudyPlan(practice?.course);
+  const { notebook, failed: notebookFailed } = useNotebook(practice?.course, { initial: practice?.notebook });
+  const { state: choices, skip, follow } = useSuggestionState();
+  const [waited, setWaited] = useState(false);
+  useNewDay();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaited(true), PATIENCE);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [picker, setPicker] = useState(false);
   const [query, setQuery] = useState("");
   const selected = [
@@ -81,7 +107,43 @@ export default function Dashboard({
       (d) => d.href === href && !progress?.some((p) => p.href === href),
     ),
   );
-  const next = nextAction(progress ?? [], last, bookmarked[0], selected[0]);
+  const settled = !!plan && !!choices && !!savedSections && (!practice || !!notebook || notebookFailed || waited);
+
+  const readIn = (lesson: SavedLesson) =>
+    Object.hasOwn(plan?.marks[lesson.course.split("/").slice(0, 3).join("/")] ?? {}, lesson.topicId);
+  const unread = selected.flatMap((s) => savedLessons.filter((l) => l.subject === s.slug && !readIn(l)));
+  const due = (notebook?.items ?? []).filter((item) => item.status === "due").slice(0, MAX_REVIEW);
+  const list = suggestions({
+    progress: progress ?? [],
+    cardsDone: choices?.cardsDone,
+    set: plan?.set && { ...plan.set, topic: topicTitle(savedLessons, practice?.course, plan.set.topics) },
+    mistakes: practice &&
+      notebook && {
+        due,
+        today: notebook.today,
+        href: reviewHref({
+          course: practice.course,
+          topics: [...new Set(due.map((item) => item.topicId))],
+          review: due.map((item) => item.skill),
+        }),
+      },
+    lesson: plan?.lesson,
+    recent: plan?.recent,
+    savedSection: sections.find((s) => !s.removed),
+    savedDeck: bookmarked[0],
+    next: unread[0] && {
+      title: unread[0].title,
+      href: unread[0].href,
+      subject: subjects.find((s) => s.slug === unread[0].subject)!.subject,
+    },
+    subject: selected[0],
+  });
+  const evidence = (slug: string) => {
+    const lessons = savedLessons.filter((l) => l.subject === slug);
+    const own = practice?.subject === slug;
+    if (!settled || (!lessons.length && !own)) return null;
+    return <SubjectEvidence read={lessons.filter(readIn).length} lessons={lessons.length} notebook={own ? notebook : null} />;
+  };
   const options = subjects.filter((s) => matchesStudyQuery(s.subject, query));
   const openPicker = () => {
     setQuery("");
@@ -111,34 +173,16 @@ export default function Dashboard({
           </Link>
         )}
       </div>
+      <KeepGuestWork className="mb-5" />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="relative isolate flex min-w-0 flex-col items-start justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-sky-50 via-cyan-50 to-sky-200 p-6 sm:px-10 sm:py-8">
-          <div
-            aria-hidden
-            className="absolute inset-0 -z-10 opacity-40 [background-image:radial-gradient(#0e91b5_0.9px,transparent_1px)] [background-size:17px_17px] [mask-image:linear-gradient(115deg,transparent_42%,black)]"
-          />
-          <p className="flex items-center gap-2 text-sm font-semibold text-sky-800">
-            <Sparkles size={17} />
-            Up next
-          </p>
-          <h2 className="mt-3 max-w-full break-words text-2xl font-semibold tracking-tight sm:text-3xl">
-            {next.title}
-          </h2>
-          <p className="mb-5 mt-2 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">
-            {next.detail}
-          </p>
-          {next.href === "#subjects" ? (
-            <button onClick={openPicker} className={action}>
-              {next.action}
-              <Plus size={17} />
-            </button>
-          ) : (
-            <Link className={action} href={next.href}>
-              {next.action}
-              <ArrowRight size={17} />
-            </Link>
-          )}
-        </section>
+        <UpNext
+          suggestions={list}
+          settled={settled}
+          skipped={choices?.skipped ?? []}
+          onSkip={skip}
+          onFollow={follow}
+          onChooseSubjects={openPicker}
+        />
         {account ? (
           (dailyGoal ?? (
             <p
@@ -149,7 +193,7 @@ export default function Dashboard({
             </p>
           ))
         ) : (
-          <WeeklyGoal />
+          <WeeklyGoal practice={!!practice} />
         )}
       </div>
       <div className="mt-8 grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-5">
@@ -216,6 +260,7 @@ export default function Dashboard({
                           </Link>
                         )}
                       </div>
+                      {evidence(s.slug)}
                       {sectionsFor(s.slug).length > 0 && (
                         <SavedSections
                           id={s.slug === firstSaved ? "saved" : undefined}
@@ -266,6 +311,9 @@ export default function Dashboard({
               </>
             )}
             {sectionsFailed && <p role="status" className="mt-3 text-sm text-slate-600">Your browser is blocking saved sections.</p>}
+            {practice && !selected.some((s) => s.slug === practice.subject) && (
+              <div className="mt-4 empty:hidden">{evidence(practice.subject)}</div>
+            )}
             {unlisted.length > 0 && (
               <div className="mt-4">
                 <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} />

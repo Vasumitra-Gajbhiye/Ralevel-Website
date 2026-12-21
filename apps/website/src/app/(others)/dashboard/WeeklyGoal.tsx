@@ -5,7 +5,7 @@ import { Check, Target } from "lucide-react";
 import { localDay, studyWeek } from "@/lib/study-dashboard";
 import { readWeek, saveWeek, type WeekLog } from "@/lib/study-days";
 
-export default function WeeklyGoal({ account }: { account?: string }) {
+export default function WeeklyGoal({ account, practice }: { account?: string; /** Whether practice answers count too. */ practice?: boolean }) {
   const [now, setNow] = useState<Date>();
   const [log, setLog] = useState<WeekLog>({ goal: 3, days: [] });
   const [failed, setFailed] = useState(false);
@@ -100,7 +100,7 @@ export default function WeeklyGoal({ account }: { account?: string }) {
       <p className="mt-4 text-xs leading-relaxed text-slate-500">
         {failed
           ? "Changes can’t be saved in this browser."
-          : "Tap a day to log study on this device. Finished flashcard sessions count automatically."}
+          : `Tap a day to log study on this device. ${practice ? "Flashcards and practice questions" : "Finished flashcard sessions"} count automatically.`}
       </p>
     </section>
   );

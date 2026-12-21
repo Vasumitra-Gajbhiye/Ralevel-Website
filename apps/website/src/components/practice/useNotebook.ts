@@ -24,19 +24,25 @@ export function useNotebook(
   const [notebook, setNotebook] = useState(initial);
   const [failed, setFailed] = useState(false);
   const latest = useRef(initial);
-  const turn = useRef(0);
+  /** Only the newest request may change the page. */
+  const [turn] = useState({ count: 0 });
 
   const load = useCallback(async () => {
     if (!course) return;
-    const mine = ++turn.current;
+    const mine = ++turn.count;
     const settle = (next: Notebook | null, failed = false) => {
-      if (mine !== turn.current) return;
+      if (mine !== turn.count) return;
       if (next) setNotebook((latest.current = next));
       setFailed(failed);
     };
     const today = localToday(clientNow());
     try {
-      const answers = owner ? undefined : loadLog().slice(-MAX_ANSWERS);
+      const answers = owner
+        ? undefined
+        : loadLog()
+            .filter((a) => a.course === course)
+            .slice(-MAX_ANSWERS)
+            .map(({ course: _, ...answer }) => answer);
       // Nothing answered yet, so there is nothing to ask the server.
       if (answers && !answers.length) return settle({ today, items: [], evidence: { answered: 0, right: 0 } });
       settle(
@@ -51,7 +57,7 @@ export function useNotebook(
     } catch {
       settle(null, true);
     }
-  }, [course, detail, explicitEdition, owner]);
+  }, [course, detail, explicitEdition, owner, turn]);
 
   // An account's answers from other devices, or from offline, arrive first.
   const go = ready && synced;
@@ -66,11 +72,11 @@ export function useNotebook(
     window.addEventListener(SYNCED_EVENT, onSynced);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
-      turn.current++;
+      turn.count++;
       window.removeEventListener(SYNCED_EVENT, onSynced);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [go, load]);
+  }, [go, load, turn]);
 
   return { notebook, failed: failed && !notebook, stale: failed && !!notebook, reload: load };
 }

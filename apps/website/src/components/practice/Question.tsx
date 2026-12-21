@@ -5,6 +5,7 @@ import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import { describeMotion } from "@/lib/course/motion-graph";
 import { parseNumber } from "@/lib/course/practice/number";
 import type { SessionItem } from "@/lib/course/practice/session";
+import { track } from "@/lib/course/track";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
 import { ArrowUpRight, Check, ChevronDown, Lightbulb, X } from "lucide-react";
 import Link from "next/link";
@@ -91,8 +92,12 @@ export default function Question({
     onChange: (next: AnswerInput) => practice.draft(id, next),
   };
 
+  const opened = (part: "solution" | "explanation") =>
+    attempt && track("practice_feedback_opened", { course: practice.session?.course, id: attempt.submission, part });
+
   return (
-    <div>
+    // What a student chooses or types is never recorded by analytics.
+    <div className="ph-no-capture">
       <form
         ref={form}
         noValidate
@@ -174,6 +179,11 @@ export default function Question({
 
       {feedback && (
         <div className="mt-6">
+          {practice.elsewhere[id] && (
+            <p role="status" className="mb-3 text-sm text-slate-600">
+              You’d already answered this on another device, so that answer is the one that counts.
+            </p>
+          )}
           <div
             className={
               "rounded-2xl px-4 py-4 sm:px-5 " + (feedback.correct ? "bg-emerald-50" : "bg-amber-50")
@@ -198,12 +208,22 @@ export default function Question({
                 <Html html={feedback.answer} />
               </div>
             )}
-            <Link href={feedback.explain.href} onClick={onLeave} className={`${quiet} mt-1`}>
+            {!review && !feedback.correct && feedback.later && (
+              <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow.</p>
+            )}
+            <Link
+              href={feedback.explain.href}
+              onClick={(event) => {
+                opened("explanation");
+                onLeave?.(event);
+              }}
+              className={`${quiet} mt-1`}
+            >
               Read “{feedback.explain.title}”
               <ArrowUpRight aria-hidden size={16} />
             </Link>
           </div>
-          <details className="group/solution mt-2">
+          <details className="group/solution mt-2" onToggle={(event) => event.currentTarget.open && opened("solution")}>
             <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
               Worked solution
               <ChevronDown aria-hidden size={17} className="group-open/solution:rotate-180 motion-safe:transition-transform" />

@@ -19,8 +19,13 @@ import {
   type OverviewSubject,
 } from "@/lib/flashcards/stats";
 import { getCourses, getSavedLessons } from "@/lib/course/catalogue";
+import { practiceEntries } from "@/lib/course/practice/bank";
+import { accountNotebook } from "@/lib/course/practice/notebook";
 import { matchCourses } from "@/lib/course/view";
 import { profileCourses } from "@/lib/profile-courses";
+import { studyNow } from "@/lib/study/clock-server";
+import { localDay } from "@/lib/study/days";
+import { getSettings } from "@/lib/study/settings";
 import { matchCourse } from "@/lib/study-dashboard";
 import Dashboard from "./Dashboard";
 
@@ -38,15 +43,21 @@ export default async function DashboardPage() {
     getStudySubjects(),
     getStudyDecks(),
   ]);
-  const now = new Date();
-  const [profile, progress, today, nextDue] = session
+  const now = await studyNow();
+  // One course has practice for now.
+  const [practice] = practiceEntries();
+  const [profile, progress, today, nextDue, notebook] = session
     ? await Promise.all([
         getUserProfile(),
         getStudyProgress(session.userData.id, now).catch(() => null),
         getToday(session.userData.id, now).catch(() => null),
         getNextDue(session.userData.id, now).catch(() => null),
+        practice &&
+          getSettings(session.userData.id)
+            .then(({ timeZone }) => accountNotebook(session.userData.id, practice, { today: localDay(now, timeZone) }))
+            .catch(() => null),
       ])
-    : [null, [], null, null];
+    : [null, [], null, null, null];
 
   // Use the same live cards for subject totals and the deck list.
   const bySubject = Map.groupBy(progress ?? [], (deck) => deck.subject);
@@ -118,6 +129,13 @@ export default async function DashboardPage() {
         name,
       }))}
       progress={progress}
+      practice={
+        practice && {
+          course: practice.edition.key,
+          subject: practice.edition.subject,
+          notebook: notebook ?? null,
+        }
+      }
       dailyGoal={
         today && (
           <TodaySection
