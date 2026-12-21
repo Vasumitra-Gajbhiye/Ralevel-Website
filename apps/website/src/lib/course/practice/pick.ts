@@ -71,7 +71,11 @@ export function pickSimilar(
   return oldest ? { question: oldest, seen: "repeat" } : null;
 }
 
-/** New questions on the ideas behind these ones, taking turns between ideas. */
+/**
+ * New questions on the ideas behind these ones, taking turns between ideas.
+ * When every one has been answered, the ones answered longest ago come back,
+ * marked as repeats. The questions just missed are used only if nothing else is left.
+ */
 export function pickLike(
   pool: readonly QuestionSummary[],
   ids: readonly string[],
@@ -79,7 +83,11 @@ export function pickLike(
   random: Random,
 ): Picked[] {
   const skills = new Set(pool.filter((q) => ids.includes(q.id)).map((q) => q.skill));
-  return pickSet(pool.filter((q) => skills.has(q.skill)), { seen: [...seen, ...ids], count }, random);
+  const same = pool.filter((q) => skills.has(q.skill));
+  const picked = pickSet(same, { seen: [...seen, ...ids], count }, random);
+  if (picked.length) return picked;
+  const others = same.filter((q) => !ids.includes(q.id));
+  return pickSet(others.some((q) => !q.reserve) ? others : same, { seen, count, repeats: true }, random).map((p) => ({ ...p, seen: "repeat" }));
 }
 
 /**

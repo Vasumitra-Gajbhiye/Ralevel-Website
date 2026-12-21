@@ -3,7 +3,7 @@ import type { LessonRevision } from "@/lib/course/lessons/types";
 import type { LessonView } from "@/lib/course/urls";
 import TrackLesson from "@/components/course/TrackLesson";
 import LessonCheck from "@/components/practice/LessonCheck";
-import type { PublicQuestion } from "@/lib/course/practice/types";
+import type { PlacedCheck } from "@/lib/course/practice/types";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -42,14 +42,14 @@ export default function LessonReader({
   glossary: Glossary;
   breadcrumb: ReactNode;
   footer: ReactNode;
-  /** One question for the end of a section, by section ID. */
-  checks?: Record<string, PublicQuestion | null>;
+  /** Questions placed in each section, by section ID. */
+  checks?: Record<string, PlacedCheck[]>;
   practiceHref?: string;
   explicitEdition?: boolean;
 }) {
   const lessonTitle = `${lesson.topicId} ${lesson.title}`;
   const unchecked = revision.sections.filter((s) => (s.review ?? revision.review).status !== "approved");
-  const questions = revision.sections.some((s) => checks[s.id] && !checks[s.id]!.approved);
+  const questions = revision.sections.some((s) => checks[s.id]?.some((c) => !c.question.approved));
   return (
     <LessonPosition courseId={courseId} topicId={lesson.topicId} title={lesson.title} view={view} sections={rail.sections}>
       <div className="mx-auto grid w-full max-w-[1200px] px-5 pb-16 pt-8 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-x-14 lg:px-8">
@@ -75,7 +75,22 @@ export default function LessonReader({
           {revision.sections.map((section) => {
             const plan = lesson.sections.find((s) => s.id === section.id);
             if (!plan) return null;
-            const check = checks[section.id];
+            const ids = section.blocks.map((b) => b.id);
+            const last = ids.at(-1);
+            const own = view === "full" ? (checks[section.id] ?? []) : [];
+            // One that ends the section is open. Those along the way stay folded, so the notes read straight through.
+            const inside = own.filter((c) => c.after && c.after !== last && ids.includes(c.after));
+            const card = ({ question, title }: PlacedCheck, folded: boolean) => (
+              <LessonCheck
+                key={question.id}
+                course={lesson.course}
+                question={question}
+                sectionTitle={plan.title}
+                title={title}
+                folded={folded}
+                explicitEdition={explicitEdition}
+              />
+            );
             const place = { course: lesson.course, topicId: lesson.topicId, revision: section.revision ?? revision.revision };
             return (
               <section
@@ -93,17 +108,15 @@ export default function LessonReader({
                 {view === "quick" ? (
                   <QuickSectionBody quick={section.quick} glossary={glossary} />
                 ) : (
-                  <FullSection id={section.id} blocks={section.blocks} glossary={glossary} />
+                  <FullSection
+                    id={section.id}
+                    blocks={section.blocks}
+                    glossary={glossary}
+                    after={Object.fromEntries(inside.map((c) => [c.after!, card(c, true)]))}
+                  />
                 )}
-                {view === "full" && check && (
-                  <div className="mt-8">
-                    <LessonCheck
-                      course={lesson.course}
-                      question={check}
-                      sectionTitle={plan.title}
-                      explicitEdition={explicitEdition}
-                    />
-                  </div>
+                {own.length > inside.length && (
+                  <div className="mt-8 space-y-6">{own.filter((c) => !inside.includes(c)).map((c) => card(c, false))}</div>
                 )}
                 <div className="mt-6 flex max-w-[42rem] flex-wrap items-start justify-between gap-x-6">
                   {view === "full" ? (

@@ -4,6 +4,7 @@ import "server-only";
 
 import type { CourseEntry } from "../registry";
 import type { QuestionBank } from "../questions/types";
+import { checkRefs } from "../questions/placed";
 import { questionBanks } from "../questions";
 import { latestRevision, revisionOf, shownRevision, statusOf, type Item, type Origin, type QuestionBody, type Status } from "./types";
 
@@ -78,7 +79,7 @@ export function listRows(entry: CourseEntry, items: readonly Item[], reports: Re
         sectionTitle: plan?.title ?? "Other",
         // A draft can be half written, so nothing in it is certain.
         points: question ? (Array.isArray(body?.points) ? body.points.map(String) : []) : (plan?.points ?? []),
-        ...(question && Object.values(bank?.checks ?? {}).includes(item.ref) && { use: "In the lesson" }),
+        ...(question && bank && checkRefs(bank).includes(item.ref) && { use: "In the lesson" }),
         ...(question && Object.values(bank?.reserves ?? {}).includes(item.ref) && { use: "Kept for a later day" }),
         status: statusOf(item),
         revision: item.draft ? latestRevision(item) + 1 : latestRevision(item),

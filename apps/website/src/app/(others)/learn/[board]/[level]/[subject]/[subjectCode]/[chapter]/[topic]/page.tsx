@@ -9,7 +9,7 @@ import MarkdownRenderer from "@/components/MarkdownRenderer";
 import { sectionAnchors } from "@/lib/course/adapter";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
 import { liveCourse } from "@/lib/course/content/live";
-import { sectionCheck, summaries } from "@/lib/course/practice/bank";
+import { sectionChecks, summaries } from "@/lib/course/practice/bank";
 import { setupHref } from "@/lib/course/practice/urls";
 import { getLesson } from "@/lib/course/server";
 import { FULL_COURSE_LEVEL, lessonUrl } from "@/lib/course/urls";
@@ -131,7 +131,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
         }}
         breadcrumb={breadcrumb}
         footer={footer}
-        checks={Object.fromEntries(revision.sections.map(({ id }) => [id, sectionCheck(live, topicId, id)]))}
+        checks={Object.fromEntries(revision.sections.map(({ id }) => [id, sectionChecks(live, topicId, id)]))}
         practiceHref={practice ? setupHref(practice) : undefined}
         explicitEdition={explicitEdition || undefined}
       />

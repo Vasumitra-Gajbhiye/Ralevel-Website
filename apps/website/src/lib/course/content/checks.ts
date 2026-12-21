@@ -1,4 +1,5 @@
 import katex from "katex";
+import { chartProblems, gradientAt, regions, type MotionChart } from "../chart";
 import type { LessonBlock, MotionGraph } from "../lessons/types";
 import { motion, T_MAX, V_MAX } from "../motion-graph";
 import { evaluate } from "../practice/calculator";
@@ -117,11 +118,56 @@ function checkGraph(findings: Finding[], prefix: string, g: MotionGraph) {
 const asQuestion = (ref: string, body: QuestionBody): Question =>
   ({ ...body, id: ref, revision: 1, course: "cambridge/physics/9702/2025-2027", topicId: "0.0", review: { status: "unverified", note: "" } }) as Question;
 
+/** What a drawn graph's highlight shows, worked out from the graph. */
+export function chartAnswer(chart: MotionChart, reveal: "area" | "gradient", prompt: string): { kind: string; value: number; unit: "m" | "m/s" | "m/s2" } | null {
+  if (reveal === "gradient") {
+    if (!chart.tangent || chart.shows === "acceleration") return null;
+    const speed = chart.shows === "displacement";
+    return { kind: speed ? "a velocity of" : "an acceleration of", value: gradientAt(chart, chart.tangent.at), unit: speed ? "m/s" : "m/s2" };
+  }
+  if (chart.shows !== "velocity") return null;
+  const total = /\bdistance\b/i.test(asking(prompt)) && !/displacement/i.test(asking(prompt));
+  const value = regions(chart).reduce((sum, r) => sum + (total ? Math.abs(r.area) : r.area), 0);
+  return { kind: total ? "a distance of" : "a displacement of", value, unit: "m" };
+}
+
+function checkCharts(findings: Finding[], body: QuestionBody) {
+  const problem = (field: string, message: string) => findings.push({ level: "problem", field, message });
+  if (body.chart && body.graph) problem("chart", "Use one graph, not two.");
+  for (const message of body.chart ? chartProblems(body.chart) : []) problem("chart", message);
+  if (body.format === "choice") {
+    const drawn = body.choices.filter((c) => c.chart);
+    if (drawn.length && drawn.length < body.choices.length) problem("choices", "Give every choice a graph, or none of them.");
+    const axes = drawn.map(({ chart }) => JSON.stringify([chart!.shows, chart!.time, chart!.values]));
+    if (new Set(axes).size > 1) problem("choices", "Graphs that are choices must share the same axes.");
+    body.choices.forEach((c, i) => {
+      for (const message of c.chart ? chartProblems(c.chart) : []) problem(`choices.${i}.chart`, message);
+    });
+  }
+  if (!body.chart || !body.reveal || chartProblems(body.chart).length) return;
+
+  const expected = chartAnswer(body.chart, body.reveal, body.prompt);
+  if (!expected) {
+    problem("reveal", body.reveal === "gradient" ? "Only a graph with a tangent can highlight a gradient." : "Only a velocity–time graph can highlight an area.");
+    return;
+  }
+  const right = body.format === "choice" ? body.choices.findIndex((c) => c.id === body.answer) : -1;
+  const shown = body.format === "number" ? { value: body.answer.value } : right < 0 ? null : parseShownNumber(body.choices[right].md);
+  const unit = body.format === "number" ? body.answer.unit : right < 0 ? null : shownUnit(body.choices[right].md);
+  if (!shown) return;
+  if ((unit && UNITS[unit].dimension !== UNITS[expected.unit].dimension) || Math.abs(shown.value * (unit ? UNITS[unit].si : 1) - expected.value) > 1e-6) {
+    problem(
+      body.format === "number" ? "answer.value" : `choices.${right}.md`,
+      `The graph gives ${expected.kind} ${Number(expected.value.toPrecision(4))} ${UNITS[expected.unit].label}, which doesn’t match the answer.`,
+    );
+  }
+}
+
 function checkQuestionGraph(findings: Finding[], body: QuestionBody) {
   if (body.graph && !body.reveal) {
     findings.push({ level: "problem", field: "reveal", message: "Choose whether to highlight the area or gradient on the graph." });
   }
-  if (!body.graph && body.reveal) {
+  if (!body.graph && !body.chart && body.reveal) {
     findings.push({ level: "problem", field: "reveal", message: "Remove the graph highlight, because this question has no graph." });
   }
   if (!body.graph) return;
@@ -370,6 +416,7 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
   }
 
   checkQuestionGraph(findings, body);
+  checkCharts(findings, body);
 
   const mdFields: [string, string][] = [
     ["prompt", body.prompt],

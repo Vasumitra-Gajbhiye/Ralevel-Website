@@ -148,7 +148,7 @@ function PartRow({ part, topicId }: { part: Part; topicId: string }) {
         {part.items.map((item, i) => (
           <Link
             key={item.ref}
-            href={itemHref({ ...item, topicId })}
+            href={`${itemHref({ ...item, topicId })}${part.block ? `#${part.block}` : ""}`}
             className="inline-flex min-h-11 items-center font-medium text-sky-700 hover:underline"
           >
             {part.items.length > 1 ? `Open ${i + 1}` : "Open"}

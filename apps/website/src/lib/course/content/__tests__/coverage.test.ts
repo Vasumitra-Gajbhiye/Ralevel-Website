@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { questionBanks } from "../../questions";
+import { checkRefs } from "../../questions/placed";
 import { findEntry } from "../../registry";
 import { inFilter, pointCoverage, reviewTime } from "../coverage";
 import { seedItems } from "../seeds";
-import type { Item } from "../types";
+import type { Item, SectionBody } from "../types";
 import { approve, hideItem } from "../workflow";
 import { at, reviewer } from "./helpers";
 
@@ -34,8 +35,33 @@ describe("pointCoverage", () => {
     expect(points.some((p) => p.ready)).toBe(true);
   });
 
+  it("has everything written for all nine points of 2.1", () => {
+    for (const point of cover(seeds)) {
+      const missing = point.parts.filter((p) => p.key !== "cards" && p.state === "missing").map((p) => p.key);
+      expect(missing, point.id).toEqual([]);
+    }
+    expect(cover(approveAll(seeds)).every((p) => p.ready)).toBe(true);
+  });
+
+  it("counts a lesson question only for the point it is about", () => {
+    const [robot] = bank.checks["motion-graphs"].filter((c) => c.question === "p21-tangent-cyclist");
+    const without = { ...bank, checks: { ...bank.checks, "motion-graphs": bank.checks["motion-graphs"].filter((c) => c !== robot) } };
+    const points = pointCoverage(entry, without, approveAll(seeds), "2.1");
+    expect(points.filter((p) => !p.ready).map((p) => p.id)).toEqual(["2.1.4"]);
+  });
+
+  it("notices when the block that teaches a point is gone", () => {
+    const items = seeds.map((item) => {
+      if (item.ref !== "free-fall") return item;
+      return { ...item, revisions: item.revisions.map((r) => ({ ...r, body: { ...r.body, blocks: (r.body as SectionBody).blocks.filter((b) => b.id !== "sample-readings") } })) } as Item;
+    });
+    const point = cover(items).find((p) => p.id === "2.1.8")!;
+    expect(point.parts.find((p) => p.key === "example")!.state).toBe("missing");
+    expect(point.parts.find((p) => p.key === "notes")!.state).toBe("waiting");
+  });
+
   it("never counts the question kept for later, or the one in the lesson, as practice", () => {
-    const kept = new Set([...Object.values(bank.checks), ...Object.values(bank.reserves)]);
+    const kept = new Set([...checkRefs(bank), ...Object.values(bank.reserves)]);
     for (const point of cover(seeds)) {
       const practice = point.parts.find((p) => p.key === "practice")!;
       expect(practice.items.some((i) => kept.has(i.ref))).toBe(false);

@@ -1,11 +1,14 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { compareSyllabusIds } from "../ids";
+import { lessonRevisions } from "../lessons";
 import { LEGACY_ROUTES } from "../legacy-routes";
 import { COURSE_ENTRIES } from "../registry";
 import { isSectionId } from "../urls";
-import { entry } from "./fixtures";
+import { entry, KEY } from "./fixtures";
+
+vi.mock("server-only", () => ({}));
 
 const { edition, associations } = entry;
 const topics = edition.chapters.flatMap((chapter) => chapter.topics.map((topic) => ({ chapter, topic })));
@@ -98,6 +101,18 @@ describe("associations", () => {
     expect([...taught].sort(compareSyllabusIds)).toEqual(
       Array.from({ length: 9 }, (_, i) => `2.1.${i + 1}`),
     );
+  });
+
+  it("names the block that explains, and the one that shows, every 2.1 point", () => {
+    const plan = associations.lessons.find((l) => l.topicId === "2.1")!;
+    const lesson = lessonRevisions(KEY).find((l) => l.topicId === "2.1")!;
+    expect(Object.keys(plan.evidence!).sort(compareSyllabusIds)).toEqual(Array.from({ length: 9 }, (_, i) => `2.1.${i + 1}`));
+    for (const [point, { section, explain, example }] of Object.entries(plan.evidence!)) {
+      expect(plan.sections.find((s) => s.id === section)!.points, point).toContain(point);
+      const blocks = lesson.sections.find((s) => s.id === section)!.blocks;
+      expect(blocks.map((b) => b.id), point).toContain(explain);
+      expect(["example", "figure", "steps", "motion-graph"], point).toContain(blocks.find((b) => b.id === example)?.kind);
+    }
   });
 
   it("maps headings only to sections that exist", () => {

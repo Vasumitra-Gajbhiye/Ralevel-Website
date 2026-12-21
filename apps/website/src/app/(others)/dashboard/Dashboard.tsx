@@ -147,6 +147,14 @@ export default function Dashboard({
     if (!settled || (!course.length && !own)) return null;
     return <SubjectEvidence read={course.filter(readIn).length} lessons={course.length} notebook={own ? notebook : null} title={title} />;
   };
+  // Work in a subject that isn't in the student's list. Before they have a list, it comes first.
+  const strayEvidence = practice && !selected.some((s) => s.slug === practice.subject) ? evidence(practice.subject, nameOf(practice.subject)) : null;
+  const outsideList = (strayEvidence || unlisted.length > 0) && (
+    <div className={`space-y-4 ${selected.length ? "mt-4" : "mb-5"}`}>
+      {strayEvidence}
+      {unlisted.length > 0 && <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} />}
+    </div>
+  );
   const options = subjects.filter((s) => matchesStudyQuery(s.subject, query));
   const openPicker = () => {
     setQuery("");
@@ -277,6 +285,8 @@ export default function Dashboard({
               </ul>
             ) : (
               <>
+                {outsideList}
+                {outsideList && <h3 className="mb-3 mt-8 text-sm font-semibold text-slate-700">Add a subject</h3>}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {[
                     "mathematics",
@@ -314,12 +324,7 @@ export default function Dashboard({
               </>
             )}
             {sectionsFailed && <p role="status" className="mt-3 text-sm text-slate-600">Your browser is blocking saved sections.</p>}
-            {practice && !selected.some((s) => s.slug === practice.subject) && evidence(practice.subject, nameOf(practice.subject))}
-            {unlisted.length > 0 && (
-              <div className="mt-4">
-                <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} />
-              </div>
-            )}
+            {selected.length > 0 && outsideList}
             {unmatched.length > 0 && (
               <p className="mt-3 text-sm text-slate-600">
                 No resources yet for {unmatched.join(", ")}.

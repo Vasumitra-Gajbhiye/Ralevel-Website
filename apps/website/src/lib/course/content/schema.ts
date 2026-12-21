@@ -10,6 +10,15 @@ const id = z.string().regex(/^[a-z][a-z0-9-]{0,47}$/, "Use lowercase letters, nu
 const finite = z.number().finite();
 
 const graph = z.object({ start: finite, end: finite, duration: finite }).strict();
+const chart = z
+  .object({
+    shows: z.enum(["displacement", "velocity", "acceleration"]),
+    points: z.array(z.object({ t: finite, y: finite, gradient: finite.optional() }).strict()).min(2).max(12),
+    time: z.object({ max: finite, step: finite }).strict(),
+    values: z.object({ min: finite, max: finite, step: finite }).strict(),
+    tangent: z.object({ at: finite, from: finite, to: finite }).strict().optional(),
+  })
+  .strict();
 const step = z.object({ title: text(200), md: text(4000) }).strict();
 const steps = z.array(step).min(1).max(12);
 
@@ -25,7 +34,7 @@ const block = z.discriminatedUnion("kind", [
     .object({
       id: id.optional(),
       kind: z.literal("figure"),
-      figure: z.enum(["journey", "three-graphs", "secant-tangent", "free-fall-apparatus", "projectile"]),
+      figure: z.enum(["journey", "three-graphs", "secant-tangent", "free-fall-apparatus", "projectile", "area-split", "launch"]),
       caption: text(1000),
     })
     .strict(),
@@ -68,6 +77,7 @@ const written = {
   marks: z.number().int().min(1).max(20),
   prompt: text(4000),
   graph: graph.optional(),
+  chart: chart.optional(),
   reveal: z.enum(["area", "gradient"]).optional(),
   hint: text(1000),
   right: text(2000),
@@ -77,7 +87,7 @@ const written = {
 };
 const unit = z.enum(Object.keys(UNITS) as [UnitId, ...UnitId[]]);
 const choiceId = z.enum(["a", "b", "c", "d"]);
-const choice = z.object({ id: choiceId, md: text(1000), reply: text(2000).optional(), misconception: id.optional() }).strict();
+const choice = z.object({ id: choiceId, md: text(1000), chart: chart.optional(), reply: text(2000).optional(), misconception: id.optional() }).strict();
 
 export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("format", [
   z
@@ -104,6 +114,9 @@ export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("for
     })
     .strict(),
 ]);
+
+/** A graph in a half-written draft, kept only when it is whole. */
+export const readChart = (value: unknown) => chart.safeParse(value).data;
 
 export const bodySchema = (kind: ItemKind) => (kind === "section" ? sectionSchema : questionSchema);
 

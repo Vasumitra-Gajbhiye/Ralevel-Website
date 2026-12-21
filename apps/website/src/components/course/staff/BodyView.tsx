@@ -1,5 +1,6 @@
 import { FullSection, QuickSectionBody } from "@/components/course/lesson/LessonBlocks";
 import { Units } from "@/components/course/lesson/Units";
+import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import type { QuestionBody, SectionBody } from "@/lib/course/content/types";
 import { describeMotion } from "@/lib/course/motion-graph";
@@ -31,6 +32,13 @@ export function QuestionView({ body: q, mixUps = {} }: { body: QuestionBody; mix
             <VelocityTimeChart id="staff-graph" graph={q.graph} show={q.reveal ?? null} label="Velocity–time graph" description={describeMotion(q.graph)} />
           </figure>
         )}
+        {q.chart && (
+          <figure className="max-w-[420px]">
+            <MotionChart id="staff-chart" chart={q.chart} show={q.reveal ?? null} />
+            <figcaption className="text-center text-sm text-slate-600">Time / s</figcaption>
+            <ChartValues charts={[q.chart]} />
+          </figure>
+        )}
       </Part>
       {q.format === "choice" ? (
         <Part title="Choices and replies">
@@ -42,6 +50,11 @@ export function QuestionView({ body: q, mixUps = {} }: { body: QuestionBody; mix
                   <div className="flex gap-3">
                     <span className="font-semibold text-slate-900">{c.id.toUpperCase()}</span>
                     <div className="min-w-0 flex-1 text-slate-900">
+                      {c.chart && (
+                        <div className="mb-1 max-w-[280px]">
+                          <MotionChart id={`staff-choice-${c.id}`} chart={c.chart} size="choice" decorative />
+                        </div>
+                      )}
                       <Md>{c.md}</Md>
                       {right && <p className="mt-1 text-xs font-medium text-emerald-800">Right answer</p>}
                     </div>

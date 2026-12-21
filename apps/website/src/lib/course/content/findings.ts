@@ -5,6 +5,7 @@ export type Finding = { level: "problem" | "warning"; message: string; field?: s
 const FIELDS: Readonly<Record<string, string>> = {
   prompt: "Question",
   graph: "Graph",
+  chart: "Graph",
   reveal: "Graph highlight",
   answer: "Answer",
   units: "Units",

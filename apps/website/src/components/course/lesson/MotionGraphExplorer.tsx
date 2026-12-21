@@ -35,8 +35,8 @@ const sameGraph = (a: MotionGraph, b: MotionGraph) =>
 
 const RESULTS = [
   { label: "Acceleration", hint: "Gradient", unit: "m s⁻²", key: "acceleration" },
-  { label: "Displacement", hint: "Signed area", unit: "m", key: "displacement" },
-  { label: "Distance", hint: "Total area", unit: "m", key: "distance" },
+  { label: "Displacement", hint: "Area above the axis − area below", unit: "m", key: "displacement" },
+  { label: "Distance", hint: "Area above the axis + area below", unit: "m", key: "distance" },
 ] as const;
 
 function Results({ graph, compare }: { graph: MotionGraph; compare: MotionGraph | null }) {
@@ -128,7 +128,10 @@ export default function MotionGraphExplorer({
   const tried = sameGraph(graph, { ...first, end: prediction.next.end });
 
   useEffect(() => {
-    if (exploring) feedback.current?.focus({ preventScroll: true });
+    if (!exploring) return;
+    feedback.current?.focus({ preventScroll: true });
+    // The choices are gone, so the page has moved up. Keep the verdict clear of the bars at the top.
+    feedback.current?.scrollIntoView({ block: "nearest" });
   }, [exploring]);
 
   // Reads the result once the student pauses, not at every step of a slider.
@@ -179,21 +182,30 @@ export default function MotionGraphExplorer({
           : prediction.intro}
         </Units>
       </p>
-      <div className="grid items-start gap-x-8 gap-y-5 xl:grid-cols-[minmax(0,1fr)_292px]">
-        <figure className="min-w-0">
-          <VelocityTimeChart
-            id={id}
-            svgRef={svg}
-            graph={graph}
-            compare={compare}
-            show={show}
-            label={compare ? "Velocity–time graphs A and B" : "Velocity–time graph"}
-            description={compare ? `Graph A: ${describeMotion(compare)} Graph B: ${inWords}` : inWords}
-            onGrab={exploring ? grab : undefined}
-          />
-          <figcaption className="text-center text-sm text-slate-600">Time / s</figcaption>
+      <div className="space-y-5 xl:grid xl:grid-cols-[minmax(0,1fr)_292px] xl:items-start xl:gap-x-8 xl:gap-y-5 xl:space-y-0">
+        {/* On a phone the graph stays under the bars, so a change made further down can be seen. */}
+        <div className="contents xl:block xl:min-w-0">
+          <figure
+            className={
+              exploring
+                ? "z-10 bg-white pb-1 max-md:border-b max-md:border-slate-100 max-md:[@media(min-height:700px)]:sticky max-md:[@media(min-height:700px)]:top-[126px]"
+                : undefined
+            }
+          >
+            <VelocityTimeChart
+              id={id}
+              svgRef={svg}
+              graph={graph}
+              compare={compare}
+              show={show}
+              label={compare ? "Velocity–time graphs A and B" : "Velocity–time graph"}
+              description={compare ? `Graph A: ${describeMotion(compare)} Graph B: ${inWords}` : inWords}
+              onGrab={exploring ? grab : undefined}
+            />
+            <figcaption className="text-center text-sm text-slate-600">Time / s</figcaption>
+          </figure>
           <MotionReadings graph={graph} compare={compare} />
-        </figure>
+        </div>
 
         {!exploring ? (
           <MotionPrediction
@@ -209,7 +221,7 @@ export default function MotionGraphExplorer({
             <div
               ref={feedback}
               tabIndex={-1}
-              className="space-y-3 rounded-xl bg-sky-50 p-4 text-sm leading-relaxed text-slate-700 focus:!outline-none"
+              className="scroll-mt-40 max-md:[@media(min-height:700px)]:scroll-mt-[400px] space-y-3 rounded-xl bg-sky-50 p-4 text-sm leading-relaxed text-slate-700 focus:!outline-none"
             >
               {answer !== null && (
                 <p>

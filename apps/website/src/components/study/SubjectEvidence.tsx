@@ -31,7 +31,7 @@ export default function SubjectEvidence({
     <div
       className={
         "flex basis-full flex-wrap items-center gap-x-4 text-sm text-slate-600" +
-        (title ? " mt-4 rounded-2xl border border-slate-200 px-5 py-3" : "")
+        (title ? " rounded-2xl border border-slate-200 px-5 py-3" : "")
       }
     >
       {title && <h3 className="basis-full font-semibold tracking-tight text-slate-900">{title}</h3>}

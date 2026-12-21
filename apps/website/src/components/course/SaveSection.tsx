@@ -1,7 +1,8 @@
 "use client";
 
 import { Bookmark } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useStudy } from "@/components/study/StudyAccount";
 import { useSavedSections } from "./useSavedSections";
 
@@ -24,7 +25,7 @@ export default function SaveSection({
 }) {
   const { owner } = useStudy();
   const { isSaved, toggle, failed } = useSavedSections();
-  const [message, setMessage] = useState("");
+  const router = useRouter();
   const saved = isSaved(course, topicId, section);
   const label = "Save " + sectionTitle;
   return (
@@ -36,7 +37,9 @@ export default function SaveSection({
         title={saved ? "Remove from saved sections" : owner ? "Save this section" : "Save on this device"}
         onClick={() => {
           const ok = toggle({ course, topicId, section, revision, title: sectionTitle, lesson: lessonTitle });
-          setMessage(ok ? (saved ? "Removed." : owner ? "Saved." : "Saved on this device.") : "");
+          if (!ok) return;
+          if (saved) toast("Removed from your saved sections.");
+          else toast.success("Saved. Find it on your dashboard.", { action: { label: "Open", onClick: () => router.push("/dashboard#saved") } });
         }}
         className={
           "grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sky-50 hover:text-sky-700 " +
@@ -45,9 +48,6 @@ export default function SaveSection({
       >
         <Bookmark size={19} fill={saved ? "currentColor" : "none"} aria-hidden />
       </button>
-      <span role="status" className="sr-only">
-        {message}
-      </span>
       {failed && <span role="alert" className="text-xs text-slate-600">Your browser is blocking saved sections.</span>}
     </>
   );

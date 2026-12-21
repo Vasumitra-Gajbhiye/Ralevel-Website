@@ -15,7 +15,7 @@ export type SectionBody = {
   quick: { points: string[]; trap: string; recall: QuickSection["recall"] };
 };
 
-type Written = "skill" | "points" | "difficulty" | "marks" | "prompt" | "graph" | "reveal" | "hint" | "right" | "solution" | "explain";
+type Written = "skill" | "points" | "difficulty" | "marks" | "prompt" | "graph" | "chart" | "reveal" | "hint" | "right" | "solution" | "explain";
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** A question without its identity, revision or review, which the item holds. */

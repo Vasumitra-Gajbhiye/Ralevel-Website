@@ -11,30 +11,42 @@ import type { PublicQuestion } from "@/lib/course/practice/types";
 import { startHref } from "@/lib/course/practice/urls";
 import { SYNCED_EVENT } from "@/lib/study/device";
 import { CHECK_PREFIX } from "@/lib/study/sync-types";
+import { Check as CheckIcon, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Question, { primary, quiet, SimilarButton } from "./Question";
 import { usePracticeSession } from "./usePracticeSession";
 
 /**
- * One question at the end of a lesson section. It is part of the page, so it
- * can be read without scripts.
+ * One question inside a lesson, straight after the part it checks. It is part
+ * of the page, so it can be read without scripts. `folded` keeps one in the
+ * middle of a section to a single line until it's wanted.
  */
 export default function LessonCheck(props: Props) {
   const { owner } = useStudy();
   return <Check key={owner ?? "guest"} {...props} />;
 }
 
-type Props = { course: string; question: PublicQuestion; sectionTitle: string; explicitEdition?: boolean };
+type Props = {
+  course: string;
+  question: PublicQuestion;
+  sectionTitle: string;
+  /** What it checks, in a few words. */
+  title: string;
+  folded?: boolean;
+  explicitEdition?: boolean;
+};
 
 function Check({
   course,
   question,
   sectionTitle,
+  title,
+  folded = false,
   explicitEdition,
 }: Props) {
   const { owner, ready } = useStudy();
-  const place = `${course}/${question.topicId}#${question.section}`;
+  const place = `${course}/${question.topicId}#${question.section}/${question.id}`;
   const { id, revision, order } = question;
   const [first] = useState<PracticeSession>(() =>
     newSession(
@@ -94,14 +106,16 @@ function Check({
       </p>
     );
   }
-  return (
-    <section aria-label={`Check yourself: ${sectionTitle}`} className="max-w-[42rem] rounded-2xl border border-slate-200 p-4 sm:p-6">
+  const extra = item.retryOf ? (item.seen === "new" ? "A similar question" : "Repeat question") : null;
+  const answered = session.items[0].attempt;
+  const body = (
+    <>
       <h3
         ref={heading}
         tabIndex={-1}
-        className="mb-3 scroll-mt-36 text-sm font-medium text-sky-700 focus:!outline-none"
+        className={folded && !extra ? "sr-only" : "mb-3 scroll-mt-36 text-sm font-medium text-sky-700 focus:!outline-none"}
       >
-        {!item.retryOf ? "Check yourself" : item.seen === "new" ? "A similar question" : "Repeat question"}
+        {extra ?? `Check yourself: ${title}`}
       </h3>
       {current ? (
         <Question
@@ -140,6 +154,31 @@ function Check({
       <noscript>
         <p className="mt-3 text-sm text-slate-600">Checking an answer needs JavaScript.</p>
       </noscript>
-    </section>
+    </>
+  );
+  if (!folded) {
+    return (
+      <section aria-label={`Check yourself: ${title}`} className="max-w-[42rem] rounded-2xl border border-slate-200 p-4 sm:p-6">
+        {body}
+      </section>
+    );
+  }
+  return (
+    <details className="group/check max-w-[42rem] rounded-2xl border border-slate-200 open:pb-4 sm:open:pb-6">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 text-base hover:bg-sky-50 sm:px-6 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1 leading-snug text-slate-900">
+          <span className="font-medium text-sky-700">Check yourself</span>
+          <span className="block">{title}</span>
+        </span>
+        {answered && (
+          <span className={`inline-flex shrink-0 items-center gap-1.5 text-sm font-medium ${answered.correct ? "text-emerald-800" : "text-slate-600"}`}>
+            {answered.correct && <CheckIcon aria-hidden size={16} />}
+            {answered.correct ? "Right" : "Answered"}
+          </span>
+        )}
+        <ChevronDown aria-hidden size={18} className="shrink-0 text-slate-500 group-open/check:rotate-180 motion-safe:transition-transform" />
+      </summary>
+      <div className="px-4 pt-3 sm:px-6">{body}</div>
+    </details>
   );
 }

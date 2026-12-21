@@ -1,5 +1,6 @@
 import { STAFF_BASE } from "@/lib/course/content/staff-urls";
 import Link from "next/link";
+import TabList from "./TabList";
 import type { ReactNode } from "react";
 
 const TABS = [
@@ -7,11 +8,12 @@ const TABS = [
   { id: "coverage", label: "Coverage", href: `${STAFF_BASE}/coverage` },
   { id: "reports", label: "Reports", href: `${STAFF_BASE}/reports` },
   { id: "drafts", label: "AI drafts", href: `${STAFF_BASE}/drafts` },
+  { id: "pilot", label: "Student test", href: `${STAFF_BASE}/pilot` },
 ] as const;
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2";
 
-/** The four staff pages for one course. */
+/** The staff pages for one course. */
 export default function Frame({
   tab,
   years,
@@ -42,7 +44,7 @@ export default function Frame({
         </div>
         {action}
       </header>
-      <nav aria-label="Physics 9702" className="mt-5 flex overflow-x-auto border-b sm:gap-x-1 border-slate-200">
+      <TabList label="Physics 9702">
         {TABS.map(({ id, label, href }) => (
           <Link
             key={id}
@@ -61,7 +63,7 @@ export default function Frame({
             )}
           </Link>
         ))}
-      </nav>
+      </TabList>
       <div className="mt-6">{children}</div>
     </div>
   );

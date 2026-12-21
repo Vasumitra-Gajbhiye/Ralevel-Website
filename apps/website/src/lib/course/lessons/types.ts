@@ -5,7 +5,7 @@ import type { Review } from "../types";
 // as full notes or quick revision. Text is Markdown with $maths$. A glossary
 // term is written [displacement](glossary:displacement).
 
-export type FigureId = "journey" | "three-graphs" | "secant-tangent" | "free-fall-apparatus" | "projectile";
+export type FigureId = "journey" | "three-graphs" | "secant-tangent" | "free-fall-apparatus" | "projectile" | "area-split" | "launch";
 
 /** Straight-line velocity change. Velocities in m/s, duration in seconds. */
 export type MotionGraph = { start: number; end: number; duration: number };

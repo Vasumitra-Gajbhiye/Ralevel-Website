@@ -15,6 +15,7 @@ import { grade } from "./grade";
 import { toHtml } from "./html";
 import type { Notebook, NotebookAnswer, NotebookItem } from "./notebook-types";
 import { mark, readAttempts, seenQuestions, withKinds, type AttemptInput, type StoredAttempt } from "./record";
+import type { Choice } from "../questions/types";
 import { lessonUrl } from "../urls";
 import { isUnitId, UNITS } from "./units";
 
@@ -73,6 +74,8 @@ export function buildNotebook(
   return { today, items, evidence };
 }
 
+const mineOf = ({ md, chart }: Choice) => ({ html: toHtml(md), ...(chart && { chart }) });
+
 function describe(entry: LiveCourse, a: StoredAttempt, explicitEdition: boolean): NotebookAnswer[] {
   const found = find(entry.banks, a.question, a.revision);
   if (!found || found.withdrawn) return [];
@@ -87,9 +90,10 @@ function describe(entry: LiveCourse, a: StoredAttempt, explicitEdition: boolean)
       question: a.question,
       prompt: toHtml(question.prompt),
       ...(question.graph && { graph: question.graph }),
+      ...(question.chart && { chart: question.chart }),
       mine:
         question.format === "choice"
-          ? { html: toHtml(question.choices.find((c) => c.id === choice)!.md) }
+          ? mineOf(question.choices.find((c) => c.id === choice)!)
           : { text: text.trim() + typedUnit },
       correct: result.correct,
       hint: a.hint,

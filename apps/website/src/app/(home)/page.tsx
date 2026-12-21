@@ -1,6 +1,8 @@
+import DueToday from "@/components/practice/DueToday";
 import ResumeStudy from "@/components/study/ResumeStudy";
 import StudyModeCards from "@/components/learn/StudyModeCards";
 import SubjectGrid from "@/components/study/SubjectGrid";
+import { practiceEntries } from "@/lib/course/practice/bank";
 import { getStudyCatalogue } from "@/lib/data/study";
 import { getCachedResourcesHomepage } from "@/lib/data/resources-homepage";
 import { ArrowRight } from "lucide-react";
@@ -16,12 +18,14 @@ export default async function Home() {
     getStudyCatalogue(),
     getCachedResourcesHomepage(),
   ]);
+  const [practice] = practiceEntries();
   return (
     <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
       <Hero catalogue={catalogue} />
       <div className="mt-5">
         <StudyModeCards />
       </div>
+      {practice && <DueToday course={practice.edition.key} />}
       <ResumeStudy />
       <section className="mt-10">
         <div className="mb-4 flex items-center justify-between gap-2">

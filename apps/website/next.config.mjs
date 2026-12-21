@@ -32,8 +32,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BOARD_ROUTE_PATTERN =
   "cambridge|edexcel-uk|edexcel-ial|aqa|ocr|wjec";
 
+// For the student test, `next dev -H 0.0.0.0` lets a phone on the same Wi-Fi
+// open the local site. Only home and office network addresses are allowed.
+const pilotOnDevice = process.env.NODE_ENV === "development" && process.env.PHYSICS_9702_PILOT === "local";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(pilotOnDevice && {
+    allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
+    // Next's badge covers buttons at phone width.
+    devIndicators: false,
+  }),
   output: "standalone",
   // Bypass dev bundles that older builds marked immutable for a year.
   deploymentId: process.env.NODE_ENV === "development" ? "local" : undefined,

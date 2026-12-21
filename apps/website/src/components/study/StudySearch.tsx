@@ -47,7 +47,9 @@ export default function StudySearch({
   // New results: highlight the first and scroll back to the top.
   useEffect(() => {
     setActive(results[0]?.href ?? "");
-    list.current?.scrollTo?.({ top: 0 });
+    // cmdk first scrolls to the item that was highlighted before, so wait for that.
+    const frame = requestAnimationFrame(() => list.current?.scrollTo?.({ top: 0 }));
+    return () => cancelAnimationFrame(frame);
   }, [results]);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
