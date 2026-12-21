@@ -4,6 +4,7 @@ import Diff from "@/components/course/staff/Diff";
 import PhonePreview from "@/components/course/staff/PhonePreview";
 import { Pill, StatusPill, card, onDay, plural, primary, secondary } from "@/components/course/staff/ui";
 import { checkBody, checkContext, glossarySlugs } from "@/lib/course/content/staff";
+import { fieldName } from "@/lib/course/content/findings";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE, editHref, itemHref, previewHref } from "@/lib/course/content/staff-urls";
@@ -231,7 +232,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
             next={nextRow ? itemHref(nextRow) : STAFF_BASE}
           />
         ) : (
-          <p className="mt-8 rounded-2xl border border-slate-200 px-5 py-4 text-sm text-slate-600">Someone with Course approval decides on this version.</p>
+          <p className="mt-8 rounded-2xl border border-slate-200 px-5 py-4 text-sm text-slate-600">Someone who can approve lessons decides on this version.</p>
         ))}
     </Shell>
   );
@@ -291,7 +292,7 @@ function Evidence({ findings, current }: { findings: ReturnType<typeof checkBody
                 <TriangleAlert aria-hidden size={16} className={`mt-1 shrink-0 ${f.level === "problem" ? "text-rose-600" : "text-amber-600"}`} />
                 <span>
                   {f.level === "problem" && <strong className="font-semibold">Must fix. </strong>}
-                  {f.message}
+                  {fieldName(f)}
                 </span>
               </li>
             ))}

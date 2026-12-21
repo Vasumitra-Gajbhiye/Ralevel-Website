@@ -48,7 +48,7 @@ export default function Frame({
             key={id}
             href={href}
             aria-current={id === tab ? "page" : undefined}
-            className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 rounded-t-md border-b-2 px-2 text-sm sm:px-3 font-medium ${focus} focus-visible:ring-inset ${
+            className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-1.5 text-sm sm:px-3 font-medium ${focus} focus-visible:ring-inset ${
               id === tab ? "border-sky-700 text-sky-800" : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >

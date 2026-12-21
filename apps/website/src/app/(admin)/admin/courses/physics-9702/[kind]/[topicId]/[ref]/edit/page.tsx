@@ -48,7 +48,7 @@ export default async function EditCourseItemPage({ params }: { params: Promise<P
   const compare = live
     ? { label: "what students have now", body: plain(live.body) }
     : latest
-      ? { label: "the latest revision", body: plain(latest.body) }
+      ? { label: "the latest version", body: plain(latest.body) }
       : null;
 
   const me = session?.userData?.id;

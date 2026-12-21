@@ -219,7 +219,7 @@ function BlockFields({ block, onChange, base, focusKey }: { block: LessonBlock; 
         <>
           <TextField
             label="Formula"
-            hint={`Written in LaTeX without $ signs, such as v = u + at or s = \\frac{(u+v)}{2}t.`}
+            hint={`Write maths without $ signs, such as v = u + at or s = \\frac{(u+v)}{2}t.`}
             rows={2}
             value={block.tex}
             onChange={(tex) => patch({ tex })}

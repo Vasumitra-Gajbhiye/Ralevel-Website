@@ -438,7 +438,7 @@ function Issues({ report }: { report: CourseReport }) {
             {issues.map((issue, i) => (
               <li key={`${issue.ref}-${i}`} className="break-words text-sm text-slate-700">
                 <span className="font-mono text-xs text-slate-900">{issue.ref}</span>
-                <span className="text-slate-400"> — </span>
+                <span className="text-slate-400"> · </span>
                 {issue.detail}
               </li>
             ))}

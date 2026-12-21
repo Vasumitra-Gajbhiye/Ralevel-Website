@@ -180,11 +180,11 @@ function Graph({ body, set, many }: { body: QuestionBody; set: Setter; many: Man
           <p className="text-sm text-slate-600">A straight line from the start velocity to the end velocity.</p>
           <GraphNumbers graph={g} onChange={(next) => set(["graph"], next)} />
           <SelectField
-            label="After answering, show"
+            label="Highlight on the graph after answering"
             hint="Needed before you send it for review."
             value={body.reveal ?? ""}
             onChange={(v) => set(["reveal"], v || undefined)}
-            empty="Nothing yet"
+            empty="Choose one"
             options={[
               { value: "area", label: "The area under the line" },
               { value: "gradient", label: "The gradient of the line" },
@@ -289,7 +289,7 @@ function NumberFields({
         mono
       />
       <TextField
-        label="The sum behind the answer"
+        label="The sum behind the answer (optional)"
         hint="The site works this out too, and stops you if it disagrees."
         placeholder="(600 - 200) / 80"
         value={body.sum ?? ""}

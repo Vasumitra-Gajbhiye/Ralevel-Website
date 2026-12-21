@@ -301,9 +301,9 @@ export default function Editor(props: EditorProps) {
           </div>
 
           {wide ? (
-            <aside aria-label="Source and preview" className="sticky top-4 max-h-[calc(100dvh-8rem)] space-y-8 overflow-y-auto pb-4 pr-1">
+            <aside aria-label="Syllabus and preview" className="sticky top-4 max-h-[calc(100dvh-2rem)] space-y-8 overflow-y-auto pb-4 pr-1">
               <section className="space-y-3">
-                <h2 className="text-sm font-semibold text-slate-900">Source</h2>
+                <h2 className="text-sm font-semibold text-slate-900">Check it against</h2>
                 {sourceView}
               </section>
               <section className="space-y-3">
@@ -315,7 +315,7 @@ export default function Editor(props: EditorProps) {
           ) : (
             <div className="space-y-3">
               <details className="rounded-2xl border border-slate-200 bg-white">
-                <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-slate-900">Source</summary>
+                <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-slate-900">Check it against</summary>
                 <div className="px-4 pb-4">{sourceView}</div>
               </details>
               <details className="rounded-2xl border border-slate-200 bg-white" onToggle={(e) => setPreviewOpen(e.currentTarget.open)}>
@@ -329,7 +329,7 @@ export default function Editor(props: EditorProps) {
           )}
         </div>
 
-        <div className="sticky bottom-3 z-20 space-y-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:p-4">
+        <div className="sticky bottom-3 z-20 space-y-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur sm:p-4 xl:mr-[28rem]">
           {reviewing && (
             <div className="max-h-[50vh] space-y-4 overflow-y-auto">
               <div className="space-y-1.5">

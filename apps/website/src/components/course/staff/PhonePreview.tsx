@@ -11,7 +11,7 @@ export default function PhonePreview({ full, quick, title }: { full: string; qui
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-slate-900">What a student sees</h2>
+        <h2 className="text-sm font-semibold text-slate-900">Preview of this version</h2>
         <a href={src} target="_blank" rel="noreferrer" className={quiet}>
           Open
           <span className="sr-only"> in a new tab</span>
@@ -19,7 +19,7 @@ export default function PhonePreview({ full, quick, title }: { full: string; qui
         </a>
       </div>
       {quick && (
-        <div className="mb-3 mt-1 hidden gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium xl:flex">
+        <div className="mb-3 mt-1 flex gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
           {(["full", "quick"] as const).map((v) => (
             <button
               key={v}

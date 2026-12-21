@@ -75,7 +75,7 @@ export default async function DraftsPage() {
           </div>
         )
       ) : (
-        <p className="mt-6 text-sm text-slate-600">Someone with Course approval starts these.</p>
+        <p className="mt-6 text-sm text-slate-600">Someone who can approve lessons starts these.</p>
       )}
 
       <h2 className="mb-3 mt-10 font-semibold text-slate-900">
