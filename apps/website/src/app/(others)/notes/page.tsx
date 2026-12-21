@@ -17,6 +17,9 @@ export const metadata = {
   openGraph: { title, description, url: "/notes" },
 };
 
+// Lists the signed-in student's own courses first.
+export const dynamic = "force-dynamic";
+
 export default async function Notes() {
   const [subjects, courses, links, profile] = await Promise.all([
     getStudySubjects(),

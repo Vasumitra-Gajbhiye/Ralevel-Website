@@ -7,7 +7,7 @@ import { filterSubjects, searchStudy, type StudyLink, type StudySubject } from "
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { LinkList, StudyFilter } from "./Library";
 import SubjectGrid, { SubjectIcon } from "./SubjectGrid";
 
@@ -76,6 +76,12 @@ export default function NotesDirectory({
   const [query, setQueryState] = useState(() => params.get("q") ?? "");
   const [all, setAll] = useState(false);
   const pathways = usePathways(courses.map((c) => c.id));
+
+  // A link or Back can change the address while this page stays open. Read the
+  // address itself, which is never behind what was typed.
+  useEffect(() => {
+    setQueryState(new URLSearchParams(window.location.search).get("q") ?? "");
+  }, [params]);
 
   // Kept in the address, so Back returns to the same results.
   function setQuery(value: string) {

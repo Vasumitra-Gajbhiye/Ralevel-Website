@@ -115,17 +115,21 @@ export default function CourseOutline({ courseId, stages }: { courseId: string; 
     }
   }, [storageKey]);
 
-  function update(next: string[]) {
-    setOpen(next);
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      /* Only this view remembers. */
-    }
+  // Several chapters can report a toggle before the next render.
+  function update(change: (open: string[]) => string[]) {
+    setOpen((current) => {
+      const next = change(current);
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        /* Only this view remembers. */
+      }
+      return next;
+    });
   }
   function toggle(id: string, isOpen: boolean) {
     if (open.includes(id) === isOpen) return;
-    update(isOpen ? [...open, id] : open.filter((o) => o !== id));
+    update((current) => [...current.filter((o) => o !== id), ...(isOpen ? [id] : [])]);
   }
 
   const allOpen = folding.every((c) => open.includes(c.id));
@@ -139,7 +143,7 @@ export default function CourseOutline({ courseId, stages }: { courseId: string; 
         {folding.length > 1 && (
           <button
             type="button"
-            onClick={() => update(allOpen ? [] : folding.map((c) => c.id))}
+            onClick={() => update(() => (allOpen ? [] : folding.map((c) => c.id)))}
             className="min-h-11 rounded-lg px-2 text-sm font-medium text-sky-700 hover:underline"
           >
             {allOpen ? "Close all" : "Open all"}

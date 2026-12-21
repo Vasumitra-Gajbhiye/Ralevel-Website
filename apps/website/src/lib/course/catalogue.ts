@@ -184,7 +184,7 @@ export function getChapterGuide(course: { board: string; subject: string; code: 
   const entry = defaultEntry({ ...course, board: course.board as CourseEntry["edition"]["board"] });
   const slug = entry?.associations.chapterGuideSlugs[chapter.id] ?? chapter.slug;
   return cachedQuery(
-    ["course", "chapter-guide", course.subject, course.code, slug],
+    ["course", "chapter-guide", course.board, course.subject, course.code, slug],
     async (): Promise<ChapterGuide | null> => {
       await connectDB();
       const docs = await subjectGuide

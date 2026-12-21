@@ -153,7 +153,7 @@ describe("study catalogue", () => {
   });
   it("keeps plural tolerance narrow", () => {
     expect(matchesStudyQuery("graph", "graphs")).toBe(true);
-    expect(matchesStudyQuery("graph", "stress")).toBe(false);
+    expect(matchesStudyQuery("stres", "stress")).toBe(false);
     expect(matchesStudyQuery("mathematics", "maths")).toBe(true);
     expect(searchStudy(items, "1.2")).toHaveLength(1);
   });

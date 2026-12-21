@@ -169,9 +169,9 @@ export function publishedView(
 
 export const viewChapters = (view: CourseView) => view.stages.flatMap((stage) => stage.chapters);
 
-export function firstLesson(view: CourseView): ViewTopic | null {
-  return viewChapters(view).flatMap((c) => c.topics).find((t) => t.href) ?? null;
-}
+/** Topics with a published lesson, in order. */
+export const publishedLessons = (topics: readonly ViewTopic[]) =>
+  topics.flatMap(({ id, title, href }) => (href ? [{ id, title, href }] : []));
 
 /** The chapter at a route slug with its published neighbours. */
 export function chapterInView(view: CourseView, slug: string) {
@@ -225,7 +225,8 @@ export function matchCourses(
   const matched: MatchedCourse[] = [];
   const unmatched: StudentSubject[] = [];
   for (const subject of subjects) {
-    const course = courses.find((c) => c.board === subject.board && c.code === subject.code);
+    const same = courses.filter((c) => c.board === subject.board && c.code === subject.code);
+    const course = same.find((c) => c.levelLabel.startsWith(subject.level)) ?? same[0];
     if (!course) {
       unmatched.push(subject);
       continue;

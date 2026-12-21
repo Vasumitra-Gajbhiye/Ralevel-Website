@@ -3,8 +3,9 @@ import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import { getChapterGuide, readCourse, type CourseRoute } from "@/lib/course/catalogue";
 import { chapterUrl, FULL_COURSE_LEVEL } from "@/lib/course/urls";
-import { chapterInView } from "@/lib/course/view";
+import { chapterInView, publishedLessons } from "@/lib/course/view";
 import { countChapterMcqs } from "@/lib/data/mcq";
+import { getChapterCardTopics } from "@/lib/data/topic-cards";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -48,25 +49,22 @@ export default async function ChapterPage({ params, searchParams }: Props) {
   if (entry && level === FULL_COURSE_LEVEL) redirect(chapterUrl(entry, chapter.id, { explicitEdition })!);
 
   const lessons = chapter.topics.filter((topic) => topic.href);
-  const [guide, mcqs] = await Promise.all([
+  const [guide, mcqs, cards] = await Promise.all([
     getChapterGuide({ board, subject, code: subjectCode }, { id: chapter.id, slug }),
     // Reviewed practice replaces these questions in a later phase.
     entry ? 0 : countChapterMcqs({ board, level, subject, subjectCode, chapter: slug }),
+    entry ? [] : getChapterCardTopics(board, level, subject, subjectCode, slug),
   ]);
   return (
     <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
-      <SubjectBreadcrumb {...route} chapter={undefined} currentPage={chapter.title} />
+      <SubjectBreadcrumb {...route} chapter={undefined} subjectHref={view.href} currentPage={chapter.title} />
       <div className="max-w-3xl">
         <p className="mt-5 text-sm font-medium text-sky-700">Chapter {chapter.id}</p>
         <h1 className="study-title mt-1">{chapter.title}</h1>
         {guide?.introduction && <p className="mt-3 leading-relaxed text-slate-600">{guide.introduction}</p>}
 
         <div className="mt-7">
-          <StartCard
-            courseId={view.id}
-            first={{ title: `${lessons[0].id} ${lessons[0].title}`, href: lessons[0].href! }}
-            within={lessons.map((topic) => topic.id)}
-          />
+          <StartCard courseId={view.id} lessons={publishedLessons(chapter.topics)} />
         </div>
 
         <section aria-labelledby="lessons" className="mt-9">
@@ -103,14 +101,15 @@ export default async function ChapterPage({ params, searchParams }: Props) {
           </ol>
         </section>
 
-        {mcqs > 0 && (
-          <Link
-            href={`${chapter.href!.split("?")[0]}/practice/topic-mcq-questions/set-1`}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline"
-          >
-            Practise multiple choice questions
-            <ChevronRight size={16} aria-hidden />
-          </Link>
+        {(mcqs > 0 || cards.length > 0) && (
+          <div className="mt-4 flex flex-wrap gap-x-6">
+            {mcqs > 0 && (
+              <PracticeLink href={`${chapter.href}/practice/topic-mcq-questions/set-1`}>
+                Practise multiple choice questions
+              </PracticeLink>
+            )}
+            {cards.length > 0 && <PracticeLink href={`${chapter.href}/flashcards`}>Chapter flashcards</PracticeLink>}
+          </div>
         )}
 
         {guide && (
@@ -177,6 +176,15 @@ export default async function ChapterPage({ params, searchParams }: Props) {
         )}
       </div>
     </div>
+  );
+}
+
+function PracticeLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline">
+      {children}
+      <ChevronRight size={16} aria-hidden />
+    </Link>
   );
 }
 

@@ -8,16 +8,18 @@ import { useReading } from "./useReading";
 /** The page's one main action: resume the last lesson, or start the first. */
 export default function StartCard({
   courseId,
-  first,
-  within,
+  lessons,
 }: {
   courseId: string;
-  first: { title: string; href: string };
-  /** Only resume lessons in this list, e.g. the ones in a chapter. */
-  within?: string[];
+  /** The page's published lessons in order. Only these can be resumed. */
+  lessons: { id: string; title: string; href: string }[];
 }) {
   const reading = useReading(courseId);
-  const resume = reading && (!within || within.includes(reading.topicId)) ? reading : null;
+  const first = lessons[0];
+  const last = reading && lessons.find((lesson) => lesson.id === reading.topicId);
+  // The page's own link keeps its exam years; the reading adds the section.
+  const resume = last && { href: last.href + (/#.*$/.exec(reading.path)?.[0] ?? ""), label: readingLabel(reading) };
+  if (!first) return null;
   return (
     <section
       aria-label={resume ? "Continue" : "Start here"}
@@ -26,11 +28,11 @@ export default function StartCard({
       <div className="min-w-0">
         <p className="text-sm font-medium text-sky-800">{resume ? "Continue" : "Start here"}</p>
         <p className="mt-1 break-words text-lg font-semibold tracking-tight text-slate-900">
-          {resume ? readingLabel(resume) : first.title}
+          {resume ? resume.label : `${first.id} ${first.title}`}
         </p>
       </div>
       <Link
-        href={resume ? resume.path : first.href}
+        href={resume ? resume.href : first.href}
         className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800"
       >
         {resume ? "Resume notes" : "Open lesson"}

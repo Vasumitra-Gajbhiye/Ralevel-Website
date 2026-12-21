@@ -5,7 +5,7 @@ import StartCard from "@/components/course/StartCard";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
-import { firstLesson, viewChapters, type CourseView } from "@/lib/course/view";
+import { publishedLessons, viewChapters, type CourseView } from "@/lib/course/view";
 import { getSubjectPathsForStaticParams } from "@/lib/data/curriculum";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -38,7 +38,6 @@ export default async function CoursePage({ params, searchParams }: Props) {
   if (course.kind === "unknown-edition") return <UnknownEdition {...course} />;
 
   const { view } = course;
-  const first = firstLesson(view);
   const { edition } = view;
   return (
     <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
@@ -54,9 +53,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
       </div>
       <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          {first && (
-            <StartCard courseId={view.id} first={{ title: `${first.id} ${first.title}`, href: first.href! }} />
-          )}
+          <StartCard courseId={view.id} lessons={publishedLessons(viewChapters(view).flatMap((c) => c.topics))} />
           <div className="mt-8">
             <CourseOutline courseId={view.id} stages={view.stages} />
           </div>
@@ -76,14 +73,18 @@ export default async function CoursePage({ params, searchParams }: Props) {
 
 /** Chapters with no lesson yet, named so students know they exist. */
 function NotCovered({ view }: { view: CourseView }) {
-  const missing = viewChapters(view).filter((chapter) => !chapter.topics.some((topic) => topic.href));
-  if (!missing.length) return null;
-  const stage = view.stages.find((s) => s.chapters.includes(missing[0]))!;
-  return (
-    <section id="additional" className="mt-8">
-      <h3 className="mb-2 text-sm font-semibold text-slate-600">{stage.label}</h3>
+  const stages = view.stages
+    .map((stage) => ({ ...stage, missing: stage.chapters.filter((c) => !c.topics.some((topic) => topic.href)) }))
+    .filter((stage) => stage.missing.length > 0);
+  return stages.map(({ id, label, missing }) => (
+    <section key={id} id={id === "a2" ? "additional" : undefined} className="mt-8">
+      <h3 className="mb-2 text-sm font-semibold text-slate-600">{label}</h3>
       <div className="rounded-2xl border border-slate-200 p-5">
-        <p className="text-slate-700">We don’t have lessons for these {missing.length} chapters yet.</p>
+        <p className="text-slate-700">
+          {missing.length === 1
+            ? "We don’t have lessons for this chapter yet."
+            : `We don’t have lessons for these ${missing.length} chapters yet.`}
+        </p>
         <ol className="mt-3 grid gap-x-6 text-sm text-slate-600 sm:grid-cols-2">
           {missing.map((chapter) => (
             <li key={chapter.id} className="flex gap-3 py-1.5">
@@ -94,7 +95,7 @@ function NotCovered({ view }: { view: CourseView }) {
         </ol>
       </div>
     </section>
-  );
+  ));
 }
 
 function Practicals({ edition }: { edition: NonNullable<CourseView["edition"]> }) {

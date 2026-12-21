@@ -14,7 +14,7 @@ import {
 const key = "ralevel.lastOpened";
 
 // Only the current tab remembers the last public page. No ratings or account data.
-// Lessons also keep their place on this device: see RememberLesson.
+// Lessons keep their place on this device instead: see RememberLesson.
 export function RememberStudy({ title }: { title: string }) {
   const path = usePathname();
   useEffect(() => {
@@ -42,6 +42,7 @@ export function RememberStudy({ title }: { title: string }) {
           JSON.stringify({
             title: label ? title.replace(/resources$/, label) : title,
             path: path + (params.size ? "?" + params : "") + section,
+            at: Date.now(),
           }),
         );
       } catch {
@@ -60,6 +61,7 @@ export function useRecentStudy() {
     null,
   );
   useEffect(() => {
+    const lesson = latestReading(loadReadings());
     try {
       const item = JSON.parse(sessionStorage.getItem(key) ?? "null");
       if (
@@ -67,13 +69,13 @@ export function useRecentStudy() {
         typeof item.path === "string" &&
         /^\/(learn|resources|flashcards)\/[\w/-]+(?:\?[\w%&=+.-]+)?(?:#[\w-]+)?$/.test(
           item.path,
-        )
+        ) &&
+        !(lesson && lesson.at > (Number(item.at) || 0))
       )
         return setLast(item);
     } catch {
       /* Browsing works without session storage. */
     }
-    const lesson = latestReading(loadReadings());
     if (lesson) setLast({ title: readingLabel(lesson), path: lesson.path });
   }, []);
   return { last, setLast };

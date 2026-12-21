@@ -2,7 +2,6 @@ import RememberLesson from "@/components/course/RememberLesson";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
-import { RememberStudy } from "@/components/study/ResumeStudy";
 import { sectionAnchors } from "@/lib/course/adapter";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
 import { getLesson } from "@/lib/course/server";
@@ -27,10 +26,12 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { board, level, subject, subjectCode, chapter, topic } = await params;
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const route = await params;
+  const { board, level, subject, subjectCode, chapter, topic } = route;
+  const found = (await readCourse(route, searchParams))?.kind === "course";
   const { topicDoc } = await getTopicPageData(board, level, subject, subjectCode, chapter, topic);
-  if (!topicDoc) return { title: "Lesson not found | r/alevel", robots: { index: false } };
+  if (!found || !topicDoc) return { title: "Lesson not found | r/alevel", robots: { index: false } };
   const course = `${formatSubjectLabel(subject)} ${subjectCode}`;
   return {
     title: `${topicDoc.topicId} ${topicDoc.title} · ${course} notes | r/alevel`,
@@ -69,11 +70,10 @@ export default async function TopicPage({ params, searchParams }: Props) {
           topicPath(board, level, subject, subjectCode, chapter, t.slug),
       },
   );
-  const chapterTitle = chapterInView(course.view, chapter)?.chapter.title ?? chapterTopics[0]?.chapterTitle;
+  const current = chapterInView(course.view, chapter)?.chapter;
 
   return (
     <div className="mx-auto mt-8 max-w-3xl px-5 pb-16 sm:px-6">
-      <RememberStudy title={`${topicDoc.topicId} ${topicDoc.title}`} />
       <RememberLesson
         courseId={courseId({ board, subject, code: subjectCode })}
         topicId={topicDoc.topicId}
@@ -86,7 +86,12 @@ export default async function TopicPage({ params, searchParams }: Props) {
         level={level}
         subject={subject}
         subjectCode={subjectCode}
-        chapter={{ slug: chapter, title: chapterTitle }}
+        subjectHref={course.view.href}
+        chapter={{
+          slug: chapter,
+          title: current?.title ?? chapterTopics[0]?.chapterTitle,
+          href: current?.href ?? undefined,
+        }}
         currentPage={topicDoc.topicId}
       />
 

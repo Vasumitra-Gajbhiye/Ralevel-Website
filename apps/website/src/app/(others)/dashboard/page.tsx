@@ -78,12 +78,12 @@ export default async function DashboardPage() {
       courses.set(found.slug, [...(courses.get(found.slug) ?? []), label]);
     }
   }
-  // Link to a course only when the student's own board and code match it.
+  // Link to a course only when the student's own board and code match it, and
+  // never when one row stands for two of their courses.
   const courseHrefs = new Map(
-    (profile ? matchCourses(courseList, profileCourses(profile)).matched : []).map((m) => [
-      m.course.subject,
-      m.href,
-    ]),
+    (profile ? matchCourses(courseList, profileCourses(profile)).matched : [])
+      .filter((m) => courses.get(m.course.subject)?.length === 1)
+      .map((m) => [m.course.subject, m.href]),
   );
   const sitting = profile?.boards
     .flatMap((board) => upcomingSittings(board))
