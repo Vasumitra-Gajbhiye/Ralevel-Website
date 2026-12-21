@@ -12,6 +12,7 @@ import type { StudyLink } from "@/lib/study-catalogue";
 import subjectGuide from "@/models/subjectGuide";
 import Topic from "@/models/Topic";
 import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
+import { lessonRevision } from "./lessons";
 import { pilotEntry } from "./pilot";
 import { defaultEntry, entryForUrl, type CourseEntry } from "./registry";
 import type { SavedLesson } from "./saved";
@@ -85,7 +86,7 @@ export async function getCourses(): Promise<CourseSummary[]> {
 
 /* ------------------------------ Course pages ------------------------------ */
 
-/** Sections whose heading really exists in the published body. */
+/** Sections that really exist: in a structured lesson, or as headings in the older notes. */
 async function anchoredSections(entry: CourseEntry): Promise<AnchoredSections> {
   const lessons = await Promise.all(
     entry.associations.lessons.map((plan) => getLesson(entry.edition.key, plan.topicId)),
@@ -96,7 +97,12 @@ async function anchoredSections(entry: CourseEntry): Promise<AnchoredSections> {
         ? [[
             read.lesson.topicId,
             read.lesson.sections
-              .filter((section) => section.legacyHeadings.length > 0)
+              .filter((section) => {
+                const revision = lessonRevision(entry.edition.key, read.lesson.topicId);
+                return revision
+                  ? revision.sections.some((s) => s.id === section.id)
+                  : section.legacyHeadings.length > 0;
+              })
               .map(({ id, title }) => ({ id, title })),
           ]]
         : [],

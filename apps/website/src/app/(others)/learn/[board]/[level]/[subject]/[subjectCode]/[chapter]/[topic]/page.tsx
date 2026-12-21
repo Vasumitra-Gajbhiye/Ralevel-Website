@@ -1,18 +1,20 @@
+import LessonFooter from "@/components/course/LessonFooter";
+import LessonReader from "@/components/course/lesson/LessonReader";
 import RememberLesson from "@/components/course/RememberLesson";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import { sectionAnchors } from "@/lib/course/adapter";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
+import { lessonRevision } from "@/lib/course/lessons";
 import { getLesson } from "@/lib/course/server";
 import { FULL_COURSE_LEVEL, lessonUrl } from "@/lib/course/urls";
-import { chapterInView, courseId } from "@/lib/course/view";
+import { chapterInView, courseId, lessonNeighbours, publishedLessons } from "@/lib/course/view";
 import { formatBoardLabel, formatLevelLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
-import { topicPath } from "@/lib/curriculum-routes";
-import { getTopicPageData, getTopicPathsForStaticParams } from "@/lib/data/curriculum";
+import { subjectPath, topicPath } from "@/lib/curriculum-routes";
+import { getGlossaryTerms, getTopicPageData, getTopicPathsForStaticParams } from "@/lib/data/curriculum";
 import { hasFlashcards } from "@/lib/flashcards/public";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 export const revalidate = 86400;
@@ -49,87 +51,96 @@ export default async function TopicPage({ params, searchParams }: Props) {
   if (course.kind === "redirect") notFound();
 
   const { entry, explicitEdition } = course;
+  // Read only for a course with exam years, so every other lesson stays static.
+  const view = entry && (await searchParams).view === "quick" ? "quick" : "full";
   if (entry && level === FULL_COURSE_LEVEL) {
     // Each lesson has one address, at the level that teaches it.
     const match = entry.associations.routes.find((r) => r.chapterSlug === chapter && r.slug === topic);
     if (!match) notFound();
-    redirect(lessonUrl(entry, match.topicId, { explicitEdition })!);
+    redirect(lessonUrl(entry, match.topicId, { explicitEdition, view })!);
   }
 
   const { topicDoc, chapterTopics } = await getTopicPageData(board, level, subject, subjectCode, chapter, topic);
   if (!topicDoc) notFound();
 
-  const lesson = entry && (await getLesson(entry.edition.key, topicDoc.topicId))?.lesson;
-  const index = chapterTopics.findIndex((t) => t.slug === topic);
-  const [previous, next] = [chapterTopics[index - 1], chapterTopics[index + 1]].map(
-    (t) =>
-      t && {
-        title: t.title,
-        href:
-          (entry && lessonUrl(entry, t.topicId, { explicitEdition })) ??
-          topicPath(board, level, subject, subjectCode, chapter, t.slug),
-      },
-  );
+  const { topicId } = topicDoc;
+  const lesson = entry && (await getLesson(entry.edition.key, topicId))?.lesson;
+  const revision = entry && lessonRevision(entry.edition.key, topicId);
   const current = chapterInView(course.view, chapter)?.chapter;
+  const id = courseId({ board, subject, code: subjectCode });
+
+  const breadcrumb = (
+    <SubjectBreadcrumb
+      className="mb-5"
+      board={board}
+      level={level}
+      subject={subject}
+      subjectCode={subjectCode}
+      subjectHref={course.view.href}
+      chapter={{
+        slug: chapter,
+        title: current?.title ?? chapterTopics[0]?.chapterTitle,
+        href: current?.href ?? undefined,
+      }}
+      currentPage={topicId}
+    />
+  );
+  const footer = (
+    <LessonFooter
+      courseId={id}
+      topicId={topicId}
+      subject={subject}
+      flashcards={await hasFlashcards(subject)}
+      {...lessonNeighbours(course.view, topicId)}
+    />
+  );
+
+  if (entry && lesson && revision && current) {
+    const href = (view: "full" | "quick") => lessonUrl(entry, topicId, { explicitEdition, view })!;
+    const terms = await getGlossaryTerms(board, level, subject, subjectCode);
+    return (
+      <LessonReader
+        courseId={id}
+        lesson={lesson}
+        revision={revision}
+        view={view}
+        hrefs={{ full: href("full"), quick: href("quick") }}
+        glossary={{
+          href: subjectPath(board, level, subject, subjectCode) + "/glossary",
+          terms: Object.fromEntries(terms.map(({ slug, term, definition }) => [slug, { term, definition }])),
+        }}
+        rail={{
+          course: entry.edition.key,
+          topicId,
+          chapter: `${current.id} ${current.title}`,
+          courseTitle: course.view.title,
+          courseHref: course.view.href,
+          lessons: publishedLessons(current.topics),
+          sections: lesson.sections.map(({ id, title }) => ({ id, title })),
+        }}
+        breadcrumb={breadcrumb}
+        footer={footer}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto mt-8 max-w-3xl px-5 pb-16 sm:px-6">
       <RememberLesson
-        courseId={courseId({ board, subject, code: subjectCode })}
-        topicId={topicDoc.topicId}
+        courseId={id}
+        topicId={topicId}
         title={topicDoc.title}
         sections={Object.fromEntries((lesson?.sections ?? []).map((s) => [s.id, s.title]))}
       />
-      <SubjectBreadcrumb
-        className="mb-5"
-        board={board}
-        level={level}
-        subject={subject}
-        subjectCode={subjectCode}
-        subjectHref={course.view.href}
-        chapter={{
-          slug: chapter,
-          title: current?.title ?? chapterTopics[0]?.chapterTitle,
-          href: current?.href ?? undefined,
-        }}
-        currentPage={topicDoc.topicId}
-      />
-
+      {breadcrumb}
       <h1 className="study-title">{topicDoc.title}</h1>
-
       <div className="mt-8">
         <MarkdownRenderer
           content={topicDoc.detailedNotesMarkdown}
           anchors={lesson ? sectionAnchors(lesson) : undefined}
         />
       </div>
-
-      {(await hasFlashcards(subject)) && (
-        <Link
-          className="inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline"
-          href={"/flashcards/" + subject}
-        >
-          All {formatSubjectLabel(subject)} flashcards
-        </Link>
-      )}
-
-      <nav
-        aria-label="Lessons"
-        className="mt-10 flex flex-wrap items-center justify-between gap-x-6 border-t border-slate-200 pt-4 font-medium text-sky-700"
-      >
-        {previous ? (
-          <Link href={previous.href} className="flex min-h-11 items-center hover:underline">
-            ← {previous.title}
-          </Link>
-        ) : (
-          <span />
-        )}
-        {next && (
-          <Link href={next.href} className="ml-auto flex min-h-11 items-center hover:underline">
-            {next.title} →
-          </Link>
-        )}
-      </nav>
+      {footer}
     </div>
   );
 }
