@@ -8,6 +8,7 @@ import type { CourseReport, IssueKind } from "@/lib/course/report";
 import { REPORT_LABELS } from "@/lib/course/reports";
 import { getRecentReports, type StoredReport } from "@/lib/course/reports-server";
 import { getAvailability, getCourseReport, getCourseTree } from "@/lib/course/server";
+import { liveCourse } from "@/lib/course/content/live";
 import { contentGaps } from "@/lib/course/practice/notebook";
 import { chapterUrl, courseUrl, lessonUrl } from "@/lib/course/urls";
 import { physicsPilotEnabled } from "@/lib/physics9702/pilot";
@@ -96,7 +97,7 @@ export default async function Physics9702CoursePage({
     getCourseTree(KEY, pathway),
     getCourseReport(KEY),
     getRecentReports(KEY),
-    contentGaps(entry).catch(() => null),
+    liveCourse(entry).then(contentGaps).catch(() => null),
   ]);
 
   const board = edition.board.charAt(0).toUpperCase() + edition.board.slice(1);

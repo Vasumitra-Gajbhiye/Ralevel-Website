@@ -1,0 +1,189 @@
+import "server-only";
+
+// What staff pages and routes do with items. Access: `courses` can write and
+// hide, `course-review` can also decide what students get.
+
+import { canAccessSection } from "@/lib/admin-access/server";
+import type { AdminSectionKey } from "@/lib/admin-access/sections";
+import { authorizeAdminApi } from "@/lib/adminApiAuth";
+import { enforceSameOrigin } from "@/lib/csrf";
+import { getGlossaryTerms } from "@/lib/data/curriculum";
+import type { AuthSession } from "@/types/auth";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import type { CourseKey } from "../ids";
+import { pilotEntry } from "../pilot";
+import { questionBanks } from "../questions";
+import { findEntry, type CourseEntry } from "../registry";
+import { routeFor } from "../urls";
+import { checkQuestion, checkSection, problems, type CheckContext, type Finding } from "./checks";
+import { ContentError } from "./errors";
+import { bodySchema, shapeProblems } from "./schema";
+import { changeItem, listItems, type ItemRef } from "./store";
+import { latestRevision, REASONS, revisionOf, shownRevision, type Body, type Item, type QuestionBody, type Reason, type SectionBody } from "./types";
+import { approve, discardDraft, hideItem, requestChanges, restore, saveDraft, showItem, submit, type Actor } from "./workflow";
+
+/** The edition staff may work on, or null while its pilot is off. */
+export function staffCourse(key: string): CourseEntry | null {
+  const entry = findEntry(key);
+  return entry && pilotEntry(entry.edition) ? entry : null;
+}
+
+export async function staffActor(session: AuthSession): Promise<Actor> {
+  return {
+    userId: session.userData.id,
+    name: session.user.name || session.user.email,
+    canReview: await canAccessSection(session.userData.roles, "course-review"),
+    origin: "person",
+  };
+}
+
+/* --------------------------------- Checks --------------------------------- */
+
+export async function glossarySlugs(entry: CourseEntry, topicId: string) {
+  const route = routeFor(entry, topicId);
+  if (!route) return undefined;
+  const { board, subject, code } = entry.edition;
+  try {
+    return (await getGlossaryTerms(board, route.level, subject, code)).map((term) => term.slug);
+  } catch {
+    return undefined;
+  }
+}
+
+const bodyOf = (item: Item) => revisionOf(item, shownRevision(item) ?? latestRevision(item))?.body;
+
+/** What the automatic checks compare one item with. */
+export function checkContext(entry: CourseEntry, items: readonly Item[], topicId: string, ref: string, glossary?: readonly string[]): CheckContext {
+  const bank = questionBanks(entry.edition.key).find((b) => b.topicId === topicId);
+  const own = items.filter((item) => item.topicId === topicId);
+  const questions = own.flatMap((item) => {
+    const body = item.kind === "question" && item.ref !== ref && bodyOf(item);
+    return body ? [{ ref: item.ref, body: body as QuestionBody }] : [];
+  });
+  return {
+    points: entry.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId)?.points.map((p) => p.id) ?? [],
+    skills: bank?.skills ?? [],
+    misconceptions: bank?.misconceptions ?? [],
+    sections: own
+      .filter((item) => item.kind === "section")
+      .map((item) => ({ id: item.ref, blocks: ((bodyOf(item) as SectionBody | undefined)?.blocks ?? []).flatMap((b) => b.id ?? []) })),
+    prompts: questions.map(({ ref, body }) => ({ ref, prompt: body.prompt })),
+    linked: questions.map(({ ref, body }) => ({ section: body.explain.section, block: body.explain.block, question: ref })),
+    ...(glossary && { glossary }),
+  };
+}
+
+export const checkBody = (kind: Item["kind"], ref: string, body: Body, context: CheckContext): Finding[] =>
+  kind === "section" ? checkSection(ref, body as SectionBody, context) : checkQuestion(ref, body as QuestionBody, context);
+
+/** Reads a body someone sent and stops anything that mustn't reach a reviewer. */
+export async function readyBody(entry: CourseEntry, target: ItemRef, raw: unknown): Promise<{ body: Body; findings: Finding[] }> {
+  const parsed = bodySchema(target.kind).safeParse(raw);
+  if (!parsed.success) {
+    throw new ContentError(422, "Fix these before sending it for review.", "problems", shapeProblems(parsed.error).slice(0, 12));
+  }
+  const [items, glossary] = await Promise.all([listItems(target.course), glossarySlugs(entry, target.topicId)]);
+  const findings = checkBody(target.kind, target.ref, parsed.data, checkContext(entry, items, target.topicId, target.ref, glossary));
+  const stop = problems(findings);
+  if (stop.length) {
+    throw new ContentError(422, "Fix these before sending it for review.", "problems", stop.map((f) => f.message));
+  }
+  return { body: parsed.data, findings };
+}
+
+/* --------------------------------- Actions -------------------------------- */
+
+const target = {
+  course: z.string().min(1).max(100),
+  kind: z.enum(["section", "question"]),
+  topicId: z.string().regex(/^\d+(\.\d+)+$/).max(16),
+  ref: z.string().regex(/^[a-z][a-z0-9-]{1,47}$/, "Use lowercase letters, numbers and hyphens"),
+  version: z.number().int().min(0),
+};
+const revision = z.number().int().min(1);
+const words = (max: number) => z.string().trim().max(max);
+const said = (message: string) => words(1000).min(1, message);
+/** An hour at most, so a page left open doesn't count as work. */
+const seconds = z.number().int().min(0).transform((n) => Math.min(n, 3600)).optional();
+/** A draft may be unfinished, so only its size is limited. */
+const loose = z.record(z.string(), z.unknown()).refine((body) => JSON.stringify(body).length < 200_000, "That’s too long");
+const reasons = z.array(z.enum(Object.keys(REASONS) as [Reason, ...Reason[]])).min(1, "Choose at least one reason").max(8);
+
+export const actionSchema = z.discriminatedUnion("action", [
+  z.object({ ...target, action: z.literal("save"), body: loose, note: words(500).default(""), source: words(300).default("") }).strict(),
+  z.object({ ...target, action: z.literal("discard") }).strict(),
+  z.object({ ...target, action: z.literal("submit"), body: loose, note: said("Say what you changed"), source: words(300).default("") }).strict(),
+  z.object({ ...target, action: z.literal("request_changes"), revision, reasons, note: said("Say what to fix"), hide: z.boolean().optional(), seconds }).strict(),
+  z.object({ ...target, action: z.literal("approve"), revision, checked: z.literal(true, "Confirm the checks first"), note: words(1000).optional(), seconds }).strict(),
+  z.object({ ...target, action: z.literal("restore"), revision, note: said("Say why") }).strict(),
+  z.object({ ...target, action: z.literal("hide"), reason: said("Say why") }).strict(),
+  z.object({ ...target, action: z.literal("show"), note: said("Say why") }).strict(),
+]);
+export type ItemAction = z.infer<typeof actionSchema>;
+
+export async function runAction(entry: CourseEntry, actor: Actor, input: ItemAction, now = new Date()): Promise<Item> {
+  const { kind, topicId, ref, version } = input;
+  const course = entry.edition.key as CourseKey;
+  const at: ItemRef = { course, kind, topicId, ref };
+  // Only a topic with skills and mix-ups set up can take new questions.
+  const create = kind === "question" && questionBanks(course).some((b) => b.topicId === topicId);
+  switch (input.action) {
+    case "save":
+      return changeItem(at, version, (item) => saveDraft(item, actor, { ...input, body: input.body as unknown as Body }, now), { create });
+    case "submit": {
+      const { body } = await readyBody(entry, at, input.body);
+      return changeItem(at, version, (item) => submit(item, actor, { ...input, body }, now), { create });
+    }
+    case "discard":
+      return changeItem(at, version, (item) => discardDraft(item, actor, now));
+    case "request_changes":
+      return changeItem(at, version, (item) => requestChanges(item, actor, input, now));
+    case "approve":
+      return changeItem(at, version, (item) => approve(item, actor, input, now));
+    case "restore":
+      return changeItem(at, version, (item) => restore(item, actor, input, now));
+    case "hide":
+      return changeItem(at, version, (item) => hideItem(item, actor, input, now));
+    case "show":
+      return changeItem(at, version, (item) => showItem(item, actor, input, now));
+  }
+}
+
+/* --------------------------------- Routes --------------------------------- */
+
+const noStore = { headers: { "Cache-Control": "no-store" } };
+
+/** Checks the pilot, access, origin and body, then turns expected failures into messages. */
+export function courseStaffRoute<S extends z.ZodType<{ course: string }>>(
+  schema: S,
+  { section = "courses", routeKey }: { section?: AdminSectionKey; routeKey: string },
+  run: (entry: CourseEntry, input: z.infer<S>, actor: Actor) => Promise<unknown>,
+) {
+  return async function POST(req: Request): Promise<Response> {
+    const raw: unknown = await req.json().catch(() => null);
+    const key = (raw as { course?: unknown } | null)?.course;
+    const entry = typeof key === "string" ? staffCourse(key) : null;
+    if (!entry) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    const auth = await authorizeAdminApi(req, { section, rateLimit: { routeKey: `admin-courses-${routeKey}` } });
+    if (auth instanceof Response) return auth;
+    const denied = enforceSameOrigin(req);
+    if (denied) return denied;
+
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request" }, { status: 400 });
+    }
+    try {
+      return NextResponse.json((await run(entry, parsed.data, await staffActor(auth))) ?? { ok: true }, noStore);
+    } catch (error) {
+      if (error instanceof ContentError) {
+        const { message, code, problems } = error;
+        return NextResponse.json({ error: message, ...(code && { code }), ...(problems && { problems }) }, { status: error.status });
+      }
+      console.error("Course content error:", error);
+      return NextResponse.json({ error: "Something went wrong. Nothing was changed." }, { status: 500 });
+    }
+  };
+}
