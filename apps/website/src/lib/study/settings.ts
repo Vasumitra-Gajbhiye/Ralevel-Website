@@ -39,3 +39,21 @@ export async function resolveTimeZone(
   );
   return browser;
 }
+
+/** Saves the daily goal, and the browser's time zone when it's a real one. */
+export async function setDailyGoal(
+  userId: string,
+  dailyGoal: DailyGoal,
+  browser: string | undefined,
+): Promise<void> {
+  await connectDB();
+  const timeZone = isTimeZone(browser) ? browser : undefined;
+  await StudySettings.updateOne(
+    { userId },
+    {
+      $set: { dailyGoal, ...(timeZone && { timeZone }) },
+      ...(!timeZone && { $setOnInsert: { timeZone: DEFAULTS.timeZone } }),
+    },
+    { upsert: true },
+  );
+}
