@@ -2,6 +2,8 @@ import StartCard from "@/components/course/StartCard";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import { getChapterGuide, readCourse, type CourseRoute } from "@/lib/course/catalogue";
+import { summaries } from "@/lib/course/practice/bank";
+import { setupHref } from "@/lib/course/practice/urls";
 import { chapterUrl, FULL_COURSE_LEVEL } from "@/lib/course/urls";
 import { chapterInView, publishedLessons } from "@/lib/course/view";
 import { getChapterPathsForStaticParams } from "@/lib/data/curriculum";
@@ -56,10 +58,12 @@ export default async function ChapterPage({ params, searchParams }: Props) {
   const lessons = chapter.topics.filter((topic) => topic.href);
   const [guide, mcqs, cards] = await Promise.all([
     getChapterGuide({ board, subject, code: subjectCode }, { id: chapter.id, slug }),
-    // Reviewed practice replaces these questions in a later phase.
+    // This course has its own question sets instead.
     entry ? 0 : countChapterMcqs({ board, level, subject, subjectCode, chapter: slug }),
     entry ? [] : getChapterCardTopics(board, level, subject, subjectCode, slug),
   ]);
+  // Topics here with their own reviewable questions.
+  const practised = entry ? chapter.topics.map((t) => t.id).filter((id) => summaries(entry, [id]).length) : [];
   return (
     <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
       <SubjectBreadcrumb {...route} chapter={undefined} subjectHref={view.href} currentPage={chapter.title} />
@@ -106,11 +110,16 @@ export default async function ChapterPage({ params, searchParams }: Props) {
           </ol>
         </section>
 
-        {(mcqs > 0 || cards.length > 0) && (
+        {(mcqs > 0 || practised.length > 0 || cards.length > 0) && (
           <div className="mt-4 flex flex-wrap gap-x-6">
             {mcqs > 0 && (
               <PracticeLink href={`${chapter.href}/practice/topic-mcq-questions/set-1`}>
                 Practise multiple choice questions
+              </PracticeLink>
+            )}
+            {practised.length > 0 && (
+              <PracticeLink href={setupHref({ course: entry!.edition.key, topics: practised, explicitEdition })}>
+                Practice questions
               </PracticeLink>
             )}
             {cards.length > 0 && <PracticeLink href={`${chapter.href}/flashcards`}>Chapter flashcards</PracticeLink>}

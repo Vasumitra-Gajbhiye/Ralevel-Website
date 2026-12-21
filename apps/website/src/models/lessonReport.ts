@@ -9,6 +9,7 @@ const lessonReportSchema = new mongoose.Schema(
     course: { type: String, required: true },
     topicId: { type: String, required: true },
     section: { type: String, required: true },
+    question: { type: String },
     revision: { type: Number, required: true },
     view: { type: String, enum: ["full", "quick"], required: true },
     category: { type: String, enum: REPORT_CATEGORIES, required: true },

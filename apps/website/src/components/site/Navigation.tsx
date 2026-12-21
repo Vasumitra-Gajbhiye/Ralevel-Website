@@ -14,7 +14,7 @@ import { ChevronDown, Menu, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isNavItemActive, moreItems, navListItems } from "./navigation-data";
+import { isNavItemActive, moreItemsFor, navListItems } from "./navigation-data";
 
 function MenuLinks({
   items,
@@ -66,7 +66,7 @@ function MenuLinks({
   );
 }
 
-export default function Navigation() {
+export default function Navigation({ practice = false }: { practice?: boolean }) {
   const pathname = usePathname();
   const { isSignedIn, user } = useUser();
   const roles = applySuperAdminRoles(
@@ -74,7 +74,7 @@ export default function Navigation() {
     sanitizeRoles(user?.publicMetadata?.roles),
   );
   const showAdmin = useAdminEntry(isSignedIn ? user?.id : undefined, roles);
-  const extra = [...moreItems];
+  const extra = moreItemsFor(practice);
   if (isSignedIn) extra.push({ href: "/profile", title: "Profile settings" });
   if (isSignedIn && isStaff(roles))
     extra.push({ href: "/tasks", title: "Tasks" });

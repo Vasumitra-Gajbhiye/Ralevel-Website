@@ -1,6 +1,7 @@
 import { enforceSameOrigin } from "@/lib/csrf";
 import { reportInputSchema } from "@/lib/course/reports";
 import { findEntry } from "@/lib/course/registry";
+import { questionBanks } from "@/lib/course/questions";
 import { pilotEntry } from "@/lib/course/pilot";
 import connectDB from "@/lib/mongodb";
 import { physicsPilotEnabled } from "@/lib/physics9702/pilot";
@@ -35,6 +36,13 @@ export async function POST(req: Request) {
   const plan = course.associations.lessons.find((lesson) => lesson.topicId === input.topicId);
   if (!plan?.sections.some((section) => section.id === input.section)) {
     return NextResponse.json({ error: "Unknown section" }, { status: 400 });
+  }
+
+  if (input.question) {
+    const known = questionBanks(course.edition.key)
+      .flatMap((bank) => bank.questions)
+      .some((q) => q.id === input.question && q.revision === input.revision && q.topicId === input.topicId);
+    if (!known) return NextResponse.json({ error: "Unknown question" }, { status: 400 });
   }
 
   await connectDB();

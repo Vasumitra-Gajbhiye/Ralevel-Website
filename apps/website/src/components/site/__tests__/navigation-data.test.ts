@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNavItemActive, moreItems, navListItems } from "../navigation-data";
+import { isNavItemActive, moreItems, moreItemsFor, navListItems } from "../navigation-data";
 
 describe("study navigation", () => {
   it("places one study dashboard directly after Flashcards", () => {
@@ -29,6 +29,17 @@ describe("study navigation", () => {
       expect(more).toContain(href);
     }
     expect([...navListItems, ...moreItems].some((item) => item.href === "/learn")).toBe(false);
+  });
+
+  it("opens the new practice page only where a course has its own questions", () => {
+    const practice = (on: boolean) => moreItemsFor(on).find((item) => item.title === "Practice")?.href;
+    expect(practice(false)).toBe("/mcq-practice");
+    expect(practice(true)).toBe("/practice");
+    expect(moreItemsFor(true)).toHaveLength(moreItems.length);
+    for (const path of ["/practice", "/practice/session", "/mcq-practice", "/theory-practice"]) {
+      expect(isNavItemActive(path, "/practice"), path).toBe(true);
+    }
+    expect(isNavItemActive("/practice", "/mcq-practice")).toBe(false);
   });
 
   it("marks Revision notes as current inside a course", () => {

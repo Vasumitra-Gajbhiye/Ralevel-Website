@@ -1,5 +1,6 @@
 "use client";
 
+import ReportIssue from "@/components/course/ReportIssue";
 import {
   finished,
   goNext,
@@ -253,9 +254,21 @@ export default function PracticeSession({ start }: { start: Start | null }) {
           )}
         />
       </div>
-      {!question.approved && (
-        <p className="mt-10 text-sm text-slate-600">Draft question. Not yet checked by a Physics reviewer.</p>
-      )}
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 border-t border-slate-100 pt-3">
+        <p className="text-sm text-slate-600">
+          {!question.approved && "Draft question. Not yet checked by a Physics reviewer."}
+        </p>
+        <ReportIssue
+          key={item.ref.id}
+          course={session.course}
+          topicId={question.topicId}
+          section={question.section}
+          sectionTitle=""
+          question={question.id}
+          revision={question.revision}
+          view="full"
+        />
+      </div>
     </Shell>
   );
 }

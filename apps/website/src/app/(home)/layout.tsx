@@ -1,5 +1,6 @@
 import ContactUs from "@/components/site/ContactUs";
 import Navigation from "@/components/site/Navigation";
+import { practiceEntries } from "@/lib/course/practice/bank";
 import "../globals.css";
 
 export const metadata = {
@@ -31,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <div className="tracking-normal">
-      <Navigation />
+      <Navigation practice={practiceEntries().length > 0} />
       <main id="content" className="min-h-screen pt-[73px]">{children}</main>
       <ContactUs />
     </div>

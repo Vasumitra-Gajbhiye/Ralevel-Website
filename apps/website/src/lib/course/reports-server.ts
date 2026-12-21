@@ -9,6 +9,7 @@ export type StoredReport = {
   course: string;
   topicId: string;
   section: string;
+  question?: string;
   revision: number;
   view: "full" | "quick";
   category: ReportCategory;
@@ -25,6 +26,7 @@ export async function getRecentReports(course: string, limit = 20): Promise<Stor
     course: row.course,
     topicId: row.topicId,
     section: row.section,
+    question: row.question ?? undefined,
     revision: row.revision,
     view: row.view,
     category: row.category,

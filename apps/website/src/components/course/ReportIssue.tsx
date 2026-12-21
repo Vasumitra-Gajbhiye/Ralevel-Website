@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { REPORT_CATEGORIES, REPORT_LABELS, REPORT_NOTE_MAX, type ReportCategory } from "@/lib/course/reports";
+import { reportCategories, REPORT_LABELS, REPORT_NOTE_MAX, type ReportCategory } from "@/lib/course/reports";
 import { Flag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,6 +10,8 @@ type Props = {
   topicId: string;
   section: string;
   sectionTitle: string;
+  /** Set to report one question rather than the section. `revision` is then the question's. */
+  question?: string;
   revision: number;
   view: "full" | "quick";
 };
@@ -19,7 +21,7 @@ type Receipt = { id: string; withdrawn: boolean };
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2";
 
 /** Reports a problem in one section. The page details are filled in for the student. */
-export default function ReportIssue({ course, topicId, section, sectionTitle, revision, view }: Props) {
+export default function ReportIssue({ course, topicId, section, sectionTitle, question, revision, view }: Props) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<ReportCategory | null>(null);
   const [note, setNote] = useState("");
@@ -61,7 +63,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
       const res = await fetch("/api/learn/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ course, topicId, section, revision, view, category, note: note.trim() }),
+        body: JSON.stringify({ course, topicId, section, question, revision, view, category, note: note.trim() }),
       });
       if (res.status === 429) return setFailed("limit");
       if (res.status !== 201) throw new Error(String(res.status));
@@ -105,7 +107,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
       >
         <Flag className="h-3.5 w-3.5" aria-hidden />
         Report an issue
-        <span className="sr-only">: {sectionTitle}</span>
+        <span className="sr-only">: {question ? "this question" : sectionTitle}</span>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl p-5 tracking-normal sm:rounded-2xl">
         {receipt ? (
@@ -154,12 +156,12 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, re
           >
             <div className="space-y-1.5 pr-6">
               <DialogTitle className="text-base leading-snug tracking-normal">Report an issue</DialogTitle>
-              <DialogDescription>In “{sectionTitle}”. We’ll include the section for you.</DialogDescription>
+              <DialogDescription>{question ? "With this question. We’ll include which one it was." : `In “${sectionTitle}”. We’ll include the section for you.`}</DialogDescription>
             </div>
 
             <fieldset className="space-y-2">
               <legend className="mb-2 text-sm font-medium text-slate-900">What’s wrong?</legend>
-              {REPORT_CATEGORIES.map((id, index) => (
+              {reportCategories(!!question).map((id, index) => (
                 <label
                   key={id}
                   className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 text-sm text-slate-900 focus-within:ring-2 focus-within:ring-sky-600 focus-within:ring-offset-2 ${

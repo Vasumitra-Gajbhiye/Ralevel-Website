@@ -2,6 +2,7 @@ import { guardSection } from "@/lib/admin-access/page-guard";
 import type { CourseTree } from "@/lib/course/adapter";
 import { isPathway, type CourseKey, type Pathway } from "@/lib/course/ids";
 import { LEGACY_ROUTES, type RouteDecision } from "@/lib/course/legacy-routes";
+import { questionBanks } from "@/lib/course/questions";
 import { findEntry } from "@/lib/course/registry";
 import type { CourseReport, IssueKind } from "@/lib/course/report";
 import { REPORT_LABELS } from "@/lib/course/reports";
@@ -10,6 +11,7 @@ import { getAvailability, getCourseReport, getCourseTree } from "@/lib/course/se
 import { chapterUrl, courseUrl, lessonUrl } from "@/lib/course/urls";
 import { physicsPilotEnabled } from "@/lib/physics9702/pilot";
 import Link from "next/link";
+import Questions from "./Questions";
 import { Disclosure, Section, StatusPill, linkClass, mutedLinkClass, plural } from "./parts";
 
 export const dynamic = "force-dynamic";
@@ -183,6 +185,15 @@ export default async function Physics9702CoursePage({
         )}
       </Section>
 
+      <Section title="Practice questions" intro="Drafts with their answers and marking. None has been approved by a Physics reviewer.">
+        <Questions
+          banks={questionBanks(KEY)}
+          points={Object.fromEntries(
+            edition.chapters.flatMap((chapter) => chapter.topics).map((topic) => [topic.id, topic.points.map((p) => p.id)]),
+          )}
+        />
+      </Section>
+
       <Section title="Mapping issues">
         <Issues report={report} />
       </Section>
@@ -269,7 +280,8 @@ function ReportRow({ entry, item }: { entry: NonNullable<ReturnType<typeof findE
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
         <span className="font-medium text-slate-900">{REPORT_LABELS[item.category]}</span>
         <span className="text-slate-500">
-          {item.topicId} · #{item.section} · revision {item.revision} · {item.view === "quick" ? "Quick" : "Full"}
+          {item.topicId} · #{item.section}
+          {item.question && ` · question ${item.question}`} · revision {item.revision} · {item.view === "quick" ? "Quick" : "Full"}
         </span>
         <span className="text-slate-500 tabular-nums">{item.createdAt.toISOString().slice(0, 10)}</span>
         {href && (
