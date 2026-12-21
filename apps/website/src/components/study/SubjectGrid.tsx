@@ -172,8 +172,10 @@ export default function SubjectGrid({
                 {section && (
                   <span className="block text-xs font-normal tracking-normal text-slate-500">
                     {section === "#papers"
-                      ? papers.length +
-                        (papers.length === 1 ? " paper set" : " paper sets")
+                      ? !papers[0]?.year
+                        ? "Exam board archive"
+                        : papers.length +
+                          (papers.length === 1 ? " paper set" : " paper sets")
                       : notes + (notes === 1 ? " resource" : " resources")}
                   </span>
                 )}

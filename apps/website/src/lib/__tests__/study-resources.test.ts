@@ -20,3 +20,20 @@ it("orders paper years, drops broken links and keeps all live material separate 
   expect(groups[1].items.map((i) => i.year)).toEqual(["2024", "2021"]);
   expect(groups[2].items[0].detail).toBe("Forces");
 });
+
+it("keeps History deep links usable without inventing available years", () => {
+  const pastPapers = [2024, 2025].map((year) => ({
+    board: "CAIE",
+    year,
+    link: "",
+  }));
+  const [group] = groupResources({ pastPapers }, "history");
+  expect(group.id).toBe("papers");
+  expect(group.items).toHaveLength(1);
+  expect(group.items[0].year).toBe("");
+  expect(group.items[0].href).toContain("history-9489/past-papers/");
+  pastPapers[0].link = "/history/2024";
+  expect(
+    groupResources({ pastPapers }, "history")[0].items.map((i) => i.href),
+  ).toEqual(["/history/2024"]);
+});

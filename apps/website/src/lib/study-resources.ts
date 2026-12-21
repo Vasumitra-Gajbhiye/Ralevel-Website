@@ -18,7 +18,34 @@ export type Resource = Partial<ResourceCMSSections> & {
   pdfBooks?: { title: string; source?: string; link: string; cover?: string }[];
 };
 
-export function groupResources(resource: Resource): ResourceGroup[] {
+const resourceLink = /^(https?:\/\/|\/[^/])/i;
+const cambridge =
+  "https://www.cambridgeinternational.org/programmes-and-qualifications/";
+const archives = new Map([
+  ["history", "history-9489"],
+  ["law", "law-9084"],
+  ["drama", "drama-9482"],
+  ["sociology", "sociology-9699"],
+  ["art-and-design", "art-and-design-9479"],
+  ["media-studies", "media-studies-9607"],
+  ["music", "music-9483"],
+]);
+
+// Blank CMS rows are placeholders, not sets of papers. Keep the index and
+// subject page in sync, without claiming a particular year is available.
+export function publishedPapers(rows: Resource["pastPapers"] = [], slug = "") {
+  const papers = rows.filter((p) => resourceLink.test(p.link));
+  if (papers.length || !rows.some((p) => p.board === "CAIE")) return papers;
+  const course = archives.get(slug);
+  const link =
+    cambridge +
+    (course
+      ? "cambridge-international-as-and-a-level-" + course + "/past-papers/"
+      : "cambridge-advanced/cambridge-international-as-and-a-levels/subjects/");
+  return [{ board: "CAIE", year: "", link }];
+}
+
+export function groupResources(resource: Resource, slug = ""): ResourceGroup[] {
   const groups: ResourceGroup[] = [
     {
       id: "notes",
@@ -32,9 +59,18 @@ export function groupResources(resource: Resource): ResourceGroup[] {
     {
       id: "papers",
       label: "Past papers",
-      items: (resource.pastPapers ?? [])
+      items: publishedPapers(resource.pastPapers, slug)
         .map((p) => ({
-          title: p.board + " · " + p.year,
+          title: p.year
+            ? p.board + " · " + p.year
+            : archives.has(slug)
+              ? "Cambridge past papers and mark schemes"
+              : "Cambridge AS & A Level subjects",
+          detail: p.year
+            ? undefined
+            : archives.has(slug)
+              ? "Browse available papers on the exam board’s website."
+              : "Choose your syllabus, then open Past papers on the Cambridge website.",
           href: p.link,
           year: String(p.year),
           board: p.board,
@@ -114,9 +150,7 @@ export function groupResources(resource: Resource): ResourceGroup[] {
   return groups
     .map((g) => ({
       ...g,
-      items: g.items.filter(
-        (i) => i.title && /^(https?:\/\/|\/[^/])/i.test(i.href),
-      ),
+      items: g.items.filter((i) => i.title && resourceLink.test(i.href)),
     }))
     .filter((g) => g.items.length);
 }

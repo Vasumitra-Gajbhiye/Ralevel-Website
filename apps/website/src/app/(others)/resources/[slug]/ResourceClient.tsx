@@ -99,7 +99,7 @@ function Section({
   const [board, setBoard] = useState("");
   const [year, setYear] = useState("");
   const { items, label, id } = group;
-  const papers = id === "papers";
+  const papers = id === "papers" && items.some((item) => item.year);
   useEffect(() => {
     if (!papers) return;
     const params = new URLSearchParams(window.location.search);
@@ -185,6 +185,24 @@ export default function ResourceClient({
 }: Props) {
   const [query, setQuery] = useState("");
   const { saved, toggle, failed } = useSaved();
+  // A streamed route can finish mounting after the browser has tried the fragment.
+  useEffect(() => {
+    let frame: number;
+    function revealSection() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const id = window.location.hash.slice(1);
+        if (groups.some((group) => group.id === id))
+          document.getElementById(id)?.scrollIntoView({ block: "start" });
+      });
+    }
+    revealSection();
+    window.addEventListener("hashchange", revealSection);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", revealSection);
+    };
+  }, [slug, groups]);
   const shown = groups.filter((g) =>
     g.items.some((i) =>
       matchesStudyQuery([g.label, i.title, i.detail].join(" "), query),

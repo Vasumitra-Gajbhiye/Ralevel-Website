@@ -68,7 +68,7 @@ export default async function Page({
       <ResourceClient
         slug={slug}
         subject={resource.subject}
-        groups={groupResources(resource)}
+        groups={groupResources(resource, slug)}
         flashcards={await hasFlashcards(slug)}
       />
     </>

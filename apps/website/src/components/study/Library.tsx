@@ -141,7 +141,9 @@ export default function Library({
             />
             <Choice
               label="year"
-              options={[...new Set(all.map((p) => p.year))].sort().reverse()}
+              options={[...new Set(all.map((p) => p.year).filter(Boolean))]
+                .sort()
+                .reverse()}
               value={year}
               onChange={setYear}
             />

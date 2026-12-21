@@ -1,3 +1,4 @@
+import { publishedPapers } from "@/lib/study-resources";
 import { cachedQuery } from "@/lib/data-cache";
 import connectDB from "@/lib/mongodb";
 import {
@@ -15,13 +16,13 @@ import FlashcardDeck from "@/models/flashcardDeck";
 
 type SubjectRow = Pick<StudySubject, "subject" | "slug" | "notes"> & {
   syllabus?: { title: string; board: string }[];
-  pastPapers?: { board: string; year: number | string }[];
+  pastPapers?: { board: string; year: number | string; link: string }[];
 };
 
 // Project only public fields. Keep URLs, CMS drafts and lesson bodies out of the search bundle.
 export function getStudySubjects() {
   return cachedQuery(
-    ["study", "subjects-v2"],
+    ["study", "subjects-v3"],
     async () => {
       await connectDB();
       const rows = await resources2Data.aggregate<SubjectRow>([
@@ -36,6 +37,7 @@ export function getStudySubjects() {
             "syllabus.board": 1,
             "pastPapers.board": 1,
             "pastPapers.year": 1,
+            "pastPapers.link": 1,
           },
         },
         { $sort: { subject: 1 } },
@@ -62,7 +64,7 @@ export function getStudySubjects() {
             ),
           ],
           boards: [...new Set(syllabus.map((s) => s.board).filter(Boolean))],
-          papers: pastPapers.map((p) => ({
+          papers: publishedPapers(pastPapers, slug).map((p) => ({
             board: p.board,
             year: String(p.year),
           })),
