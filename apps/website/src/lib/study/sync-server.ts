@@ -12,7 +12,7 @@ import type { PracticeSession, SessionItem } from "@/lib/course/practice/session
 import { isReading, type Reading } from "@/lib/course/reading";
 import { COURSE_ENTRIES, findEntry } from "@/lib/course/registry";
 import { isSaved, type SavedSection } from "@/lib/course/saved";
-import { isSectionId, parseLessonUrl } from "@/lib/course/urls";
+import { isSectionId, parseLessonUrl, topicForParsedUrl, type ParsedLessonUrl } from "@/lib/course/urls";
 import { courseId } from "@/lib/course/view";
 import connectDB from "@/lib/mongodb";
 import LessonState from "@/models/lessonState";
@@ -108,6 +108,19 @@ async function knownTopic(key: string, topic: string) {
   return (await getPublishedTopics()).some((t) => courseId(t) === withoutYears(key) && t.topicId === topic);
 }
 
+/** The topic a lesson's address opens, or undefined when it opens nothing. */
+async function topicAt(key: string, parsed: ParsedLessonUrl) {
+  const entry = findEntry(key);
+  if (entry) return topicForParsedUrl(entry, parsed) ?? undefined;
+  return (await getPublishedTopics()).find(
+    (t) =>
+      courseId(t) === courseId(parsed) && t.level === parsed.level && t.chapterSlug === parsed.chapterSlug && t.slug === parsed.slug,
+  )?.topicId;
+}
+
+/** Stands for a course in place of a topic, to remember when its place was cleared. */
+const WHOLE_COURSE = "*";
+
 /** Applies a change unless a newer one is already there. */
 async function setIfNewer(filter: object, stamp: string, at: number, fields: object) {
   try {
@@ -142,7 +155,7 @@ export async function applyOps(userId: string, ops: readonly SyncOp[], timeZone:
       try {
         await PracticeSet.updateOne(
           { userId, id: op.set.id, updatedAt: { $lte: updatedAt } },
-          { $set: { course: op.set.course, state: op.set, updatedAt } },
+          { $set: { course: op.set.course, state: { ...op.set, updatedAt: updatedAt.getTime() }, updatedAt } },
           { upsert: true },
         );
       } catch (error) {
@@ -158,12 +171,16 @@ export async function applyOps(userId: string, ops: readonly SyncOp[], timeZone:
       if (!op.reading) {
         const mine = { userId, course: { $in: courseKeys(op.course) }, placeAt: { $lt: at } };
         await LessonState.updateMany(mine, { $unset: { place: 1 }, $set: { placeAt: at } });
+        // For an older place that is still on its way from another device.
+        await setIfNewer({ userId, course: withYears(op.course), topicId: WHOLE_COURSE }, "placeAt", at, {});
         continue;
       }
       const parsed = parseLessonUrl(op.reading.path);
       if (!parsed || "error" in parsed || courseId(parsed) !== op.course) continue;
       const key = parsed.syllabus ? `${op.course}/${parsed.syllabus}` : withYears(op.course);
-      if (!(await knownTopic(key, op.reading.topicId))) continue;
+      if ((await topicAt(key, parsed)) !== op.reading.topicId) continue;
+      const cleared = { userId, course: withYears(op.course), topicId: WHOLE_COURSE, placeAt: { $gte: at } };
+      if (await LessonState.exists(cleared)) continue;
       const { path, title, section } = op.reading;
       const place = { path, title: title.slice(0, 200), ...(section && { section: section.slice(0, 200) }), at };
       await setIfNewer({ userId, course: key, topicId: op.reading.topicId }, "placeAt", at, { place });
@@ -262,7 +279,11 @@ async function findAttempts(filter: object): Promise<AttemptRow[]> {
 }
 
 /** A lesson's own question and any extra ones tried after it, showing the first. */
-function toCheck(rows: AttemptRow[]): PracticeSession {
+function toCheck(all: AttemptRow[]): PracticeSession {
+  // Once a question has been answered in a newer form, that answer takes its place.
+  const newest = new Map<string, AttemptRow>();
+  for (const row of all) if (row.revision >= (newest.get(row.question)?.revision ?? 0)) newest.set(row.question, row);
+  const rows = [...newest.values()];
   const [first] = rows;
   return {
     id: "check",
@@ -279,6 +300,6 @@ function toCheck(rows: AttemptRow[]): PracticeSession {
     })),
     index: 0,
     startedAt: first.at,
-    updatedAt: rows.at(-1)!.at,
+    updatedAt: Math.max(...rows.map((row) => row.at)),
   };
 }

@@ -10,6 +10,7 @@ const lessonStateSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "UserData", required: true },
     /** Course key, with exam years when the course has a verified edition. */
     course: { type: String, required: true },
+    /** "*" stands for the whole course, and only says when its place was cleared. */
     topicId: { type: String, required: true },
     place: { path: String, title: String, section: String, at: Number, _id: false },
     placeAt: Number,

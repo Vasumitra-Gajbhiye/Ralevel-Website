@@ -189,7 +189,11 @@ async function settle(userId: string, entry: CourseEntry, skills: readonly strin
   for (const skill of skills) {
     const own = all.filter((a) => a.skill === skill);
     const state = followUp(own, (id) => isWithdrawn(entry, id));
-    if (!state) continue;
+    if (!state) {
+      // The only miss was on a question since withdrawn, so nothing is waiting.
+      await PracticeFollowUp.updateOne({ userId, course, skill }, { $set: { open: false } });
+      continue;
+    }
     try {
       await PracticeFollowUp.updateOne(
         { userId, course, skill, answers: { $lte: own.length } },
