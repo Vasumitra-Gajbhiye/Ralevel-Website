@@ -82,8 +82,11 @@ export default function LaunchFigure() {
         </text>
       </g>
       <g fontSize={24} className="fill-slate-600">
-        <text x={top.x + 12} y={(top.y + GROUND) / 2 + 8}>
-          greatest height
+        <text x={top.x + 14} y={(top.y + GROUND) / 2 + 2}>
+          greatest
+          <tspan x={top.x + 14} dy={28}>
+            height
+          </tspan>
         </text>
         <text x={(top.x + end.x) / 2 + 20} y={GROUND + 32} textAnchor="middle">
           distance across

@@ -120,7 +120,7 @@ export default function MotionChart({
                 points={path([tangent[0], { t: tangent[1].t, y: tangent[0].y }, tangent[1]])}
                 className="fill-none stroke-amber-600 [stroke-dasharray:3_5] [stroke-width:2.5]"
               />
-              <text x={x((tangent[0].t + tangent[1].t) / 2)} y={y(tangent[0].y) + (tangent[1].y > tangent[0].y ? 26 : -12)} textAnchor="middle" className={`${callout} ${s.phone}`}>
+              <text x={x((tangent[0].t + tangent[1].t) / 2)} y={y(tangent[0].y) + (tangent[1].y > tangent[0].y ? -12 : 28)} textAnchor="middle" className={`${callout} ${s.phone}`}>
                 {formatValue(tangent[1].t - tangent[0].t)} s
               </text>
               <text x={x(tangent[1].t) - 10} y={y((tangent[0].y + tangent[1].y) / 2) + 6} textAnchor="end" className={`${callout} ${s.phone}`}>

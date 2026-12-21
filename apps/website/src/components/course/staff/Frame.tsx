@@ -7,11 +7,12 @@ const TABS = [
   { id: "coverage", label: "Coverage", href: `${STAFF_BASE}/coverage` },
   { id: "reports", label: "Reports", href: `${STAFF_BASE}/reports` },
   { id: "drafts", label: "AI drafts", href: `${STAFF_BASE}/drafts` },
+  { id: "pilot", label: "Student test", href: `${STAFF_BASE}/pilot` },
 ] as const;
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2";
 
-/** The four staff pages for one course. */
+/** The staff pages for one course. */
 export default function Frame({
   tab,
   years,
