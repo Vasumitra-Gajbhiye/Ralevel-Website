@@ -198,4 +198,3 @@ C/track.ts dispatches development window events and uses PostHog in production. 
 |Seven-day retention|Missing reliable cohort report.|First active cohort with another meaningful action D1–7 / cohort observed through D7. Report D7 alone separately and incomplete windows as censored.|
 
 The [implementation plan](../plans/physics-phase-7-5.md) contains the moderated script, survey, task definitions, decision thresholds and regression sequence. Keep raw counts. A scripted clock advance proves scheduling, never retention.
-
