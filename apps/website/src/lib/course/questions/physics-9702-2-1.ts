@@ -199,6 +199,45 @@ What is the train doing?`,
     ],
     explain: { section: "quantities", block: "negative-acceleration", title: "A negative acceleration isn’t always slowing down" },
   }),
+  choice({
+    id: "p21-cart-readings",
+    skill: "acceleration-sign",
+    points: ["2.1.1"],
+    difficulty: 2,
+    prompt: md`Right is positive. A cart’s velocity changes steadily. At 0 s, 1 s, 2 s, 3 s and 4 s it is $+2$, $+1$, $0$, $-1$ and $-2\ \text{m s}^{-1}$.
+
+Which statement about its acceleration is correct?`,
+    choices: [
+      { id: "a", md: md`It stays at $-1\ \text{m s}^{-2}$ the whole time` },
+      {
+        id: "b",
+        md: "It is negative while the cart slows down, then positive while it speeds up",
+        reply: md`The sign of the acceleration doesn’t follow slowing down and speeding up. The velocity falls by $1\ \text{m s}^{-1}$ every second, all the way through, so the acceleration is $-1\ \text{m s}^{-2}$ throughout. After 2 s the cart is going backwards and speeding up, with both signs negative.`,
+        misconception: "negative-means-slowing",
+      },
+      {
+        id: "c",
+        md: md`It is zero at 2 s, because the cart is at rest then`,
+        reply: md`The cart is at rest for only an instant. Its velocity is still changing by $-1\ \text{m s}^{-1}$ every second, so its acceleration is still $-1\ \text{m s}^{-2}$ at 2 s.`,
+      },
+      {
+        id: "d",
+        md: "It is positive for the first 2 s, because the velocity is positive",
+        reply: "The sign of the velocity shows which way the cart moves. It doesn’t give the sign of the acceleration. The velocity is falling, so the acceleration is negative.",
+      },
+    ],
+    answer: "a",
+    hint: "Work out how much the velocity changes in each second. Does that change ever alter?",
+    right: md`The velocity falls by $1\ \text{m s}^{-1}$ every second, so $a = -1\ \text{m s}^{-2}$ all the time. It slows down at first, then speeds up backwards, and the acceleration doesn’t change.`,
+    solution: [
+      { title: "Find the change each second", md: md`$+2 \to +1 \to 0 \to -1 \to -2$ is a change of $-1\ \text{m s}^{-1}$ every second.` },
+      {
+        title: "Read the acceleration",
+        md: md`$a = \Delta v \div \Delta t = -1\ \text{m s}^{-2}$ throughout. Up to 2 s, velocity and acceleration have opposite signs, so the cart slows down. After 2 s they match, so it speeds up backwards.`,
+      },
+    ],
+    explain: { section: "quantities", block: "negative-acceleration", title: "A negative acceleration isn’t always slowing down" },
+  }),
 ];
 
 /* ------------------------------- Motion graphs ------------------------------ */
@@ -566,6 +605,134 @@ What is the skater’s velocity at 2.0 s?`,
     ],
     explain: tangents,
   }),
+  choice({
+    id: "p21-model-train",
+    skill: "reading-graphs",
+    points: ["2.1.2", "2.1.3"],
+    difficulty: 2,
+    prompt: md`The velocity–time graph of a model train on a straight track is a straight line rising from $0$ to $+6\ \text{m s}^{-1}$ in 3 s, a horizontal line for the next 4 s, then a straight line falling back to $0$ at 10 s.
+
+Which statement about the train at 10 s is correct?`,
+    choices: [
+      {
+        id: "a",
+        md: "It has stopped, and it is back at its starting point",
+        reply: "The line is back on the time axis, so the **velocity** is zero. That doesn’t put the train back at its start. The line never went below the axis, so the train never moved backwards.",
+        misconception: "height-as-position",
+      },
+      {
+        id: "b",
+        md: "It is moving backwards, because the line has been falling",
+        reply: "A falling line means the train is slowing down. It would be moving backwards only if the line went below the time axis, and here the velocity is never negative.",
+      },
+      { id: "c", md: "It has stopped, and it is further from its start than at any earlier time" },
+      {
+        id: "d",
+        md: "It has stopped, but it is nearer its start than it was at 7 s",
+        reply: "This reads the falling line as the train coming back. The height of the line is velocity, not position. From 7 s to 10 s the velocity is still positive, so the train is still moving away from the start, only more slowly.",
+        misconception: "height-as-position",
+      },
+    ],
+    answer: "c",
+    hint: "Is the line ever below the time axis? What does that say about the direction the train moves?",
+    right: "The velocity is positive until 10 s, so the train keeps moving away from its start. It stops at 10 s, which is the furthest it has been.",
+    solution: [
+      { title: "Read the direction", md: "The line is above the axis from 0 s to 10 s, so the train never moves backwards." },
+      {
+        title: "Read the end of the graph",
+        md: md`At 10 s the line reaches zero, so the train has stopped. Its displacement is the area, $\tfrac{1}{2}(10 + 4) \times 6 = 42\ \text{m}$. That is more than at any earlier time, because the area only ever grew.`,
+      },
+    ],
+    explain: reading,
+  }),
+  number({
+    id: "p21-lorry",
+    skill: "gradient-acceleration",
+    points: ["2.1.5", "2.1.2"],
+    difficulty: 2,
+    prompt: md`A lorry’s velocity is plotted against time. One straight part of the graph passes through $(2.0\ \text{s}, +3.0\ \text{m s}^{-1})$ and $(6.0\ \text{s}, -5.0\ \text{m s}^{-1})$.
+
+What is the lorry’s acceleration during this part?`,
+    answer: { value: -2, unit: "m/s2", tolerance: 0.02, md: md`$-2.0\ \text{m s}^{-2}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 2,
+        reply: "The size is right. The velocity falls from $+3.0$ to $-5.0$, so the line slopes down and the acceleration is negative.",
+        misconception: "gradient-sign",
+      },
+      {
+        value: -0.5,
+        reply: md`From $+3.0$ to $-5.0$ is a change of $-8.0\ \text{m s}^{-1}$, not $-2.0$. Going past zero adds to the change: $-5.0 - 3.0 = -8.0$.`,
+        misconception: "change-across-zero",
+      },
+      {
+        value: -4,
+        reply: md`$-4$ is the signed **area** under the line between 2.0 s and 6.0 s, which is a displacement in metres. Acceleration is the gradient: change in velocity divided by time.`,
+        misconception: "area-for-gradient",
+      },
+      {
+        value: -8 / 6,
+        reply: md`This divides by 6.0 s, the time at the end. The change in velocity happens between 2.0 s and 6.0 s, which is $6.0 - 2.0 = 4.0\ \text{s}$.`,
+        misconception: "one-point-gradient",
+      },
+      {
+        value: -8,
+        reply: md`$-8.0\ \text{m s}^{-1}$ is the change in velocity. Divide it by the time it takes, 4.0 s.`,
+      },
+    ],
+    otherwise: md`Acceleration is the gradient. The velocity changes by $-5.0 - 3.0 = -8.0\ \text{m s}^{-1}$ in $6.0 - 2.0 = 4.0\ \text{s}$.`,
+    hint: "Subtract the first velocity from the second, keeping the signs. Then divide by the time between the two points.",
+    right: md`The gradient is $(-5.0 - 3.0) \div (6.0 - 2.0) = -2.0\ \text{m s}^{-2}$.`,
+    solution: [
+      { title: "Find the change in velocity", md: md`$-5.0 - 3.0 = -8.0\ \text{m s}^{-1}$` },
+      { title: "Find the time it takes", md: md`$6.0 - 2.0 = 4.0\ \text{s}$` },
+      { title: "Divide", md: md`$$\frac{-8.0}{4.0} = -2.0\ \text{m s}^{-2}$$` },
+    ],
+    explain: gradients,
+  }),
+  number({
+    id: "p21-ramp-trolley",
+    skill: "tangent",
+    points: ["2.1.4"],
+    difficulty: 3,
+    prompt: md`A trolley rolls backwards along a straight track. Forwards is positive. Its displacement–time graph is a curve through $(0, 0)$ and $(2.0\ \text{s}, -8.0\ \text{m})$.
+
+The tangent to the curve at 2.0 s passes through $(0, +2.0\ \text{m})$ and $(3.0\ \text{s}, -13\ \text{m})$.
+
+What is the trolley’s velocity at 2.0 s?`,
+    answer: { value: -5, unit: "m/s", tolerance: 0.05, md: md`$-5.0\ \text{m s}^{-1}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: -4,
+        reply: md`$-8.0 \div 2.0 = -4.0$ is the **average** velocity over the first 2.0 s. The trolley is speeding up backwards, so at 2.0 s it is moving faster than that. Use the gradient of the tangent.`,
+        misconception: "average-for-instant",
+      },
+      {
+        value: -13 / 3,
+        reply: md`$-13 \div 3.0$ would be right only if the tangent passed through the origin. It starts at $(0, +2.0\ \text{m})$, so use the **change** in each value: $(-13 - 2.0) \div (3.0 - 0)$.`,
+        misconception: "one-point-gradient",
+      },
+      {
+        value: 5,
+        reply: "The size is right. The tangent slopes down, so the displacement is falling and the trolley is moving backwards. Forwards is positive, so the velocity is negative.",
+        misconception: "gradient-sign",
+      },
+      {
+        value: 2,
+        reply: "$+2.0$ is where the tangent meets the displacement axis, in metres. The velocity is the tangent’s **gradient**.",
+      },
+    ],
+    otherwise: md`The velocity at one instant is the gradient of the tangent there: $(-13 - 2.0) \div (3.0 - 0)$.`,
+    hint: "Use the two points on the tangent, and keep their signs. Which way does the tangent slope?",
+    right: md`The tangent’s gradient is $(-13 - 2.0) \div (3.0 - 0) = -5.0\ \text{m s}^{-1}$. The minus sign shows it is moving backwards.`,
+    solution: [
+      { title: "Choose the tangent", md: "Its gradient gives the velocity at 2.0 s. The line from the origin to the curve would give the average instead." },
+      { title: "Use two points on the tangent", md: md`$$\frac{-13 - 2.0}{3.0 - 0} = -5.0\ \text{m s}^{-1}$$` },
+    ],
+    explain: tangents,
+  }),
 ];
 
 /* --------------------------------- Equations -------------------------------- */
@@ -781,6 +948,54 @@ How far does it travel in this time?`,
     ],
     explain: converting,
   }),
+  number({
+    id: "p21-van-slows",
+    skill: "convert-units",
+    points: ["2.1.7"],
+    difficulty: 3,
+    prompt: md`A van slows down uniformly from $54\ \text{km h}^{-1}$ to $18\ \text{km h}^{-1}$ while it travels 40 m.
+
+What is the size of its acceleration?`,
+    answer: { value: 2.5, unit: "m/s2", tolerance: 0.03, md: md`$2.5\ \text{m s}^{-2}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 32.4,
+        tolerance: 0.1,
+        reply: md`This uses 54 and 18 as if they were in $\text{m s}^{-1}$. First, $54\ \text{km h}^{-1} = 54 \div 3.6 = 15\ \text{m s}^{-1}$ and $18\ \text{km h}^{-1} = 5\ \text{m s}^{-1}$.`,
+        misconception: "unconverted-units",
+      },
+      {
+        value: 419.904,
+        tolerance: 1,
+        reply: md`This multiplies by 3.6. Going from $\text{km h}^{-1}$ to $\text{m s}^{-1}$ you **divide** by 3.6, so $54\ \text{km h}^{-1} = 15\ \text{m s}^{-1}$.`,
+        misconception: "unconverted-units",
+      },
+      {
+        value: 5,
+        reply: md`You’ve converted the speeds correctly but missed the 2. In $v^2 = u^2 + 2as$, the term is $2as$, so $a = (15^2 - 5^2) \div (2 \times 40)$.`,
+        misconception: "missing-factor-two",
+      },
+      {
+        value: 1.25,
+        reply: md`This squares the difference, $(15 - 5)^2$. The equation needs the difference of the squares: $15^2 - 5^2 = 200$.`,
+        misconception: "square-of-difference",
+      },
+    ],
+    otherwise: md`Convert first: $54\ \text{km h}^{-1} = 15\ \text{m s}^{-1}$ and $18\ \text{km h}^{-1} = 5\ \text{m s}^{-1}$. Time isn’t given, so use $v^2 = u^2 + 2as$.`,
+    hint: md`Change both speeds to $\text{m s}^{-1}$ before using any equation. Which equation has no time in it?`,
+    right: md`The speeds are $15\ \text{m s}^{-1}$ and $5\ \text{m s}^{-1}$, and $v^2 = u^2 + 2as$ gives $a = (15^2 - 5^2) \div 80$, a size of $2.5\ \text{m s}^{-2}$.`,
+    solution: [
+      { title: "Convert the speeds", md: md`$54 \div 3.6 = 15\ \text{m s}^{-1}$ and $18 \div 3.6 = 5\ \text{m s}^{-1}$` },
+      {
+        title: "Use the equation without t",
+        md: md`$$\begin{aligned} 5^2 &= 15^2 + 2a(40) \\ a &= \frac{25 - 225}{80} \\[4pt] &= -2.5\ \text{m s}^{-2} \end{aligned}$$
+
+The size is $2.5\ \text{m s}^{-2}$. The minus sign shows the van is slowing down.`,
+      },
+    ],
+    explain: converting,
+  }),
   choice({
     id: "p21-average-assumption",
     skill: "derivation",
@@ -849,6 +1064,46 @@ What makes this true?`,
       {
         title: "Apply it to each motion",
         md: "The slope, the braking car and the stone in a vacuum all have constant acceleration. For the skydiver, air resistance increases with speed, so the acceleration keeps decreasing until it reaches zero.",
+      },
+    ],
+    explain: { section: "equations", block: "constant-acceleration", title: "Check the acceleration is constant" },
+  }),
+  choice({
+    id: "p21-bouncing-ball",
+    skill: "derivation",
+    points: ["2.1.6", "2.1.7"],
+    difficulty: 2,
+    prompt: md`A ball is dropped from rest. It hits the floor, bounces, and rises to a lower height, where it is caught at the top of its path. Ignore air resistance.
+
+A student wants to use $v^2 = u^2 + 2as$ once, from the moment of release to the moment of the catch. Why can’t they?`,
+    choices: [
+      { id: "a", md: "The floor pushes on the ball while they touch, so the acceleration isn’t the same all the way" },
+      {
+        id: "b",
+        md: "The ball changes direction at the floor, so its acceleration changes direction too",
+        reply: md`Gravity gives the ball $9.81\ \text{m s}^{-2}$ downwards while it falls **and** while it rises, so turning round doesn’t change it. The acceleration differs only because of the push from the floor during the bounce.`,
+        misconception: "turning-changes-acceleration",
+      },
+      {
+        id: "c",
+        md: "The ball’s acceleration is zero at the top of its path, so it isn’t constant",
+        reply: md`Gravity still acts at the top, so the acceleration there is still $9.81\ \text{m s}^{-2}$ downwards. While the ball is in the air its acceleration doesn’t change.`,
+        misconception: "zero-acceleration-at-top",
+      },
+      {
+        id: "d",
+        md: "The ball is slower after the bounce than it was before",
+        reply: "The equation works for any velocities. It needs only the acceleration to stay constant. Being slower after the bounce doesn’t break that. The push from the floor during the bounce does.",
+      },
+    ],
+    answer: "a",
+    hint: "The equation needs the same acceleration all the way. Is there a moment when something other than gravity acts on the ball?",
+    right: md`While the ball touches the floor, the floor pushes it up, so its acceleration is not the $9.81\ \text{m s}^{-2}$ of the rest of the motion. One constant acceleration doesn’t fit the whole journey.`,
+    solution: [
+      { title: "Check the condition", md: "The equation needs one constant acceleration from start to finish." },
+      {
+        title: "Look for a change",
+        md: md`In the air only the ball’s weight acts, so the acceleration is $9.81\ \text{m s}^{-2}$ downwards while it falls, at the top, and while it rises. During the bounce the floor pushes on the ball as well, so the acceleration is different. The student can use the equation on the fall alone, and again on the rise alone.`,
       },
     ],
     explain: { section: "equations", block: "constant-acceleration", title: "Check the acceleration is constant" },
@@ -1299,6 +1554,46 @@ $$20 \cos 30^\circ = 17\ \text{m s}^{-1}$$` },
     ],
     explain: angled,
   }),
+  number({
+    id: "p21-football",
+    skill: "components",
+    points: ["2.1.9"],
+    difficulty: 3,
+    prompt: md`A football is kicked at $37^\circ$ above the horizontal. Ignore air resistance. At its highest point its speed is $12\ \text{m s}^{-1}$.
+
+What was its speed just after it was kicked? Give at least 2 significant figures.`,
+    answer: { value: 12 / Math.cos((37 * Math.PI) / 180), unit: "m/s", tolerance: 0.2, figures: 2, md: md`$15\ \text{m s}^{-1}$` },
+    units: ["m", "m/s", "m/s2"],
+    slips: [
+      {
+        value: 12 / Math.sin((37 * Math.PI) / 180),
+        tolerance: 0.2,
+        reply: md`$12 \div \sin 37^\circ$ treats the $12\ \text{m s}^{-1}$ as a vertical velocity. At the top the vertical velocity is zero, so the $12\ \text{m s}^{-1}$ is the horizontal part, $u \cos 37^\circ$.`,
+        misconception: "wrong-component",
+      },
+      {
+        value: 12 * Math.cos((37 * Math.PI) / 180),
+        tolerance: 0.2,
+        reply: md`This multiplies by $\cos 37^\circ$. The $12\ \text{m s}^{-1}$ is already the horizontal part, $u \cos 37^\circ$, so it is the smaller one. The speed at the kick is bigger, so divide.`,
+      },
+      {
+        value: 12,
+        tolerance: 0.2,
+        reply: "12 is only the horizontal part of the velocity, and it stays the same for the whole flight. Just after the kick the ball also has a vertical part, so its speed is more than that.",
+      },
+    ],
+    otherwise: md`At the top only the horizontal velocity is left, and it never changes. So $u \cos 37^\circ = 12$.`,
+    hint: "Which part of the velocity is left at the top? How is that part linked to the speed at the kick and the angle?",
+    right: md`The horizontal velocity never changes, so $u \cos 37^\circ = 12$ and $u = 12 \div \cos 37^\circ = 15\ \text{m s}^{-1}$.`,
+    solution: [
+      { title: "What is left at the top?", md: md`Only the horizontal velocity, which has stayed the same since the kick. It is $12\ \text{m s}^{-1}$.` },
+      {
+        title: "Link it to the launch speed",
+        md: md`$$\begin{aligned} u \cos 37^\circ &= 12 \\ u &= \frac{12}{\cos 37^\circ} \\[4pt] &= 15\ \text{m s}^{-1} \end{aligned}$$`,
+      },
+    ],
+    explain: angled,
+  }),
 ];
 
 export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
@@ -1355,6 +1650,22 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
     equations: "p21-overtake",
     "free-fall": "p21-highest-point",
     projectiles: "p21-two-marbles",
+  },
+  // Kept out of ordinary sets, so each is new when a later check needs it.
+  reserves: {
+    "distance-displacement": "p21-lift",
+    "acceleration-sign": "p21-cart-readings",
+    "signed-area": "p21-drone",
+    "reading-graphs": "p21-model-train",
+    "gradient-acceleration": "p21-lorry",
+    tangent: "p21-ramp-trolley",
+    "choose-equation": "p21-cyclist-brakes",
+    "convert-units": "p21-van-slows",
+    derivation: "p21-bouncing-ball",
+    "vertical-throw": "p21-return-time",
+    "measure-g": "p21-height-error",
+    "independent-motion": "p21-cliff",
+    components: "p21-football",
   },
   questions: [...quantities, ...graphs, ...equations, ...freeFall, ...projectiles],
 };

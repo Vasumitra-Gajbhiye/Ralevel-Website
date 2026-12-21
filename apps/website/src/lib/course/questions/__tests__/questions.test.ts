@@ -245,6 +245,46 @@ describe("skills", () => {
   });
 });
 
+describe("reserves", () => {
+  const reserveIds = Object.values(bank.reserves);
+  const ordinary = (skill: string) => questions.filter((q) => q.skill === skill && !reserveIds.includes(q.id) && !q.withdrawn);
+
+  it("are one question for each skill, and for no other", () => {
+    expect(Object.keys(bank.reserves).sort()).toEqual(bank.skills.map((s) => s.id).sort());
+    expect(new Set(reserveIds).size, "a question is the reserve of two skills").toBe(reserveIds.length);
+  });
+
+  it("exist, belong to their skill, and are not withdrawn", () => {
+    for (const [skill, id] of Object.entries(bank.reserves)) {
+      const own = questions.filter((q) => q.id === id);
+      expect(own.length, `${skill} → ${id} doesn't exist`).toBeGreaterThan(0);
+      for (const q of own) expect(q.skill, label(q)).toBe(skill);
+      expect(
+        own.some((q) => !q.withdrawn),
+        `${id} is withdrawn in every revision`,
+      ).toBe(true);
+    }
+  });
+
+  it("are never a lesson check", () => {
+    for (const id of Object.values(bank.checks)) expect(reserveIds, id).not.toContain(id);
+  });
+
+  it("leave every skill at least two ordinary questions", () => {
+    for (const s of bank.skills) expect(new Set(ordinary(s.id).map((q) => q.id)).size, s.id).toBeGreaterThanOrEqual(2);
+  });
+
+  it("are not a copy of another question's prompt", () => {
+    const squash = (md: string) => md.replace(/\s+/g, " ").trim().toLowerCase();
+    for (const id of reserveIds) {
+      const reserve = questions.find((q) => q.id === id)!;
+      for (const other of questions.filter((q) => q.id !== id)) {
+        expect(squash(other.prompt), `${id} repeats the prompt of ${other.id}`).not.toBe(squash(reserve.prompt));
+      }
+    }
+  });
+});
+
 describe("lesson checks", () => {
   it("are one question for each lesson section, in that section", () => {
     expect(Object.keys(bank.checks).sort()).toEqual(lesson.sections.map((s) => s.id).sort());
