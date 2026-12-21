@@ -38,7 +38,7 @@
 // }
 
 import { Buffer } from "buffer";
-import { google } from "googleapis";
+import * as google from "@googleapis/drive";
 import { Readable } from "stream";
 const serviceAccount = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON!);
 
