@@ -36,7 +36,7 @@ export default function LaunchFigure() {
   const [dx, dy] = [UX * ARROW, -UY * ARROW];
   return (
     <svg
-      viewBox="0 0 640 336"
+      viewBox="0 0 640 344"
       role="img"
       aria-labelledby="fig-launch-title fig-launch-desc"
       className="h-auto w-full"
@@ -46,7 +46,7 @@ export default function LaunchFigure() {
       <desc id="fig-launch-desc">
         A symmetrical curve rises from the ground and comes back to it. At the start, the velocity u points up at an
         angle theta. It is split into u cos theta along the ground and u sin theta straight up. At the highest point
-        there is only one arrow, u cos theta, pointing level and the same length as at the start.
+        there is only one arrow, u cos theta, pointing level and the same length as at the start. A line beneath the path marks how far away the ball lands.
       </desc>
 
       <line x1={20} y1={GROUND} x2={620} y2={GROUND} className="stroke-slate-400" strokeWidth={3} />
@@ -88,12 +88,15 @@ export default function LaunchFigure() {
             height
           </tspan>
         </text>
-        <text x={(top.x + end.x) / 2 + 20} y={GROUND + 32} textAnchor="middle">
-          distance across
-        </text>
       </g>
-      <text x={320} y={326} textAnchor="middle" fontSize={24} className="fill-slate-600">
-        sideways velocity never changes
+      <g className="stroke-slate-500" strokeWidth={2.5}>
+        <line x1={start.x} y1={GROUND + 56} x2={end.x} y2={GROUND + 56} />
+        {[start.x, end.x].map((x) => (
+          <line key={x} x1={x} y1={GROUND + 48} x2={x} y2={GROUND + 64} />
+        ))}
+      </g>
+      <text x={top.x} y={GROUND + 86} textAnchor="middle" fontSize={24} className="fill-slate-600">
+        how far away it lands
       </text>
     </svg>
   );

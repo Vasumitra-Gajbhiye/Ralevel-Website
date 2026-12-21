@@ -169,7 +169,7 @@ The same shape means different things on different graphs.
           id: "distance-and-speed-graphs",
           md: md`**Distance–time and speed–time graphs** ignore direction, so neither goes below zero. The gradient of a distance–time graph is speed. The area under a speed–time graph is distance.
 
-This object never turns back, so its versions would look the same as the top two graphs. If it did turn back, the distance–time line would keep rising, and the speed–time line would touch zero and rise again.`,
+The object above never turns back, so its distance–time and speed–time graphs would look the same as the top two. If it did turn back, the distance–time line would keep rising, and the speed–time line would touch zero and rise again.`,
         },
         {
           kind: "trap",
@@ -213,8 +213,8 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
           md: md`**If the velocity–time line is curved**, the area still gives the displacement and the gradient still gives the acceleration. Estimate the area by counting squares on the graph paper:
 
 1. Work out what one square is worth. A square 1 s wide and $0.5\ \text{m s}^{-1}$ tall is worth $1 \times 0.5 = 0.5\ \text{m}$.
-2. Count the whole squares. Then count each part square that is half or more, and ignore the rest.
-3. Multiply the two. Squares below the axis count as negative.`,
+2. Count the whole squares. Add each part square that is half or more, and ignore the rest.
+3. Multiply this total by the value of one square. Squares below the axis count as negative.`,
         },
         {
           kind: "figure",
@@ -230,6 +230,8 @@ Distance $= 12 + 3 = 15\ \text{m}$`,
 1. Draw a tangent that just touches the curve at that time. Make it long.
 2. Choose two points far apart **on the tangent**, not on the curve.
 3. Divide the change in displacement by the change in time.
+
+The solid tangent above passes through $(1.5\ \text{s}, 0)$ and $(4.0\ \text{s}, 7.5\ \text{m})$, so the velocity at 3 s is $7.5 \div 2.5 = 3.0\ \text{m s}^{-1}$.
 
 A curved velocity–time graph works the same way. There, the tangent’s gradient is the acceleration at that instant.`,
         },
@@ -339,7 +341,7 @@ $$\begin{aligned} s &= \frac{(u + v)(v - u)}{2a} \\[4pt] v^2 &= u^2 + 2as \end{a
           kind: "figure",
           id: "area-split",
           figure: "area-split",
-          caption: md`The same result from a graph. The displacement is the whole area: a rectangle, $ut$, for keeping the starting velocity, and a triangle, $\tfrac{1}{2} \times t \times at$, for speeding up. Together, $s = ut + \tfrac{1}{2}at^2$.`,
+          caption: md`The third equation, from a graph. The displacement is the whole area: a rectangle, $ut$, for keeping the starting velocity, and a triangle, $\tfrac{1}{2} \times t \times at$, for speeding up. Together, $s = ut + \tfrac{1}{2}at^2$.`,
         },
         {
           kind: "trap",
@@ -546,7 +548,7 @@ At the highest point only the vertical velocity is zero. The ball is still movin
         {
           kind: "figure",
           figure: "launch",
-          caption: md`The path when a ball lands at the height it was launched from. It is symmetrical, so rising and falling take the same time.`,
+          caption: md`The path when a ball lands at the height it was launched from. It is symmetrical, so rising and falling take the same time. The two sideways arrows are the same length, because that velocity never changes.`,
         },
         {
           kind: "example",

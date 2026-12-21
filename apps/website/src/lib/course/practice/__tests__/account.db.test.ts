@@ -843,7 +843,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
         guestAnswer("p21-robot", true, 0, { extra: true }),
         guestAnswer("p21-cyclist", false, 0),
         guestAnswer("p21-swimmer", true, 0, { set: uuid() }),
-        guestAnswer("p21-one-lap", true, 0, { set: uuid() }),
+        guestAnswer("p21-fetch", true, 0, { set: uuid() }),
         guestAnswer("p21-drone", true, 1, { set: uuid() }),
         guestAnswer("p21-lift", false, 1, { set: uuid() }),
       ];
