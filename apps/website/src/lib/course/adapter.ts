@@ -12,6 +12,7 @@ import {
   type PointKey,
   type Stage,
 } from "./ids";
+import { normalizeHeading } from "./headings";
 import type { CourseEntry } from "./registry";
 import type { LegacyTopicRow, QuestionMapping, Review, SyllabusTopic, TopicRoute } from "./types";
 import { lessonUrl, routeFor } from "./urls";
@@ -127,15 +128,6 @@ function treeTopic(entry: CourseEntry, topic: SyllabusTopic, rows: readonly Lega
 
 /* --------------------------------- Lesson --------------------------------- */
 
-/** Heading text with Markdown and maths delimiters removed, for matching. */
-export function normalizeHeading(text: string): string {
-  return text
-    .replace(/[`*_$\\]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
 /** Markdown ATX headings outside fenced code, in order. */
 export function extractHeadings(markdown: string): string[] {
   const headings: string[] = [];
@@ -223,6 +215,18 @@ export function resolveLesson(
     hasQuickRevision: !!body?.quickRevisionMarkdown?.trim(),
     planReview: plan?.review.status ?? "unverified",
   };
+}
+
+/**
+ * Where each section starts in the legacy body: normalised heading → section
+ * ID, first heading only, so an anchor is never repeated.
+ */
+export function sectionAnchors(lesson: ResolvedLesson): Record<string, string> {
+  return Object.fromEntries(
+    lesson.sections.flatMap((section) =>
+      section.legacyHeadings.length ? [[normalizeHeading(section.legacyHeadings[0]), section.id]] : [],
+    ),
+  );
 }
 
 /* ------------------------------ Associations ------------------------------ */

@@ -3,11 +3,11 @@ import {
   buildCourseTree,
   extractHeadings,
   flashcardLinks,
-  normalizeHeading,
   questionPoint,
   resolveLesson,
   type OutlineCards,
 } from "../adapter";
+import { normalizeHeading } from "../headings";
 import type { CourseEntry } from "../registry";
 import { approved, entry, laterEdition, LEGACY_2_1_MARKDOWN, legacyRows, retitled } from "./fixtures";
 

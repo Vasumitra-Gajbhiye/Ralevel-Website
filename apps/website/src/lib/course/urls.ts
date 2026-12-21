@@ -53,9 +53,16 @@ export function routeFor(entry: CourseEntry, topicId: string): TopicRoute | null
   return entry.associations.routes.find((route) => route.topicId === topicId) ?? null;
 }
 
-export function courseUrl(entry: CourseEntry, options: UrlOptions = {}): string | null {
-  const level = courseLevel(entry);
-  if (!level) return null;
+/** The level segment of the full A Level course, which lists AS content first. */
+export const FULL_COURSE_LEVEL = "a-level";
+
+export function courseUrl(
+  entry: CourseEntry,
+  { pathway = "as", ...options }: UrlOptions & { pathway?: "as" | "full" } = {},
+): string | null {
+  const own = courseLevel(entry);
+  if (!own) return null;
+  const level = pathway === "full" ? FULL_COURSE_LEVEL : own;
   const { board, subject, code } = entry.edition;
   return withQuery(subjectPath(board, level, subject, code), [syllabusParam(entry, options)]);
 }

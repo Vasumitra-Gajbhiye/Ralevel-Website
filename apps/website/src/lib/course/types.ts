@@ -65,6 +65,8 @@ export type LessonSection = {
   title: string;
   /** Syllabus point IDs taught here, primary first. */
   points: readonly string[];
+  /** Words students search for that the title and point summaries leave out. */
+  searchTerms?: readonly string[];
 };
 
 /** The lesson shape for one topic in one edition. */

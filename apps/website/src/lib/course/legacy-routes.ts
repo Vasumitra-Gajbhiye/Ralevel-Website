@@ -1,5 +1,5 @@
-// The legacy route matrix: every study route that exists before Phase 2
-// changes links, what powers it, and what may happen to it. A test checks
+// The legacy route matrix: every study route that exists before
+// the pilot changes links, what powers it, and what may happen to it. A test checks
 // that every page under /learn is listed, so a new route cannot skip review.
 //
 // Decisions:
@@ -26,22 +26,14 @@ export type LegacyRoute = {
 };
 
 const LEARN = "(others)/learn/[board]/[level]/[subject]/[subjectCode]";
-const SAMPLE = "Hardcoded sample content, the same for every topic";
-const SOFT_404 = "Unknown params render a 200 page instead of a 404";
 
+// The old /learn index now redirects to /notes in next.config.mjs. Its nested
+// routes never do.
 export const LEGACY_ROUTES: readonly LegacyRoute[] = [
-  {
-    pattern: "/learn",
-    file: "(others)/learn/page.tsx",
-    data: "Study catalogue (resources, Topic, decks)",
-    issues: ["Duplicates /notes", "Derives subject URLs by slicing strings"],
-    decision: "redirect-when-equivalent",
-    phase: 2,
-  },
   {
     pattern: "/learn/[board]",
     file: "(others)/learn/[board]/page.tsx",
-    data: "Hardcoded board list",
+    data: "Board list with published courses; noindex when a board has none",
     issues: [],
     decision: "keep",
     phase: 2,
@@ -49,44 +41,40 @@ export const LEGACY_ROUTES: readonly LegacyRoute[] = [
   {
     pattern: "/learn/[board]/[level]",
     file: "(others)/learn/[board]/[level]/page.tsx",
-    data: "Published Topic subjects for the level",
-    issues: [SOFT_404],
+    data: "Published courses for the level; noindex when empty, 404 when unknown",
+    issues: [],
     decision: "keep",
     phase: 2,
   },
   {
     pattern: "/learn/[board]/[level]/[subject]",
     file: "(others)/learn/[board]/[level]/[subject]/page.tsx",
-    data: "None, a 'Subject home' stub",
-    issues: ["Nothing links here", SOFT_404],
-    decision: "redirect-when-equivalent",
+    data: "Redirects to the course when only one matches, otherwise 404",
+    issues: [],
+    decision: "keep",
     phase: 2,
   },
   {
     pattern: "/learn/[board]/[level]/[subject]/[subjectCode]",
     file: `${LEARN}/page.tsx`,
-    data: "Published Topic list",
-    issues: ["Sorted topic IDs as strings until Phase 1", SOFT_404],
+    data: "Verified edition tree while the pilot is on, otherwise published Topic rows",
+    issues: [],
     decision: "keep",
     phase: 2,
   },
   {
     pattern: "/learn/[board]/[level]/[subject]/[subjectCode]/glossary",
     file: `${LEARN}/glossary/page.tsx`,
-    data: "Glossary model",
-    issues: ["No inbound links", "Physics copy shown for every subject"],
+    data: "Glossary model, filtered live on the page; 404 when the course has no terms",
+    issues: ["Definitions not reviewed"],
     decision: "keep",
     phase: 3,
   },
   {
     pattern: "/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]",
     file: `${LEARN}/[chapter]/page.tsx`,
-    data: "Legacy subjectGuide, matched by exam code and chapter slug only",
-    issues: [
-      "Guide slugs disagree with Topic slugs (d-c-circuits vs dc-circuits)",
-      "Duplicate guide documents for 9702",
-      "Links to sample practice pages",
-    ],
+    data: "Course view, plus the legacy subjectGuide through the reviewed slug map",
+    issues: ["Duplicate guide documents for 9702; the fullest copy is shown", "Guide text not reviewed"],
     decision: "keep",
     phase: 2,
   },
@@ -94,61 +82,61 @@ export const LEGACY_ROUTES: readonly LegacyRoute[] = [
     pattern: "/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/[topic]",
     file: `${LEARN}/[chapter]/[topic]/page.tsx`,
     data: "Topic detailedNotesMarkdown",
-    issues: ["Reads only part of the Topic body", SOFT_404, "No per-topic metadata"],
+    issues: ["Reads only part of the Topic body"],
     decision: "keep",
     phase: 3,
   },
   ...(
     [
-      ["mcq-practice", "Hardcoded placeholder sets"],
-      ["theory-practice", "Hardcoded placeholder sets"],
-      ["solved-questions", SAMPLE],
-      ["diagrams", SAMPLE],
-      ["flashcards", "Dummy flashcard sets"],
+      ["mcq-practice", "Published Topic, honest 'not published yet' state"],
+      ["theory-practice", "Published Topic, honest 'not published yet' state"],
+      ["solved-questions", "Published Topic, honest 'not published yet' state"],
+      ["diagrams", "Published Topic, honest 'not published yet' state"],
+      ["flashcards", "Published Topic and its legacy card count; links to the card set when it has cards"],
     ] as const
   ).map(([sub, data]) => ({
     pattern: `/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/[topic]/${sub}`,
     file: `${LEARN}/[chapter]/[topic]/${sub}/page.tsx`,
     data,
-    issues: [SOFT_404],
-    decision: "replace" as const,
+    issues: [],
+    decision: "keep" as const,
     phase: 2,
   })),
   {
     pattern: "/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/[topic]/flashcards/[set]",
     file: `${LEARN}/[chapter]/[topic]/flashcards/[set]/page.tsx`,
-    data: "Dummy flashcard sets",
-    issues: ["Renders demo cards for any topic", "Sets list links resolve to the wrong path"],
-    decision: "replace",
+    data: "None, redirects to the topic flashcards page",
+    issues: [],
+    decision: "keep",
     phase: 2,
   },
   ...(
     [
-      ["solved-questions", SAMPLE],
-      ["diagrams-explained", "Hardcoded Physics wave example"],
+      ["solved-questions", "Published chapter topics, honest 'not published yet' state"],
+      ["diagrams-explained", "Published chapter topics, honest 'not published yet' state"],
     ] as const
   ).map(([sub, data]) => ({
     pattern: `/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/${sub}`,
     file: `${LEARN}/[chapter]/${sub}/page.tsx`,
     data,
-    issues: ["Does not validate the chapter"],
-    decision: "replace" as const,
+    issues: [],
+    decision: "keep" as const,
     phase: 2,
   })),
   {
     pattern: "/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/flashcards",
     file: `${LEARN}/[chapter]/flashcards/page.tsx`,
-    data: "Legacy Topic.flashcards, separate from the live deck library",
-    issues: ["Does not validate the chapter"],
-    decision: "replace",
+    data: "Published topics with legacy Topic.flashcards (counts only), separate from the live deck library",
+    issues: [],
+    decision: "keep",
     phase: 2,
   },
   {
     pattern: "/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/flashcards/[set]",
     file: `${LEARN}/[chapter]/flashcards/[set]/page.tsx`,
-    data: "Legacy Topic.flashcards",
-    issues: ["Unknown set throws a server error instead of a 404"],
-    decision: "replace",
+    data: "Legacy Topic.flashcards of one published topic; 404 when none",
+    issues: [],
+    decision: "keep",
     phase: 2,
   },
   {
@@ -186,8 +174,8 @@ export const LEGACY_ROUTES: readonly LegacyRoute[] = [
   {
     pattern: "/notes",
     file: "(others)/notes/page.tsx",
-    data: "Study subjects and Topic search",
-    issues: ["Search omits named lesson sections"],
+    data: "Courses matched to the profile, lesson search, community notes by subject",
+    issues: [],
     decision: "keep",
     phase: 2,
   },
