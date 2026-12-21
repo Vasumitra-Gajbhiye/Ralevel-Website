@@ -8,13 +8,13 @@ import {
   formatValue,
   isRounded,
   motion,
-  readings,
   T_MAX,
   V_MAX,
 } from "@/lib/course/motion-graph";
 import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
 import MotionControl from "./MotionControl";
 import MotionPrediction from "./MotionPrediction";
+import MotionReadings from "./MotionReadings";
 import { Units } from "./Units";
 import VelocityTimeChart, { velocityFromY, type Shown } from "./VelocityTimeChart";
 
@@ -73,50 +73,6 @@ function Results({ graph, compare }: { graph: MotionGraph; compare: MotionGraph 
         ))}
       </tbody>
     </table>
-  );
-}
-
-function Readings({ graph, compare }: { graph: MotionGraph; compare: MotionGraph | null }) {
-  const graphs = compare ? [compare, graph] : [graph];
-  const rows = Math.max(...graphs.map((g) => g.duration)) + 1;
-  return (
-    <details className="mt-1">
-      <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-medium text-sky-700 hover:underline">
-        Values table
-      </summary>
-      <table className="mt-1 w-full max-w-xs text-sm tabular-nums">
-        <caption className="sr-only">Velocity at each second</caption>
-        <thead className="text-slate-600">
-          <tr>
-            <th scope="col" className="py-1.5 text-left font-medium">
-              Time / s
-            </th>
-            {graphs.map((_, i) => (
-              <th key={i} scope="col" className="py-1.5 pl-3 text-right font-medium">
-                <Units>{`${compare ? (i ? "B" : "A") : "Velocity"} / m s⁻¹`}</Units>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: rows }, (_, t) => (
-            <tr key={t} className="border-t border-slate-100">
-              <th scope="row" className="py-1.5 text-left font-normal">
-                {t}
-              </th>
-              {graphs.map((g, i) => {
-                const reading = readings(g)[t];
-                return (
-                  <td key={i} className="py-1.5 pl-3 text-right">
-                    {reading ? formatValue(reading.v) : "–"}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </details>
   );
 }
 
@@ -236,7 +192,7 @@ export default function MotionGraphExplorer({
             onGrab={exploring ? grab : undefined}
           />
           <figcaption className="text-center text-sm text-slate-600">Time / s</figcaption>
-          <Readings graph={graph} compare={compare} />
+          <MotionReadings graph={graph} compare={compare} />
         </figure>
 
         {!exploring ? (

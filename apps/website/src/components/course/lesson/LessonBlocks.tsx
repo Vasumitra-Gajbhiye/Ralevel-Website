@@ -136,7 +136,7 @@ function Block({ block, id, glossary }: { block: LessonBlock; id: string; glossa
       return (
         <figure className={text}>
           <div className="max-w-[29rem]">
-            <LessonFigure id={block.id} />
+            <LessonFigure id={block.figure} />
           </div>
           <figcaption className="mt-3 text-base leading-relaxed text-slate-600">
             <LessonMarkdown glossary={glossary}>{block.caption}</LessonMarkdown>
@@ -160,7 +160,9 @@ export function FullSection({
   return (
     <div className={`space-y-8 ${wideMaths}`}>
       {blocks.map((block, index) => (
-        <Block key={index} block={block} id={`${id}-${index}`} glossary={glossary} />
+        <div key={index} id={block.id} className={block.id && "!scroll-mt-36"}>
+          <Block block={block} id={`${id}-${index}`} glossary={glossary} />
+        </div>
       ))}
     </div>
   );
