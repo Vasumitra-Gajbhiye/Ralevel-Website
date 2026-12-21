@@ -1,0 +1,101 @@
+import type { CourseKey } from "../ids";
+import type { MotionGraph } from "../lessons/types";
+import type { UnitId } from "../practice/units";
+import type { Review } from "../types";
+
+// Question revisions. They hold the answers, so they stay on the server. A
+// student's browser only ever gets the projections in `practice/types`. Text
+// is Markdown with $maths$.
+
+/** One idea, practised by several different questions. */
+export type Skill = {
+  id: string;
+  /** A section of the lesson plan. */
+  section: string;
+  /** Finishes "Practise …". */
+  title: string;
+};
+
+/** A mix-up a wrong answer shows. Two questions share one only when both really test it. */
+export type Misconception = {
+  id: string;
+  /** Finishes "They came from the same mix-up: …". */
+  label: string;
+};
+
+/** Where the notes explain it. `block` is an ID inside the section. */
+export type Explanation = { section: string; block: string; title: string };
+
+type Base = {
+  /** Never reused, and says nothing about the answer. */
+  id: string;
+  /** Goes up with every change to the text, answer or marking. */
+  revision: number;
+  course: CourseKey;
+  topicId: string;
+  skill: string;
+  /** Primary point first. Reporting uses only that one. */
+  points: readonly [string, ...string[]];
+  difficulty: 1 | 2 | 3;
+  marks: number;
+  prompt: string;
+  graph?: MotionGraph;
+  /** Points the way without giving the answer. */
+  hint: string;
+  /** Why the right answer is right, in a sentence or two. */
+  right: string;
+  solution: readonly { title: string; md: string }[];
+  explain: Explanation;
+  review: Review;
+  /** Set to take a flawed question out. Its answers stop counting. */
+  withdrawn?: { reason: string; at: string };
+};
+
+export type Choice = {
+  id: "a" | "b" | "c" | "d";
+  md: string;
+  /** What to say to a student who chose it. Missing on the right answer. */
+  reply?: string;
+  misconception?: string;
+};
+
+export type ChoiceQuestion = Base & {
+  format: "choice";
+  answer: Choice["id"];
+  choices: readonly [Choice, Choice, Choice, Choice];
+  /** Choices with a natural order, such as numbers, are never shuffled. */
+  ordered?: boolean;
+};
+
+export type NumberQuestion = Base & {
+  format: "number";
+  answer: {
+    value: number;
+    unit: UnitId;
+    /** Largest difference still marked right, in `unit`. */
+    tolerance: number;
+    /** Fewest significant figures. Say so in the prompt. */
+    figures?: number;
+    /** As shown to the student. */
+    md: string;
+  };
+  /** Offered to the student, including `answer.unit` and believable wrong ones. */
+  units: readonly UnitId[];
+  /** Wrong values that each show a known mix-up, in `answer.unit`. */
+  slips: readonly { value: number; tolerance?: number; reply: string; misconception?: string }[];
+  /** For any other wrong value. */
+  otherwise: string;
+};
+
+export type Question = ChoiceQuestion | NumberQuestion;
+
+export type QuestionBank = {
+  course: CourseKey;
+  topicId: string;
+  skills: readonly Skill[];
+  misconceptions: readonly Misconception[];
+  /** Questions shown at the end of a lesson section, by section ID. */
+  checks: Readonly<Record<string, string>>;
+  /** Every revision still needed by a saved session. The highest is the current one. */
+  questions: readonly Question[];
+};

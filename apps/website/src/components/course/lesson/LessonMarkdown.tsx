@@ -1,3 +1,4 @@
+import { displayMaths } from "@/lib/course/markdown";
 import "katex/dist/katex.min.css";
 import { Children, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
@@ -61,15 +62,6 @@ const components = (glossary: Glossary): Components => ({
   ),
 });
 
-/**
- * Puts $$maths$$ on its own lines so it is displayed, and keeps a number with
- * its unit when a line wraps.
- */
-const prepare = (md: string) =>
-  md
-    .replace(/^\$\$([\s\S]+?)\$\$$/gm, (_, tex: string) => ["$$", tex, "$$"].join("\n"))
-    .replace(/(\d) (m|km|s)\b/g, "$1\u00a0$2");
-
 /** Lesson text, rendered on the server. */
 export default function LessonMarkdown({ children, glossary }: { children: string; glossary: Glossary }) {
   return (
@@ -80,7 +72,7 @@ export default function LessonMarkdown({ children, glossary }: { children: strin
       // Lessons are written by the team. Only our own glossary links are unusual.
       urlTransform={(url) => (/^(https:\/\/|\/(?!\/)|#|glossary:)/.test(url) ? url : "")}
     >
-      {prepare(children)}
+      {displayMaths(children)}
     </ReactMarkdown>
   );
 }
