@@ -40,10 +40,10 @@ Checked in Chromium:
 
 - 320, 390, 720 (200% zoom), 768 and 1440px, with no sideways scrolling
 - a whole set by keyboard only
-- failed and empty submissions, a withdrawn question, blocked storage, no JavaScript
+- failed, slow and empty submissions, Back while an answer is being marked, a withdrawn question, blocked and full storage, no JavaScript
 - axe on setup, question, calculator, feedback, results and both lesson views
 
-One question was also answered in WebKit, Safari's engine, at phone width.
+The unit, route and local database tests pass (1,052). One question was also answered in WebKit, Safari's engine, at phone width.
 
 ## Decisions
 
