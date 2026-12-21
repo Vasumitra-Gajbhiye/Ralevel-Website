@@ -1,7 +1,7 @@
 import { enforceSameOrigin } from "@/lib/csrf";
 import { reportInputSchema } from "@/lib/course/reports";
 import { findEntry } from "@/lib/course/registry";
-import { questionBanks } from "@/lib/course/questions";
+import { liveCourse } from "@/lib/course/content/live";
 import { pilotEntry } from "@/lib/course/pilot";
 import connectDB from "@/lib/mongodb";
 import { physicsPilotEnabled } from "@/lib/physics9702/pilot";
@@ -39,7 +39,8 @@ export async function POST(req: Request) {
   }
 
   if (input.question) {
-    const known = questionBanks(course.edition.key)
+    const { banks } = await liveCourse(course);
+    const known = banks
       .flatMap((bank) => bank.questions)
       .some((q) => q.id === input.question && q.revision === input.revision && q.topicId === input.topicId);
     if (!known) return NextResponse.json({ error: "Unknown question" }, { status: 400 });
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
 
   await connectDB();
   const publicId = randomUUID();
-  await LessonReport.create({ ...input, publicId });
+  await LessonReport.create({ ...input, publicId, status: "open" });
   return NextResponse.json({ id: publicId }, { status: 201 });
 }
 

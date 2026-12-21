@@ -6,5 +6,9 @@ import type { QuestionBank } from "./types";
 
 const BANKS: readonly QuestionBank[] = [EQUATIONS_OF_MOTION_QUESTIONS];
 
-/** Question banks for an edition. Callers show them only while its pilot is on. */
+/**
+ * The first drafts of an edition's questions, with its skills and mix-ups.
+ * Student pages and marking use `content/live` instead, which knows what has
+ * been approved, changed or hidden since.
+ */
 export const questionBanks = (course: CourseKey) => BANKS.filter((bank) => bank.course === course);

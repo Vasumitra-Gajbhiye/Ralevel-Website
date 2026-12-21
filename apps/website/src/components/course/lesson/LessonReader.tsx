@@ -16,6 +16,8 @@ import LessonNotice from "./LessonNotice";
 import LessonPosition from "./LessonPosition";
 import LessonRail, { type RailProps } from "./LessonRail";
 
+const listed = (names: string[]) => new Intl.ListFormat("en-GB").format(names);
+
 /** The lesson beside its chapter. Text is rendered on the server and readable without scripts. */
 export default function LessonReader({
   courseId,
@@ -46,7 +48,8 @@ export default function LessonReader({
   explicitEdition?: boolean;
 }) {
   const lessonTitle = `${lesson.topicId} ${lesson.title}`;
-  const place = { course: lesson.course, topicId: lesson.topicId, revision: revision.revision };
+  const unchecked = revision.sections.filter((s) => (s.review ?? revision.review).status !== "approved");
+  const questions = revision.sections.some((s) => checks[s.id] && !checks[s.id]!.approved);
   return (
     <LessonPosition courseId={courseId} topicId={lesson.topicId} title={lesson.title} view={view} sections={rail.sections}>
       <div className="mx-auto grid w-full max-w-[1200px] px-5 pb-16 pt-8 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-x-14 lg:px-8">
@@ -59,7 +62,7 @@ export default function LessonReader({
           <TrackLesson course={courseId} topic={lesson.topicId} view={view} />
           {breadcrumb}
           <h1 className="study-title">{lesson.title}</h1>
-          {view === "full" && (
+          {view === "full" && revision.opening && (
             <p className="mt-4 max-w-[42rem]">
               <strong className="font-semibold text-slate-900">By the end you can answer this.</strong>{" "}
               {revision.opening}
@@ -73,6 +76,7 @@ export default function LessonReader({
             const plan = lesson.sections.find((s) => s.id === section.id);
             if (!plan) return null;
             const check = checks[section.id];
+            const place = { course: lesson.course, topicId: lesson.topicId, revision: section.revision ?? revision.revision };
             return (
               <section
                 key={section.id}
@@ -130,9 +134,13 @@ export default function LessonReader({
               </section>
             );
           })}
-          {revision.review.status !== "approved" && (
+          {(unchecked.length > 0 || questions) && (
             <p className="mt-2 max-w-[42rem] text-sm text-slate-600">
-              Draft {revision.revision}. The notes and questions haven’t been checked by a Physics reviewer yet.
+              {unchecked.length === revision.sections.length
+                ? "Draft. The notes and questions haven’t been checked by a Physics reviewer yet."
+                : unchecked.length
+                  ? `A Physics reviewer hasn’t checked ${listed(unchecked.map((s) => lesson.sections.find((p) => p.id === s.id)?.title ?? s.id))} yet.`
+                  : "A Physics reviewer has checked these notes, but not all the questions yet."}
             </p>
           )}
           {footer}

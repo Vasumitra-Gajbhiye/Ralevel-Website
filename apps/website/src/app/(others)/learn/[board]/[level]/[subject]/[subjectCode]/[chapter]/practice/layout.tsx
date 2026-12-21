@@ -18,7 +18,7 @@ export default async function ChapterPracticeLayout({
   const entry = pilotEntry({ board, subject, code });
   if (entry) {
     const topics = entry.associations.routes.filter((r) => r.chapterSlug === chapter).map((r) => r.topicId);
-    redirect(practiceHrefFor({ board, subject, code }, topics) ?? "/practice");
+    redirect((await practiceHrefFor({ board, subject, code }, topics)) ?? "/practice");
   }
   return children;
 }

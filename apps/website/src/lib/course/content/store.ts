@@ -1,0 +1,76 @@
+import "server-only";
+
+// Reads and saves items for staff. Callers check access first. A change is
+// worked out by `workflow` and saved in one write that only succeeds if nobody
+// else changed the item meanwhile.
+
+import { expireDataTags } from "@/lib/data-cache";
+import connectDB from "@/lib/mongodb";
+import CourseItem from "@/models/courseItem";
+import type { CourseKey } from "../ids";
+import { ContentError } from "./errors";
+import { itemId, newQuestionItem, seedItems } from "./seeds";
+import { hiddenUpTo, liveRevision, type Item, type ItemKind } from "./types";
+
+const stale = () =>
+  new ContentError(409, "Someone else changed this while you had it open. Reload to see the latest.", "stale");
+
+export async function listItems(course: CourseKey): Promise<Item[]> {
+  await connectDB();
+  const stored = await CourseItem.find({ course }).lean<Item[]>();
+  const byId = new Map(stored.map((item) => [item._id, item]));
+  const seeds = seedItems(course).map((seed) => {
+    const item = byId.get(seed._id) ?? seed;
+    byId.delete(seed._id);
+    return item;
+  });
+  return [...seeds, ...byId.values()];
+}
+
+export type ItemRef = { course: CourseKey; kind: ItemKind; topicId: string; ref: string };
+
+export async function getItem({ course, kind, topicId, ref }: ItemRef): Promise<Item | null> {
+  await connectDB();
+  const id = itemId(course, kind, ref, topicId);
+  const stored = await CourseItem.findById(id).lean<Item | null>();
+  return stored ?? seedItems(course).find((item) => item._id === id) ?? null;
+}
+
+/**
+ * Applies one change. `version` is the one the person was looking at.
+ * `create` lets a question that doesn't exist yet be written.
+ */
+export async function changeItem(
+  target: ItemRef,
+  version: number,
+  change: (item: Item) => Item,
+  { create = false }: { create?: boolean } = {},
+): Promise<Item> {
+  const item = (await getItem(target)) ?? (create ? newQuestionItem(target.course, target.topicId, target.ref) : null);
+  if (!item) throw new ContentError(404, "That lesson section or question doesn’t exist.");
+  if (item.version !== version) throw stale();
+  const next = change(item);
+  if (next.version <= item.version) throw new Error("A change must raise the version");
+
+  if (item.version === 0) {
+    try {
+      await CourseItem.create(next);
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000) throw stale();
+      throw error;
+    }
+  } else if (!next.revisions.length && !next.draft) {
+    // A new question abandoned before anyone reviewed it.
+    const { deletedCount } = await CourseItem.deleteOne({ _id: item._id, version: item.version });
+    if (!deletedCount) throw stale();
+  } else {
+    const { matchedCount } = await CourseItem.replaceOne({ _id: item._id, version: item.version }, next);
+    if (!matchedCount) throw stale();
+  }
+
+  if (liveRevision(next) !== liveRevision(item) || hiddenUpTo(next) !== hiddenUpTo(item)) {
+    // Search, course lists and counts read these. Lessons and marking are read fresh.
+    expireDataTags(`course:${target.course}`);
+  }
+  return next;
+}

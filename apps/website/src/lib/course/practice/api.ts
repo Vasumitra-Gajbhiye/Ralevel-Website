@@ -5,9 +5,9 @@ import { getAuthSession } from "@/lib/getAuthSession";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { CourseEntry } from "../registry";
+import type { LiveCourse } from "../content/build";
 import { isSectionId } from "../urls";
-import { practiceEntry } from "./bank";
+import { practiceCourse, practiceEntry } from "./bank";
 
 // Shared by the practice routes. A guest's answers are marked and forgotten:
 // they stay on the student's device. Only a request naming the signed-in
@@ -44,18 +44,19 @@ type Answer = { status?: number; body: unknown };
 
 export function practiceRoute<S extends z.ZodType<{ course: string }>>(
   schema: S,
-  respond: (entry: CourseEntry, input: z.infer<S>) => Answer | Promise<Answer>,
+  respond: (entry: LiveCourse, input: z.infer<S>) => Answer | Promise<Answer>,
 ) {
   return async function POST(req: Request) {
     const raw = await req.json().catch(() => null);
-    const entry = typeof raw?.course === "string" ? practiceEntry(raw.course) : null;
-    if (!entry) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const known = typeof raw?.course === "string" && practiceEntry(raw.course);
+    if (!known) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     const denied = enforceSameOrigin(req) ?? (await enforceRateLimit(req, "practice", LIMIT));
     if (denied) return denied;
 
     const parsed = schema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+    const entry = (await practiceCourse(known.edition.key))!;
     const { status = 200, body } = await respond(entry, parsed.data);
     return NextResponse.json(body, { status, ...noStore });
   };

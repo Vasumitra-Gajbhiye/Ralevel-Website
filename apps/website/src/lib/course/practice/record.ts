@@ -12,11 +12,10 @@ import { localDay } from "@/lib/study/days";
 import PracticeAttempt from "@/models/practiceAttempt";
 import PracticeFollowUp from "@/models/practiceFollowUp";
 import mongoose from "mongoose";
-import type { CourseEntry } from "../registry";
+import type { LiveCourse } from "../content/build";
 import { find, isWithdrawn } from "./bank";
 import { followUp, kindOf, type AttemptKind } from "./follow-up";
 import { grade } from "./grade";
-import { questionBanks } from "../questions";
 import type { AnswerInput } from "./types";
 
 /** One answer as the browser describes it. Says nothing about whether it is right. */
@@ -53,8 +52,8 @@ export type StoredAttempt = {
 type Marked = Omit<StoredAttempt, "kind"> & { point: string; marks: number };
 
 /** Marks one answer against its exact revision. Null when it can't count. */
-export function mark(entry: CourseEntry, input: AttemptInput & { at: number; day: string }): Marked | null {
-  const found = find(questionBanks(entry.edition.key), input.id, input.revision);
+export function mark(entry: LiveCourse, input: AttemptInput & { at: number; day: string }): Marked | null {
+  const found = find(entry.banks, input.id, input.revision);
   if (!found || found.withdrawn) return null;
   const { bank, question } = found;
   const result = grade(question, input.answer);
@@ -82,11 +81,11 @@ export function mark(entry: CourseEntry, input: AttemptInput & { at: number; day
 
 /** Marked answers with their kinds, oldest first. The same rules for guests and accounts. */
 export function withKinds(
-  entry: CourseEntry,
+  entry: LiveCourse,
   marked: readonly (Marked & { extra?: boolean })[],
   before: readonly StoredAttempt[] = [],
 ): (Marked & { kind: AttemptKind })[] {
-  const gone = (id: string) => isWithdrawn(entry, id);
+  const gone = (id: string, revision: number) => isWithdrawn(entry, id, revision);
   const history = new Map<string, StoredAttempt[]>();
   for (const a of before) history.set(a.skill, [...(history.get(a.skill) ?? []), a]);
   return [...marked]
@@ -127,7 +126,7 @@ export async function seenQuestions(userId: string, course: string): Promise<str
  * What the device has seen with what the account has, oldest first. Practice
  * still works from the device's list when the account can't be read.
  */
-export async function withAccount(userId: string | null, entry: CourseEntry, seen: string[]): Promise<string[]> {
+export async function withAccount(userId: string | null, entry: LiveCourse, seen: string[]): Promise<string[]> {
   if (!userId) return seen;
   try {
     return [...new Set([...(await seenQuestions(userId, entry.edition.key)), ...seen])];
@@ -146,7 +145,7 @@ const isDuplicate = (error: unknown) => (error as { code?: number } | null)?.cod
  */
 export async function recordAttempts(
   userId: string,
-  entry: CourseEntry,
+  entry: LiveCourse,
   inputs: readonly (AttemptInput & { at: number })[],
   timeZone: string,
 ): Promise<Map<string, StoredAttempt>> {
@@ -183,12 +182,12 @@ export async function recordAttempts(
 }
 
 /** Works out the follow-up for these skills from every answer saved so far. */
-async function settle(userId: string, entry: CourseEntry, skills: readonly string[]): Promise<StoredAttempt[]> {
+async function settle(userId: string, entry: LiveCourse, skills: readonly string[]): Promise<StoredAttempt[]> {
   const course = entry.edition.key;
   const all = await readAttempts(userId, course, skills);
   for (const skill of skills) {
     const own = all.filter((a) => a.skill === skill);
-    const state = followUp(own, (id) => isWithdrawn(entry, id));
+    const state = followUp(own, (id, revision) => isWithdrawn(entry, id, revision));
     if (!state) {
       // The only miss was on a question since withdrawn, so nothing is waiting.
       await PracticeFollowUp.updateOne({ userId, course, skill }, { $set: { open: false } });

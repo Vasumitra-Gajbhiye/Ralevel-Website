@@ -19,6 +19,7 @@ import {
   type OverviewSubject,
 } from "@/lib/flashcards/stats";
 import { getCourseLessons, getCourses, getSavedLessons } from "@/lib/course/catalogue";
+import { liveCourse } from "@/lib/course/content/live";
 import { practiceEntries } from "@/lib/course/practice/bank";
 import { accountNotebook } from "@/lib/course/practice/notebook";
 import { matchCourses } from "@/lib/course/view";
@@ -55,7 +56,7 @@ export default async function DashboardPage() {
         getNextDue(session.userData.id, now).catch(() => null),
         practice &&
           getSettings(session.userData.id)
-            .then(({ timeZone }) => accountNotebook(session.userData.id, practice, { today: localDay(now, timeZone) }))
+            .then(async ({ timeZone }) => accountNotebook(session.userData.id, await liveCourse(practice), { today: localDay(now, timeZone) }))
             .catch(() => null),
       ])
     : [null, [], null, null, null];

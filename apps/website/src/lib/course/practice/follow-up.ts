@@ -16,6 +16,7 @@ export type AttemptKind = (typeof ATTEMPT_KINDS)[number];
 /** The parts of an answer these rules read. */
 export type AttemptFacts = {
   question: string;
+  revision?: number;
   correct: boolean;
   /** Whether the hint was open first. */
   hint: boolean;
@@ -50,7 +51,7 @@ export type FollowUp = {
  */
 export function followUp(
   attempts: readonly AttemptFacts[],
-  withdrawn: (question: string) => boolean = () => false,
+  withdrawn: (question: string, revision: number) => boolean = () => false,
 ): FollowUp | null {
   const answered = new Set<string>();
   let state = null as FollowUp | null;
@@ -58,7 +59,7 @@ export function followUp(
     const fresh = !answered.has(a.question);
     answered.add(a.question);
     if (!a.correct) {
-      if (withdrawn(a.question)) continue;
+      if (withdrawn(a.question, a.revision ?? 1)) continue;
       state = {
         status: "open",
         missedOn: a.day,
@@ -80,7 +81,7 @@ export const isDue = (state: FollowUp | null, today: string) => state?.status ==
 export function kindOf(
   before: readonly AttemptFacts[],
   answer: { question: string; day: string; extra?: boolean },
-  withdrawn?: (question: string) => boolean,
+  withdrawn?: (question: string, revision: number) => boolean,
 ): AttemptKind {
   if (before.some((a) => a.question === answer.question)) return "repeat";
   if (answer.extra) return "retry";

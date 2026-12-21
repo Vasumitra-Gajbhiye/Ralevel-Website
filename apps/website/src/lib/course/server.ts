@@ -13,12 +13,15 @@ import Topic from "@/models/Topic";
 import {
   buildCourseTree,
   flashcardLinks,
+  isApproved,
   legacyTopicFor,
   resolveLesson,
   type CourseTree,
   type ResolvedLesson,
 } from "./adapter";
 import { normalizeBoard, pointKey, type CourseKey, type Pathway } from "./ids";
+import { liveCourse } from "./content/live";
+import { currentQuestions } from "./practice/bank";
 import { findEntry, type CourseEntry } from "./registry";
 import { courseReport, type CourseReport, type ReportInput } from "./report";
 import { routeFor } from "./urls";
@@ -102,10 +105,18 @@ async function loadLessonBody(entry: CourseEntry, topicId: string) {
   };
 }
 
+async function approvedQuestions(entry: CourseEntry, topicId?: string) {
+  const { banks } = await liveCourse(entry);
+  return banks
+    .filter((bank) => !topicId || bank.topicId === topicId)
+    .flatMap(currentQuestions)
+    .filter((q) => isApproved(q.review)).length;
+}
+
 export type LinkedAssets = {
   /** Point key → number of linked live cards, through approved snapshots only. */
   flashcards: Record<string, number>;
-  /** Questions with a reviewed mapping to a point in this topic. */
+  /** Approved questions on this topic that students can get. */
   verifiedQuestions: number;
 };
 
@@ -127,8 +138,7 @@ export function getLinkedAssets(key: CourseKey, topicId: string): Promise<Linked
       const flashcards = Object.fromEntries(
         [...links].filter(([point]) => points.has(point)).map(([point, cards]) => [point, cards.length]),
       );
-      // No question carries a reviewed mapping yet.
-      return { flashcards, verifiedQuestions: 0 };
+      return { flashcards, verifiedQuestions: await approvedQuestions(entry, topicId) };
     },
     { revalidate: REVALIDATE, tags: [...tags(key), "flashcards"] },
   );
@@ -159,7 +169,7 @@ export function getAvailability(key: CourseKey): Promise<Availability> {
           (n, c) => n + c.topics.reduce((m, t) => m + t.points.length, 0),
           0,
         ),
-        verifiedQuestions: 0,
+        verifiedQuestions: await approvedQuestions(entry),
         flashcardPoints: links.size,
       };
     },

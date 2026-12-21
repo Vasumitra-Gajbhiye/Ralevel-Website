@@ -12,7 +12,7 @@ import type { StudyLink } from "@/lib/study-catalogue";
 import subjectGuide from "@/models/subjectGuide";
 import Topic from "@/models/Topic";
 import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
-import { lessonRevision } from "./lessons";
+import { liveCourse, type LiveCourse } from "./content/live";
 import { pilotEntry } from "./pilot";
 import { summaries } from "./practice/bank";
 import { setupHref } from "./practice/urls";
@@ -92,6 +92,7 @@ export async function getCourses(): Promise<CourseSummary[]> {
 
 /** Sections that really exist: in a structured lesson, or as headings in the older notes. */
 async function anchoredSections(entry: CourseEntry): Promise<AnchoredSections> {
+  const { lessons: written } = await liveCourse(entry);
   const lessons = await Promise.all(
     entry.associations.lessons.map((plan) => getLesson(entry.edition.key, plan.topicId)),
   );
@@ -102,7 +103,7 @@ async function anchoredSections(entry: CourseEntry): Promise<AnchoredSections> {
             read.lesson.topicId,
             read.lesson.sections
               .filter((section) => {
-                const revision = lessonRevision(entry.edition.key, read.lesson.topicId);
+                const revision = written.find((l) => l.topicId === read.lesson.topicId);
                 return revision
                   ? revision.sections.some((s) => s.id === section.id)
                   : section.legacyHeadings.length > 0;
@@ -334,11 +335,11 @@ async function sectionLinks(entry: CourseEntry): Promise<StudyLink[]> {
         }));
     }),
   );
-  return [...links.flat(), ...practiceLinks(entry)];
+  return [...links.flat(), ...practiceLinks(await liveCourse(entry))];
 }
 
 /** "2.1 practice", "9702 questions" and "Physics questions" open practice with the topic chosen. */
-function practiceLinks(entry: CourseEntry): StudyLink[] {
+function practiceLinks(entry: LiveCourse): StudyLink[] {
   const { subject, code, board, chapters, key } = entry.edition;
   return chapters
     .flatMap((chapter) => chapter.topics)
