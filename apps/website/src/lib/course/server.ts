@@ -82,8 +82,9 @@ async function loadLessonBody(entry: CourseEntry, topicId: string) {
   const route = routeFor(entry, topicId);
   if (!route) return null;
   await connectDB();
-  const { subject, code } = entry.edition;
+  const { board, subject, code } = entry.edition;
   const doc = await Topic.findOne({
+    board,
     subject,
     code,
     level: route.level,
@@ -124,6 +125,7 @@ export function getLinkedAssets(key: CourseKey, topicId: string): Promise<Linked
       );
       await connectDB();
       const legacy = await MCQ.countDocuments({
+        board: entry.edition.board,
         subject: entry.edition.subject,
         code: entry.edition.code,
         topicId,
@@ -180,7 +182,7 @@ export async function getCourseReport(key: CourseKey): Promise<CourseReport> {
     loadLegacyTopics(entry),
     subjectGuide.find({ examCode: code }, { "chapters.slug": 1, "chapters.title": 1 }).lean<GuideDoc[]>(),
     MCQ.aggregate<{ _id: string; count: number }>([
-      { $match: { subject, code, published: true } },
+      { $match: { board: entry.edition.board, subject, code, published: true } },
       { $group: { _id: "$topicId", count: { $sum: 1 } } },
     ]),
     FlashcardOutline.find(
