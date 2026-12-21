@@ -3,6 +3,8 @@
 import { finished, loadSessions, type PracticeSession, setItems, unfinished } from "@/lib/course/practice/session";
 import { sessionHref, startHref } from "@/lib/course/practice/urls";
 import { ArrowRight } from "lucide-react";
+import { useStudy } from "@/components/study/StudyAccount";
+import { SYNCED_EVENT } from "@/lib/study/device";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { primary } from "./Question";
@@ -21,7 +23,14 @@ export default function PracticeLink(props: { course: string; topics: string[]; 
   const { course, topics } = props;
   const [topic] = topics;
   const [saved, setSaved] = useState<PracticeSession | null>(null);
-  useEffect(() => setSaved(unfinished(loadSessions(), course, topic)), [course, topic]);
+  const { owner, ready } = useStudy();
+  useEffect(() => {
+    if (!ready) return;
+    const read = () => setSaved(unfinished(loadSessions(owner), course, topic));
+    read();
+    window.addEventListener(SYNCED_EVENT, read);
+    return () => window.removeEventListener(SYNCED_EVENT, read);
+  }, [course, topic, owner, ready]);
   return (
     <Link href={saved ? sessionHref(saved.id) : startHref(props)} prefetch={false} className={primary}>
       {saved ? `Resume practice, ${placeIn(saved)}` : "Practise this topic"}

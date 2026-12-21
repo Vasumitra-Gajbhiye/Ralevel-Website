@@ -1,5 +1,6 @@
 "use client";
 
+import { useStudy } from "@/components/study/StudyAccount";
 import { saveReading } from "@/lib/course/reading";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -21,15 +22,17 @@ export default function RememberLesson({
   sections: Record<string, string>;
 }) {
   const path = usePathname();
+  const { owner, ready } = useStudy();
   const known = JSON.stringify(sections);
   useEffect(() => {
+    if (!ready) return;
     const titles: Record<string, string> = JSON.parse(known);
     function remember() {
       const anchor = window.location.hash.slice(1);
       const section = Object.hasOwn(titles, anchor) ? titles[anchor] : undefined;
       const syllabus = new URLSearchParams(window.location.search).get("syllabus");
       const query = syllabus ? `?syllabus=${encodeURIComponent(syllabus)}` : "";
-      saveReading(courseId, {
+      saveReading(owner, courseId, {
         path: path + query + (section ? `#${anchor}` : ""),
         title: `${topicId} ${title}`,
         topicId,
@@ -40,6 +43,6 @@ export default function RememberLesson({
     remember();
     window.addEventListener("hashchange", remember);
     return () => window.removeEventListener("hashchange", remember);
-  }, [courseId, topicId, title, path, known]);
+  }, [courseId, topicId, title, path, known, owner, ready]);
   return null;
 }

@@ -4,7 +4,9 @@ import { Analytics } from "@vercel/analytics/next";
 import { Poppins } from "next/font/google";
 import { Toaster } from "sonner";
 
+import StudyAccount from "@/components/study/StudyAccount";
 import { clerkAppearance } from "@/lib/clerkAppearance";
+import { practiceEntries } from "@/lib/course/practice/bank";
 
 import "./globals.css";
 const poppins = Poppins({
@@ -46,7 +48,7 @@ export default function RootLayout({
       </head>
       <body className={poppins.className + " tracking-widest"}>
         <ClerkProvider appearance={clerkAppearance}>
-          {children}
+          {practiceEntries().length ? <StudyAccount>{children}</StudyAccount> : children}
           <Toaster richColors position="top-right" />
           {process.env.NODE_ENV === "production" && <Analytics />}
         </ClerkProvider>

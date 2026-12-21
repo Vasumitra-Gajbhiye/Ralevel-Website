@@ -1,6 +1,7 @@
 "use client";
 
 import ReportIssue from "@/components/course/ReportIssue";
+import { useStudy } from "@/components/study/StudyAccount";
 import {
   finished,
   goNext,
@@ -14,7 +15,8 @@ import {
   toggleFlag,
 } from "@/lib/course/practice/session";
 import type { SetResponse } from "@/lib/course/practice/types";
-import { sessionHref, startHref } from "@/lib/course/practice/urls";
+import { MISTAKES_HREF, sessionHref, startHref } from "@/lib/course/practice/urls";
+import { track } from "@/lib/course/track";
 import { ArrowLeft, Flag } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -30,6 +32,9 @@ export type Start = {
   section?: string;
   count: number;
   repeats?: boolean;
+  /** Missed ideas to check again. */
+  review?: string[];
+  early?: boolean;
   explicitEdition?: boolean;
 };
 
@@ -39,16 +44,26 @@ type Problem =
   | { kind: "missing" }
   /** Every question that fits has been answered before. */
   | { kind: "all-seen"; lessons: SetResponse["lessons"] }
+  /** There is no new question left on a missed idea. */
+  | { kind: "gap"; gaps: NonNullable<SetResponse["gaps"]> }
   /** There are no questions here yet. */
   | { kind: "none"; lessons: SetResponse["lessons"] };
 
 const LEAVE = "Your browser isn’t saving this set, so leaving will lose your answers. Leave anyway?";
 
+/** Waits until it's known whose sets to open, and starts again if that changes. */
 export default function PracticeSession({ start }: { start: Start | null }) {
+  const { owner, ready } = useStudy();
+  return ready ? <Session key={owner ?? "guest"} start={start} /> : <Loading />;
+}
+
+function Session({ start }: { start: Start | null }) {
+  const { owner, synced, sync } = useStudy();
   const wanted = useSearchParams().get("id");
   const practice = usePracticeSession({
-    load: loadSession,
-    save: storeSession,
+    load: (id) => loadSession(owner, id),
+    save: (session, created) => storeSession(owner, session, created),
+    setId: (session) => session.id,
   });
   const { session, begin, open, update, explain } = practice;
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -62,14 +77,18 @@ export default function PracticeSession({ start }: { start: Start | null }) {
       setProblem(null);
       setEmpty(false);
       try {
-        const response = await post<SetResponse>("set", { ...request, seen: loadSeen().slice(-400) });
+        const response = await post<SetResponse>("set", { ...request, account: owner ?? undefined, seen: loadSeen(owner).slice(-400) });
         if (!response.items.length) {
           if (request.like) return setEmpty(true);
+          if (response.gaps?.length) return setProblem({ kind: "gap", gaps: response.gaps });
           return setProblem({ kind: response.available ? "all-seen" : "none", lessons: response.lessons });
         }
         const { course, topics, section, explicitEdition } = request;
         const next = newSession({ id: uuid(), course, topics, section, explicitEdition }, response.items, Date.now());
         begin(next, response);
+        const source = request.review ? "review" : "topic";
+        track("practice_set_started", { course, id: next.id, source, questions: next.items.length });
+        if (request.review && !request.early) track("review_check_opened", { course, id: next.id, ideas: next.items.length });
         // A refresh opens this set again instead of starting another.
         window.history[replace ? "replaceState" : "pushState"](null, "", sessionHref(next.id));
         moved.current = !replace;
@@ -78,13 +97,15 @@ export default function PracticeSession({ start }: { start: Start | null }) {
         else setProblem({ kind: "failed" });
       }
     },
-    [begin],
+    [begin, owner],
   );
 
   useEffect(() => {
     if (wanted) {
       if (session?.id === wanted) return;
-      const saved = loadSession(wanted);
+      const saved = loadSession(owner, wanted);
+      // It may have been started on another of the student's devices.
+      if (!saved && !synced) return;
       setProblem(saved ? null : { kind: "missing" });
       if (saved) void open(saved);
       return;
@@ -93,7 +114,20 @@ export default function PracticeSession({ start }: { start: Start | null }) {
     if (started.current) return;
     started.current = true;
     void make(start, true);
-  }, [wanted, session?.id, open, make, start]);
+  }, [wanted, session?.id, open, make, start, owner, synced]);
+
+  const complete = !!session && finished(session);
+  const completed = complete ? session : null;
+  const done = useRef<string | null>(null);
+  useEffect(() => {
+    if (!completed || done.current === completed.id) return;
+    done.current = completed.id;
+    // Straight away, so tomorrow's checks are ready wherever the student goes next.
+    void sync();
+    const answered = completed.items.filter((i) => i.attempt).length;
+    const source = completed.items.some((i) => i.review) ? "review" : "topic";
+    if (answered) track("practice_set_completed", { course: completed.course, id: completed.id, source, answered });
+  }, [completed, sync]);
 
   const item = session?.items[session.index];
   const question = item && practice.questions[item.ref.id];
@@ -137,7 +171,7 @@ export default function PracticeSession({ start }: { start: Start | null }) {
     update(change);
   }
 
-  if (problem) return <ProblemPage problem={problem} start={start} retry={() => start && void make(start, true)} repeat={() => start && void make({ ...start, repeats: true }, true)} />;
+  if (problem) return <ProblemPage problem={problem} signedIn={!!owner} start={start} retry={() => start && void make(start, true)} repeat={() => start && void make({ ...start, repeats: true }, true)} />;
   if (!session || (!question && !finished(session) && !practice.failed)) return <Loading />;
 
   const lesson = practice.lessons[0];
@@ -162,7 +196,7 @@ export default function PracticeSession({ start }: { start: Start | null }) {
   if (!question || !item) {
     return (
       <Notice title="Couldn’t load this set">
-        <p>Your answers are still saved on this device.</p>
+        <p>Your answers are still saved.</p>
         <button type="button" className={`${primary} mt-5`} onClick={() => void open(session)}>
           Try again
         </button>
@@ -172,14 +206,15 @@ export default function PracticeSession({ start }: { start: Start | null }) {
 
   const own = setItems(session);
   const number = own.indexOf(item) + 1;
+  const reviewing = !!item.review;
   const last = session.items.slice(session.index + 1).every((i) => i.attempt || i.withdrawn || i.skipped);
   const removed = session.items.filter((i) => i.withdrawn).length;
   return (
     <Shell>
       <div className="flex min-h-11 items-center justify-between gap-4">
-        <Link href={lesson ? `${lesson.href}#${item.section}` : "/practice"} onClick={onLeave} className={`${quiet} min-w-0`}>
+        <Link href={reviewing ? MISTAKES_HREF : lesson ? `${lesson.href}#${item.section}` : "/practice"} onClick={onLeave} className={`${quiet} min-w-0`}>
           <ArrowLeft aria-hidden size={16} className="shrink-0" />
-          <span className="truncate">{lesson ? `${lesson.topicId} ${lesson.title}` : "Practice"}</span>
+          <span className="truncate">{reviewing ? "Review mistakes" : lesson ? `${lesson.topicId} ${lesson.title}` : "Practice"}</span>
         </Link>
         <button
           type="button"
@@ -205,7 +240,7 @@ export default function PracticeSession({ start }: { start: Start | null }) {
         ))}
       </div>
       <h1 ref={heading} tabIndex={-1} className="mt-5 text-lg font-semibold tracking-tight text-slate-900 focus:!outline-none">
-        {item.retryOf ? "Extra question" : `Question ${number} of ${own.length}`}
+        {item.retryOf ? "Extra question" : own.length === 1 && reviewing ? "Try this again" : `Question ${number} of ${own.length}`}
         <span className="ml-2 text-base font-normal text-slate-600">
           {practice.lessons.find((l) => l.topicId === question.topicId)?.sections[question.section]}
         </span>
@@ -301,7 +336,7 @@ const Loading = () => (
   </Shell>
 );
 
-function ProblemPage({ problem, start, retry, repeat }: { problem: Problem; start: Start | null; retry: () => void; repeat: () => void }) {
+function ProblemPage({ problem, signedIn, start, retry, repeat }: { problem: Problem; signedIn: boolean; start: Start | null; retry: () => void; repeat: () => void }) {
   if (problem.kind === "failed") {
     return (
       <Notice title="Couldn’t get your questions">
@@ -312,10 +347,36 @@ function ProblemPage({ problem, start, retry, repeat }: { problem: Problem; star
       </Notice>
     );
   }
+  if (problem.kind === "gap") {
+    return (
+      <Notice title="No new question on this yet">
+        <p>
+          You’ve answered every question we have on {problem.gaps.length === 1 ? problem.gaps[0].title : "these ideas"}. We’ll
+          bring this back when there’s a new one. Until then, go over how it works.
+        </p>
+        <ul className="mt-4 space-y-1">
+          {problem.gaps.map(({ skill, explain }) => (
+            <li key={skill}>
+              <Link href={explain.href} className={quiet}>
+                Read “{explain.title}”
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link href={MISTAKES_HREF} className={`${primary} mt-5`}>
+          Back to your mistakes
+        </Link>
+      </Notice>
+    );
+  }
   if (problem.kind === "missing") {
     return (
-      <Notice title="This set isn’t on this device">
-        <p>Practice sets are saved only in the browser where you started them.</p>
+      <Notice title="We can’t find this set">
+        <p>
+          {signedIn
+            ? "It may have been started before you signed in, or by someone else."
+            : "Without an account, sets stay in the browser where you started them. If you started it while signed in, sign in to open it."}
+        </p>
         <Link href="/practice" className={`${primary} mt-5`}>
           Choose a topic
         </Link>
