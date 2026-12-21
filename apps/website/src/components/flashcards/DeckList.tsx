@@ -1,6 +1,7 @@
 "use client";
 
 import { boardChoices, deckMeta, forBoard, groupByTopic } from "@/lib/flashcards/browse";
+import type { DeckProgress } from "@/lib/flashcards/stats";
 import type { LiveDeckSummary } from "@/lib/flashcards/types";
 import { cn } from "@/lib/utils";
 import { ChevronRight } from "lucide-react";
@@ -8,7 +9,16 @@ import Link from "next/link";
 import { useState } from "react";
 
 /** A subject's decks by topic, with a board filter when there's a choice. */
-export default function DeckList({ subject, decks }: { subject: string; decks: LiveDeckSummary[] }) {
+export default function DeckList({
+  subject,
+  decks,
+  progress = {},
+}: {
+  subject: string;
+  decks: LiveDeckSummary[];
+  /** The signed-in student's started decks, by slug. */
+  progress?: Record<string, DeckProgress>;
+}) {
   const [board, setBoard] = useState("");
   const boards = boardChoices(decks);
   const groups = groupByTopic(forBoard(decks, board));
@@ -54,6 +64,7 @@ export default function DeckList({ subject, decks }: { subject: string; decks: L
                         {deck.title}
                       </span>
                       <span className="mt-0.5 block text-sm text-slate-500">{deckMeta(deck)}</span>
+                      {progress[deck.slug] && <ProgressBar {...progress[deck.slug]} />}
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
                   </Link>
@@ -64,5 +75,25 @@ export default function DeckList({ subject, decks }: { subject: string; decks: L
         ))}
       </div>
     </>
+  );
+}
+
+function ProgressBar({ learned, total }: DeckProgress) {
+  const label = `${learned} of ${total} learned`;
+  return (
+    <span
+      role="progressbar"
+      aria-label={label}
+      title={label}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={learned}
+      className="mt-2 block h-1 max-w-48 overflow-hidden rounded-full bg-slate-100"
+    >
+      <span
+        className="block h-full rounded-full bg-blue-600"
+        style={{ width: `${total ? (learned / total) * 100 : 0}%` }}
+      />
+    </span>
   );
 }

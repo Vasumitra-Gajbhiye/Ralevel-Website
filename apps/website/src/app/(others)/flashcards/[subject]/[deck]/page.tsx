@@ -1,11 +1,11 @@
 import BackLink from "@/components/flashcards/BackLink";
 import CardList from "@/components/flashcards/CardList";
-import StudyAllLink from "@/components/flashcards/StudyAllLink";
+import DeckProgress, { StudyButtons } from "@/components/flashcards/DeckProgress";
 import { deckMeta } from "@/lib/flashcards/browse";
 import { getLiveDeck } from "@/lib/flashcards/public";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 type Props = { params: Promise<{ subject: string; deck: string }> };
 
@@ -37,15 +37,9 @@ export default async function DeckPage(props: Props) {
       <h1 className="mt-3 break-words text-3xl font-bold sm:text-4xl">{deck.title}</h1>
       <p className="mt-2 text-slate-500">{deckMeta(deck)}</p>
       {deck.description && <p className="mt-4 text-slate-700">{deck.description}</p>}
-      <div className="mt-6 flex items-center gap-6">
-        <Link
-          href={`${path}/${deck.slug}/study`}
-          className="inline-flex h-12 items-center rounded-full bg-blue-600 px-10 font-semibold text-white transition hover:bg-blue-700"
-        >
-          Study
-        </Link>
-        <StudyAllLink href={`${path}/${deck.slug}/study?all=1`} />
-      </div>
+      <Suspense fallback={<StudyButtons href={`${path}/${deck.slug}`} />}>
+        <DeckProgress deck={deck} href={`${path}/${deck.slug}`} />
+      </Suspense>
       <CardList cards={deck.cards} />
     </div>
   );
