@@ -21,8 +21,12 @@ export type BrowserFacts = {
   /** Whether this page's own build would report, and whether a reporting client started. */
   reporting: { live: boolean; reason: string; started: boolean };
   server: Pick<ServerView, "database" | "rehearsal" | "analytics" | "redis" | "reports" | "accountsClosed">;
-  /** Reports this browser sent and can still withdraw. */
+  /** Receipts this browser holds: reports it sent, or tried to send, and can still withdraw. */
   receipts: number;
+  /** How many of those never had an answer from the site. They may or may not be in the database. */
+  unsent: number;
+  /** False when the receipts could not all be read, so there may be reports this browser cannot name. */
+  receiptsReadable: boolean;
   /** Answers kept here that were marked against a version no longer given to new sets. */
   older: { answers: number; questions: string[] };
   /** Made up at random in this browser and never sent anywhere. */
@@ -99,17 +103,20 @@ export function browserChecks(f: BrowserFacts): CheckResult[] {
   );
 
   const mode = f.server.reports;
+  const these = f.receipts === 1 ? "it" : "them";
   add(
     "reports",
     "“Report an issue”",
-    f.receipts || mode !== "off" ? "warn" : "pass",
-    f.receipts
-      ? `This browser sent ${plural(f.receipts, "report")} that the rehearsal database still holds, with any words typed in ${f.receipts === 1 ? "it" : "them"}. “Remove this browser’s study data” withdraws ${f.receipts === 1 ? "it" : "them"} first.`
-      : mode === "off"
-        ? "Stores nothing in this session. A participant who spots a problem tells the person running it."
-        : mode === "receipts"
-          ? "Switched on (--reports). A report can hold words the participant typed, kept in the rehearsal database until it is withdrawn here. Use this only if that was agreed."
-          : "Stores reports with no receipt kept here, so they can’t be withdrawn later. Start the site with pnpm pilot:dev.",
+    !f.receiptsReadable ? "fail" : f.receipts || mode !== "off" ? "warn" : "pass",
+    !f.receiptsReadable
+      ? "This browser’s record of the reports it sent can’t be read, so it can’t say which reports are its own or withdraw them. Stop: don’t remove anything here. The person running the session removes them with pnpm pilot:reports, as the rehearsal guide says."
+      : f.receipts
+        ? `This browser holds ${plural(f.receipts, "receipt")} for ${f.receipts === 1 ? "a report" : "reports"} it sent${f.unsent ? ` (${f.unsent} never had an answer from the site, so ${f.unsent === 1 ? "it" : "they"} may or may not have been stored)` : ""}. The rehearsal database keeps ${these}, with any words typed, until withdrawn. “Remove this browser’s study data” withdraws ${these} first.`
+        : mode === "off"
+          ? "Stores nothing in this session. A participant who spots a problem tells the person running it."
+          : mode === "receipts"
+            ? "Switched on (--reports). A report can hold words the participant typed, kept in the rehearsal database until it is withdrawn here. Use this only if that was agreed."
+            : "Stores reports with no receipt kept here, so they can’t be withdrawn later. Start the site with pnpm pilot:dev.",
   );
 
   const { answers, sets, read, saved } = f.guest;
@@ -160,29 +167,82 @@ export function olderAnswers(sets: readonly AnsweredSet[], current: readonly { i
 
 export type Withdrawal = { gone: string[]; failed: string[] };
 
+/** As many as one request may name. */
+const BATCH = 50;
+
 /**
- * Asks the site to delete each report, one at a time. A report counts as gone
- * only when `send` says the site read its database back and found nothing: a
- * dropped connection, an error or a vague answer is a failure, never a guess.
+ * Asks the site to delete these reports, a batch at a time. A report counts
+ * as gone only when `send` returns its ID, which the site does after reading
+ * its database back and finding nothing: a dropped connection, an error, a
+ * vague answer or an ID the site did not name is a failure, never a guess.
  */
-export async function withdrawReports(ids: readonly string[], send: (id: string) => Promise<boolean>): Promise<Withdrawal> {
+export async function withdrawReports(ids: readonly string[], send: (ids: string[]) => Promise<readonly string[]>): Promise<Withdrawal> {
   const out: Withdrawal = { gone: [], failed: [] };
-  for (const id of ids) {
-    let gone = false;
+  const all = [...new Set(ids.map((id) => id.toLowerCase()))];
+  for (let i = 0; i < all.length; i += BATCH) {
+    const batch = all.slice(i, i + BATCH);
+    let gone = new Set<string>();
     try {
-      gone = (await send(id)) === true;
+      const answer = await send(batch);
+      gone = new Set(Array.isArray(answer) ? answer.filter((id): id is string => typeof id === "string").map((id) => id.toLowerCase()) : []);
     } catch {
-      gone = false;
+      gone = new Set();
     }
-    (gone ? out.gone : out.failed).push(id);
+    for (const id of batch) (gone.has(id) ? out.gone : out.failed).push(id);
   }
   return out;
 }
 
-/** The one request that withdraws a report. True only for the site's own "gone". */
-export async function sendWithdrawal(id: string, request: typeof fetch = fetch): Promise<boolean> {
-  const res = await request("/api/learn/reports", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-  if (!res.ok) return false;
+/** The one request that withdraws reports. Returns only the IDs the site itself says are gone. */
+export async function sendWithdrawals(ids: string[], request: typeof fetch = fetch): Promise<string[]> {
+  const res = await request("/api/learn/reports", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) });
+  if (!res.ok) return [];
   const body = (await res.json().catch(() => null)) as { gone?: unknown } | null;
-  return body?.gone === true;
+  return Array.isArray(body?.gone) ? body.gone.filter((id): id is string => typeof id === "string") : [];
+}
+
+/**
+ * What "Remove this browser's study data" did. "kept" and "unreadable" mean
+ * nothing but confirmed receipts was touched.
+ */
+export type Removal =
+  | { kind: "removed"; withdrawn: number }
+  | { kind: "kept"; withdrawn: number; left: string[] }
+  | { kind: "unreadable" };
+
+export type RemovalSteps = {
+  /** The receipts this browser holds now, and whether they could all be read. */
+  receipts: () => { readable: boolean; list: readonly { id: string }[] };
+  /** Removes one receipt, and says whether it is really gone from the browser. */
+  drop: (id: string) => boolean;
+  send: (ids: string[]) => Promise<readonly string[]>;
+  /** Removes everything else the site stored here. Never a receipt. */
+  clear: () => void;
+};
+
+/**
+ * Reports first, because they are the one thing held outside this browser.
+ * If any can't be withdrawn, or the receipts can't be read, nothing else is
+ * removed: the receipts are the only way to find those reports again. Another
+ * tab may send a report while this runs, so the receipts are read again after
+ * clearing, and it only says "removed" once none is left.
+ */
+export async function removeStudyData(steps: RemovalSteps): Promise<Removal> {
+  let withdrawn = 0;
+  for (let pass = 0; pass < 4; pass++) {
+    const held = steps.receipts();
+    if (!held.readable) return { kind: "unreadable" };
+    if (!held.list.length) {
+      steps.clear();
+      const after = steps.receipts();
+      if (!after.readable) return { kind: "unreadable" };
+      if (!after.list.length) return { kind: "removed", withdrawn };
+      continue;
+    }
+    const { gone, failed } = await withdrawReports(held.list.map((r) => r.id), steps.send);
+    const stuck = gone.filter((id) => !steps.drop(id));
+    withdrawn += gone.length - stuck.length;
+    if (failed.length || stuck.length) return { kind: "kept", withdrawn, left: [...failed, ...stuck] };
+  }
+  return { kind: "kept", withdrawn, left: steps.receipts().list.map((r) => r.id) };
 }

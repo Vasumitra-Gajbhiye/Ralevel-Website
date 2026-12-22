@@ -1,7 +1,8 @@
 "use client";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { dropReceipt, keepReceipt, pageReportMode } from "@/lib/course/report-policy";
+import { dropReceipt, pageReportMode } from "@/lib/course/report-policy";
+import { sendReport } from "@/lib/course/report-send";
 import { reportCategories, REPORT_LABELS, REPORT_NOTE_MAX, type ReportCategory } from "@/lib/course/reports";
 import { Flag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -20,6 +21,12 @@ type Props = {
 /** `kept` is whether this browser holds the receipt, so the report can still be withdrawn after this box closes. */
 type Receipt = { id: string; withdrawn: boolean; kept: boolean };
 
+/**
+ * Why nothing was sent, or why it is not known whether it was.
+ * "unsure" is a request with no answer: the receipt is kept, and a retry withdraws that report before sending a new one.
+ */
+type Failure = false | "error" | "limit" | "no-receipt" | "full" | "unsure" | "withdrawn";
+
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2";
 
 /** Reports a problem in one section. The page details are filled in for the student. */
@@ -29,7 +36,9 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
   const [note, setNote] = useState("");
   const [missing, setMissing] = useState(false);
   const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState<false | "error" | "limit">(false);
+  const [failed, setFailed] = useState<Failure>(false);
+  // The ID of a report that was sent with no answer back. Its receipt is kept until a retry has withdrawn it.
+  const pending = useRef<string | null>(null);
   // State is a render behind, so a quick second tap checks this instead.
   const busy = useRef(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -64,20 +73,15 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
     setSending(true);
     setFailed(false);
     try {
-      const res = await fetch("/api/learn/reports", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ course, topicId, section, question, revision, view, category, note: note.trim() }),
-      });
-      if (res.status === 429) return setFailed("limit");
-      if (res.status === 403 && ((await res.json().catch(() => null)) as { code?: string } | null)?.code === "reports-off") return setOff(true);
-      if (res.status !== 201) throw new Error(String(res.status));
-      const { id } = (await res.json()) as { id: string };
-      // In a rehearsal a guest has no account to find the report by, so this browser keeps its ID. Never the note.
-      const kept = pageReportMode() === "receipts" && keepReceipt({ id, section, question, at: Date.now() });
-      setReceipt({ id, withdrawn: false, kept });
-    } catch {
-      setFailed("error");
+      // In a rehearsal a guest has no account to find the report by, so the receipt is written before anything is sent.
+      const result = await sendReport(
+        { course, topicId, section, question, revision, view, category, note: note.trim() },
+        { receipts: pageReportMode() === "receipts", pending: pending.current },
+      );
+      pending.current = result.kind === "unsure" ? result.id : null;
+      if (result.kind === "sent") setReceipt({ id: result.id, withdrawn: false, kept: result.kept });
+      else if (result.kind === "off") setOff(true);
+      else setFailed(result.kind);
     } finally {
       busy.current = false;
       setSending(false);
@@ -98,7 +102,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
       if (!res.ok) throw new Error(String(res.status));
       // Gone only if the site read its database back and says so.
       if (((await res.json().catch(() => null)) as { gone?: unknown } | null)?.gone !== true) throw new Error("not confirmed");
-      dropReceipt(receipt.id);
+      if (receipt.kept && !dropReceipt(receipt.id)) throw new Error("receipt not removed");
       setReceipt({ ...receipt, withdrawn: true });
     } catch {
       setFailed("error");
@@ -139,7 +143,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
               <DialogDescription>
                 {receipt.withdrawn
                   ? "We deleted it."
-                  : `Reference ${receipt.id.slice(0, 8)}.${pageReportMode() === "receipts" ? (receipt.kept ? " You can withdraw it now, or later by asking the person running this session." : " This browser couldn’t keep a note of it, so withdraw it now if you want it deleted.") : ""}`}
+                  : `Reference ${receipt.id.slice(0, 8)}.${receipt.kept ? " This browser kept a receipt, so you can withdraw it now, or later by asking the person running this session." : ""}`}
               </DialogDescription>
             </div>
             {failed && (
@@ -234,7 +238,15 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
               <p role="alert" className="text-sm text-red-700">
                 {failed === "limit"
                   ? "Too many reports were sent from your network. Your report is still here, so try again in 10 minutes."
-                  : "Couldn’t send. Your report is still here, so you can try again."}
+                  : failed === "no-receipt"
+                    ? "Not sent. This browser couldn’t keep a receipt for it, and without one it could never be withdrawn. Tell the person running this session instead."
+                    : failed === "full"
+                      ? "Not sent. This browser already holds as many report receipts as it can. Tell the person running this session instead."
+                      : failed === "unsure"
+                        ? "The site didn’t answer, so we can’t tell whether your report arrived. This browser kept a receipt, so it can still be withdrawn. Try again to make sure."
+                        : failed === "withdrawn"
+                          ? "Not sent: that report was withdrawn before it arrived. Send it again if you still want to."
+                          : "Couldn’t send. Your report is still here, so you can try again."}
               </p>
             )}
 
