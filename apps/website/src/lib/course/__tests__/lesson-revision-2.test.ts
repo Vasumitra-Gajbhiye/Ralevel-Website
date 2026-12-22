@@ -133,8 +133,11 @@ describe("audit A18: two explanations said more than the physics does", () => {
     const after = (seconds: number) => 8 - 2 * seconds;
     expect(after(1)).toBe(6);
     expect(after(7)).toBe(-6);
-    expect(md).toMatch(/\| 1 s \| \$-2\\ \\text\{m s\}\^\{-1\}\$ \| \$\+6\\ \\text\{m\}\$ \| In front of the start, getting nearer \|/);
-    expect(md).toMatch(/\| 7 s \| \$-2\\ \\text\{m s\}\^\{-1\}\$ \| \$-6\\ \\text\{m\}\$ \| Behind the start, getting further away \|/);
+    // One row of the table has the same velocity twice. The next has the two displacements.
+    expect(md).toContain("| After reversing for | 1 s | 7 s |");
+    expect(md).toContain(String.raw`| Velocity | $-2\ \text{m s}^{-1}$ | $-2\ \text{m s}^{-1}$ |`);
+    expect(md).toContain(String.raw`| Displacement | $+6\ \text{m}$ | $-6\ \text{m}$ |`);
+    expect(md).toContain("| The car is | In front of the start, getting nearer | Behind the start, getting further away |");
     expect(section(second, "motion-graphs").quick.points.join("\n")).toContain("not which side of the start");
   });
 

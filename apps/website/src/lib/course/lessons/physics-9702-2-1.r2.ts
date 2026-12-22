@@ -44,10 +44,11 @@ A velocity below zero doesn’t tell you which side of the start the object is o
 
 So one velocity can go with two different positions. Suppose a car is 8 m in front of its start when it begins to reverse at a steady $2\ \text{m s}^{-1}$.
 
-| Time spent reversing | Velocity | Displacement | Where the car is |
-|---|---|---|---|
-| 1 s | $-2\ \text{m s}^{-1}$ | $+6\ \text{m}$ | In front of the start, getting nearer |
-| 7 s | $-2\ \text{m s}^{-1}$ | $-6\ \text{m}$ | Behind the start, getting further away |
+| After reversing for | 1 s | 7 s |
+|---|---|---|
+| Velocity | $-2\ \text{m s}^{-1}$ | $-2\ \text{m s}^{-1}$ |
+| Displacement | $+6\ \text{m}$ | $-6\ \text{m}$ |
+| The car is | In front of the start, getting nearer | Behind the start, getting further away |
 
 To know where an object is, find its displacement from the area.
 
