@@ -474,3 +474,154 @@ Failures at the end: none.
 - The staff editor's new "Ask students to write or sketch it first" fields in a browser. They need a signed-in staff account. The model, schema, checks and differences are tested.
 - A physical phone, Safari or Firefox, a screen reader, and 200% zoom. The last three are part of 7.5.4.
 
+## 7.5.4 · Discovery, navigation and reading
+
+Audit findings A06, A11, A16 and A19. Branch `feat/physics-7-5-4-discovery-reading`, stacked on 7.5.3b. Everything below was run on 22 December 2026 against the disposable rehearsal database (fixture version 3, fingerprint 157ed5f79fd19ddf), as a guest, in headless Chromium. Nothing was run on a physical phone.
+
+### Reproduced first
+
+Each finding was reproduced at 1440, 1024, 768, 390 and 320 wide before any code changed.
+
+| Finding | What the unchanged site did | Before |
+|---|---|---|
+| A06 | Home's Physics tile had one link, to `/resources/physics`. The course page's "Start here" opened 1.1 Physical quantities, the older notes, at every width. Nothing told the two kinds of lesson apart | [home](phase7-5/7-5-4-home-before-1440.png), [course 390](phase7-5/7-5-4-course-before-390.png), [course 1440](phase7-5/7-5-4-course-before-1440.png) |
+| A11 | At 320 the sections button read "2.1 sectio…", cut short, and showed the current section's title in the same button once scrolled. "Notes" and "Quick" were 40 px wide. Gutters were 20 px | [quick 320](phase7-5/7-5-4-quick-before-320.png), [lesson 390](phase7-5/7-5-4-lesson-before-390.png) |
+| A16 | The chapter page linked the one lesson twice, as "Open lesson" and again as "2.1 Equations of motion", and said nothing about what it teaches | [chapter](phase7-5/7-5-4-chapter-before-1440.png) |
+| A19 | "All Physics flashcards" opened a library whose only deck is Waves, with no way back to the lesson. Past papers the same | (the after screenshots below show the same pages with the way back) |
+
+Notes looked the same as the audit's capture: one course row, then boxed subject tiles of equal weight ([before](phase7-5/7-5-4-notes-before-1440.png)).
+
+### What changed
+
+- **Home.** A subject that has a course with a verified syllabus gets a tile that names it ("Cambridge · 9702 · Exams in 2025–2027"). With no level chosen on this device the tile offers "AS Level" and "Full A Level" once. After a choice the whole tile opens the course at that level and the two links go. "Community resources" is always its own link to the library. The hero, the search and the four shortcuts are untouched. There is no shortcut to 2.1 anywhere on Home.
+- **Notes.** While such a course exists, the community list below it is plain divided rows, not boxes. The search still lives in the address, so Back restores it.
+- **Course page.** One flat pale cyan strip: "AS Level · Exams in 2025–2027 · 1 interactive topic", the lesson's title, and one filled blue button. It resumes the exact section and view of an interactive lesson, and otherwise starts the first interactive lesson. Older notes can't take the strip over: read 1.1 and the strip still offers 2.1, while the list marks 1.1 "Last opened". The syllabus keeps its official order, and each row says "Interactive lesson" or "Older notes" in words. The count reads "Of 32 syllabus topics: 1 interactive lesson, and older notes for 1 topic." where it used to read "Lessons published for 2 of 32 syllabus topics." The glossary, papers, decks and library stay after the syllabus.
+- **Chapter page.** For a chapter with one written lesson: the lesson's own opening question as its purpose, one button, and the section links under "Sections". The second link to the lesson is gone. Chapters with several lessons, and every chapter of a course without a verified syllabus, are unchanged.
+- **Reader.** The button always reads "Sections". The place ("2.1 · Equations for uniform acceleration") is on its own line under the bar, wraps when long, and hangs below the bar without taking space, so the page never moves when the title changes length. Tabs are at least 44 px wide. Gutters are 16 px below 640. The row wraps before it squeezes.
+- **Library and back.** From a course with written lessons, the links to flashcards, past papers and resources carry the address they were opened from. The library shows "Back to your notes" only when that address is a course, chapter or lesson page on this site. The lesson's flashcards link now says "(not sorted by topic)".
+
+Which notes are "interactive" is a fact in the course's data (a lesson written for this edition that students are being served), passed to the pages. Nothing is decided from a title, a topic number or a count of sections.
+
+### What the plan asked for, and where the proof is
+
+| The plan | Result | Proof |
+|---|---|---|
+| First lesson within three actions from Home | **Two.** "AS Level" on the Physics tile, then "Start lesson" | Journey run, steps 1 and 2 |
+| Or one search result | Pass, by keyboard and by touch | Journey run |
+| No board asked for again | Pass | Journey run |
+| A clear way to the library | "Community resources for Physics" on the tile | `discovery.test.tsx`, journey run |
+| Pilot navigation scoped to its edition, no global 2.1 shortcut | The tile and the strip come from the course's own data, and exist only for a course with a verified syllabus | `view.test.ts`, `catalogue.db.test.ts` "pilot off", `discovery.test.tsx` |
+| One pale cyan strip with stage, edition, scope and one filled blue action | Pass. Right-aligned at 1440, full width under the copy at 390 | Journey run, [course 390](phase7-5/7-5-4-course-after-390.png), [resume 1440](phase7-5/7-5-4-course-resume-1440.png) |
+| Resume first, then the pilot start | Pass, to the exact section and view | Journey run, step 7 |
+| Official order kept, older notes told apart in words, not counted as interactive | Pass | `view.test.ts`, `discovery.test.tsx`, journey run |
+| Chapter with one topic: purpose, section links, one button | Pass at 1440 and 390 | Journey run, [chapter](phase7-5/7-5-4-chapter-after-1440.png) |
+| Chapter and older lesson addresses kept | No address changed. The marker never appears in a link | `view.test.ts` "keeps the marker out of every address" |
+| Reader at 390 and 320: 16 px gutters, one toolbar of 44 px targets named Sections, Notes, Quick, Practice | Pass at both | Journey run, [390](phase7-5/7-5-4-reader-toolbar-390.png), [320](phase7-5/7-5-4-reader-toolbar-320.png) |
+| If it doesn't fit, the place gets its own wrapping row | The place always has its own row | [390 at 200%](phase7-5/7-5-4-reader-toolbar-390-zoom200.png) |
+| Section heading stays in the document | Pass | Journey run |
+| Focus returns after Escape | Pass. Choosing a section focuses its heading, which isn't under the bar | Journey run |
+| Rail of 230–260 px at 1024 and above | 240 px, unchanged | [lesson 1024](phase7-5/7-5-4-lesson-after-1024.png) |
+| At 768, a sheet if the prose would be squeezed | The sheet, as before | [768](phase7-5/7-5-4-reader-toolbar-768.png) |
+| Keep the mapping guards for flashcards. With no matching deck, only the labelled general link | Pass. No link claims a deck for 2.1 | `discovery.test.tsx`, journey run, and the guards' own tests in `server.db.test.ts` |
+| A withdrawn link, and a validated return, when a verified mapping is supplied | **Deferred.** No approved outline exists, so there is no mapping to withdraw. The return is built and validated | `return.test.ts` |
+
+### The five searches
+
+Typed into Home's search at 1440. The first result was opened.
+
+| Search | Opened by | First result | Lands on |
+|---|---|---|---|
+| 9702 2.1 | Arrow keys and Enter | Equations of motion · Lesson 2.1 | The lesson |
+| equations of motion | Arrow keys and Enter | Equations of motion · Lesson 2.1 | The lesson |
+| 9702 past papers | Arrow keys and Enter | Physics past papers | `/resources/physics#papers` |
+| Physics questions | Click | Equations of motion questions · Practice 2.1 | Practice, with 2.1 chosen |
+| 9702 velocity time graph | Click | Motion graphs · In 2.1 Equations of motion | The lesson at `#motion-graphs`, heading 128 px from the top. Back returns to Home |
+
+"equations of motion" was also opened by touch at 390.
+
+### The journey run
+
+80 of 80, as a guest. No request went to an analytics address.
+
+| Part | Checks |
+|---|---|
+| Home to the lesson by taps at 390, and Home again once a level is chosen | 10 |
+| The five searches, and one by touch | 8 |
+| Notes: one course row, a plain list, the search kept on Back | 4 |
+| Chapter page at 1440 and 390 | 6 |
+| Reader at 390 and at 320: toolbar names and sizes, the place line, gutters, no sideways scroll, the page keeping its height, Escape and focus, choosing a section, Quick and back, save and undo, a section in the address beating the remembered place, "Continue from", a removed section, the graph by arrow keys | 36 |
+| Course page: resume, older notes, the count, the order | 7 |
+| Flashcards and papers and back, and four made-up return addresses refused | 9 |
+
+Two checks failed on the first run and were mistakes in the script, not the site: it counted the sign-in provider's requests as "leaving the machine" (they are expected, and no analytics request was made), and it changed only the fragment of an open page where it meant to load one.
+
+**Accessibility run, 16 of 16.** Contrast of every new piece of text is between 5.93 and 10.35 to 1, measured from the computed colours. Tab goes Sections, Notes, Quick revision, Practice, with a visible focus ring. With reduced motion the sheet doesn't animate. The sheet has a name, and the place line starts "Now reading:" for a screen reader.
+
+**200% zoom.** Run as half-width layouts at twice the pixel density. At 720 px (a 1440 desktop) the toolbar is one row. At 195 px (a 390 phone) it wraps to two rows with every control whole and on screen. At that width the site's header and the answer boxes of some questions run off the side, as they did before this phase. That is not fixed here.
+
+### Earlier runs repeated
+
+| | Result |
+|---|---|
+| The 7.5.3b lesson run | 61 of 61 |
+| The 7.5.1 two-profile privacy run | 17 of 17, twice. No analytics request |
+| Preflight against the running site | Nothing failed, 27 passed, 5 to read |
+
+The privacy run stopped at its fourth step the first time. The cause was the script: it looked for a multiple-choice question by its radio buttons, and a typed-number question has radio buttons too, for its unit. The random set happened to start with one. The script now looks for the number box. Nothing in the site had changed.
+
+### With the pilot off
+
+Not opened in a browser: a second development server without the rehearsal's settings could report to live analytics, so none was started. The proof is in tests.
+
+- `catalogue.db.test.ts`, "pilot off": no lesson is marked interactive, the count reads "32 lessons published.", and no course has a verified syllabus, so Home and Notes are given none.
+- `discovery.test.tsx`: without such a course the subject tiles, their links and the list's layout are exactly the old ones, and the start card is the old one.
+- `view.test.ts`: the marker is set only when asked for.
+- Pages still read nothing per request. The way-back link reads the address in the browser, after loading.
+
+One thing does change everywhere: a library page opened with a `from` address that names a course page shows "Back to your notes". No page of a course without written lessons adds that address.
+
+### Screenshots
+
+In [phase7-5](phase7-5/). Headless Chromium, not a physical device. The audit's own captures in `phase7/` are untouched.
+
+| Page | 1440 | 1024 | 768 | 390 | 320 |
+|---|---|---|---|---|---|
+| Home | [after](phase7-5/7-5-4-home-after-1440.png) · [before](phase7-5/7-5-4-home-before-1440.png) | [after](phase7-5/7-5-4-home-after-1024.png) | [after](phase7-5/7-5-4-home-after-768.png) | [after](phase7-5/7-5-4-home-after-390.png) | [after](phase7-5/7-5-4-home-after-320.png) |
+| Notes | [after](phase7-5/7-5-4-notes-after-1440.png) · [before](phase7-5/7-5-4-notes-before-1440.png) | [after](phase7-5/7-5-4-notes-after-1024.png) | [after](phase7-5/7-5-4-notes-after-768.png) | [after](phase7-5/7-5-4-notes-after-390.png) | [after](phase7-5/7-5-4-notes-after-320.png) |
+| Course | [after](phase7-5/7-5-4-course-after-1440.png) · [before](phase7-5/7-5-4-course-before-1440.png) | [after](phase7-5/7-5-4-course-after-1024.png) | [after](phase7-5/7-5-4-course-after-768.png) | [after](phase7-5/7-5-4-course-after-390.png) · [before](phase7-5/7-5-4-course-before-390.png) | [after](phase7-5/7-5-4-course-after-320.png) |
+| Chapter | [after](phase7-5/7-5-4-chapter-after-1440.png) · [before](phase7-5/7-5-4-chapter-before-1440.png) | [after](phase7-5/7-5-4-chapter-after-1024.png) | [after](phase7-5/7-5-4-chapter-after-768.png) | [after](phase7-5/7-5-4-chapter-after-390.png) | [after](phase7-5/7-5-4-chapter-after-320.png) |
+| Lesson, top | [after](phase7-5/7-5-4-lesson-after-1440.png) | [after](phase7-5/7-5-4-lesson-after-1024.png) | [after](phase7-5/7-5-4-lesson-after-768.png) | [after](phase7-5/7-5-4-lesson-after-390.png) · [before](phase7-5/7-5-4-lesson-before-390.png) | [after](phase7-5/7-5-4-lesson-after-320.png) |
+| Quick revision, top | [after](phase7-5/7-5-4-quick-after-1440.png) | [after](phase7-5/7-5-4-quick-after-1024.png) | [after](phase7-5/7-5-4-quick-after-768.png) | [after](phase7-5/7-5-4-quick-after-390.png) | [after](phase7-5/7-5-4-quick-after-320.png) · [before](phase7-5/7-5-4-quick-before-320.png) |
+
+| File | Shows |
+|---|---|
+| [7-5-4-home-physics-tile-390.png](phase7-5/7-5-4-home-physics-tile-390.png) | The Physics tile before a level is chosen |
+| [7-5-4-course-resume-1440.png](phase7-5/7-5-4-course-resume-1440.png) | The strip resuming a section, action on the right |
+| [7-5-4-reader-toolbar-390.png](phase7-5/7-5-4-reader-toolbar-390.png), [320](phase7-5/7-5-4-reader-toolbar-320.png), [768](phase7-5/7-5-4-reader-toolbar-768.png) | The toolbar while reading, with the place on its own line |
+| [7-5-4-reader-toolbar-390-zoom200.png](phase7-5/7-5-4-reader-toolbar-390-zoom200.png) | The same at 200% zoom |
+| [7-5-4-reader-sections-sheet-390.png](phase7-5/7-5-4-reader-sections-sheet-390.png) | The sections sheet, opened from the keyboard |
+| [7-5-4-flashcards-back-to-notes-390.png](phase7-5/7-5-4-flashcards-back-to-notes-390.png) | Flashcards, with the way back |
+| [7-5-4-papers-back-to-notes-390.png](phase7-5/7-5-4-papers-back-to-notes-390.png) | Past papers, with the way back |
+
+### Automated checks after the change
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | Passed. 0 errors, and the same 25 warnings as before |
+| `pnpm typecheck` (no development server running) | Passed, website and bot |
+| `pnpm test` | Passed. Website 1,545 passed and 400 skipped, 104 files passed and 22 skipped |
+| Database suite | Passed. 1,945 of 1,945 in 126 files |
+| Secret scan (ggshield) on every commit | No secrets found |
+
+New tests: 29 (7 in `view.test.ts`, 5 in `return.test.ts`, 15 in `discovery.test.tsx`, 2 in `catalogue.db.test.ts`). No existing test was changed, and none failed at any point.
+
+### Not tested
+
+- A physical phone. Every width here is a desktop browser's window, and a real keyboard, notch or thumb was never involved.
+- A screen reader. Names, roles and the reading order were checked through the browser's accessibility tree, which is not the same as listening to one.
+- Safari and Firefox.
+- A signed-in student, whose profile already names Physics 9702. Notes reads that on the server and the code for it is unchanged, but this phase's runs were all as a guest.
+- Whether students find the lesson faster, or understand "Older notes". No student has seen it.
+- A matched flashcard deck, and withdrawing one. There is no verified mapping to test with.
+- The pilot switched off, in a browser. See above.
+
