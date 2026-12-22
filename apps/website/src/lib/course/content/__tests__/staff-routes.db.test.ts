@@ -131,6 +131,64 @@ describe.skipIf(!enabled)("staff routes (test database)", () => {
     expect((await stored()).approvals).toHaveLength(0);
   });
 
+  // Every control in one run, each step checked against what a student is actually served.
+  it("serves students exactly what each staff decision leaves them, from approval to restore", async () => {
+    const { liveCourse } = await import("../live");
+    const { findEntry } = await import("../../registry");
+    const served = async () =>
+      (await liveCourse(findEntry(KEY)!)).banks
+        .flatMap((b) => b.questions)
+        .filter((q) => q.id === REF)
+        .map((q) => [q.revision, q.review.status, !!q.withdrawn, q.hint ?? ""]);
+
+    expect(await served()).toEqual([[1, "unverified", false, expect.any(String)]]);
+    as("admin");
+    expect((await approve(0, 1)).status).toBe(200);
+    const first = (await stored()).revisions[0].body as QuestionBody;
+    const hint = first.hint ?? "";
+    expect(await served()).toEqual([[1, "approved", false, hint]]);
+
+    // A writer's edit waits: students keep the approved text, and a page opened before it can't approve it.
+    as("resource_staff");
+    expect((await send("items", { ...base, version: 1, action: "submit", body: { ...first, hint: "Second hint" }, note: "New hint" })).status).toBe(200);
+    expect(await served()).toEqual([[1, "approved", false, hint]]);
+    as("admin");
+    expect(await approve(1, 2)).toMatchObject({ status: 409, body: { code: "stale" } });
+    expect(await served()).toEqual([[1, "approved", false, hint]]);
+
+    // Sent back: still nothing new for students.
+    expect((await send("items", { ...base, version: 2, action: "request_changes", revision: 2, reasons: ["typo"], note: "Fix it" })).status).toBe(200);
+    expect(await approve(3, 2)).toMatchObject({ status: 409 });
+    expect(await served()).toEqual([[1, "approved", false, hint]]);
+
+    // Sent again and approved: students get it, and the older one stays findable for old answers.
+    as("resource_staff");
+    expect((await send("items", { ...base, version: 3, action: "submit", body: { ...first, hint: "Third hint" }, note: "Again" })).status).toBe(200);
+    as("admin");
+    expect((await approve(4, 3)).status).toBe(200);
+    expect(await served()).toEqual([[1, "approved", false, hint], [3, "approved", false, "Third hint"]]);
+
+    // Hidden by a writer: withdrawn at once. Only a reviewer can show it again.
+    as("resource_staff");
+    expect((await send("items", { ...base, version: 5, action: "hide", reason: "Wrong" })).status).toBe(200);
+    expect((await served()).map((q) => q[2])).toEqual([true, true]);
+    expect((await send("items", { ...base, version: 6, action: "show", note: "Fine" })).status).toBe(403);
+    expect((await served()).map((q) => q[2])).toEqual([true, true]);
+    as("admin");
+    // What was hidden can't be brought back by restoring it.
+    expect((await send("items", { ...base, version: 6, action: "restore", revision: 1, note: "Back" })).status).not.toBe(200);
+    expect((await served()).map((q) => q[2])).toEqual([true, true]);
+    expect((await send("items", { ...base, version: 6, action: "show", note: "Checked again" })).status).toBe(200);
+    expect(await served()).toEqual([[1, "approved", false, hint], [3, "approved", false, "Third hint"]]);
+
+    // Restored: the first text again, as a new revision, with the record of every step kept.
+    expect((await send("items", { ...base, version: 7, action: "restore", revision: 1, note: "Back to the first" })).status).toBe(200);
+    expect((await served()).at(-1)).toEqual([4, "approved", false, hint]);
+    const item = await stored();
+    expect(item.revisions.map((r) => r.revision)).toEqual([1, 2, 3, 4]);
+    expect(item.approvals.map((a) => a.revision)).toEqual([1, 3, 4]);
+  });
+
   // Phase 7.5.3: an approval by whoever wrote the text is not independent evidence.
   it("records a second reviewer's check of the exact version, and never the writer's own", async () => {
     as("admin");
