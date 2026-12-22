@@ -1,6 +1,6 @@
 # Physics 9702 · Phase 7.5 audit remediation · verification
 
-**22 December 2026 · Hold student invitations.** The engineering defects the independent verification found are corrected on one branch and tested. No teacher has reviewed anything, no student has used it, and no decision that belongs to the owner has been made. Nothing is merged or deployed. Phase 8 is not started.
+**22 December 2026 · Hold student invitations.** *(Updated the same day after a second independent review: see "Second review" below, which is the newest part of this report.)* The engineering defects the independent verification found are corrected on one branch and tested. No teacher has reviewed anything, no student has used it, and no decision that belongs to the owner has been made. Nothing is merged or deployed. Phase 8 is not started.
 
 This report answers the independent verification of Phase 7.5 (draft pull request [#72](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/72), report `docs/audits/physics-phase-7-5-independent-audit.md` on that branch). That report and its screenshots are unchanged and none of its files is copied here. The resumable checklist is [the remediation tracker](../plans/physics-phase-7-5-remediation-progress.md).
 
@@ -10,10 +10,208 @@ This report answers the independent verification of Phase 7.5 (draft pull reques
 - **Not fixed, on purpose:** lesson text, the offer to move guest work into an account, a way to retire one version, and anything in production.
 - **Blocked on people:** every one of the 51 questions and five sections is still an unreviewed draft. The student gate says so and cannot be made to pass by this work.
 
+## Second review, 22 December 2026
+
+A second independent review read this branch at 54dbdc5. It reproduced the suites and confirmed the marking and cut-off fixes, and found the two defects below. Both were reproduced here on 54dbdc5 before anything was changed. This section records what was done about them, the engineering checks that the first hand-over had left unrun, and the one pull request that now carries the whole corrected stack to `main` as a draft. Where it disagrees with a later section of this report, this section is the newer one, and the later text is marked.
+
+**Nothing is merged or deployed. No pull request was closed, retargeted or rewritten. No teacher has reviewed anything and no student has used it.**
+
+### Commits in this round
+
+| Commit | What it does |
+|---|---|
+| 7bcd9db | A report's receipt is written and read back before the report is sent, with a reference the browser chooses. A receipt is never dropped to make room. The site refuses a second copy of the same report, and a report that arrives after it was withdrawn |
+| ca2dbb0 | `pnpm pilot:reports` lists a rehearsal's reports and deletes them by reference, for the case where no browser holds a receipt |
+| c19a0b9 | A drafting job's stored budget is checked whole before work is started, resumed, handed out, retried or charged. Runs at once hold their share of the budget before they work |
+| f22c2ef | The opened worked solution stays just under the header when a panel above it loads late |
+| 64240f5 | A guest-only rehearsal no longer draws the sign-in service's developer panel over the page |
+| c74515b | A measurement of saved-answer reads for one student with up to 50,000 answers among 100,000 others (run only when asked for) |
+| 018d403 | One test follows every staff control through the staff routes to what a student is served |
+| 79ca4be | A guest who opens a staff address in a guest-only rehearsal is answered by this site, and is no longer sent to the sign-in service's own sign-in page |
+| 8f89864 | Two trailing blank lines removed, so `git diff --check` is clean against `main` |
+| aace157 | From the critical read: work a run takes a second time, or hands in as an answer that cannot be marked, is counted. A job that can take no more work is handed to a person instead of waiting for ever |
+| 71f1d47 | From the critical read: a withdrawn report that was left stored is cleared at the next withdrawal. `pilot:reports` deletes what it finds and marks a reference it cannot find |
+| cdc75e5 | From the critical read: a gliding scroll to the worked solution is left to finish before its place is checked |
+
+### 1. Reports and receipts
+
+**Reproduced.** On 54dbdc5, keeping 51 receipts answered "kept" 51 times and left 50: the oldest was gone, and with it the only way to withdraw that report. And risk 6 of this report said a lost report could be removed "using the profile code written on the sheet". A report has never held a profile code.
+
+**What changed.**
+
+- **The receipt comes first.** The browser makes the report's reference itself, writes the receipt, reads it back, and only then sends. If the receipt cannot be written or read back, nothing is sent and the page says so. So a report the database accepted always has a receipt in the browser that sent it, whatever happens to the answer.
+- **No receipt is ever dropped to make room.** Each receipt is its own entry. At 50 the next report is refused with a reason, before anything is sent. Two tabs cannot overwrite each other's receipts, because they no longer share one list. The older single list is still read and still withdrawn.
+- **A lost answer keeps the receipt.** The page says it cannot tell whether the report arrived. Trying again first withdraws the unanswered one, then sends a new one, so only one is ever stored. A receipt is dropped without an answer only when the site answered that it stored nothing (400, 403, 404, 409 or 429).
+- **The site refuses a second copy.** The record's key is made from the reference, so the database itself refuses a duplicate: a repeat is answered "already stored" and nothing is added.
+- **Withdrawn stays withdrawn.** A withdrawal is marked before the report is deleted, so a copy that arrives late is refused. The mark holds the reference only and is deleted after 24 hours.
+- **Removal confirms before it clears.** "Remove this browser's study data" asks for every receipt at once (50 at a time), clears the browser only after the site has read its database back, reads the receipts again afterwards in case another tab sent one meanwhile, and keeps everything if any is left. If the receipts cannot be read at all it removes nothing and says who can.
+- **Without a receipt.** `pnpm pilot:reports --db <name>` lists reference, time, section, category and whether words were typed, never the words. `--remove <reference>` and `--remove-all` delete, need `--disposable`, work only on a rehearsal database, and read back. A full reference that is not in the database is marked as withdrawn all the same, in case the report is still on its way.
+- **A late copy that slipped through is cleared.** If the site stopped between storing a report that arrived after its withdrawal and deleting it, the next withdrawal of anything, or the command above, deletes it.
+- **Nothing new identifies anyone.** No profile code, account, name, address or link to a study record was added to a report. The reference is random and exists only in that browser and that record.
+
+**What still cannot be guaranteed.** A withdrawal is remembered for 24 hours, so a copy that was somehow still on its way after a day would be stored. No request lasts that long, and the next withdrawal would not clear it. More practically: if a participant's whole browser profile is deleted, or its site data is cleared outside the site, or the session was in a private window that has been closed, the receipt is gone and the report is not. The site cannot then tell whose report it is, by design. The person running the session can delete it only if they know the reference, or delete all of them. **So reports stay switched off by default, and the student gate reports a reports-on site as waiting for the owner's written decision, never as met.** If the owner turns reports on for a trial, the participant sheet should say that a report can be withdrawn from the same browser until the session's data is removed, and that after that only a whole-session deletion removes it.
+
+**Evidence.** All with synthetic notes, on a test database or my own rehearsal database.
+
+| Case | Result |
+|---|---|
+| 51 reports from one browser (`reports.db.test.ts`, `report-policy.test.ts`) | 50 stored with 50 receipts, the 51st refused as full and not sent. Removal then leaves 0 |
+| Receipt cannot be written, or reads back missing | Nothing is sent |
+| The database stores the report and the answer is lost | Receipt kept, page says so, retry withdraws it and stores exactly one |
+| Eight copies of one report at the same moment | One stored, seven answered "already stored" |
+| A report and its withdrawal racing, 40 rounds | 0 left every time |
+| A report arriving after its withdrawal | Refused |
+| 60 withdrawn in one request, a partial failure, the site unreachable | Confirmed gone only after a read-back. Anything not confirmed keeps its receipt |
+| Two tabs, two browser profiles | Each keeps its own. One profile's removal never touches the other's report |
+| Chromium, four separate profiles, site started with `--reports` | 20 of 20: receipt present when the request leaves, lost answer, refused storage, 51st refused with 50 kept, unreachable site keeps everything, retry removes, the other profile untouched, 50 receipts cleared after confirmation, no analytics and nothing outside this computer |
+| `pnpm pilot:reports` | Lists without the words. Refuses to delete without `--disposable`. Deleted 1 of 1 and read back 0. A reference that was never stored is marked and said so. Refuses `ralevel_test` |
+| A withdrawn report left stored, as an interrupted clean-up would leave it | Gone after the next withdrawal of a different report. The other report stays |
+
+Screenshots: [sent](remediation75/after2-report-sent-390.jpg), [answer lost](remediation75/after2-report-unsure-390.jpg), [no receipt possible](remediation75/after2-report-no-receipt-390.jpg), [51st refused](remediation75/after2-report-full-390.jpg), [removed](remediation75/after2-removed-390.jpg).
+
+### 2. Paid drafting budget
+
+Drafting stayed off throughout. No request was made to any paid service: every test uses a stand-in provider.
+
+**Reproduced.** On 54dbdc5, a job was "not closed" for a stored budget of `{}`, `{ spentMicros: 5 }`, `{ limitMicros: 5 }` and one with a limit that is not a number.
+
+**What changed.**
+
+- **The whole stored budget is checked**: a limit and a total that are whole, finite and not negative, rates that are positive finite numbers, entries that add up. Anything else is "damaged": the job takes no work and charges nothing, at start, resume, hand-out, retry and charge alike, and the staff page says why.
+- **Runs at once hold their share first.** Each piece of work handed out sets aside the price of its largest allowed request. A run is refused when spending plus what others hold reaches the limit. So several runs can no longer each take "the last step".
+- **Work that was handed out and never handed in is counted**, at the amount set aside, when its time runs out or the job is stopped or cancelled. The page marks that figure as assumed.
+- **A repeat is charged once.** The same result handed in twice changes nothing.
+- **Asking again is never free.** A run that asks again for a task it still holds has its first attempt counted at the amount set aside. An answer that cannot be marked is counted as a step and the task is put back. Before, both could be repeated for ever at no recorded cost. Work whose time has run out is counted the next time anyone asks for work, and is refused if it turns up later.
+- **A job that can take no more work ends.** With a damaged or missing budget, or at its limit, it is handed to a person the next time work is asked for. Before, it could stay "running", and block the next job, until someone cancelled it. Two tasks whose runs never came back, near the limit, used to wait on each other for ever.
+- **The owner's current limit also applies** to a job started under a higher one.
+
+**What this is not.** It is the site's own count of what it believes it spent. It is not a ceiling at the provider. A request that costs more than the site assumed, a bug, a second deployment or a leaked key are all outside it. **Only a limit set in the provider's own account stops spending**, and that is the owner's to set (decision 18).
+
+**Still open.**
+
+- One job, one limit. There is no limit across jobs or per day.
+- A single request can cost more than the amount set aside for it, so a job can pass its limit by the excess of the steps in flight. It can no longer pass it by a whole step for each run.
+- Work that never reported back is counted at the amount set aside, which may be more or less than what the provider charged.
+- If the owner switches paid drafting off while a paid job is running, that job hands out nothing but stays "running" until someone stops it or the switch comes back.
+- None of this has run against a real provider.
+
+**Evidence.** `budget.test.ts` (25) and `drafts.db.test.ts` (44): twelve kinds of damaged budget each take no work and charge nothing; several runs at once near a limit, repeated five times with the same result; duplicate and late results; expired, stopped and cancelled work; the owner lowering the limit; an older record with nothing set aside; a task taken again and again until the limit ends the job; an unmarkable answer counted; two lapsed tasks ending a job that used to hang; a job with a damaged or missing budget ending and no longer blocking the next.
+
+### 3. Engineering checks that had not been run
+
+Each was attempted. Where one could not be completed, the blocker is exact.
+
+**Analytics in a production build, with a made-up token and the network closed.** Two production builds were made in scratch copies, of this branch and of `main`, with a token that belongs to no project and every connection outside this computer refused and logged.
+
+- Both builds finished and neither tried to reach anything outside during the build.
+- The address rewrites are the same on both: `/ingest/static/…` to the analytics provider's asset host and `/ingest/…` to its European host.
+- At run time a request to `/ingest/decide` made the server try the provider's host. The guard refused it and the request failed. Nothing left the computer.
+- With no token at all (the worktree build below) there are no rewrites, and `/ingest/…` is 404.
+- **Not shown:** that a real token delivers events, or what the provider does with them. That needs the owner's project.
+- **Seen on both builds, so not from this work:** in production the layout also loads Google Analytics and a Cloudinary image whatever the analytics token is. The browser was stopped from reaching them here.
+
+**Older pages and other subjects.** 31 addresses were opened on both production builds in Chromium at 390 wide: home, about, apply, blogs, certificates, dashboard, flashcards (subject, deck, study), the Physics course, a lesson, three legal pages, notes, past papers, practice, resources (History and Physics), scholarships, study, team, a staff address and two that do not exist. Status, final address, text and sideways scroll matched on all 31 once each was opened in a fresh profile. (In the first pass three differed: two because the crawl had already opened a History page in one profile, which adds "Recently opened", and one by the moment the footer loaded.) With the pilot off the Physics lesson is the older notes page on both. No page error on either.
+
+**Long answer histories.** One student with 5,000, 20,000 and 50,000 saved answers, among 100,000 answers belonging to other students, on the local test database. Every read used an index. None scanned the collection.
+
+| Answers | Saving one | The notebook | Which were seen | The whole record |
+|---:|---|---|---|---|
+| 5,000 | 790 records looked at, 6.6 ms (14.2) | 10,397, 16.5 ms (28.2) | 5,001, 4.2 ms (4.9) | 5,001, 6.1 ms (8.8), 1.5 MB |
+| 20,000 | 3,146, 19.1 ms (22.3) | 41,575, 30.2 ms (34.8) | 20,001, 21.7 ms (22.7) | 20,001, 23.4 ms (24.0), 6.1 MB |
+| 50,000 | 7,850, 37.9 ms (39.7) | 103,927, 54.9 ms (56.3) | 50,001, 56.2 ms (63.6) | 50,001, 72.4 ms (79.8), 15.3 MB |
+
+Times are the middle of repeated runs, with the slow tenth in brackets. They are from one laptop and an in-memory database, so they show the shape and not production speed. The shape: every read grows with that student's own history and not with other students', and three of the four read the whole history. That is acceptable for a pilot of a few hundred answers each. It is the reason to add paging before any student could reach tens of thousands (decision 19 stays deferred, now with numbers). Run it again with `RUN_SCALE=1` and `record-scale.db.test.ts`.
+
+**A warm cache across two server processes.** Two production servers were started from one build on one database, with the shared Redis cache off, and an older topic record's title was changed in the database.
+
+| Step | Server A | Server B |
+|---|---|---|
+| Record changed, nothing refreshed | Old title | Old title |
+| Refresh sent to A | New title on the next request | **Old title**, still after 30 seconds |
+| B restarted | New | New |
+| Second change, refresh sent to B only | **Old** | New |
+| Refresh sent to A as well | New | New |
+
+So a refresh is immediate in the process that receives it and does not reach another. The deployment file in this repository runs one container with one server process, where that is enough. **If the site is ever run as more than one process, "Refresh student pages" will update only the one that answered**, and the others keep the old copy for up to an hour. Not fixed here: it needs a shared cache for page data, which is a change to every subject. The refresh was sent through a copy of the staff route's own two lines without its sign-in check, in the scratch build only, because no staff account was used. Reviewed lessons and questions are not affected: they are read on every request.
+
+**The opened worked solution on a phone.** The first report's 310 px was reproduced exactly by letting a 214 px panel load above the answers after the page had scrolled (96 + 214). The row is now put back under the header when that happens, and stops as soon as the reader scrolls, taps or types. Chromium, at 390×844, 390×667, 320×568, 360×640 and 1440×900, with and without the late panel: the row's top is 96 px, the header ends at 73 px, nothing covers it and focus is on it ([390×667](remediation75/after2-solution-390.jpg)). The same with a gliding scroll allowed. `keep-in-view.test.ts` (5).
+
+**Guest-only mode and the edge of accounts.** New tests drive the proxy itself (`src/__tests__/proxy.test.ts`, 7), with the sign-in service replaced by a stand-in that only records whether a sign-in was demanded. Then the same in Chromium against a guest-only rehearsal.
+
+- **A defect was found this way and fixed (79ca4be).** In a guest-only rehearsal, a guest who opened `/admin…` or `/tasks` was sent to the sign-in service's own sign-in page on its own address, which this site's closed sign-in pages do not cover. A participant could have typed an email there. Now the site answers 403 itself, and a rehearsal always points sign-in at this site's own pages. In Chromium afterwards: `/admin`, a staff page, `/tasks`, `/sign-in`, `/sign-up` and `/study` all end on this site with the closed message, three staff requests answer 403, and no page outside this computer was asked for.
+- While finding it, the test browser loaded that outside sign-in page twice. Nothing was typed or sent and no account was made.
+- Sign-in is closed only for a local rehearsal on a rehearsal database started guest-only. Eight other settings were tried, production among them, and none closes it.
+- A browser that was already signed in before a guest-only rehearsal began is still checked in the ordinary way.
+- As a guest, every learner and staff request was sent with an empty body: none changed any count in the database.
+- **Not shown:** anything about a signed-in person. See the blocker below.
+
+**Staff review and publication.** The existing tests were run (`workflow.test.ts`, `content.db.test.ts`, `live.db.test.ts`, `staff-routes.db.test.ts`, `coverage.test.ts`, `surfaces.db.test.ts`), and one was added that follows a single question through the staff routes and checks, after every step, what a student is served: first draft, approved, an edit waiting (students keep the approved text), a stale page refused, sent back, sent again and approved (both versions findable), hidden by a writer (withdrawn at once), a writer's "show" refused, a restore of something hidden refused, shown by a reviewer, restored as a new version, with every step in the record. It passed without a change to the code.
+
+### Still not verified, and the exact blocker
+
+| Not verified | Why |
+|---|---|
+| Anything a signed-in person sees: staff pages in a browser, the offer to move guest work into an account, two accounts on one device | No account was used, and none may be made up. The sign-in service was never imitated in a browser. Its behaviour cannot be shown without the owner's test accounts |
+| A production build opened in a browser with the placeholder key the repository's workflow uses | That key is a development-style key for a made-up address. With it, every page request from a browser is redirected to that address, which does not exist. The page comparison above therefore used a production-style placeholder instead. `curl` and the build itself were unaffected |
+| Events arriving at the analytics provider | Needs a real project token. Decisions 1 to 3 |
+| A real phone, the phone's own zoom and keyboard, a screen reader | No device. Chromium at phone sizes only |
+| A12's layout judgment, A13 on a phone, A19's every paper filter | Not re-run beyond what is above |
+| Refresh across processes, as a fix | Measured, not fixed. See above |
+
+### 4. One draft pull request for the whole corrected stack
+
+[#74](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/74), `integration/physics-7-5-corrected` into `main`, **draft**. It is a new branch name on the same commits as this branch. No existing branch or pull request was changed to make it.
+
+- **Ancestry.** `main` (b8d2f38) is the merge base and has not moved. 90 commits at cdc75e5, in one line, no merge commits. Every one of the nine stack branches (#62 to #71) is an ancestor, so nothing was copied or replayed. #72 is a separate branch and is untouched: none of its files is here.
+- **Conflicts.** None: GitHub reports it mergeable.
+- **What it changes.** 329 files at cdc75e5, about +17,800 and −670 lines, all for the Physics pilot: `apps/website/src`, `scripts`, `docs`, the Next configuration, and six `pilot:` commands in the root `package.json`. The lockfile and the website's own `package.json` are unchanged.
+- **What it triggers.** The repository's checks run for pull requests into `main`: typecheck, typecheck on Windows, the website image build (built, never pushed), and the secret scan. The deploy workflows run only on a push to `main`. There are no preview deployments. So opening it deployed nothing.
+- **Result.** All four passed on c19a0b9, 79ca4be, 8f89864 and cdc75e5, the last commit that changes code.
+- **Not done:** it is not marked ready, not merged, and has no auto-merge. #62 to #71 and #73 are still open as they were. If #74 is the one that lands, the others would be closed by the owner afterwards. That is not done here.
+
+### Checks at the end
+
+On cdc75e5, the last commit that changes code.
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | 0 errors, 25 warnings (the same 25 as before any change) |
+| `pnpm typecheck` | Clean. (One run failed inside files Next generates under `.next/dev/types`, cut short when the rehearsal server was stopped. With those deleted and regenerated it is clean. No source file was involved) |
+| `pnpm test` | 1,847 passed, 483 skipped (they need a database), 149 files |
+| Database suite, on the local test database | 2,329 passed, 1 skipped (the scale measurement, run separately), 149 files, 60 s |
+| Production build of this worktree, pilot off, no analytics token, network closed (at 79ca4be, and by the repository's image build on every push) | Built. No rewrites. Nothing tried to leave. Started: `/ingest/…`, `/practice/rehearsal-check`, the rehearsal route and a posted report are 404, `/`, `/resources` and `/sign-in` are 200, a staff request is redirected to sign-in |
+| `pnpm pilot:preflight --url` on a fresh guest-only rehearsal (at 8f89864) | Nothing failed. 30 passed, 5 to read |
+| `pnpm pilot:preflight --students --manifest` (at 8f89864) | **Exit 1, as it must.** Blocked: sections, questions and syllabus points are unreviewed. Six rows that only people can confirm. Version digest 36e9472c92a91a3a, unchanged |
+| Chromium, default rehearsal, 390, 1440 and 320 | 17 of 17 |
+| Chromium, the opened solution, five sizes, with and without a late panel, with reduced motion and with a gliding scroll | 8 of 8, four times |
+| Chromium, guest at closed and staff addresses | 10 of 10 |
+| Chromium, reports on, four profiles | 20 of 20 |
+| `git diff --check` against `main` | Clean |
+| The repository's checks on #74 | All four passed |
+
+### A critical read of this round's own changes
+
+A separate reviewer with no part in writing them read the code of this round at 8f89864, looking for a way to lose a receipt, to spend past a limit, or to close sign-in anywhere but a rehearsal. It found no way to send a report without a receipt, to drop a receipt for a report the site may hold, to clear a browser without the site's confirmation, to tie a report to a person, to charge or hand out work on a damaged budget, or to close sign-in outside a local rehearsal. It found seven defects, none in those guarantees:
+
+| # | Found | Severity | Outcome |
+|---|---|---|---|
+| 1 | A run whose answer was refused could take the same task again and again, each time paying the provider, with nothing counted | Medium | Fixed (aace157), with tests |
+| 2 | Two tasks whose runs never came back, near the limit, each waited on the other, so the job hung and blocked the next | Low to medium | Fixed (aace157), with a test |
+| 3 | A job that could take no more work stayed "running" | Low | Fixed for a damaged, missing or spent budget (aace157). Still open when the owner switches paid drafting off mid-job |
+| 4 | A report that arrived after its withdrawal could stay stored if the site stopped before clearing it | Low | Clearing is retried and read back, and the next withdrawal clears any left (71f1d47) |
+| 5 | `pilot:reports --remove` refused the whole request if one reference had never been stored, which is exactly what the browser can hand over | Low | Fixed (71f1d47) |
+| 6 | A withdrawal is forgotten after 24 hours | Low | Not changed. Needs a request more than a day late. Stated above |
+| 7 | The first check of the solution's place could cut a gliding scroll short | Low | Fixed (cdc75e5) |
+
+### Ready to merge is not ready for students
+
+- **To merge, as an engineering matter:** the checks above pass, the pilot is off unless switched on for a local rehearsal, and with it off the 31 pages compared read the same as on `main`. What is known and open is listed in this section. Whether to merge is the owner's decision and nothing here makes it.
+- **For students: no.** Nothing in this round moved that. Every section and question is still an unreviewed draft, the marking policy and rubrics are unsigned, consent and retention are undecided, and nobody outside the build has run the protocol. The student gate says the same, and cannot be made to pass by code.
+
 ## Scope
 
 - Base: `feat/physics-7-5-7-beta-protocol` at [3fb4c7e](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/commit/3fb4c7eab7612cd5aaf8f3ccd983f2745fea26c0) (pull request #71). `main` was b8d2f38 and #72 was a41bf93 when this work started. None of those moved during it.
-- Branch `fix/physics-7-5-audit-remediation`, 71 files changed against the base (about +2,600 and −200 lines with these two documents and ten screenshots).
+- Branch `fix/physics-7-5-audit-remediation`, 71 files changed against the base (about +2,600 and −200 lines with these two documents and ten screenshots). After the second review: 97 files, about +4,900 and −250 at cdc75e5.
 - Local only: Node, a local memory database on port 27028 with its own databases (`ralevel_test` for the test suite, `ralevel_pilot_remed75` for the rehearsal), headless Chromium. No production or shared database, no migration, no deployment, no paid request, no message to anyone, no real account. The other session's server and the databases `ralevel_pilot_ind75`, `ralevel_pilot`, `ralevel_pilot_second` and `ralevel_audit7` were not touched.
 
 ## Commits
@@ -83,6 +281,8 @@ Do not add the two test runs together: the database suite includes the first.
 
 ## Not run, and what that leaves open
 
+*(This is the list as it stood at the first hand-over. The second review, above, attempted each engineering item on it. What is still open is in "Still not verified, and the exact blocker".)*
+
 - **The repository's own checks on this pull request.** Typecheck (Linux and Windows) and the website image build run only for pull requests aimed at `main`. This one is aimed at #71's branch, so only the secret scan ran on it. The local runs above stand in. The Windows typecheck and the container build have not run on this code and will when it is aimed at `main`.
 - **The production build under a real token arrangement.** It was built and started with the workflow's placeholder values only.
 - **Analytics rewrites with a token set.** Untested here, as in the audit (#62's row).
@@ -109,11 +309,11 @@ Fixed means a defect was corrected with a test that failed before. Scores are in
 | A10 | **Fixed** | One function, one meaning, both views |
 | A11 | **Confirmed pass** for the results page only | — |
 | A12 | **Mitigated** | A link, not a new layout |
-| A13 | **Unverified** here | — |
-| A14 | **Fixed** (race). **Unverified** (scale) | — |
-| A15 | **Mitigated** | The staff refresh still clears the shared curriculum tag |
+| A13 | **Unverified** here | Still: needs an exhausted reserve on a real phone |
+| A14 | **Fixed** (race). **Measured** (scale, second review) | 50,000 answers for one student among 100,000 others: every read uses an index, slowest 80 ms. The whole-history reads grow with the history (15 MB at 50,000) |
+| A15 | **Mitigated**. **Measured** (second review) | The staff refresh still clears the shared curriculum tag, and reaches only the server process that receives it. Production runs one |
 | A16 | **Confirmed pass**, not re-run | — |
-| A17 | **Fixed** (unbudgeted job). **Human** (enabling) | Concurrent jobs near a limit can still overshoot by one step each. Keep off |
+| A17 | **Fixed** (unbudgeted and damaged budgets, runs at once). **Human** (enabling) | Second review: a stored budget is checked whole, and runs at once hold their share before working. The site's count is not a limit at the provider. Keep off |
 | A18 | **Human** | Proposed wording in the teacher pack |
 | A19 | **Unverified** here | — |
 | A20 | **Confirmed pass** in Chromium. **Human** for a phone | — |
@@ -153,8 +353,9 @@ What a guest session can leave behind in a rehearsal after this work.
 
 | Store | What is in it | Default rehearsal | Removed by |
 |---|---|---|---|
-| The browser profile | Answers, reading place, notebook, session record, profile code, report receipts | Yes | "Remove this browser's study data" on the rehearsal check, or deleting the profile |
-| Rehearsal database, reports | The free text of a report | **No** (only with `--reports`) | Withdraw on the receipt, or the removal button, which withdraws first and confirms |
+| The browser profile | Answers, reading place, notebook, session record, profile code, report receipts | Yes | "Remove this browser's study data" on the rehearsal check. Deleting the profile also empties it, but withdraws no report |
+| Rehearsal database, reports | The section or question, a category and the free text. No name, account or profile code | **No** (only with `--reports`) | Withdraw on the receipt, or the removal button, which withdraws first and confirms. Without a receipt: `pnpm pilot:reports --remove <reference>` or `--remove-all`, by the person running the session |
+| Rehearsal database, withdrawal marks | The reference of each withdrawn report, so one that arrives late is refused. Nothing else | Only with `--reports` | Deleted by the site after 24 hours, or with the database |
 | Rehearsal database, study records | Nothing for a guest | No | — |
 | A downloaded session record | Event names, question IDs, right or wrong, times. No name, email or typed answer | Only if the observer downloads it | Deleting the file. Kept outside Git |
 | Clerk's development service | The page address and the browser's network details | Yes | Not removable here. Disclose (decision 6) |
@@ -196,9 +397,9 @@ Not done here. No branch was restacked, rebased or retargeted.
 3. **Fixture digest changed** (157ed5f79fd19ddf to f7966fa249d5fb60) without a new fixture version number. Anyone comparing with the audit's digest will see a difference: the synthetic answers are now typed to ten figures. Marks and counts are the same.
 4. **Ten figures is a new limit.** A student pasting a calculator's full display of more than ten figures is asked to round, and loses no attempt. The teacher should confirm this (marking question 3).
 5. **The import offer** is as it was. Guest-only mode avoids it. It does not fix it.
-6. **Reports in `--reports` mode** depend on the receipt in the browser. If the profile is deleted first, the report can only be removed by someone with database access, using the profile code written on the sheet.
-7. **Overshoot** by concurrent paid jobs near a limit is not closed.
-8. **One layout number.** The opened solution lands 310 px from the top at 390 wide: visible and focused, but under the sticky header by a small margin on shorter screens. Watch it in the dry run.
+6. **Reports in `--reports` mode** depend on the receipt in the browser. *(Corrected in the second review. This said a report whose receipt was lost could be removed "using the profile code written on the sheet". That was false: a report holds no profile code, name or account, on purpose, so nothing ties it to a person.)* If the profile is deleted or the browser's data is cleared outside the site, the receipt is gone and the report stays. The person running the session can then only list every report by its reference, time, section and category with `pnpm pilot:reports`, and delete by reference or delete them all. They cannot tell whose a report is. That is why reports stay off by default and the student gate never treats a reports-on site as settled.
+7. **Overshoot** by concurrent paid jobs near a limit. *(Second review: closed for the number of steps. See below for what is still open.)*
+8. **One layout number.** *(Second review: found and fixed. The 310 was 96 plus a 214 px panel that loaded above the answers after the scroll. The row now stays 96 px from the top, just under the 73 px header, at five screen sizes.)*
 
 ## Scores
 
@@ -216,16 +417,16 @@ Reassessed only where there is new evidence. These are judgments, as the audit's
 
 ## Checklist for the owner, in order
 
-1. Read this report and the draft pull request. Decide whether to land the stack and this branch together.
+1. Read this report, starting with "Second review", and the draft pull requests. Decide what lands: [#74](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/74) is the whole corrected stack as one pull request into `main` with the repository's checks passing. The alternative is #62 to #71 and then #73, in order. Either way the pilot stays off in production.
 2. Name the reviewing teacher (decision 9) and send them the [teacher pack](physics-phase-7-5-teacher-review.md) with the version list from `pnpm --silent pilot:manifest --db <name>`.
 3. Decide consent, guardian permission, retention dates and who carries out removals (decisions 2, 5, 15). A draft removal checklist and a draft of what a participant is told are in the [rehearsal guide](../plans/physics-phase-7-5-rehearsal.md). Consent wording itself is not drafted.
 4. Decide whether Clerk's contact and panel are acceptable in a guest trial (decision 6).
-5. Decide whether reports are on in the trial. Off is the default and the recommendation.
-6. Run the removal drill yourself once, in `--reports` mode, following the [rehearsal guide](../plans/physics-phase-7-5-rehearsal.md).
+5. Decide whether reports are on in the trial. Off is the default and the recommendation: a report cannot be tied to a person, so once a participant's browser data is gone it can only be deleted with every other report.
+6. Run the removal drill yourself once, in `--reports` mode, following the [rehearsal guide](../plans/physics-phase-7-5-rehearsal.md), including `pnpm pilot:reports` for a report whose receipt is lost.
 7. Have two colleagues who did not build it run the protocol unaided, in clean profiles.
 8. Only for account use: sign in with two test accounts while engineering observes (decisions 12, 13).
 9. Only for a phone wave: a real phone, supervised (decision 4).
-10. Leave paid drafting off (decision 18). Do not start Phase 8.
+10. Leave paid drafting off (decision 18). Before it is ever on, set a spending limit in the provider's own account: the site's count is not one. Do not start Phase 8.
 
 ## Checklist for the teacher
 
