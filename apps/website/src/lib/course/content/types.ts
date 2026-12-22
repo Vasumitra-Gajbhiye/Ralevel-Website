@@ -145,9 +145,15 @@ export const revisionOf = (item: Pick<Item, "revisions">, revision: number) =>
 /** The highest revision taken out, or 0. */
 export const hiddenUpTo = (item: Pick<Item, "hidden">) => Math.max(0, ...item.hidden.map((h) => h.revision));
 
-/** What students get: the last approval or, only while the local pilot is on, our first draft. */
+/**
+ * What students get: the last approval or, only while the local pilot is on,
+ * our draft from the code. The code can hold two drafts of one item (a
+ * question whose marking rule was restated, a lesson section that was
+ * rewritten), and students are given the newer. This must name that one:
+ * hiding the older would leave the newer in front of students.
+ */
 export const shownRevision = (item: Pick<Item, "approvals" | "revisions">) =>
-  liveRevision(item) ?? item.revisions.find((r) => r.origin === "code")?.revision ?? null;
+  liveRevision(item) ?? item.revisions.findLast((r) => r.origin === "code")?.revision ?? null;
 
 /** Whether what students would get now has been taken out. */
 export function isHidden(item: Pick<Item, "hidden" | "approvals" | "revisions">) {

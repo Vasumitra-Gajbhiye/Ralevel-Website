@@ -4,8 +4,10 @@ import type { Question } from "../../questions/types";
 import { findEntry } from "../../registry";
 import { buildLive, servedRevisions, type ItemState } from "../build";
 import { itemId, seedItems } from "../seeds";
-import type { Item, Origin, QuestionBody } from "../types";
-import { ann, at, seedCourse } from "./helpers";
+import { isHidden, shownRevision, type Item, type Origin, type QuestionBody } from "../types";
+import { hideItem, showItem } from "../workflow";
+import { currentQuestions } from "../../practice/bank";
+import { ann, at, reviewer, seedCourse, writer } from "./helpers";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/mongodb", () => ({ default: async () => {} }));
@@ -192,5 +194,58 @@ describe("lessons", () => {
 
   it("takes a section's ids from the plan", () => {
     expect(itemId(KEY, "section", firstSection.ref, "2.1")).toBe(firstSection._id);
+  });
+});
+
+// Phase 7.5.6b. Found by the test of what each page shows after a withdrawal
+// (audit A15): since 7.5.2 and 7.5.3b the code holds two drafts of 22 questions
+// and of every lesson section, students are given the newer, and hiding one
+// took out the older. Staff were told "Hidden" while students still had it.
+describe("withdrawing something the code holds two drafts of", () => {
+  const current = (live: ReturnType<typeof course>) => live.banks.flatMap(currentQuestions).filter((q) => q.id === ID);
+
+  it("has two drafts of this question and of this section to begin with", () => {
+    expect(seed.revisions.map((r) => [r.revision, r.origin])).toEqual([[1, "code"], [2, "code"]]);
+    expect(firstSection.revisions.length).toBeGreaterThanOrEqual(2);
+    expect(firstSection.revisions.every((r) => r.origin === "code")).toBe(true);
+  });
+
+  it("names the newer draft as what students get, which is what they are given", () => {
+    expect(shownRevision(seed)).toBe(2);
+    expect(current(course({}, { drafts: true }))).toMatchObject([{ revision: 2 }]);
+    expect(shownRevision(firstSection)).toBe(firstSection.revisions.length);
+    expect(course({}, { drafts: true }).lessons[0].sections[0].revision).toBe(firstSection.revisions.length);
+  });
+
+  it("takes the question away from students when staff hide it", () => {
+    const hidden = hideItem(seed, writer, { reason: "The answer is wrong." }, at(5));
+    expect(hidden.hidden).toMatchObject([{ revision: 2, reason: "The answer is wrong." }]);
+    expect(isHidden(hidden)).toBe(true);
+    const live = course({ hidden: hidden.hidden }, { drafts: true });
+    expect(current(live)).toEqual([]);
+    // Both drafts are kept for anyone who already answered one, each marked as withdrawn.
+    expect(served(live).map((q) => [q.revision, !!q.withdrawn])).toEqual([[1, true], [2, true]]);
+  });
+
+  it("takes the section out of the lesson when staff hide it", () => {
+    const hidden = hideItem(firstSection, writer, { reason: "A graph is wrong." }, at(5));
+    expect(hidden.hidden).toMatchObject([{ revision: firstSection.revisions.length }]);
+    const live = course({ hidden: hidden.hidden }, { drafts: true, base: firstSection });
+    expect(live.lessons[0].sections.map((s) => s.id)).not.toContain(firstSection.ref);
+    expect(live.lessons[0].sections).toHaveLength(seedCourse(KEY).lessons[0].sections.length - 1);
+  });
+
+  it("gives both back when a reviewer shows them again", () => {
+    const shown = showItem(hideItem(seed, writer, { reason: "x" }, at(5)), reviewer, { note: "It was right." }, at(6));
+    expect(isHidden(shown)).toBe(false);
+    expect(current(course({ hidden: shown.hidden }, { drafts: true }))).toMatchObject([{ revision: 2 }]);
+  });
+
+  it("still names the one draft of an item that has only one, and the last approval once there is one", () => {
+    const single = seeds.find((i) => i.kind === "question" && i.revisions.length === 1)!;
+    expect(shownRevision(single)).toBe(1);
+    expect(shownRevision({ ...seed, approvals: ok(2) })).toBe(2);
+    expect(shownRevision({ ...seed, revisions: [...seed.revisions, rev(3)], approvals: ok(2, 3) })).toBe(3);
+    expect(shownRevision({ revisions: [], approvals: [] })).toBeNull();
   });
 });
