@@ -7,7 +7,7 @@ import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import MistakesLink from "@/components/practice/MistakesLink";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
 import { practiceEntry } from "@/lib/course/practice/bank";
-import { publishedLessons, viewChapters, type CourseView } from "@/lib/course/view";
+import { publishedLessons, publishedLine, viewChapters, type CourseView } from "@/lib/course/view";
 import { getSubjectPathsForStaticParams } from "@/lib/data/curriculum";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -41,6 +41,9 @@ export default async function CoursePage({ params, searchParams }: Props) {
 
   const { view } = course;
   const { edition } = view;
+  const topics = viewChapters(view).flatMap((c) => c.topics);
+  // Lessons written for this edition come first. Older notes stay in the syllabus list below.
+  const written = publishedLessons(topics.filter((t) => t.interactive));
   return (
     <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
       <SubjectBreadcrumb {...route} currentPage={view.title} />
@@ -55,7 +58,15 @@ export default async function CoursePage({ params, searchParams }: Props) {
       </div>
       <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          <StartCard courseId={view.id} lessons={publishedLessons(viewChapters(view).flatMap((c) => c.topics))} />
+          {edition && written.length ? (
+            <StartCard
+              courseId={view.id}
+              lessons={written}
+              scope={[view.levelLabel, `Exams in ${edition.years}`, `${written.length} interactive topic${written.length === 1 ? "" : "s"}`]}
+            />
+          ) : (
+            <StartCard courseId={view.id} lessons={publishedLessons(topics)} />
+          )}
           {course.entry && practiceEntry(course.entry.edition.key) && (
             <MistakesLink course={course.entry.edition.key} className="mt-4" />
           )}
@@ -63,11 +74,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
             <CourseOutline courseId={view.id} stages={view.stages} />
           </div>
           <NotCovered view={view} />
-          <p className="mt-4 text-sm text-slate-500">
-            {view.lessons === view.topics
-              ? `${view.lessons} lessons published.`
-              : `Lessons published for ${view.lessons} of ${view.topics} syllabus topics.`}
-          </p>
+          <p className="mt-4 text-sm text-slate-500">{publishedLine(view)}</p>
           {edition && <Practicals edition={edition} />}
         </div>
         <CourseExtras view={view} />

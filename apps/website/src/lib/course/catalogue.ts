@@ -171,11 +171,13 @@ export async function readCourse(route: CourseRoute, searchParams?: SearchParams
   if (canonical.split("?")[0] !== subjectPath(board, level, subject, code)) {
     return { kind: "redirect", href: canonical };
   }
-  const [tree, anchored] = await Promise.all([
+  const [tree, anchored, live] = await Promise.all([
     getCourseTree(entry.edition.key, pathway),
     anchoredSections(entry),
+    liveCourse(entry),
   ]);
-  return { kind: "course", view: editionView(entry, tree, anchored, { explicitEdition }), entry, explicitEdition };
+  const interactive = live.lessons.map((lesson) => lesson.topicId);
+  return { kind: "course", view: editionView(entry, tree, anchored, { explicitEdition, interactive }), entry, explicitEdition };
 }
 
 /** Lessons with named sections, for resolving saved sections. Pilot editions only. */

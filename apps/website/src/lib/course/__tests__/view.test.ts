@@ -3,8 +3,10 @@ import { buildCourseTree } from "../adapter";
 import {
   chapterInView,
   editionView,
+  lessonKinds,
   matchCourses,
   publishedLessons,
+  publishedLine,
   publishedView,
   viewChapters,
   type CourseSummary,
@@ -232,5 +234,56 @@ describe("matchCourses", () => {
     expect(unmatched).toEqual([history]);
     expect(matched).toHaveLength(1);
     expect(matchCourses([summary()], [])).toEqual({ matched: [], unmatched: [] });
+  });
+});
+
+// Phase 7.5.4, audit A06: a lesson written for the edition is told apart from
+// older notes in data, so no page has to guess from a title or a section count.
+describe("interactive lessons and older notes", () => {
+  const view = editionView(entry, asTree, {}, { interactive: ["2.1"] });
+  const topics = viewChapters(view).flatMap((c) => c.topics);
+
+  it("marks only the topics it is told have a written lesson", () => {
+    expect(topics.filter((t) => t.interactive).map((t) => t.id)).toEqual(["2.1"]);
+    expect(topics.find((t) => t.id === "1.1")).not.toHaveProperty("interactive");
+  });
+
+  it("marks nothing unless told, so every other course reads as before", () => {
+    expect(viewChapters(asView).flatMap((c) => c.topics).some((t) => t.interactive)).toBe(false);
+    expect(viewChapters(publishedView({ board: "cambridge", level: "as-level", subject: "physics", code: "9702", href: "/x" }, [])).length).toBe(0);
+  });
+
+  it("never marks a topic that has no published lesson", () => {
+    const none = buildCourseTree(entry, [], "as");
+    const empty = editionView(entry, none, {}, { interactive: ["2.1"] });
+    expect(viewChapters(empty).flatMap((c) => c.topics).some((t) => t.interactive)).toBe(false);
+  });
+
+  it("keeps the marker out of every address", () => {
+    expect(links(view)).toEqual(links(asView));
+    expect(view.href).toBe(asView.href);
+    expect(JSON.stringify(view.edition)).not.toContain("interactive");
+  });
+
+  it("counts older notes separately, never as interactive lessons", () => {
+    expect(lessonKinds(view)).toEqual({ interactive: 1, older: 31 });
+    expect(lessonKinds(asView)).toEqual({ interactive: 0, older: 32 });
+  });
+
+  it("says what is published in words", () => {
+    expect(publishedLine(view)).toBe("Of 32 syllabus topics: 1 interactive lesson, and older notes for 31 topics.");
+    expect(publishedLine(editionView(entry, asTree, {}, { interactive: topics.map((t) => t.id) }))).toBe(
+      "Of 32 syllabus topics: 32 interactive lessons.",
+    );
+    // Without a written lesson the sentence is the one the page always had.
+    expect(publishedLine(asView)).toBe("32 lessons published.");
+    expect(publishedLine({ ...asView, lessons: 2 })).toBe("Lessons published for 2 of 32 syllabus topics.");
+  });
+
+  it("starts at the interactive lesson, not at 1.1", () => {
+    expect(publishedLessons(topics.filter((t) => t.interactive))[0]).toMatchObject({
+      id: "2.1",
+      href: "/learn/cambridge/as-level/physics/9702/kinematics/equations-of-motion",
+    });
   });
 });
