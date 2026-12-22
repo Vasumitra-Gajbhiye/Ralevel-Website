@@ -80,14 +80,21 @@ const MINUTE = 60_000;
  * Student B: one miss, then the question kept back for that idea answered
  * right the next day without the hint, so it is cleared. Lesson marked read.
  */
-export function histories(bank: QuestionBank, checks: readonly string[], sections: readonly string[]): Record<"a" | "b", Sitting[]> {
-  const all = pool(bank, checks);
-  const ordinary = all.filter((p) => !p.check && !p.reserve);
-  const inSection = (section: string) => ordinary.filter((p) => p.section === section);
+export function histories(
+  bank: QuestionBank,
+  checks: readonly string[],
+  /** The sections students get now, each with the revision a student who saves it today would keep. */
+  lesson: readonly { id: string; revision: number }[],
+): Record<"a" | "b", Sitting[]> {
   const need = <T,>(value: T | undefined, what: string): T => {
     if (value === undefined) throw new Error(`The question bank has no ${what}. The synthetic histories need one.`);
     return value;
   };
+  const sections = lesson.map((s) => s.id);
+  const savedRevision = need(lesson.find((s) => s.id === "motion-graphs"), "lesson section called motion-graphs").revision;
+  const all = pool(bank, checks);
+  const ordinary = all.filter((p) => !p.check && !p.reserve);
+  const inSection = (section: string) => ordinary.filter((p) => p.section === section);
   const attempt = (set: string, label: string, p: Picked, answer: AnswerInput, at: number, extra: { hint?: boolean; extra?: boolean } = {}): SyncOp => ({
     type: "attempt",
     course: COURSE,
@@ -129,7 +136,7 @@ export function histories(bank: QuestionBank, checks: readonly string[], section
           type: "save",
           saved: true,
           at: a0 + 24 * MINUTE,
-          item: { course: COURSE, topicId: TOPIC, section: "motion-graphs", revision: 1, title: "Motion graphs", lesson: LESSON, at: a0 + 24 * MINUTE },
+          item: { course: COURSE, topicId: TOPIC, section: "motion-graphs", revision: savedRevision, title: "Motion graphs", lesson: LESSON, at: a0 + 24 * MINUTE },
         },
         {
           type: "place",

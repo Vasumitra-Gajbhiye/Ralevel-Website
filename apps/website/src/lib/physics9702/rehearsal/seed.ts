@@ -105,7 +105,7 @@ export async function seedRehearsal(target: RehearsalTarget, { reset = false } =
   const bank = live?.banks.find((b) => b.topicId === PILOT_TOPIC);
   const lesson = live?.lessons.find((l) => l.topicId === PILOT_TOPIC);
   if (!live || !bank || !lesson) throw new Error(`The pilot has no lesson and questions for ${PILOT_TOPIC}. Is the pilot switch on?`);
-  const plans = histories(bank, checkRefs(bank), lesson.sections.map((s) => s.id));
+  const plans = histories(bank, checkRefs(bank), lesson.sections.map((s) => ({ id: s.id, revision: s.revision ?? 1 })));
   for (const account of ACCOUNTS) {
     await put(m.UserData, `account:${account.key}`, {
       name: account.name,
