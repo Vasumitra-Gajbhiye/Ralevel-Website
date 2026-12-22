@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import { evaluate, passed, type Facts } from "../checks";
+
+const SECTIONS = ["quantities", "motion-graphs", "equations", "free-fall", "projectiles"];
+
+/** A rehearsal with everything in place. */
+const ready = (): Facts => ({
+  database: "ralevel_pilot",
+  analytics: { live: false, reason: "pilot-rehearsal" },
+  analyticsWorstCase: { live: false, reason: "pilot-rehearsal" },
+  redisEnabled: false,
+  pilot: { examYear2027: true, examYear2028: false, years: "2025-2027" },
+  route: { expected: "as-level/kinematics/equations-of-motion", found: true },
+  lessons: ["1.1", "2.1"],
+  lesson: { planned: SECTIONS, served: SECTIONS.map((id) => ({ id, revision: 1, approved: false })) },
+  questions: { current: 50, approved: 0, withdrawn: 0, skills: 14, skillsWithoutOrdinary: [], skillsWithoutReserve: [], lessonChecksMissing: [] },
+  overrides: [],
+  glossary: { needed: ["displacement", "gradient"], missing: [] },
+  library: { physicsPapers: 2, physicsSyllabus: true, history: true },
+  decks: { physicsLive: 1, mappedToLesson: 0 },
+  accounts: [
+    { key: "a", found: true, open: 3, cleared: 0, expect: { open: 3, cleared: 0 }, foreignRows: 0 },
+    { key: "b", found: true, open: 0, cleared: 1, expect: { open: 0, cleared: 1 }, foreignRows: 0 },
+  ],
+  otherAccounts: 0,
+  staff: { writers: 0, reviewers: 0 },
+  indexes: [{ collection: "practiceattempts", missing: [] }],
+  fixture: { version: 1, differing: [] },
+});
+
+const run = (change: (facts: Facts) => void) => {
+  const facts = ready();
+  change(facts);
+  const results = evaluate(facts);
+  return { results, failed: results.filter((r) => r.status === "fail"), find: (id: string) => results.find((r) => r.id === id)! };
+};
+
+describe("a rehearsal that is ready", () => {
+  it("passes, and still says what a person must read", () => {
+    const { results, failed } = run(() => {});
+    expect(failed).toEqual([]);
+    expect(passed(results)).toBe(true);
+    // Unreviewed drafts, no staff account and the browser are notes, never passes.
+    expect(results.filter((r) => r.status === "warn").map((r) => r.id)).toEqual(["lesson-review", "question-review", "staff", "browser"]);
+  });
+
+  it("never calls unreviewed material approved", () => {
+    const { find } = run(() => {});
+    expect(find("lesson-review").detail).toMatch(/5 of 5 are unreviewed drafts.*Not for students/);
+    expect(find("question-review").detail).toMatch(/50 of 50 are unreviewed drafts.*Not for students/);
+  });
+
+  it("points at the page that checks a participant's browser", () => {
+    expect(run(() => {}).find("browser").detail).toContain("/practice/rehearsal-check");
+  });
+});
+
+describe("a missing prerequisite is named, never an empty trial", () => {
+  const cases: [string, (f: Facts) => void, string, RegExp][] = [
+    ["the lesson's address", (f) => (f.route.found = false), "route", /Missing fixture: no published Topic record matches as-level\/kinematics\/equations-of-motion.*pnpm pilot:seed/],
+    ["the older neighbour", (f) => (f.lessons = ["2.1"]), "neighbour", /Missing fixture: no older lesson beside 2\.1.*pnpm pilot:seed/],
+    ["a glossary word", (f) => (f.glossary.missing = ["gradient"]), "glossary", /Missing fixture: no glossary entry for gradient.*pnpm pilot:seed/],
+    ["the Physics library row", (f) => (f.library = { physicsPapers: 0, physicsSyllabus: false, history: true }), "library", /Missing fixture: the Physics library row with its 9702 syllabus, Physics past papers\..*pnpm pilot:seed/],
+    ["the History library row", (f) => (f.library.history = false), "library", /Missing fixture: the History library row/],
+    ["the general deck", (f) => (f.decks.physicsLive = 0), "decks", /Missing fixture: no live Physics deck.*pnpm pilot:seed/],
+    ["a synthetic student", (f) => (f.accounts[0].found = false), "account-a", /Missing fixture: synthetic student A.*pnpm pilot:seed/],
+    ["an index", (f) => (f.indexes = [{ collection: "practiceattempts", missing: ["userId+submission"] }]), "indexes", /Missing: practiceattempts \(userId\+submission\).*saved twice/],
+    ["a changed record", (f) => (f.fixture.differing = ["topic:2.1"]), "fixture", /missing or differ from this version: topic:2\.1.*pnpm pilot:seed/],
+  ];
+  it.each(cases)("%s", (_, change, id, message) => {
+    const { failed, find, results } = run(change);
+    expect(failed.map((r) => r.id)).toEqual([id]);
+    expect(find(id).detail).toMatch(message);
+    expect(passed(results)).toBe(false);
+  });
+
+  it("an empty database fails on every fixture at once, each by name", () => {
+    const { failed } = run((f) => {
+      f.route.found = false;
+      f.lessons = [];
+      f.glossary.missing = [...f.glossary.needed];
+      f.library = { physicsPapers: 0, physicsSyllabus: false, history: false };
+      f.decks.physicsLive = 0;
+      f.accounts.forEach((a) => Object.assign(a, { found: false, open: 0, cleared: 0 }));
+      f.indexes = [{ collection: "practiceattempts", missing: ["userId+submission"] }];
+      f.fixture.differing = ["topic:2.1"];
+    });
+    expect(failed.map((r) => r.id)).toEqual(["route", "neighbour", "glossary", "library", "decks", "account-a", "account-b", "indexes", "fixture"]);
+    expect(failed.every((r) => /Missing|missing/.test(r.detail))).toBe(true);
+  });
+});
+
+describe("privacy and scope", () => {
+  it("fails when reporting would be on", () => {
+    const { find } = run((f) => (f.analytics = { live: true, reason: "dev-opt-in" }));
+    expect(find("analytics")).toMatchObject({ status: "fail", detail: expect.stringContaining("Do not start") });
+  });
+
+  it("fails when a token and the developer switch together would turn reporting on", () => {
+    expect(run((f) => (f.analyticsWorstCase = { live: true, reason: "dev-opt-in" })).find("analytics").status).toBe("fail");
+  });
+
+  it("fails when the cache is shared with another database", () => {
+    expect(run((f) => (f.redisEnabled = true)).find("cache").status).toBe("fail");
+  });
+
+  it("fails when the pilot is off, or answers for another exam year", () => {
+    expect(run((f) => (f.pilot.examYear2027 = false)).find("year")).toMatchObject({ status: "fail", detail: expect.stringContaining("switch is off") });
+    expect(run((f) => (f.pilot.examYear2028 = true)).find("year").status).toBe("fail");
+    expect(run((f) => (f.pilot.years = "2028-2030")).find("year").status).toBe("fail");
+  });
+
+  it("stops when one student's rows carry another's answers", () => {
+    const { find } = run((f) => (f.accounts[1].foreignRows = 2));
+    expect(find("account-b")).toMatchObject({ status: "fail", detail: expect.stringContaining("accounts are not separate") });
+  });
+
+  it("fails when a history no longer gives the expected follow-ups", () => {
+    const { find } = run((f) => (f.accounts[0].open = 2));
+    expect(find("account-a").detail).toMatch(/Has 2 to check again and 0 cleared, expected 3 and 0/);
+  });
+
+  it("notes accounts that are not the fixture's", () => {
+    expect(run((f) => (f.otherAccounts = 1)).find("other-accounts").status).toBe("warn");
+  });
+});
+
+describe("what is served", () => {
+  it("fails when no lesson or no questions would be served", () => {
+    expect(run((f) => (f.lesson = null)).find("lesson").status).toBe("fail");
+    expect(run((f) => (f.questions = null)).find("questions").status).toBe("fail");
+  });
+
+  it("fails when a planned section is hidden or missing", () => {
+    const { find } = run((f) => (f.lesson!.served = f.lesson!.served.filter((s) => s.id !== "free-fall")));
+    expect(find("lesson")).toMatchObject({ status: "fail", detail: expect.stringContaining("Not served: free-fall") });
+  });
+
+  it("fails when an idea can't be practised or asked again, or a lesson question is gone", () => {
+    const { find } = run((f) => {
+      f.questions!.skillsWithoutOrdinary = ["read-gradient"];
+      f.questions!.skillsWithoutReserve = ["area-displacement"];
+      f.questions!.lessonChecksMissing = ["km-graph-01"];
+    });
+    expect(find("questions").detail).toBe(
+      "read-gradient has no ordinary question, area-displacement has no question kept back for a later day, the lesson's question km-graph-01 is not served.",
+    );
+  });
+
+  it("names the stored versions when staff have changed something", () => {
+    const { find } = run((f) => (f.overrides = [{ id: "cambridge/physics/9702/2025-2027:section:2.1:equations", live: 2, latest: 3, hidden: false }]));
+    expect(find("overrides")).toMatchObject({ status: "pass", detail: expect.stringContaining("equations (live 2, latest 3)") });
+  });
+
+  it("says approved only when every item is", () => {
+    const { find } = run((f) => {
+      f.lesson!.served.forEach((s) => (s.approved = true));
+      f.questions!.approved = 50;
+    });
+    expect(find("lesson-review")).toMatchObject({ status: "pass", detail: "All approved." });
+    expect(find("question-review")).toMatchObject({ status: "pass", detail: "All approved." });
+  });
+});
