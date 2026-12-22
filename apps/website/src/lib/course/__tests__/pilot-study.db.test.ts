@@ -146,7 +146,7 @@ describe.skipIf(!enabled)("student test route (test database)", () => {
     expect((await act(0, { action: "decide", decision: "wait", note: " " })).status).toBe(400);
     const grow = await act(0, { action: "decide", decision: "grow", note: "Looks good" });
     expect(grow).toMatchObject({ status: 422, body: { code: "problems" } });
-    expect(grow.body.problems).toEqual(expect.arrayContaining([expect.stringMatching(/^Every syllabus point is reviewed by someone who didn’t write it: 0 of \d+$/), "Students can finish each task alone: 0 of 5 students so far"]));
+    expect(grow.body.problems).toEqual(expect.arrayContaining([expect.stringMatching(/^Every syllabus point is checked by someone who didn’t write it, with nothing being changed and no open report: 0 of \d+\. This counts accounts, not a Physics teacher’s sign-off$/), "Students can finish each task alone: 0 of 5 students so far"]));
     expect(await stored()).toBeNull();
 
     expect((await act(0, wait)).status).toBe(200);

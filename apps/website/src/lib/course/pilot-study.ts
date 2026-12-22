@@ -140,9 +140,10 @@ export function pilotGates({ coverage, openReports, study }: GateInput): Gate[] 
   return [
     {
       id: "points",
-      label: "Every syllabus point is reviewed by someone who didn’t write it",
+      label: "Every syllabus point is checked by someone who didn’t write it, with nothing being changed and no open report",
       met: coverage.total > 0 && coverage.ready === coverage.total,
-      detail: `${coverage.ready} of ${coverage.total}`,
+      // Two accounts, never a qualification: the site has no record of who teaches Physics.
+      detail: `${coverage.ready} of ${coverage.total}. This counts accounts, not a Physics teacher’s sign-off`,
     },
     {
       id: "tasks",

@@ -34,19 +34,21 @@ describe("the coverage list", () => {
   it("calls the first drafts written or not all written, never reviewed or ready", () => {
     const html = list(first.items, first.bank);
     expect(html).not.toContain("Ready for a pilot");
-    expect(html).not.toContain("Reviewed, not ready for a pilot");
-    expect(html.match(/Written, not reviewed/g)).toHaveLength(6);
+    expect(html).not.toContain("Checked by someone else, not ready for a pilot");
+    expect(html).not.toContain("Approved, not yet checked by someone else");
+    expect(html.match(/Written, not approved/g)).toHaveLength(6);
     expect(html.match(/Not all written/g)).toHaveLength(3);
-    expect(coverageTotals(cover(first.items, first.bank))).toEqual({ total: 9, written: 6, reviewed: 0, pilotReady: 0 });
+    expect(coverageTotals(cover(first.items, first.bank))).toEqual({ total: 9, written: 6, approved: 0, reviewed: 0, pilotReady: 0 });
   });
 
   it("calls revision 2 written, and still never reviewed or ready", () => {
     const html = list(seeds);
     expect(html).not.toContain("Ready for a pilot");
-    expect(html).not.toContain("Reviewed, not ready for a pilot");
-    expect(html.match(/Written, not reviewed/g)).toHaveLength(9);
+    expect(html).not.toContain("Checked by someone else, not ready for a pilot");
+    expect(html).not.toContain("Approved, not yet checked by someone else");
+    expect(html.match(/Written, not approved/g)).toHaveLength(9);
     expect(html).toContain("Task to write first");
-    expect(coverageTotals(cover(seeds))).toEqual({ total: 9, written: 9, reviewed: 0, pilotReady: 0 });
+    expect(coverageTotals(cover(seeds))).toEqual({ total: 9, written: 9, approved: 0, reviewed: 0, pilotReady: 0 });
   });
 
   it("names the statement counted for a point, and says what is counted twice and what to do", () => {
@@ -67,7 +69,9 @@ describe("the coverage list", () => {
   it("lists what stands between reviewed and a pilot", () => {
     const own = approved.map((i) => (i.ref === "p21-cyclist" ? approve(submit(i, ann, { body: { ...i.revisions.at(-1)!.body, hint: "Which way is positive?" }, note: "hint" }, at(1)), ann, { revision: 3 }, at(2)) : i));
     const html = list(own);
-    expect(html).toContain("Reviewed, not ready for a pilot");
+    // One account wrote and approved it, so the list never calls that point reviewed (audit A04).
+    expect(html).toContain("Approved, not yet checked by someone else");
+    expect(html).not.toContain("Checked by someone else, not ready for a pilot");
     expect(html).toContain("Before a pilot");
     expect(html).toContain("Approved only by whoever wrote it: p21-cyclist.");
   });

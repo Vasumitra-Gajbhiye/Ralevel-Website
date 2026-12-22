@@ -39,9 +39,9 @@ const gates = (over: Partial<GateInput> & { students?: Student[]; problems?: Pro
 
 describe("every syllabus point is approved", () => {
   it("needs every point", () => {
-    expect(gates().points).toMatchObject({ met: true, detail: "9 of 9" });
-    expect(gates({ coverage: { ready: 8, total: 9 } }).points).toMatchObject({ met: false, detail: "8 of 9" });
-    expect(gates({ coverage: { ready: 0, total: 9 } }).points.detail).toBe("0 of 9");
+    expect(gates().points).toMatchObject({ met: true, detail: "9 of 9. This counts accounts, not a Physics teacher’s sign-off" });
+    expect(gates({ coverage: { ready: 8, total: 9 } }).points).toMatchObject({ met: false, detail: "8 of 9. This counts accounts, not a Physics teacher’s sign-off" });
+    expect(gates({ coverage: { ready: 0, total: 9 } }).points.detail).toBe("0 of 9. This counts accounts, not a Physics teacher’s sign-off");
   });
 
   it("is not met when there are no points at all", () => {
@@ -253,7 +253,7 @@ describe("applying an action", () => {
     expect((error as ContentError).problems).toEqual(["Students can finish each task alone: 0 of 5 students so far", "The top three problems are fixed and tried again: None recorded yet"]);
     const short = await run(emptyStudy(), grow, reviewer, { coverage: { ready: 3, total: 9 }, openReports: 1 }).catch((e: unknown) => e);
     expect((short as ContentError).problems).toEqual([
-      "Every syllabus point is reviewed by someone who didn’t write it: 3 of 9",
+      "Every syllabus point is checked by someone who didn’t write it, with nothing being changed and no open report: 3 of 9. This counts accounts, not a Physics teacher’s sign-off",
       "Students can finish each task alone: 0 of 5 students so far",
       "Nothing serious is open: 1 open report from students",
       "The top three problems are fixed and tried again: None recorded yet",

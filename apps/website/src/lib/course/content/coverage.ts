@@ -1,13 +1,17 @@
 // Which syllabus points have everything a student needs, how far each has got,
-// and what is missing. Three levels, each harder than the last:
+// and what is missing. Four levels, each harder than the last:
 //
 //   written      every part exists
-//   reviewed     every part is approved, shown, and counted only once
-//   pilot ready  and each was checked by someone who didn't write it, nothing
-//                is being changed, and no student report is open
+//   approved     every part is approved, shown, and counted only once. The
+//                approval may be the writer's own
+//   reviewed     and everything students get for the point was approved or
+//                checked by an account that didn't write it
+//   pilot ready  and nothing is being changed, and no student report is open
 //
-// Pure. It can tell that two different people were involved. It can't tell
-// whether either is a qualified Physics teacher: that is recorded by people.
+// Pure. It can tell that two different accounts were involved. It can't tell
+// whether either belongs to a qualified Physics teacher: no role, flag or
+// record in the site says so. That evidence is a named person's signature,
+// kept outside the site, and is never worked out here.
 
 import { checkRefs } from "../questions/placed";
 import type { QuestionBank } from "../questions/types";
@@ -62,7 +66,7 @@ export type Part = {
   why?: string;
 };
 
-export type Level = "missing" | "written" | "reviewed" | "pilot";
+export type Level = "missing" | "written" | "approved" | "reviewed" | "pilot";
 
 export type PointCoverage = {
   id: string;
@@ -73,9 +77,11 @@ export type PointCoverage = {
   reports: number;
   /** Every part a student needs exists. Flashcards are extra. */
   written: boolean;
-  /** Every part a student needs is approved, shown and counted once. */
+  /** Every part a student needs is approved, shown and counted once. Says nothing about who approved. */
+  approved: boolean;
+  /** Approved, and everything students get for it was approved or checked by an account that didn't write it. */
   reviewed: boolean;
-  /** Reviewed, each by someone who didn't write it, with nothing being changed and no open report. */
+  /** Reviewed, with nothing being changed and no open report. Not a teacher's sign-off: see the top of this file. */
   pilotReady: boolean;
   level: Level;
   /** What stops it being ready for a pilot, in words. Empty when it is. */
@@ -250,7 +256,7 @@ export function pointCoverage(
     ];
     const needed = parts.filter((p) => REQUIRED.includes(p.key));
     const written = needed.every((p) => p.state !== "missing");
-    const reviewed = needed.every((p) => p.state === "ready");
+    const approved = needed.every((p) => p.state === "ready");
     const open =
       (section ? (reports.get(`section/${topicId}/${section.id}`) ?? 0) : 0) +
       mine.reduce((n, q) => n + (reports.get(`question/${topicId}/${q.item.ref}`) ?? 0), 0);
@@ -265,6 +271,7 @@ export function pointCoverage(
       ...(changing.length ? [`A change is being written or is waiting for a decision: ${changing.join(", ")}.`] : []),
       ...(open ? [`${open} open ${open === 1 ? "report" : "reports"} from students.`] : []),
     ];
+    const reviewed = approved && selfOnly.length === 0;
     const pilotReady = reviewed && blockers.length === 0;
     return {
       id: point.id,
@@ -274,9 +281,10 @@ export function pointCoverage(
       parts,
       reports: open,
       written,
+      approved,
       reviewed,
       pilotReady,
-      level: pilotReady ? "pilot" : reviewed ? "reviewed" : written ? "written" : "missing",
+      level: pilotReady ? "pilot" : reviewed ? "reviewed" : approved ? "approved" : written ? "written" : "missing",
       blockers,
     };
   });
@@ -293,8 +301,9 @@ const STATE_WORDS: Record<PartState, string> = {
 
 export const LEVEL_LABELS: Record<Level, string> = {
   missing: "Not all written",
-  written: "Written, not reviewed",
-  reviewed: "Reviewed, not ready for a pilot",
+  written: "Written, not approved",
+  approved: "Approved, not yet checked by someone else",
+  reviewed: "Checked by someone else, not ready for a pilot",
   pilot: "Ready for a pilot",
 };
 
@@ -303,6 +312,7 @@ export function coverageTotals(points: readonly PointCoverage[]) {
   return {
     total: points.length,
     written: points.filter((p) => p.written).length,
+    approved: points.filter((p) => p.approved).length,
     reviewed: points.filter((p) => p.reviewed).length,
     pilotReady: points.filter((p) => p.pilotReady).length,
   };
@@ -315,7 +325,7 @@ export const COVERAGE_FILTERS = {
   waiting: "Waiting for review",
   outdated: "Out of date",
   reported: "Reported",
-  unready: "Reviewed, not pilot ready",
+  unready: "Approved, not pilot ready",
 } as const;
 export type CoverageFilter = keyof typeof COVERAGE_FILTERS;
 
@@ -323,7 +333,7 @@ export function inFilter(point: PointCoverage, filter: CoverageFilter): boolean 
   if (filter === "all") return true;
   if (filter === "reported") return point.reports > 0;
   const states = point.parts.filter((p) => REQUIRED.includes(p.key)).map((p) => p.state);
-  if (filter === "unready") return point.reviewed && !point.pilotReady;
+  if (filter === "unready") return point.approved && !point.pilotReady;
   if (filter === "outdated") return states.includes("outdated") || states.includes("hidden");
   return states.includes(filter);
 }

@@ -60,16 +60,16 @@ describe("pointCoverage", () => {
       "2.1.6": ["write: missing"],
       "2.1.8": ["write: missing"],
     });
-    expect(coverageTotals(points)).toEqual({ total: 9, written: 6, reviewed: 4, pilotReady: 4 });
+    expect(coverageTotals(points)).toEqual({ total: 9, written: 6, approved: 4, reviewed: 4, pilotReady: 4 });
   });
 
   it("has one gap left in revision 2, which is for a reviewer to settle", () => {
     const points = cover(approveAll(seeds));
     // One worked example still stands for two points. A reviewer records why, or a second example is written.
     expect(gapsIn(points)).toEqual({ "2.1.5": ["example: repeated"] });
-    expect(coverageTotals(points)).toEqual({ total: 9, written: 9, reviewed: 8, pilotReady: 8 });
+    expect(coverageTotals(points)).toEqual({ total: 9, written: 9, approved: 8, reviewed: 8, pilotReady: 8 });
     // Written is not reviewed: with nothing approved, as the drafts are now, no point is.
-    expect(coverageTotals(cover(seeds))).toEqual({ total: 9, written: 9, reviewed: 0, pilotReady: 0 });
+    expect(coverageTotals(cover(seeds))).toEqual({ total: 9, written: 9, approved: 0, reviewed: 0, pilotReady: 0 });
   });
 
   it("counts a lesson question only for the point it is about", () => {
@@ -258,15 +258,17 @@ describe("what stops a point being ready for a pilot", () => {
     // Ann rewrites a question and approves her own version.
     const own = change(approved, "p21-cyclist", (item) => approve(submit(item, ann, { body: { ...body(item), hint: "Which way is positive?" }, note: "hint" }, at(2)), ann, { revision: 3 }, at(3)));
     const one = point(own, "2.1.1");
-    expect(one).toMatchObject({ reviewed: true, pilotReady: false, level: "reviewed" });
+    // Approved is not reviewed: the audit found one account could reach "reviewed" alone (A04).
+    expect(one).toMatchObject({ approved: true, reviewed: false, pilotReady: false, level: "approved" });
+    expect(coverageTotals([one])).toEqual({ total: 1, written: 1, approved: 1, reviewed: 0, pilotReady: 0 });
     expect(one.blockers).toEqual(["Approved only by whoever wrote it: p21-cyclist. Someone else has to check each one."]);
     expect(inFilter(one, "unready")).toBe(true);
     // A second reviewer checks that exact version.
     const checked = change(own, "p21-cyclist", (item) => addNote(item, carl, { revision: 3, kind: "independent" }, at(4)));
-    expect(point(checked, "2.1.1")).toMatchObject({ pilotReady: true, level: "pilot", blockers: [] });
+    expect(point(checked, "2.1.1")).toMatchObject({ reviewed: true, pilotReady: true, level: "pilot", blockers: [] });
     // A check of an older version never carries over.
     const again = change(checked, "p21-cyclist", (item) => approve(submit(item, ann, { body: { ...body(item), hint: "East is positive." }, note: "hint" }, at(5)), ann, { revision: 4 }, at(6)));
-    expect(point(again, "2.1.1")).toMatchObject({ reviewed: true, pilotReady: false });
+    expect(point(again, "2.1.1")).toMatchObject({ approved: true, reviewed: false, pilotReady: false });
   });
 
   it("an edit that is being written, or waiting for a decision", () => {

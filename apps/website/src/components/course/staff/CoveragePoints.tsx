@@ -16,6 +16,7 @@ const STATES: Record<PartState, { label: string; icon: typeof Check; tone: strin
 const LEVEL_TONES: Record<Level, string> = {
   pilot: "bg-emerald-50 text-emerald-800",
   reviewed: "bg-sky-50 text-sky-800",
+  approved: "bg-indigo-50 text-indigo-800",
   written: "bg-slate-100 text-slate-700",
   missing: "bg-rose-50 text-rose-800",
 };
@@ -36,7 +37,7 @@ export default function CoveragePoints({ points, topicId }: { points: readonly P
                   <span className="block break-words text-[15px] leading-snug text-slate-800">{point.summary}</span>
                   <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500">
                     <Pill className={LEVEL_TONES[point.level]}>{LEVEL_LABELS[point.level]}</Pill>
-                    {!point.reviewed && `${done} of ${needed.length} parts approved`}
+                    {!point.approved && `${done} of ${needed.length} parts approved`}
                     {point.reports > 0 && <Pill className="bg-amber-50 text-amber-900">{plural(point.reports, "report")}</Pill>}
                   </span>
                 </span>
@@ -47,7 +48,7 @@ export default function CoveragePoints({ points, topicId }: { points: readonly P
                   <PartRow key={part.key} part={part} topicId={topicId} />
                 ))}
               </ul>
-              {point.reviewed && point.blockers.length > 0 && (
+              {point.approved && point.blockers.length > 0 && (
                 <div className="mx-4 mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950 sm:ml-[84px] sm:mr-5">
                   <p className="font-semibold">Before a pilot</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5">

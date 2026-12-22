@@ -64,9 +64,13 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
             <strong className="font-semibold text-slate-900">
               {totals.pilotReady} of {plural(points.length, "syllabus point")} ready for a pilot.
             </strong>{" "}
-            {totals.reviewed} reviewed, {totals.written} written.{" "}
+            {totals.reviewed} checked by someone who didn’t write them, {totals.approved} approved, {totals.written} written.{" "}
             {time.minutes >= 1 && `${plural(Math.round(time.minutes), "minute")} of reviewing so far`}
             {time.perPoint !== null && time.minutes >= 1 ? `, about ${plural(Math.max(1, Math.round(time.perPoint)), "minute")} for each point that’s reviewed.` : time.minutes >= 1 && "."}
+          </p>
+          <p className="mb-5 text-sm leading-relaxed text-slate-600">
+            These counts show which accounts wrote and approved each part. They can’t show whether anyone is a qualified Physics teacher: that is a
+            named person’s signature in the teacher review record, and until it is there no point is cleared for students, whatever this page says.
           </p>
           <Filters
             label="Show points"
