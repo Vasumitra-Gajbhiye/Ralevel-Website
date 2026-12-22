@@ -1,0 +1,37 @@
+import "server-only";
+
+import { analyticsPolicy } from "@/lib/analytics/policy";
+import { currentQuestions, practiceCourse, practiceEntries } from "@/lib/course/practice/bank";
+import { COURSE } from "./accounts";
+import { PILOT_TOPIC } from "./content";
+import { isRehearsalUri } from "./target";
+import type { ServerView } from "./view-types";
+
+/** The name at the end of a database address, and nothing else from it. */
+export function databaseName(uri: string | undefined): string {
+  const name = /^mongodb(?:\+srv)?:\/\/[^/]+\/([^?/]+)/.exec(uri ?? "")?.[1] ?? "";
+  return /^[\w-]{1,64}$/.test(name) ? name : "unknown";
+}
+
+/**
+ * Which database, versions and switches this site is running with, for the
+ * preflight and the browser check. Null unless the local pilot is on, so on
+ * the live site there is nothing to ask.
+ */
+export async function rehearsalView(): Promise<ServerView | null> {
+  if (!practiceEntries().length) return null;
+  const live = await practiceCourse(COURSE);
+  const lesson = live?.lessons.find((l) => l.topicId === PILOT_TOPIC);
+  const bank = live?.banks.find((b) => b.topicId === PILOT_TOPIC);
+  const { live: reporting, reason } = analyticsPolicy();
+  return {
+    pilot: true,
+    database: databaseName(process.env.MONGODB_URI),
+    rehearsal: isRehearsalUri(process.env.MONGODB_URI),
+    analytics: { live: reporting, reason },
+    redis: process.env.REDIS_ENABLED !== "false",
+    years: live?.edition.years ?? "",
+    sections: (lesson?.sections ?? []).map((s) => ({ id: s.id, revision: s.revision ?? 1 })),
+    questions: bank ? currentQuestions(bank).length : 0,
+  };
+}
