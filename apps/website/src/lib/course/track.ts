@@ -261,7 +261,10 @@ export function track<E extends StudyEvent>(event: E, props: StudyEvents[E]) {
   // "Shown in this visit" is once for each visit. Without the visit, a suggestion shown again
   // after half an hour away in the same tab was dropped. Production reports none of these events.
   const perVisit = PER_VISIT.has(event);
-  const seen = key && perVisit && process.env.NODE_ENV !== "production" ? `${key}@${currentVisit(Date.now()) ?? "new"}` : key;
+  const scoped = !!key && perVisit && process.env.NODE_ENV !== "production";
+  const visiting = scoped ? currentVisit(Date.now()) : null;
+  // With no visit under way, a new one is about to begin, and nothing has been shown in it yet.
+  const seen = scoped ? (visiting ? `${key}@${visiting}` : undefined) : key;
   if (seen) {
     if (sent.has(seen)) return;
     sent.add(seen);
