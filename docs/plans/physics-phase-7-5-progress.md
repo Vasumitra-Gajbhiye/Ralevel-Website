@@ -10,7 +10,7 @@ Last updated 22 December 2026, at the end of 7.5.1.
 
 | Phase | Findings | Status | Pull request |
 |---|---|---|---|
-| 7.5.1 Reproducible, private rehearsal | A03, A04, A05 (part) | **Done, in review** | Draft, branch `feat/physics-7-5-1-private-rehearsal` |
+| 7.5.1 Reproducible, private rehearsal | A03, A04, A05 (part) | **Done, in review** | [#62](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/62), draft, not merged |
 | 7.5.2 Numerical marking contract | A01, A20 | **Next.** Not started | |
 | 7.5.3 Academic coverage and independent review controls | A02, A09, A10, A18 | Not started. Needs a qualified reviewer | |
 | 7.5.4 Discovery, navigation and reading | A06, A11, A16, A19 | Not started | |
