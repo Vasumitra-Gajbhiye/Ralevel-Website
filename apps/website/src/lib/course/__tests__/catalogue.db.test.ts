@@ -199,6 +199,21 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
       expect(publishedLessons(topics)[0].id).toBe("1.1");
     });
 
+    // Phase 7.5.5: the dashboard's "next lesson" and "N of M lessons read" are about the lessons
+    // written for the course, not the 31 topics of older notes beside them.
+    it("gives the dashboard only the interactive lesson to count and to offer next", async () => {
+      const lessons = await catalogue.getCourseLessons();
+      expect(lessons).toEqual([
+        {
+          course: "cambridge/physics/9702/2025-2027",
+          topicId: "2.1",
+          title: "2.1 Equations of motion",
+          subject: expect.any(String),
+          href: expect.stringContaining("/learn/cambridge/as-level/physics/9702/kinematics/equations-of-motion"),
+        },
+      ]);
+    });
+
     it("gives the full course link only to the pilot course", async () => {
       await db.collection("topics").insertOne(
         topicDoc({ ...legacyRows[0], code: "9999", chapterSlug: "c", slug: "s", title: "t" }),
@@ -248,6 +263,10 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
       expect(lessonKinds(read.view).interactive).toBe(0);
       expect(publishedLine(read.view)).toBe("32 lessons published.");
       expect((await catalogue.getCourses()).filter((c) => c.years)).toEqual([]);
+    });
+
+    it("gives the dashboard no course lessons at all", async () => {
+      expect(await catalogue.getCourseLessons()).toEqual([]);
     });
 
     it("ignores a syllabus parameter", async () => {

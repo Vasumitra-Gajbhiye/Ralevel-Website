@@ -221,13 +221,21 @@ export async function getSavedLessons(): Promise<SavedLesson[]> {
 /** One published lesson, in syllabus order. */
 export type CourseLesson = { course: string; topicId: string; title: string; subject: string; href: string };
 
-/** Every published AS lesson of the verified editions, for saying what is next. Pilot editions only. */
+/**
+ * The AS lessons of the verified editions that the dashboard counts and offers next. Pilot editions only.
+ * Lessons written for the edition when there are any, otherwise every published lesson.
+ */
 export async function getCourseLessons(): Promise<CourseLesson[]> {
   const lists = await Promise.all(
     COURSE_ENTRIES.filter((entry) => entry.isDefault && pilotEntry(entry.edition) === entry).map(async (entry) => {
       const { key, subject } = entry.edition;
-      const view = editionView(entry, await getCourseTree(key, "as"));
-      return publishedLessons(viewChapters(view).flatMap((chapter) => chapter.topics)).map(({ id, title, href }) => ({
+      const [tree, live] = await Promise.all([getCourseTree(key, "as"), liveCourse(entry)]);
+      const view = editionView(entry, tree, {}, { interactive: live.lessons.map((lesson) => lesson.topicId) });
+      const topics = viewChapters(view).flatMap((chapter) => chapter.topics);
+      // While the course has lessons written for it, those are what comes next and what is counted.
+      // Older notes stay on the course page, where they are named as such.
+      const written = topics.filter((topic) => topic.interactive);
+      return publishedLessons(written.length ? written : topics).map(({ id, title, href }) => ({
         course: key,
         topicId: id,
         title: `${id} ${title}`,
