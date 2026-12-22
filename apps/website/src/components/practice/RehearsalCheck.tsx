@@ -2,6 +2,7 @@
 
 import { useStudy } from "@/components/study/StudyAccount";
 import { analyticsPolicy } from "@/lib/analytics/policy";
+import { readJournal } from "@/lib/course/track";
 import { loadSessions } from "@/lib/course/practice/session";
 import { browserChecks, isProfileCode, profileCode, type BrowserFacts } from "@/lib/physics9702/rehearsal/browser";
 import type { ServerView } from "@/lib/physics9702/rehearsal/view-types";
@@ -82,6 +83,19 @@ export default function RehearsalCheck({ server }: { server: Pick<ServerView, "d
   // The profile code is always there to write down. Anything else to check changes the heading.
   const toCheck = results.filter((r) => r.status === "warn" && r.id !== "profile").length;
 
+  // What this browser recorded of the session: which pages and buttons, and whether answers were right.
+  // Never an answer, a name or an address that says who. It leaves this browser only by this button.
+  const download = () => {
+    const record = { profile: facts.profile, exported: new Date().toISOString(), events: readJournal() };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 1)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `rehearsal-record-${facts.profile}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const events = readJournal().length;
+
   const empty = () => {
     for (const key of storedKeys()) localStorage.removeItem(key);
     setAsking(false);
@@ -116,14 +130,26 @@ export default function RehearsalCheck({ server }: { server: Pick<ServerView, "d
             Remove this browser’s study data
           </button>
         )}
+        {events > 0 && (
+          <button type="button" onClick={download} className={secondary}>
+            Download the session record
+          </button>
+        )}
       </div>
+      {events > 0 && (
+        <p data-check="record" className="mt-3 text-sm text-slate-600">
+          This browser has recorded {events} {events === 1 ? "event" : "events"} of the session: pages opened, sets started, and whether each answer
+          was right. No answer, name or email is in it. It is kept only here, and sent nowhere. Download it only if the participant agreed to that.
+        </p>
+      )}
       {asking && (
         <div role="alertdialog" aria-labelledby="empty-title" className="mt-4 rounded-xl border border-slate-200 p-4">
           <p id="empty-title" className="font-medium text-slate-900">
             Remove everything the site has stored in this browser?
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            Answers, practice sets, reading places and saved sections kept here are deleted and can’t be brought back. The profile code stays. Anything
+            Answers, practice sets, reading places, saved sections and the session record kept here are deleted and can’t be brought back. The
+            profile code stays. Anything
             saved to an account in the rehearsal database is not touched.
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
