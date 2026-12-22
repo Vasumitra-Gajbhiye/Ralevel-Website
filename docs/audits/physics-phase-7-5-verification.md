@@ -625,3 +625,148 @@ New tests: 29 (7 in `view.test.ts`, 5 in `return.test.ts`, 15 in `discovery.test
 - A matched flashcard deck, and withdrawing one. There is no verified mapping to test with.
 - The pilot switched off, in a browser. See above.
 
+
+## 7.5.5 · Returning students, identity and recovery
+
+Audit findings A05, A07, A12 and A13, and the dashboard's lesson count left over from A06. Branch `feat/physics-7-5-5-return-identity`, stacked on 7.5.4. Everything below was run on 22 December 2026 against the disposable rehearsal database (fixture version 3, fingerprint 157ed5f79fd19ddf), as a guest, in headless Chromium, with the test clock for later days. No real sign-in was used and no account was created: signed-in behaviour is shown by tests with made-up accounts. Nothing was run on a physical phone.
+
+### Reproduced first
+
+A guest answered a set of five, missed all five, and came back the next day.
+
+| Finding | What the unchanged site did | Before |
+|---|---|---|
+| A07 | Results ended "Saved on this device. Sign in to keep your work on all your devices." The notebook ended "From your answers on this device. Sign in to keep them on all your devices." | [results](phase7-5/7-5-5-before-results-390.png), [notebook](phase7-5/7-5-5-before-notebook-day0-390.png) |
+| A12 | Results: "Read A negative acceleration isn't always slowing down, then try more questions on the same ideas." with one button, "Practise what you missed". Next day's dashboard: "Check 5 ideas again. You missed a question on the sign of an acceleration yesterday. You'll get one new question on each idea." Home: "5 questions are ready for you today" | [results](phase7-5/7-5-5-before-results-390.png), [dashboard](phase7-5/7-5-5-before-dashboard-day1-390.png), [notebook](phase7-5/7-5-5-before-notebook-day1-390.png) |
+| A13 | With every question on one idea answered, the notebook's one action was to read the section, and opening a check showed a notice with "Back to your mistakes" and nothing else | In code and in the first run of the script below, before the repeat existed |
+
+### What changed
+
+- **One sentence for a guest.** "These answers stay in this browser. Sign in to save future work across devices." It comes from one place (`GuestNote`) and is used before a set, on the results and in the notebook. Saving a section as a guest says "Saved in this browser". The dashboard's link says "Sign in to save future work". Nothing that happens on sign-in changed: guest work is never moved by it.
+- **The offer after sign-in** does what it did (it adds the work only when "Add to my account" is pressed). Its words now say the work "stays here, and out of your account, unless you add it", and "Leave it" answers "Left where it is. It's still in this browser, and you'll see it when you're signed out." It used to vanish without a word.
+- **One next step.** The notebook, the dashboard and Home take their words from one description of the step. It names the first idea ("Review converting units"), gives that idea's own reason, counts the rest ("3 other ideas due"), says what opens ("One new question on each of the 4.") and labels the button with the number ("Check 4 ideas"). The notebook adds a quiet "Only this one". Only ideas with a new question ready are counted, and a sitting is five at most: with more due, it says "each of the first 5".
+- **Results.** "Start with **converting units**: read *Braking to a stop*, then try a new question on it." Then "3 other ideas missed. Each has its own worked solution below." The button is "Practise converting units", and "Practise all 4 ideas" is the quiet one.
+- **Flashcards can hold a check back for a day, not for good.** On the day a check falls due, due cards are still the first suggestion until they are opened. A check left from an earlier day goes ahead of them.
+- **Nothing new left on an idea.** The notebook says so and that the idea stays open, puts the worked steps first, and offers "Repeat a question". The repeat is the question answered longest ago. It is never given while any new question is left, the kept-back one included. It opens labelled as a repeat that "won't change your first-try score or clear the idea". It is not a check, so a right answer clears nothing.
+- **The dashboard's lessons.** While a course has lessons written for it, those are what the dashboard offers next and counts: "1 of 1 lesson marked read", where it would have counted all 32 published topics.
+
+### What the plan asked for, and where the proof is
+
+| The plan | Result | Proof |
+|---|---|---|
+| The one sentence before sign-in, and in guest results, saved sections and the notebook | Pass. Saved sections say "Saved in this browser", which is the same promise in the space a button has | `next-step.test.tsx` "what a guest is told", next-step run |
+| Never copy existing guest work automatically | Pass. Nothing of a guest's is queued for any account until that person asks | `handoff.test.ts`, `owners.test.ts` "never queues a guest's work" |
+| One primary action with scope: "Review sign of acceleration", then "3 other ideas due" | Pass, on four pages | `notebook-types.test.ts` "nextCheck", `next-step.test.tsx`, next-step run |
+| "Check 4 ideas" only if all four are available | Pass. The number is the count of ideas with a new question ready, and the browser run opened exactly that many, each on a different idea | `notebook-types.test.ts` "promises a question only for ideas that have a new one ready", next-step run |
+| Show why, the next date and a quiet switch | The reason is the first idea's own. The date is on each row ("Ready", "Tomorrow"). "Show something else" on the dashboard, "Only this one" in the notebook | next-step run |
+| Don't attribute every error to the same cause | Pass. The reason and the count are separate sentences, and the count never mentions a mistake | `notebook-types.test.ts`, `study-dashboard.test.ts` |
+| When variants run out: the exact worked step, a labelled repeat, unresolved status kept | Pass | `pick.test.ts`, `bank.test.ts`, `account.db.test.ts` "offers a labelled repeat…", no-new-question run |
+| Expose the shortage to staff | Already there since Phase 6: the admin course page counts ideas that students have run out of, with no names. Still counted after a repeat. **It counts accounts only**: a guest's answers never leave their browser, so a guests-only trial shows staff nothing here | `account.db.test.ts` "counts, for staff…" and the new repeat test |
+| First-attempt denominator separate from hints, skips, repeats, withdrawn and extra items | Unchanged and already separate. A repeat leaves the first-try count exactly as it was | `account.db.test.ts` (evidence equal before and after three repeats), `follow-up.test.ts` "isEvidence", `session.test.ts` |
+| Account matrix with authorised test users A and B | **Not run with real accounts: needs the owner.** Run with made-up owners in tests, client and server | See the matrix below |
+| Day +1, local midnight and a time-zone change | Already covered, and rerun | `follow-up.test.ts` "calendar boundaries", `time-zones.test.ts` (12), `account.db.test.ts` "time zones" (4) |
+| A hinted answer, an immediate retry or the same question never clears. A fresh correct unhinted answer does | Already covered, rerun, and now also true of the new repeat | `account.db.test.ts` "the exit test" (9), `follow-up.test.ts` |
+| Due cards do not indefinitely suppress review | Pass, by a change: one day at most | `study-dashboard.test.ts` "lets due cards hold a check back for one day and no longer" |
+
+### The identity matrix
+
+Made-up owners only: "guest" is a browser with nobody signed in, A and B are account IDs. Pass means a test asserts it. No real person's data was used.
+
+| Step | Sets and answers | Seen questions | Checks inside lessons | Read marks | Place | Saved sections | Weekly goal | Queue of unsent changes |
+|---|---|---|---|---|---|---|---|---|
+| Guest works | own | own | own | own | own | own | own | none, ever |
+| A signs in | none of the guest's | none | none | none | none | none | default | empty |
+| A works | own only | own only | own only | own only | own only | own only | own | A's only, nothing of the guest's |
+| A signs out | the guest's again, byte for byte | same | same | same | same | same | same | none |
+| B signs in | none of A's or the guest's | none | none | none | none | none | default | empty |
+| B works | own only. A's unchanged | same | same | same | same | same | same | B's only. A's unchanged |
+| Signed out again | the guest's, unchanged | same | same | same | same | same | same | none |
+
+All 56 cells pass in `handoff.test.ts`. The guest's work after sign-in: offered and sent nowhere until asked (pass); left, it stays in the browser unsent (pass); added, it goes to that one account and is then gone from the browser so it is not offered to the next account (pass); asked about again only for something newer (pass).
+
+On the server (database suite, made-up accounts): another student sees none of it in the notebook, a set or a similar question; identical sets and submissions from two students stay apart; a request that names account A while B is signed in, or while nobody is, is refused and writes nothing; imported answers never touch another account; the same submission sent three times counts once; the same set sent twice, or at once, is one set.
+
+**Not shown by any of this:** that the sign-in provider hands the site the right account, that switching account while offline behaves, and that a second device restores the account's copy. Those need two real test accounts. Until that run passes, a trial must be guests only, each with their own persistent browser profile and no account handoff.
+
+### The next-step run
+
+`next55.mjs`, 43 of 43, at 390 and at 1440. A guest answers five, reads the results, opens the notebook, comes back a day later, and presses each button. The script reads what the set request returned, so "opens what it says" is measured and not assumed.
+
+| Check | 390 | 1440 |
+|---|---|---|
+| Before starting, the one sentence | pass | pass |
+| Results name the first idea and what to read, count the others, and the button practises the named idea | pass | pass |
+| "Practise <idea>" opens one new question | pass | pass |
+| Results show the sentence once, and fit the width | pass | pass |
+| Same day: "Nothing to check today", ready tomorrow | pass | pass |
+| Next day, notebook: "Review <idea>", its own reason, "N other ideas due. One new question on each of the M." | pass (4 ideas) | pass (5 ideas) |
+| The number on the button equals the ideas marked "Ready" | pass | pass |
+| Dashboard: same title, count and action, with "Show something else" | pass | pass |
+| Home: same title | pass | pass |
+| "Check M ideas" opens M questions, one per idea, all new, all checks | pass (4) | pass (5) |
+| "Only this one" opens one | pass | pass |
+| No request to an analytics address | pass | pass |
+
+### The no-new-question run
+
+`gap55.mjs`, 23 of 23, at 390 and at 1440. The guest's answers were written into the browser's own storage in the form the site leaves them (all five questions on "areas on velocity–time graphs" answered, the kept-back one wrong yesterday). That is a shortcut to the state, not a claim that a student got there: the server still marked every answer itself.
+
+| Check | Result |
+|---|---|
+| The notebook says there is no new question and that the idea stays open | pass |
+| The worked steps are the first action, the repeat the quiet one | pass |
+| Nothing is called ready or cleared, and no check is offered | pass |
+| Opening a check for it says so, keeps it on the list, and offers a labelled repeat | pass |
+| The repeat that opens is labelled, and is the question answered longest ago | pass |
+| Answered right, the idea is still open, the same day and a day later | pass |
+| Home offers no check for it | pass |
+
+### Earlier runs repeated
+
+| | Result |
+|---|---|
+| The 7.5.4 journey | 80 of 80 |
+| The 7.5.4 accessibility run | 16 of 16 |
+| The 7.5.3b lesson run | 61 of 61 |
+| The kept-back question on a later day, answered right, and answered wrong | 6 of 6, and 7 of 7. The script now looks for "Review areas on velocity–time graphs" where the notebook used to say "Ready to check:" |
+| The 7.5.1 privacy run | 17 of 17 |
+| `pnpm pilot:preflight` against the running site | Nothing failed, 27 passed, 5 to read |
+
+The rehearsal site stopped once during this phase, when its background time limit ran out. One journey run failed part-way for that reason and passed when repeated.
+
+### Screenshots
+
+| | |
+|---|---|
+| Results | [390](phase7-5/7-5-5-results-390.png), [1440](phase7-5/7-5-5-results-1440.png) |
+| Notebook, same day | [390](phase7-5/7-5-5-notebook-day0-390.png), [1440](phase7-5/7-5-5-notebook-day0-1440.png) |
+| Notebook, next day | [390](phase7-5/7-5-5-notebook-day1-390.png), [1440](phase7-5/7-5-5-notebook-day1-1440.png) |
+| Dashboard, next day | [390](phase7-5/7-5-5-dashboard-day1-390.png), [1440](phase7-5/7-5-5-dashboard-day1-1440.png) |
+| Home, next day | [390](phase7-5/7-5-5-home-day1-390.png), [1440](phase7-5/7-5-5-home-day1-1440.png) |
+| The check, opened | [390](phase7-5/7-5-5-check-opened-390.png), [1440](phase7-5/7-5-5-check-opened-1440.png) |
+| No new question: notebook | [390](phase7-5/7-5-5-gap-notebook-390.png), [1440](phase7-5/7-5-5-gap-notebook-1440.png) |
+| No new question: opening a check | [390](phase7-5/7-5-5-gap-page-390.png), [1440](phase7-5/7-5-5-gap-page-1440.png) |
+| The labelled repeat | [390](phase7-5/7-5-5-gap-repeat-390.png), [1440](phase7-5/7-5-5-gap-repeat-1440.png) |
+| After a right repeat | [390](phase7-5/7-5-5-gap-after-repeat-390.png), [1440](phase7-5/7-5-5-gap-after-repeat-1440.png) |
+| Before | [results](phase7-5/7-5-5-before-results-390.png), [notebook same day](phase7-5/7-5-5-before-notebook-day0-390.png), [notebook next day](phase7-5/7-5-5-before-notebook-day1-390.png), [dashboard](phase7-5/7-5-5-before-dashboard-day1-390.png) |
+
+### Automated checks after the change
+
+| | Result |
+|---|---|
+| `pnpm lint` | 0 errors. 25 warnings, all there before Phase 7.5 |
+| `pnpm typecheck` | 0 errors |
+| `pnpm test` (website) | 1,579 passed, 403 skipped (the database tests, run below) |
+| Database suite against the local test database | 1,982 of 1,982 in 128 files |
+| Secret scan on every commit | Clean |
+
+37 new tests. One existing test was replaced, not loosened: `study-dashboard.test.ts` "names one missed idea, or counts several" expected the old words ("Check 2 ideas again", "one new question on each idea"), which are the wording A12 is about. Its replacement asserts the new words exactly. No other existing test changed.
+
+### Not tested
+
+- **Real sign-in.** No account was signed in. The offer after sign-in, "Leave it", "Add to my account", switching accounts, offline switching and a second device were not opened in a browser.
+- A physical phone, a screen reader, Safari and Firefox.
+- Whether a student predicts what "Check 4 ideas" opens, or understands "repeat". The script checks the site keeps its word, not that the word is understood.
+- The staff count of ideas that have run out, in a browser. The admin pages need a staff sign-in. It is asserted in the database suite.
+- The pilot switched off, in a browser. With it off there is no course practice, and the routes these pages call answer 404: that is asserted in the route tests.
+- Local midnight on a real clock. The day boundaries are tests with fixed instants and time zones, and the browser runs used the test clock.
