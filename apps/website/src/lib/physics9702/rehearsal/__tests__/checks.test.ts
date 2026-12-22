@@ -25,6 +25,7 @@ const ready = (): Facts => ({
   otherAccounts: 0,
   staff: { writers: 0, reviewers: 0 },
   indexes: [{ collection: "practiceattempts", missing: [] }],
+  points: { total: 9, written: 8, reviewed: 0, pilotReady: 0, notWritten: ["2.1.2 (Quick revision statement: missing)"], countedTwice: ["2.1.3 (p21-drone looks like p21-robot.)"] },
   fixture: { version: 2, differing: [] },
 });
 
@@ -41,7 +42,7 @@ describe("a rehearsal that is ready", () => {
     expect(failed).toEqual([]);
     expect(passed(results)).toBe(true);
     // Unreviewed drafts, no staff account and the browser are notes, never passes.
-    expect(results.filter((r) => r.status === "warn").map((r) => r.id)).toEqual(["lesson-review", "question-review", "staff", "browser"]);
+    expect(results.filter((r) => r.status === "warn").map((r) => r.id)).toEqual(["lesson-review", "question-review", "points", "staff", "browser"]);
   });
 
   it("never calls unreviewed material approved", () => {
@@ -161,6 +162,18 @@ describe("what is served", () => {
     expect(find("marking")).toMatchObject({ status: "fail", detail: expect.stringContaining("2 of 22") });
     expect(find("marking").detail).toContain("p21-cyclist-brakes, p21-bench");
     expect(results.some((r) => r.status === "fail")).toBe(true);
+  });
+
+  it("never calls a point ready for a pilot until all of them are, and says what is short", () => {
+    const { find } = run(() => {});
+    expect(find("points")).toMatchObject({ status: "warn" });
+    expect(find("points").detail).toBe(
+      "0 of 9 ready for a pilot. 0 reviewed, 8 written. Not all written: 2.1.2 (Quick revision statement: missing) Counted twice: 2.1.3 (p21-drone looks like p21-robot.) Fine for internal QA. Not for students.",
+    );
+    const done = run((f) => (f.points = { total: 9, written: 9, reviewed: 9, pilotReady: 9, notWritten: [], countedTwice: [] }));
+    expect(done.find("points")).toMatchObject({ status: "pass", detail: expect.stringContaining("not that either is a Physics teacher") });
+    // Reviewed is not enough.
+    expect(run((f) => (f.points = { ...f.points, written: 9, reviewed: 9, pilotReady: 8 })).find("points").status).toBe("warn");
   });
 
   it("names the stored versions when staff have changed something", () => {

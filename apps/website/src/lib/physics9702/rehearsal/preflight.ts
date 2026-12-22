@@ -80,6 +80,14 @@ export async function collectFacts(target: RehearsalTarget): Promise<Facts> {
   const { hiddenUpTo, latestRevision, liveRevision } = await import("@/lib/course/content/types");
   const stored = await db.collection("courseitems").find({ course: COURSE }).toArray();
 
+  /* How far each syllabus point has got, worked out as the staff coverage page does. */
+  const { pointCoverage, coverageTotals, PART_NAMES } = await import("@/lib/course/content/coverage");
+  const { seedItems } = await import("@/lib/course/content/seeds");
+  const { questionBanks } = await import("@/lib/course/questions");
+  const byId = new Map(stored.map((item) => [String(item._id), item]));
+  const everyItem = [...seedItems(COURSE).map((seed) => (byId.get(seed._id) as never) ?? seed), ...stored.filter((item) => !seedItems(COURSE).some((seed) => seed._id === String(item._id)))];
+  const pointList = pointCoverage(entry, questionBanks(COURSE).find((b) => b.topicId === PILOT_TOPIC), everyItem as never, PILOT_TOPIC);
+
   /* Glossary words the lesson really links to. */
   const needed = [...new Set([...JSON.stringify(lessonRevision ?? {}).matchAll(/\(glossary:([a-z0-9-]+)\)/g)].map((m) => m[1]))].sort();
   const glossary = await db.collection("glossaries").find({ subject: "physics", code: "9702" }).project({ slug: 1 }).toArray();
@@ -166,6 +174,13 @@ export async function collectFacts(target: RehearsalTarget): Promise<Facts> {
           oldMarking: current.flatMap((q) => (q.format === "number" && !q.answer.marking ? [q.id] : [])),
         }
       : null,
+    points: {
+      ...coverageTotals(pointList),
+      notWritten: pointList
+        .filter((p) => !p.written)
+        .map((p) => `${p.id} (${p.parts.filter((part) => part.key !== "cards" && part.state === "missing").map((part) => `${PART_NAMES[part.key]}: missing`).join(", ")})`),
+      countedTwice: pointList.flatMap((p) => p.parts.filter((part) => part.state === "repeated").map((part) => `${p.id} (${part.why ?? part.key})`)),
+    },
     overrides: stored.map((item) => ({
       id: String(item._id),
       live: liveRevision(item as never),

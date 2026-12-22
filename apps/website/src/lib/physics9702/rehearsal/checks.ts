@@ -33,6 +33,8 @@ export type Facts = {
     numeric: number;
     oldMarking: string[];
   } | null;
+  /** Syllabus points at each level, as the staff coverage page counts them. */
+  points: { total: number; written: number; reviewed: number; pilotReady: number; notWritten: string[]; countedTwice: string[] };
   /** Items staff have changed, so the database copy is served in place of the code. */
   overrides: { id: string; live: number | null; latest: number; hidden: boolean }[];
   glossary: { needed: string[]; missing: string[] };
@@ -141,6 +143,19 @@ export function evaluate(f: Facts): CheckResult[] {
       "Questions approved by a Physics reviewer",
       q.approved < q.current ? "warn" : "pass",
       q.approved < q.current ? `${q.current - q.approved} of ${q.current} are unreviewed drafts. Fine for internal QA. Not for students.` : "All approved.",
+    );
+  }
+
+  {
+    const p = f.points;
+    const gaps = [...p.notWritten.map((g) => `Not all written: ${g}`), ...p.countedTwice.map((g) => `Counted twice: ${g}`)];
+    add(
+      "points",
+      "Syllabus points ready for a pilot",
+      p.total > 0 && p.pilotReady === p.total ? "pass" : "warn",
+      p.total > 0 && p.pilotReady === p.total
+        ? `All ${p.total}: each part was checked by someone who didn’t write it. That shows two people were involved, not that either is a Physics teacher.`
+        : `${p.pilotReady} of ${p.total} ready for a pilot. ${p.reviewed} reviewed, ${p.written} written.${gaps.length ? ` ${gaps.join(" ")}` : ""} Fine for internal QA. Not for students.`,
     );
   }
 

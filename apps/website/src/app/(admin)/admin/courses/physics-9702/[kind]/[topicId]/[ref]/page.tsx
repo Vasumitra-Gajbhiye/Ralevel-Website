@@ -2,6 +2,7 @@ import { QuestionView, SectionView } from "@/components/course/staff/BodyView";
 import { ConfirmButton, DecideBar, HideButton, ReasonButton, RestoreButton, ShowButton, type Target } from "@/components/course/staff/Decide";
 import Diff from "@/components/course/staff/Diff";
 import PhonePreview from "@/components/course/staff/PhonePreview";
+import WhoChecked from "@/components/course/staff/WhoChecked";
 import { Pill, StatusPill, card, onDay, plural, primary, secondary } from "@/components/course/staff/ui";
 import { pointCoverage } from "@/lib/course/content/coverage";
 import { checkBody, checkContext, glossarySlugs } from "@/lib/course/content/staff";
@@ -13,7 +14,6 @@ import { getItem, listItems } from "@/lib/course/content/store";
 import {
   REASONS,
   hiddenUpTo,
-  independentlyReviewed,
   isHidden,
   latestRevision,
   liveRevision,
@@ -231,7 +231,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
           </section>
           <Evidence findings={findings} current={current} />
           {live !== null && live === revision && !hidden && (
-            <Checked item={item} revision={revision}>
+            <WhoChecked item={item} revision={revision}>
               {actor.canReview && writerOf(item, revision) !== actor.userId && (
                 <div className="flex flex-col items-start">
                   {!reviewersOf(item, revision).includes(actor.userId) && <ConfirmButton target={target} revision={revision} />}
@@ -240,7 +240,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
                   ))}
                 </div>
               )}
-            </Checked>
+            </WhoChecked>
           )}
         </aside>
       </div>
@@ -338,36 +338,6 @@ function Evidence({ findings, current }: { findings: ReturnType<typeof checkBody
           <p className="mt-2 text-slate-500">It agreed, but two AIs can make the same mistake. Work it out yourself.</p>
         </div>
       )}
-    </section>
-  );
-}
-
-/** Who has checked exactly what students get, and whether any of them didn't write it. */
-function Checked({ item, revision, children }: { item: Item; revision: number; children?: ReactNode }) {
-  const independent = independentlyReviewed(item);
-  const writer = writerOf(item, revision);
-  const names = new Map<string, string>();
-  for (const a of item.approvals) names.set(a.by.userId, a.by.name);
-  for (const n of item.notes ?? []) names.set(n.by.userId, n.by.name);
-  const others = reviewersOf(item, revision).filter((id) => id !== writer).map((id) => names.get(id) ?? id);
-  const reasons = (item.notes ?? []).filter((n) => n.revision === revision && n.kind !== "independent");
-  return (
-    <section className="space-y-2 text-sm leading-relaxed text-slate-700">
-      <h2 className="font-semibold text-slate-900">Who has checked version {revision}</h2>
-      {independent ? (
-        <p>Checked by {others.join(" and ")}, who didn’t write it.</p>
-      ) : (
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-amber-950">
-          Only the person who wrote it has approved it. It can’t count as ready for a pilot until someone else checks it.
-        </p>
-      )}
-      {reasons.map((n) => (
-        <p key={`${n.kind}${n.about}${n.by.userId}`} className="text-slate-600">
-          {n.by.name}, on {n.kind === "distinct" ? `why it differs from ${n.about}` : `why ${n.about} teaches more than one point`}: {n.note}
-        </p>
-      ))}
-      <p className="text-slate-500">This shows two different people were involved. It can’t show that either is a Physics teacher.</p>
-      {children}
     </section>
   );
 }
