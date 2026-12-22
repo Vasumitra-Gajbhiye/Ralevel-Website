@@ -197,7 +197,13 @@ export default function NotesDirectory({
         {results.length > 0 && (
           <>
             <h3 className="mb-3 font-semibold">Community notes by subject</h3>
-            <SubjectGrid subjects={results} priority={library.map((s) => s.slug)} section="#notes" />
+            <SubjectGrid
+              subjects={results}
+              priority={library.map((s) => s.slug)}
+              section="#notes"
+              // Beside a course for one syllabus, the library is the second choice and reads as a plain list.
+              list={courses.some((course) => course.years)}
+            />
           </>
         )}
         {!results.length && !lessons.length && (
