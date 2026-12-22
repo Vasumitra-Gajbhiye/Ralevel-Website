@@ -5,6 +5,7 @@
  *   pnpm pilot:preflight --db ralevel_pilot [--url http://localhost:3217] [--expect-off] [--students] [--manifest <file>]
  *   pnpm pilot:manifest --db ralevel_pilot
  *   pnpm pilot:dev --db ralevel_pilot [--port 3217] [--reports] [--accounts]
+ *   pnpm pilot:reports --db ralevel_pilot [--remove <reference,…> | --remove-all] [--disposable]
  *
  * `pilot:preflight` alone is the internal QA check: it passes on unreviewed
  * drafts and says so. `--students` adds the gate a student session must pass,
@@ -25,7 +26,7 @@ import { rehearsalEnv, applyRehearsalEnv } from "../../src/lib/physics9702/rehea
 import { parseRehearsalArgs, TargetError } from "../../src/lib/physics9702/rehearsal/target";
 
 const WRITES = new Set(["seed"]);
-const USAGE = "Usage: pnpm pilot:seed | pilot:preflight | pilot:manifest | pilot:dev  --db ralevel_pilot  (see the top of scripts/physics9702/rehearsal.ts)";
+const USAGE = "Usage: pnpm pilot:seed | pilot:preflight | pilot:manifest | pilot:dev | pilot:reports  --db ralevel_pilot  (see the top of scripts/physics9702/rehearsal.ts)";
 
 /** pnpm runs this inside apps/website, so a path is read from where the command was typed. */
 function readFile(file: string): string {
@@ -62,6 +63,23 @@ async function main() {
     applyRehearsalEnv(target);
     const { buildManifest } = await import("../../src/lib/physics9702/rehearsal/manifest");
     console.log(JSON.stringify(await buildManifest(target), null, 2));
+    return;
+  }
+
+  if (command === "reports") {
+    applyRehearsalEnv(target);
+    const { listReports, printReports, removeReports } = await import("../../src/lib/physics9702/rehearsal/reports");
+    if (!args.remove) return printReports(await listReports(target));
+    const done = await removeReports(target, args.remove === "all" ? { all: true } : { wanted: args.remove });
+    if (done.unknown.length || done.ambiguous.length) {
+      if (done.unknown.length) console.error(`No report here matches: ${done.unknown.join(", ")}.`);
+      if (done.ambiguous.length) console.error(`More than one report matches: ${done.ambiguous.join(", ")}. Give the full ID.`);
+      console.error("Nothing was removed. List them with pnpm pilot:reports --db <name>.");
+      process.exitCode = 1;
+      return;
+    }
+    console.log(`Removed ${done.removed} of ${done.asked} asked for. ${done.left} ${done.left === 1 ? "report is" : "reports are"} left in ${target.db}, read back after the delete.`);
+    if (done.removed !== done.asked) process.exitCode = 1;
     return;
   }
 

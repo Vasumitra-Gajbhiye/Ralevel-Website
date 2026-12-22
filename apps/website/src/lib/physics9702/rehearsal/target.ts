@@ -51,6 +51,8 @@ export type RehearsalArgs = {
   students: boolean;
   /** `preflight`: a version list written earlier by `manifest`, to compare with what is served now. */
   manifest: string | null;
+  /** `reports`: which reports to delete, by reference or ID, or all of them. Null only lists them. */
+  remove: string[] | "all" | null;
 };
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -81,11 +83,11 @@ export function parseRehearsalArgs(argv: readonly string[], { writes }: { writes
     const arg = rest[i];
     if (!arg.startsWith("--")) throw new TargetError(`Unexpected "${arg}".`);
     const [name, inline] = arg.slice(2).split("=", 2);
-    if (["db", "url", "port", "manifest"].includes(name)) {
+    if (["db", "url", "port", "manifest", "remove"].includes(name)) {
       const value = inline ?? rest[++i];
       if (!value || value.startsWith("--")) throw new TargetError(`--${name} needs a value.`);
       values.set(name, value);
-    } else if (["disposable", "reset", "expect-off", "reports", "accounts", "students"].includes(name) && inline === undefined) {
+    } else if (["disposable", "reset", "expect-off", "reports", "accounts", "students", "remove-all"].includes(name) && inline === undefined) {
       flags.add(name);
     } else {
       throw new TargetError(`Unknown option --${name}.`);
@@ -94,7 +96,10 @@ export function parseRehearsalArgs(argv: readonly string[], { writes }: { writes
   const db = values.get("db");
   if (!db) throw new TargetError(`Name the rehearsal database: --db ${DEFAULT_REHEARSAL_DB}`);
   const uri = rehearsalUri(db);
-  if (writes(command) && !flags.has("disposable")) {
+  const removes = values.has("remove") || flags.has("remove-all");
+  if (removes && command !== "reports") throw new TargetError("--remove and --remove-all only go with pilot:reports.");
+  if (values.has("remove") && flags.has("remove-all")) throw new TargetError("Use --remove or --remove-all, not both.");
+  if ((writes(command) || removes) && !flags.has("disposable")) {
     throw new TargetError(`"${command}" writes to ${db}. Add --disposable to confirm that everything in it can be thrown away.`);
   }
   if (flags.has("reset") && !writes(command)) throw new TargetError(`--reset only goes with a command that writes.`);
@@ -117,5 +122,6 @@ export function parseRehearsalArgs(argv: readonly string[], { writes }: { writes
     accounts: flags.has("accounts"),
     students: flags.has("students"),
     manifest: values.get("manifest") ?? null,
+    remove: flags.has("remove-all") ? "all" : values.has("remove") ? values.get("remove")!.split(",").map((w) => w.trim()).filter(Boolean) : null,
   };
 }

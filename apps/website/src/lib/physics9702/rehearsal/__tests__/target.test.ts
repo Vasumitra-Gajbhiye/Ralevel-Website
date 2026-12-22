@@ -76,6 +76,17 @@ describe("the command line", () => {
     expect(parse("dev", "--db", "ralevel_pilot", "--port", "3300").port).toBe(3300);
   });
 
+  it("lists reports without writing, and deletes only when told the database is disposable", () => {
+    expect(parse("reports", "--db", "ralevel_pilot")).toMatchObject({ command: "reports", remove: null });
+    expect(() => parse("reports", "--db", "ralevel_pilot", "--remove", "1a2b3c4d")).toThrow(/Add --disposable/);
+    expect(() => parse("reports", "--db", "ralevel_pilot", "--remove-all")).toThrow(/Add --disposable/);
+    expect(parse("reports", "--db", "ralevel_pilot", "--disposable", "--remove", "1a2b3c4d, 5e6f7a8b").remove).toEqual(["1a2b3c4d", "5e6f7a8b"]);
+    expect(parse("reports", "--db", "ralevel_pilot", "--disposable", "--remove-all").remove).toBe("all");
+    expect(() => parse("reports", "--db", "ralevel_pilot", "--disposable", "--remove-all", "--remove", "x")).toThrow(/not both/);
+    expect(() => parse("seed", "--db", "ralevel_pilot", "--disposable", "--remove-all")).toThrow(/only go with pilot:reports/);
+    expect(() => parse("reports", "--db", "ralevel_dev", "--disposable", "--remove-all")).toThrow();
+  });
+
   it("turns reports and sign-in on only when starting the site, and only when asked", () => {
     expect(parse("dev", "--db", "ralevel_pilot")).toMatchObject({ reports: false, accounts: false });
     expect(parse("dev", "--db", "ralevel_pilot", "--reports", "--accounts")).toMatchObject({ reports: true, accounts: true });
