@@ -330,27 +330,40 @@ export async function takeWork(
     const job = await changeJob(found._id, (current) => {
       taken = null;
       waiting = false;
+      if (current.status !== "running") return current;
       // No budget on record, or one that isn't whole, is closed, the same as a spent one: nothing runs unmetered.
-      const budget = usable(current);
+      // The job is handed to a person here, so it neither waits for ever nor blocks the next job.
+      const stored = usable(current);
       const cap = capOf(current);
-      if (current.status !== "running" || !budget || isSpent(budget, cap)) return current;
-      const order = [...current.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
+      if (!stored) return holdAll(current, null, now, current.budget ? DAMAGED : NO_LIMIT);
+      if (isSpent(stored, cap)) return holdAll(current, stored, now, SPENT);
+      // Work whose time ran out is counted now, whoever held it, at what was set aside: what it spent is unknown.
+      // Its run can no longer hand it in. Left uncounted, two such tasks near the limit would each wait on the other for ever.
+      let budget = stored;
+      const tasks = current.tasks.map((task) => {
+        if (settled(task) || !task.lease || new Date(task.lease.until) > now) return task;
+        budget = lapseTask(budget, task, now, "expired");
+        return { ...task, lease: null };
+      });
+      const open: DraftJob = budget === stored ? current : { ...current, budget, tasks };
+      if (isSpent(budget, cap)) return holdAll(open, budget, now, SPENT);
+      const order = [...open.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
       for (const task of order) {
         if ((only && task.state !== only) || !mayTake(task, run, now)) continue;
-        // Another run held this and its time ran out. What it spent is unknown, so what was set aside for it is counted.
-        const lapsing = !!task.lease && task.lease.run !== run;
-        const counted = lapsing ? lapseTask(budget, task, now, "expired") : budget;
-        if (lapsing && isSpent(counted, cap)) return holdAll(current, counted, now, SPENT, task.id);
+        // This run already holds it and asks again: whatever it did the first time was never handed in, so that is counted too.
+        // Otherwise a run whose answers are refused could take the same task for ever at no recorded cost.
+        const counted = task.lease ? lapseTask(budget, task, now, "retaken") : budget;
+        if (task.lease && isSpent(counted, cap)) return holdAll(open, counted, now, SPENT, task.id);
         // Spending so far and the work other runs hold must leave room, or several runs would each take "the last step".
-        if (isClosed(counted, reserved(current, counted, task.id), cap)) {
+        if (isClosed(counted, reserved(open, counted, task.id), cap)) {
           waiting = true;
           continue;
         }
         taken = task;
         const lease = { run, until: new Date(now.getTime() + LEASE_MINUTES * 60_000), reserveMicros: reserveOf(counted) };
-        return { ...current, budget: counted, tasks: current.tasks.map((t) => (t.id === task.id ? { ...t, lease } : t)) };
+        return { ...open, budget: counted, tasks: open.tasks.map((t) => (t.id === task.id ? { ...t, lease } : t)) };
       }
-      return current;
+      return open;
     });
     if (taken) return describe(entry, job, taken);
   }
@@ -556,10 +569,20 @@ export async function handInSolution({ run, jobId, taskId, usage: reported, ...s
   if (task.writer === run) throw new ContentError(409, "A draft has to be checked by a different run.");
   const author = job.rehearsal ? REHEARSER : DRAFTER;
   const { working, mistakes, concerns } = solution;
-  const { blind, fix } =
-    job.kind === "questions"
-      ? compareSolution(task.body as QuestionBody, solution, author.name)
-      : { blind: { by: author.name, answer: "", working, agrees: !mistakes.length, concerns }, fix: mistakes };
+  let compared: { blind: BlindSolution; fix: string[] };
+  try {
+    compared =
+      job.kind === "questions"
+        ? compareSolution(task.body as QuestionBody, solution, author.name)
+        : { blind: { by: author.name, answer: "", working, agrees: !mistakes.length, concerns }, fix: mistakes };
+  } catch (error) {
+    if (!(error instanceof ContentError) || error.status !== 422) throw error;
+    // The answer can't be marked, but the run did the work. It is counted as a step and the task is put back,
+    // so answers like this can't be sent over and over at no recorded cost.
+    await changeJob(jobId, (current) => step(current, held(current, taskId, run, "check"), now, {}, undefined, spend));
+    throw new ContentError(422, error.message.replace("Nothing was saved.", "The step was counted and the task put back. Take the next task."));
+  }
+  const { blind, fix } = compared;
 
   if (!fix.length) {
     const blocked = await sendToReview(job, task, author, blind, run, now);

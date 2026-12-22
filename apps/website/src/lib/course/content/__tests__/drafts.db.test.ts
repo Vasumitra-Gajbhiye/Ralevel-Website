@@ -250,7 +250,6 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
       const before = await collection("courseitems").countDocuments({});
       // As a job made before limits were kept would be stored.
       await collection("coursedraftjobs").updateOne({ _id } as never, { $unset: { budget: "" } });
-      expect(await drafts.takeWork(drafts.newRunId())).toMatchObject({ work: "none" });
       // The step already under way is recorded, and nothing more is handed out or sent on.
       const outcome = await handIn(run, work, good() as never);
       expect(outcome).toMatchObject({ result: "held" });
@@ -327,8 +326,6 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
         const stored = damage({ ...budget });
         await collection("coursedraftjobs").updateOne({ _id } as never, { $set: { budget: stored } });
 
-        expect(await drafts.takeWork(drafts.newRunId())).toMatchObject({ work: "none" });
-        expect((await job(_id)).tasks.filter((t) => t.lease)).toHaveLength(1);
         const outcome = await handIn(run, work, good() as never);
         expect(outcome).toMatchObject({ result: "held", message: expect.stringContaining("Stop here") });
         const stopped = await job(_id);
@@ -340,6 +337,31 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
         await expect(drafts.retryTask(KEY, _id, "1")).rejects.toThrow("incomplete or damaged");
         expect(await collection("courseitems").countDocuments({ kind: "question" })).toBe(0);
       });
+
+      // Found by the second review's critical read: such a job used to stay "running" for ever and block the next one.
+      it.each([["damaged", { $set: { budget: { limitMicros: 5 } } }, "incomplete or damaged"], ["missing", { $unset: { budget: "" } }, "no spending limit on record"]] as const)(
+        "a job whose budget is %s is handed to a person the next time work is asked for, and no longer blocks a new job",
+        async (_name, change, reason) => {
+          await approveNotes();
+          const { _id } = await drafts.startJob(entry, reviewer, start({ skills: THREE }));
+          const run = drafts.newRunId();
+          const work = await drafts.takeWork(run);
+          if (work.work !== "draft") throw new Error(work.work);
+          await collection("coursedraftjobs").updateOne({ _id } as never, change as never);
+          const stored = (await job(_id)).budget;
+
+          expect(await drafts.takeWork(drafts.newRunId())).toMatchObject({ work: "none" });
+          const stopped = await job(_id);
+          expect(stopped.status).toBe("finished");
+          expect(stopped.budget).toEqual(stored);
+          expect(stopped.tasks.every((t) => t.state === "held" && t.lease == null)).toBe(true);
+          expect(stopped.tasks[0].log.at(-1)?.message).toContain(reason);
+          // The run that was out is told its work was not saved.
+          await expect(handIn(run, work, good() as never)).rejects.toThrow("isn’t yours any more");
+          expect(await collection("courseitems").countDocuments({ kind: "question" })).toBe(0);
+          await expect(drafts.startJob(entry, reviewer, start())).resolves.toMatchObject({ status: "running" });
+        },
+      );
 
       it("starts no job on prices that aren't usable", async () => {
         await approveNotes();
@@ -367,9 +389,66 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
         // Two steps are out, set aside at 120,000 each, against a limit of 180,000: there is no room for a third.
         expect(await drafts.takeWork(c)).toEqual({ work: "none", message: expect.stringContaining("set aside for work other runs are holding") });
         expect(drafting(await job(_id)).map((t) => t.lease!.reserveMicros)).toEqual([ONE, ONE]);
-        // A run asking again for what it already holds is not counted twice.
-        expect((await drafts.takeWork(a)).work).toBe("draft");
+        // A run asking again for what it holds gets no second share either, and keeps what it has.
+        expect((await drafts.takeWork(a)).work).toBe("none");
         expect(drafting(await job(_id))).toHaveLength(2);
+        expect((await job(_id)).budget!.spentMicros).toBe(0);
+      });
+
+      // The three below were found by the second review's critical read.
+      it("counts the first attempt when a run asks again for a task it still holds, so asking again is never free", async () => {
+        await approveNotes();
+        const { _id } = await drafts.startJob(entry, reviewer, start({ budgetMicros: 3 * ONE }));
+        const run = drafts.newRunId();
+        expect((await drafts.takeWork(run)).work).toBe("draft");
+        expect((await drafts.takeWork(run)).work).toBe("draft");
+        const again = await job(_id);
+        expect(again.budget).toMatchObject({ spentMicros: ONE, entries: [], lapsed: [{ run, taskId: "1", micros: ONE, why: "retaken" }] });
+        expect(again.tasks[0].lease).toMatchObject({ run, reserveMicros: ONE });
+        // It cannot go on for ever: the third time takes the job to its limit, and a person takes over.
+        expect((await drafts.takeWork(run)).work).toBe("draft");
+        expect(await drafts.takeWork(run)).toMatchObject({ work: "none" });
+        const stopped = await job(_id);
+        expect(stopped.status).toBe("finished");
+        expect(stopped.budget!.spentMicros).toBe(3 * ONE);
+        expect(reconcile(stopped)).toMatchObject({ matches: true, assumed: 3 });
+      });
+
+      it("counts a checking step whose answer can't be marked, and puts the task back", async () => {
+        await approveNotes();
+        const { _id } = await drafts.startJob(entry, reviewer, start());
+        const [a, b] = [drafts.newRunId(), drafts.newRunId()];
+        const work = await drafts.takeWork(a);
+        if (work.work !== "draft") throw new Error(work.work);
+        await drafts.handInDraft({ run: a, jobId: _id, taskId: work.taskId, body: good() as never, note: "n", source: "s", usage: { inputTokens: 6000, outputTokens: 900 } });
+        const check = await drafts.takeWork(b);
+        if (check.work !== "check") throw new Error(check.work);
+        const before = await job(_id);
+        const unmarkable = { run: b, jobId: _id, taskId: check.taskId, mistakes: [], concerns: [], working: "w", answer: {}, usage: { inputTokens: 1000, outputTokens: 100 } };
+        await expect(drafts.handInSolution(unmarkable as never)).rejects.toThrow("The step was counted and the task put back");
+        const after = await job(_id);
+        expect(after.steps).toBe(before.steps + 1);
+        expect(after.budget!.spentMicros).toBe(before.budget!.spentMicros + 4_500);
+        expect(after.tasks[0]).toMatchObject({ state: "check", lease: null, tries: before.tasks[0].tries });
+        // The same answer again is refused: the task has to be taken again, which is counted too.
+        await expect(drafts.handInSolution(unmarkable as never)).rejects.toThrow("isn’t yours any more");
+        expect((await job(_id)).budget!.spentMicros).toBe(after.budget!.spentMicros);
+        expect(reconcile(after)).toMatchObject({ matches: true });
+      });
+
+      it("ends the job when two steps that never came back take it past its limit, where each used to wait on the other", async () => {
+        await approveNotes();
+        // Room for each alone (120,000 of 200,000), not for both.
+        const { _id } = await drafts.startJob(entry, reviewer, start({ skills: THREE, budgetMicros: 200_000 }));
+        const t0 = new Date("2026-12-22T10:00:00Z");
+        expect((await drafts.takeWork(drafts.newRunId(), { now: t0 })).work).toBe("draft");
+        expect((await drafts.takeWork(drafts.newRunId(), { now: t0 })).work).toBe("draft");
+        expect(await drafts.takeWork(drafts.newRunId(), { now: new Date(t0.getTime() + 31 * 60_000) })).toMatchObject({ work: "none" });
+        const stopped = await job(_id);
+        expect(stopped.status).toBe("finished");
+        expect(stopped.budget).toMatchObject({ spentMicros: 2 * ONE, lapsed: [{ why: "expired" }, { why: "expired" }] });
+        expect(stopped.tasks.every((t) => t.state === "held" && t.lease === null)).toBe(true);
+        await expect(drafts.startJob(entry, reviewer, start())).resolves.toMatchObject({ status: "running" });
       });
 
       it("gives the same answer when they all ask at the same moment", async () => {

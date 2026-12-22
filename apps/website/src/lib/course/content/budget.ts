@@ -52,7 +52,8 @@ export type LapsedEntry = {
   taskId: string;
   work: "draft" | "check";
   micros: Micros;
-  why: "expired" | "stopped" | "cancelled";
+  /** `retaken`: the run that held it asked for it again, so whatever it did the first time was never handed in. */
+  why: "expired" | "stopped" | "cancelled" | "retaken";
 };
 
 export type Budget = Rates & {
@@ -117,7 +118,7 @@ const whole = (value: unknown, min: number, max: number): value is number => typ
 const text = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 200;
 const date = (value: unknown) => (value instanceof Date ? !Number.isNaN(value.getTime()) : typeof value === "string" && !Number.isNaN(Date.parse(value)));
 const WORK = new Set(["draft", "check"]);
-const WHY = new Set(["expired", "stopped", "cancelled"]);
+const WHY = new Set(["expired", "stopped", "cancelled", "retaken"]);
 const MAX_TOKENS = 5_000_000;
 /** More than any job's record could honestly hold. */
 const MAX_ENTRIES = 5000;
