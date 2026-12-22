@@ -101,6 +101,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
       topicId={topicId}
       subject={subject}
       flashcards={await hasFlashcards(subject)}
+      from={revision ? lessonUrl(live!, topicId, { explicitEdition, view })! : undefined}
       practice={practice && <PracticeLink {...practice} />}
       {...lessonNeighbours(course.view, topicId)}
     />
