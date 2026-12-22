@@ -228,8 +228,11 @@ describe.skipIf(!enabled)("what reading the course costs (test database)", () =>
     const revision = edited.revisions.at(-1)!.revision;
     await store.changeItem(ref, edited.version, (item) => approve(item, reviewer, { revision }, now()));
     const after = await costOf(() => live.liveCourse(entry));
-    // Over the limit, so everything is dropped and read once more, rather than growing without end.
-    expect(after).toMatchObject({ fetches: 1, revisions: served + 1 });
+    // Over the limit, so the store starts again from what this request holds. Only the new text is read:
+    // before the Phase 7.5 audit corrections everything was read again, and a second request at that
+    // moment could be built with text missing (see body-cache.test.ts).
+    expect(after).toMatchObject({ fetches: 1, revisions: 1 });
+    expect(live.readCost().kept).toBe(served + 1);
     const questions = after.value.banks.flatMap((b) => b.questions);
     expect(questions.every((q) => typeof q.prompt === "string" && q.prompt.length > 0)).toBe(true);
     expect(questions.filter((q) => q.id === ref.ref)).toHaveLength(stored.revisions.filter((r) => r.origin === "code").length + 36 + 1);

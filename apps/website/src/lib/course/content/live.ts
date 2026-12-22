@@ -11,6 +11,7 @@ import { cache } from "react";
 import { pilotEntry } from "../pilot";
 import { questionBanks } from "../questions";
 import type { CourseEntry } from "../registry";
+import { createBodyCache } from "./body-cache";
 import { buildLive, servedRevisions, type ItemState, type LiveCourse } from "./build";
 import { seedItems } from "./seeds";
 import type { Body, Revision } from "./types";
@@ -53,7 +54,7 @@ export function readStates(course: string): Promise<ItemState[]> {
 }
 
 const MAX_KEPT = 2000;
-const kept = new Map<string, Body>();
+const kept = createBodyCache<Body>(MAX_KEPT);
 const keyOf = (id: string, { revision, at }: Pick<Revision, "revision" | "at">) => `${id}@${revision}@${at.getTime()}`;
 
 /** Our unreviewed first drafts are only for the local pilot, whatever else is switched on. */
@@ -95,7 +96,7 @@ export async function readBodies(wanted: readonly Wanted[]): Promise<BodyRow[]> 
 
 /** What reading courses has cost this server since it started. Counted, never used to decide anything. */
 const cost = { loads: 0, states: 0, fetches: 0, items: 0, revisions: 0 };
-export const readCost = () => ({ ...cost, kept: kept.size });
+export const readCost = () => ({ ...cost, kept: kept.size() });
 
 async function load(entry: CourseEntry): Promise<LiveCourse> {
   const course = entry.edition.key;
@@ -112,24 +113,27 @@ async function load(entry: CourseEntry): Promise<LiveCourse> {
     const numbers = servedRevisions(item, drafts);
     return item.revisions.filter((r) => numbers.includes(r.revision)).map((r) => ({ item, r }));
   });
-  let missing = served.filter(({ item, r }) => !kept.has(keyOf(item._id, r)));
-  if (missing.length) {
-    if (kept.size + missing.length > MAX_KEPT) {
-      kept.clear();
-      missing = served;
-    }
-    const rows = await readBodies(missing.map(({ item, r }) => ({ id: item._id, revision: r.revision })));
-    cost.fetches++;
-    cost.items += rows.length;
-    for (const row of rows) {
-      cost.revisions += row.revisions.length;
-      for (const r of row.revisions) kept.set(keyOf(row._id, r), r.body);
-    }
-  }
+  // This request's own copy of the text, taken before waiting for anything. See body-cache.
+  const text = await kept.collect(
+    served.map(({ item, r }) => ({ key: keyOf(item._id, r), id: item._id, revision: r.revision })),
+    async (missing) => {
+      const rows = await readBodies(missing.map(({ id, revision }) => ({ id, revision })));
+      cost.fetches++;
+      cost.items += rows.length;
+      cost.revisions += rows.reduce((sum, row) => sum + row.revisions.length, 0);
+      return rows.flatMap((row) => row.revisions.map((r) => ({ key: keyOf(row._id, r), body: r.body })));
+    },
+  );
   const own = new Map(seeds.map((item) => [item._id, item.revisions]));
-  const body = (item: ItemState, revision: number) =>
-    own.get(item._id)?.find((r) => r.revision === revision)?.body ??
-    kept.get(keyOf(item._id, item.revisions.find((r) => r.revision === revision)!))!;
+  const body = (item: ItemState, revision: number) => {
+    const mine = own.get(item._id)?.find((r) => r.revision === revision)?.body;
+    if (mine) return mine;
+    const stored = item.revisions.find((r) => r.revision === revision);
+    const found = stored && text.get(keyOf(item._id, stored));
+    // Only revisions students can meet were read. Anything else is a fault to hear about, not text to guess.
+    if (!found) throw new Error(`No text was read for ${item._id} revision ${revision}.`);
+    return found;
+  };
   return buildLive(entry, questionBanks(course), [...seeds, ...stored], body, { drafts });
 }
 
