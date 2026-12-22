@@ -1,3 +1,4 @@
+import type { Budget } from "./budget";
 import type { BlindSolution, Body, Person } from "./types";
 
 // AI drafting jobs. Client-safe.
@@ -55,6 +56,8 @@ export type DraftJob = {
   status: "running" | "finished" | "cancelled";
   steps: number;
   maxSteps: number;
+  /** The spending limit and the cost of each step. Absent on jobs from before it existed. */
+  budget?: Budget | null;
   tasks: DraftTask[];
   by: Person;
   at: Date;

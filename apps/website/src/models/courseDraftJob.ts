@@ -20,6 +20,8 @@ const courseDraftJobSchema = new mongoose.Schema(
     status: { type: String, enum: ["running", "finished", "cancelled"], required: true },
     steps: { type: Number, required: true },
     maxSteps: { type: Number, required: true },
+    /** The spending limit and the cost of each step. See lib/course/content/budget. */
+    budget: { type: Mixed, default: undefined },
     tasks: { type: [Mixed], required: true } as never,
     by: { type: Mixed, required: true },
     at: { type: Date, required: true },

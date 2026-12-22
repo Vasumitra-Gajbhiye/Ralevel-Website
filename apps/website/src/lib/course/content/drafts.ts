@@ -17,6 +17,7 @@ import { UNITS, type UnitId } from "../practice/units";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import type { CourseEntry } from "../registry";
+import { charge, isSpent, newBudget, parseBudget, PRACTICE_RATES, tokensOf, type Rates, type Usage } from "./budget";
 import { problems } from "./checks";
 import { MAX_QUESTIONS, MAX_TRIES, MAX_WAITING, STEPS_PER_TASK, type DraftControl, type DraftJob, type DraftTask } from "./draft-types";
 import { ContentError } from "./errors";
@@ -58,6 +59,18 @@ async function refuseWhilePaused() {
   const { paused, reason } = await draftControl();
   if (paused) throw new ContentError(409, `Drafting is paused${reason ? `: ${reason}` : ""}. Nothing was saved. Stop here.`);
 }
+
+/* --------------------------------- Spending -------------------------------- */
+
+/**
+ * The owner's limit and prices for paid drafting, or null. While it is null no
+ * paid job can start and no paid work is handed out: only practice runs, which
+ * use no AI, still work. See ./budget for how it is written.
+ */
+export const paidRates = (): Rates | null => parseBudget(process.env.COURSE_DRAFT_BUDGET);
+
+const OFF = "Paid drafting is switched off: no spending limit has been set. Only a practice run can start.";
+const SPENT = "The job reached its spending limit";
 
 /* ---------------------------------- Jobs ---------------------------------- */
 
@@ -112,6 +125,8 @@ export const startSchema = z
       })
       .strict(),
     rehearsal: z.boolean().default(false),
+    /** A lower spending limit for this job, in millionths of a dollar. Never raises the owner's. */
+    budgetMicros: z.number().int().min(1).max(50_000_000).optional(),
   })
   .strict();
 
@@ -119,6 +134,8 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
   if (!actor.canReview) throw new ContentError(403, "Only a reviewer can start AI drafts.");
   const course = entry.edition.key as CourseKey;
   const { topicId, section, kind, brief, rehearsal } = input;
+  const rates = rehearsal ? PRACTICE_RATES : paidRates();
+  if (!rates) throw new ContentError(409, `${OFF} Nothing was saved.`);
   const plan = entry.associations.lessons.find((l) => l.topicId === topicId)?.sections.find((s) => s.id === section);
   const bank = questionBanks(course).find((b) => b.topicId === topicId);
   if (!plan || !bank) throw new ContentError(400, "Choose a lesson section.");
@@ -160,6 +177,7 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
     status: "running",
     steps: 0,
     maxSteps: skills.length * STEPS_PER_TASK,
+    budget: newBudget(rates, { limitMicros: input.budgetMicros, madeUp: rehearsal }),
     tasks: skills.map((skill, i) => ({
       id: String(i + 1),
       // Says nothing about the question, so nothing about the answer.
@@ -205,6 +223,9 @@ export async function retryTask(course: CourseKey, id: string, taskId: string, n
   refuseBacklog(await listItems(course));
   return changeJob(id, (job) => {
     if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
+    if (!job.rehearsal && !paidRates()) throw new ContentError(409, `${OFF} Nothing was changed.`);
+    // Trying again spends from the same limit. It is never topped up.
+    if (isSpent(job.budget)) throw new ContentError(409, "This job has reached its spending limit. Start a new one, or write it yourself.");
     return {
       ...job,
       status: "running",
@@ -241,6 +262,7 @@ export async function takeWork(
   const none = (message: string): Work => ({ work: "none", message });
   const control = await draftControl();
   if (control.paused) return none("Drafting is paused. Stop here.");
+  if (!rehearsal && !paidRates()) return none(`${OFF} Stop here.`);
   const jobs = await CourseDraftJob.find({ status: "running", rehearsal }).sort({ at: 1 }).lean<DraftJob[]>();
   for (const found of jobs) {
     const entry = staffCourse(found.course);
@@ -248,7 +270,7 @@ export async function takeWork(
     let taken = null as DraftTask | null;
     const job = await changeJob(found._id, (current) => {
       taken = null;
-      if (current.status !== "running") return current;
+      if (current.status !== "running" || isSpent(current.budget)) return current;
       const order = [...current.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
       taken = order.find((task) => (!only || task.state === only) && mayTake(task, run, now)) ?? null;
       if (!taken) return current;
@@ -310,7 +332,13 @@ async function describe(entry: CourseEntry, job: DraftJob, task: DraftTask): Pro
 
 /* ------------------------------ Handing it in ----------------------------- */
 
-const handed = { run: z.string(), jobId: z.string(), taskId: z.string() };
+/** What a run says it used for this step, when it knows. Left out, the site works the cost out from sizes. */
+const usage = z
+  .object({ inputTokens: z.number().int().min(0).max(5_000_000), outputTokens: z.number().int().min(0).max(5_000_000) })
+  .strict()
+  .optional()
+  .describe("Tokens this step used, if you know them. Leave out if you don't.");
+const handed = { run: z.string(), jobId: z.string(), taskId: z.string(), usage };
 export const draftSchema = z
   .object({ ...handed, body: z.record(z.string(), z.unknown()), note: words(500).min(1), source: words(300).min(1) })
   .strict();
@@ -337,8 +365,14 @@ function held(job: DraftJob, taskId: string, run: string, state: "draft" | "chec
   return task;
 }
 
-/** Records one step. A setback goes back to the drafter, or to a person after the last try. */
-function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTask>, setback?: string[]): DraftJob {
+type Spend = { run: string; work: "draft" | "check"; usage: Usage; reported: boolean };
+
+/**
+ * Records one step and what it cost. A setback goes back to the drafter, or to
+ * a person after the last try. At the step limit or the spending limit,
+ * whatever is unfinished is held for a person and nothing more is handed out.
+ */
+function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTask>, setback?: string[], spend?: Spend): DraftJob {
   const steps = job.steps + 1;
   const tries = task.tries + (setback ? 1 : 0);
   const next: DraftTask = {
@@ -350,25 +384,43 @@ function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTa
     ...(setback && { log: [...task.log, ...setback.map((message) => ({ at: now, message }))] }),
   };
   if (setback) next.state = tries >= MAX_TRIES ? "held" : "draft";
+  const budget = job.budget && spend ? charge(job.budget, { step: steps, at: now, taskId: task.id, ...spend }) : job.budget;
+  const spent = isSpent(budget);
   const out = steps >= job.maxSteps;
   return {
     ...job,
     steps,
+    ...(budget && { budget }),
     tasks: job.tasks.map((t) => {
       const current = t.id === task.id ? next : t;
-      return out && !settled(current)
-        ? { ...current, state: "held", lease: null, log: [...current.log, { at: now, message: "The job reached its step limit" }] }
+      return (out || spent) && !settled(current)
+        ? { ...current, state: "held", lease: null, log: [...current.log, { at: now, message: spent ? SPENT : "The job reached its step limit" }] }
         : current;
     }),
   };
 }
 
+/** What a step used: what the run reported, or else the size of what was sent and what came back. */
+function spendOf(run: string, work: "draft" | "check", reported: Usage | undefined, sent: unknown, received: unknown): Spend {
+  if (reported) return { run, work, usage: reported, reported: true };
+  const size = (value: unknown) => JSON.stringify(value ?? "").length;
+  return { run, work, usage: { inputTokens: tokensOf(size(sent)), outputTokens: tokensOf(size(received)) }, reported: false };
+}
+
+const limitMessage = (job: DraftJob, taskId: string) =>
+  job.tasks.find((t) => t.id === taskId)!.log.at(-1)?.message === SPENT
+    ? "The job reached its spending limit. Nothing more will be handed out. A person will take it from here. Stop here."
+    : "The job reached its step limit. A person will take it from here.";
+
 export type Outcome = { result: "sent_for_check" | "waiting_for_reviewer" | "needs_fixing" | "held"; fix?: string[]; message: string };
 
-const setbackOutcome = (job: DraftJob, taskId: string, fix: string[]): Outcome =>
-  job.tasks.find((t) => t.id === taskId)!.state === "held"
-    ? { result: "held", fix, message: "That was the last try. A person will take it from here. Take the next task." }
-    : { result: "needs_fixing", fix, message: "Take the next task to correct it." };
+const setbackOutcome = (job: DraftJob, taskId: string, fix: string[]): Outcome => {
+  const task = job.tasks.find((t) => t.id === taskId)!;
+  if (task.state !== "held") return { result: "needs_fixing", fix, message: "Take the next task to correct it." };
+  return task.log.at(-1)?.message === SPENT
+    ? { result: "held", fix, message: limitMessage(job, taskId) }
+    : { result: "held", fix, message: "That was the last try. A person will take it from here. Take the next task." };
+};
 
 async function draftProblems(entry: CourseEntry, job: DraftJob, task: DraftTask, raw: unknown): Promise<{ body?: Body; fix: string[] }> {
   const kind = job.kind === "notes" ? "section" : "question";
@@ -385,11 +437,13 @@ async function draftProblems(entry: CourseEntry, job: DraftJob, task: DraftTask,
   return { body, fix };
 }
 
-export async function handInDraft({ run, jobId, taskId, body: raw, note, source }: z.infer<typeof draftSchema>, now = new Date()): Promise<Outcome> {
+export async function handInDraft({ run, jobId, taskId, body: raw, note, source, usage: reported }: z.infer<typeof draftSchema>, now = new Date()): Promise<Outcome> {
   await refuseWhilePaused();
   const job = await readJob(jobId);
   const entry = staffCourse(job.course)!;
-  const { body, fix } = await draftProblems(entry, job, held(job, taskId, run, "draft"), raw);
+  const mine = held(job, taskId, run, "draft");
+  const { body, fix } = await draftProblems(entry, job, mine, raw);
+  const spend = spendOf(run, "draft", reported, await describe(entry, job, mine), { body: raw, note, source });
   const saved = await changeJob(jobId, (current) =>
     step(
       current,
@@ -397,12 +451,13 @@ export async function handInDraft({ run, jobId, taskId, body: raw, note, source 
       now,
       { writer: run, note, source, ...(body && { body }), ...(!fix.length && { state: "check" as const }) },
       fix.length ? fix : undefined,
+      spend,
     ),
   );
   if (fix.length) return setbackOutcome(saved, taskId, fix);
   const ended = saved.tasks.find((t) => t.id === taskId)!.state === "held";
   return ended
-    ? { result: "held", message: "The job reached its step limit. A person will take it from here." }
+    ? { result: "held", message: limitMessage(saved, taskId) }
     : { result: "sent_for_check", message: "Saved. A different run will solve it before a person sees it." };
 }
 
@@ -419,10 +474,11 @@ export function compareSolution(q: QuestionBody, { answer = {}, working, defensi
   return { blind: { by, answer: given, working, agrees: !fix.length, concerns }, fix };
 }
 
-export async function handInSolution({ run, jobId, taskId, ...solution }: z.infer<typeof solutionSchema>, now = new Date()): Promise<Outcome> {
+export async function handInSolution({ run, jobId, taskId, usage: reported, ...solution }: z.infer<typeof solutionSchema>, now = new Date()): Promise<Outcome> {
   await refuseWhilePaused();
   const job = await readJob(jobId);
   const task = held(job, taskId, run, "check");
+  const spend = spendOf(run, "check", reported, await describe(staffCourse(job.course)!, job, task), solution);
   if (task.writer === run) throw new ContentError(409, "A draft has to be checked by a different run.");
   const author = job.rehearsal ? REHEARSER : DRAFTER;
   const { working, mistakes, concerns } = solution;
@@ -436,7 +492,7 @@ export async function handInSolution({ run, jobId, taskId, ...solution }: z.infe
     if (blocked) fix.push(blocked);
   }
   const saved = await changeJob(jobId, (current) =>
-    step(current, held(current, taskId, run, "check"), now, { blind, ...(!fix.length && { state: "done" as const }) }, fix.length ? fix : undefined),
+    step(current, held(current, taskId, run, "check"), now, { blind, ...(!fix.length && { state: "done" as const }) }, fix.length ? fix : undefined, spend),
   );
   if (fix.length) return setbackOutcome(saved, taskId, fix);
   return { result: "waiting_for_reviewer", message: "It agrees. A Physics reviewer will decide whether students get it." };
