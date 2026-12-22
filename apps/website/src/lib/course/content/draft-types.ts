@@ -30,7 +30,11 @@ export type DraftTask = {
   skill?: string;
   state: TaskState;
   tries: number;
-  lease?: { run: string; until: Date } | null;
+  /**
+   * Which run holds this task, until when, and what was set aside from the job's limit for the step
+   * when it was handed out. A lease from before amounts were kept has none, and is counted at today's.
+   */
+  lease?: { run: string; until: Date; reserveMicros?: number } | null;
   /** The run that wrote it, which may never check it. */
   writer?: string;
   body?: Body;

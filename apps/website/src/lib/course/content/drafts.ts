@@ -17,7 +17,7 @@ import { UNITS, type UnitId } from "../practice/units";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import type { CourseEntry } from "../registry";
-import { charge, isClosed, isSpent, newBudget, parseBudget, PRACTICE_RATES, tokensOf, type Rates, type Usage } from "./budget";
+import { charge, isClosed, isSpent, lapse, newBudget, parseBudget, PRACTICE_RATES, readBudget, reserveOf, tokensOf, validRates, type Budget, type LapsedEntry, type Rates, type Usage } from "./budget";
 import { problems } from "./checks";
 import { MAX_QUESTIONS, MAX_TRIES, MAX_WAITING, STEPS_PER_TASK, type DraftControl, type DraftJob, type DraftTask } from "./draft-types";
 import { ContentError } from "./errors";
@@ -72,6 +72,54 @@ export const paidRates = (): Rates | null => parseBudget(process.env.COURSE_DRAF
 const OFF = "Paid drafting is switched off: no spending limit has been set. Only a practice run can start.";
 const SPENT = "The job reached its spending limit";
 const NO_LIMIT = "The job has no spending limit on record, so it can take no more work";
+const DAMAGED = "The job’s spending record is incomplete or damaged, so it can take no more work";
+
+/**
+ * The job's budget, if it can be counted against: every part there and
+ * adding up (see `readBudget`), and of the same kind as the job. A paid job
+ * carrying made-up prices, or a practice run carrying real ones, is damaged.
+ * Read afresh from what is stored every time work is started, restarted,
+ * handed out or charged.
+ */
+const usable = (job: Pick<DraftJob, "budget" | "rehearsal">): Budget | null => {
+  const budget = readBudget(job.budget);
+  return budget && budget.madeUp === !!job.rehearsal ? budget : null;
+};
+
+/**
+ * The owner's present limit for a paid job, which a job's own limit never
+ * exceeds even if the owner lowered it after the job began. Nought when paid
+ * drafting has been switched off, which closes every paid job. A practice run
+ * has no owner's limit.
+ */
+const capOf = (job: Pick<DraftJob, "rehearsal">): number | null => (job.rehearsal ? null : (paidRates()?.limitMicros ?? 0));
+
+/** What was set aside for the step a run holds. */
+const reserveOfLease = (lease: NonNullable<DraftTask["lease"]>, budget: Budget) =>
+  typeof lease.reserveMicros === "number" && Number.isSafeInteger(lease.reserveMicros) && lease.reserveMicros > 0 ? lease.reserveMicros : reserveOf(budget);
+
+/** Everything set aside for work that is out with a run, other than one task's own. A lease that has run out still counts until the task is taken again: its run may yet hand in. */
+const reserved = (job: DraftJob, budget: Budget, except?: string) =>
+  job.tasks.reduce((sum, t) => (t.lease && !settled(t) && t.id !== except ? sum + reserveOfLease(t.lease, budget) : sum), 0);
+
+/** Counts what was set aside for a task whose run will never hand it in. */
+const lapseTask = (budget: Budget, task: DraftTask, now: Date, why: LapsedEntry["why"]): Budget =>
+  task.lease ? lapse(budget, { at: now, run: task.lease.run, taskId: task.id, work: task.state === "check" ? "check" : "draft", micros: reserveOfLease(task.lease, budget), why }) : budget;
+
+/**
+ * Holds everything unfinished for a person. Work still out with a run is
+ * counted at what was set aside for it, because that run's hand-in will now
+ * be refused and what it spent would otherwise appear nowhere.
+ */
+function holdAll(job: DraftJob, budget: Budget | null, now: Date, message: string, skip?: string): DraftJob {
+  let counted = budget;
+  const tasks = job.tasks.map((task) => {
+    if (settled(task)) return task;
+    if (counted && task.lease && task.id !== skip) counted = lapseTask(counted, task, now, "stopped");
+    return { ...task, state: "held" as const, lease: null, log: [...task.log, { at: now, message }] };
+  });
+  return { ...job, ...(counted && { budget: counted }), tasks };
+}
 
 /* ---------------------------------- Jobs ---------------------------------- */
 
@@ -137,6 +185,8 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
   const { topicId, section, kind, brief, rehearsal } = input;
   const rates = rehearsal ? PRACTICE_RATES : paidRates();
   if (!rates) throw new ContentError(409, `${OFF} Nothing was saved.`);
+  const budget = validRates(rates) ? readBudget(newBudget(rates, { limitMicros: input.budgetMicros, madeUp: rehearsal })) : null;
+  if (!budget) throw new ContentError(409, "The spending limit or prices aren’t usable, so no job was started. Nothing was saved.");
   const plan = entry.associations.lessons.find((l) => l.topicId === topicId)?.sections.find((s) => s.id === section);
   const bank = questionBanks(course).find((b) => b.topicId === topicId);
   if (!plan || !bank) throw new ContentError(400, "Choose a lesson section.");
@@ -178,7 +228,7 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
     status: "running",
     steps: 0,
     maxSteps: skills.length * STEPS_PER_TASK,
-    budget: newBudget(rates, { limitMicros: input.budgetMicros, madeUp: rehearsal }),
+    budget,
     tasks: skills.map((skill, i) => ({
       id: String(i + 1),
       // Says nothing about the question, so nothing about the answer.
@@ -209,8 +259,12 @@ export const cancelJob = (course: string, id: string, now = new Date()) =>
   changeJob(id, (job) => {
     if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
     if (job.status !== "running") throw new ContentError(409, "This job has already ended.");
+    // Work a run still holds is counted at what was set aside: its hand-in will be refused from here on.
+    let budget = usable(job);
+    for (const task of job.tasks) if (budget && task.lease && !settled(task)) budget = lapseTask(budget, task, now, "cancelled");
     return {
       ...job,
+      ...(budget && { budget }),
       status: "cancelled",
       endedAt: now,
       tasks: job.tasks.map((task) => (settled(task) ? task : { ...task, state: "cancelled", lease: null })),
@@ -227,7 +281,9 @@ export async function retryTask(course: CourseKey, id: string, taskId: string, n
     if (!job.rehearsal && !paidRates()) throw new ContentError(409, `${OFF} Nothing was changed.`);
     // Trying again spends from the same limit. It is never topped up.
     if (!job.budget) throw new ContentError(409, "This job has no spending limit on record, so it can’t be restarted. Start a new one, or write it yourself.");
-    if (isSpent(job.budget)) throw new ContentError(409, "This job has reached its spending limit. Start a new one, or write it yourself.");
+    const budget = usable(job);
+    if (!budget) throw new ContentError(409, "This job’s spending record is incomplete or damaged, so it can’t be restarted. Start a new one, or write it yourself.");
+    if (isClosed(budget, reserved(job, budget), capOf(job))) throw new ContentError(409, "This job has reached its spending limit. Start a new one, or write it yourself.");
     return {
       ...job,
       status: "running",
@@ -266,22 +322,39 @@ export async function takeWork(
   if (control.paused) return none("Drafting is paused. Stop here.");
   if (!rehearsal && !paidRates()) return none(`${OFF} Stop here.`);
   const jobs = await CourseDraftJob.find({ status: "running", rehearsal }).sort({ at: 1 }).lean<DraftJob[]>();
+  let waiting = false;
   for (const found of jobs) {
     const entry = staffCourse(found.course);
     if (!entry) continue;
     let taken = null as DraftTask | null;
     const job = await changeJob(found._id, (current) => {
       taken = null;
-      // No budget on record is closed, the same as a spent one: nothing runs unmetered.
-      if (current.status !== "running" || isClosed(current.budget)) return current;
+      waiting = false;
+      // No budget on record, or one that isn't whole, is closed, the same as a spent one: nothing runs unmetered.
+      const budget = usable(current);
+      const cap = capOf(current);
+      if (current.status !== "running" || !budget || isSpent(budget, cap)) return current;
       const order = [...current.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
-      taken = order.find((task) => (!only || task.state === only) && mayTake(task, run, now)) ?? null;
-      if (!taken) return current;
-      const lease = { run, until: new Date(now.getTime() + LEASE_MINUTES * 60_000) };
-      return { ...current, tasks: current.tasks.map((t) => (t.id === taken?.id ? { ...t, lease } : t)) };
+      for (const task of order) {
+        if ((only && task.state !== only) || !mayTake(task, run, now)) continue;
+        // Another run held this and its time ran out. What it spent is unknown, so what was set aside for it is counted.
+        const lapsing = !!task.lease && task.lease.run !== run;
+        const counted = lapsing ? lapseTask(budget, task, now, "expired") : budget;
+        if (lapsing && isSpent(counted, cap)) return holdAll(current, counted, now, SPENT, task.id);
+        // Spending so far and the work other runs hold must leave room, or several runs would each take "the last step".
+        if (isClosed(counted, reserved(current, counted, task.id), cap)) {
+          waiting = true;
+          continue;
+        }
+        taken = task;
+        const lease = { run, until: new Date(now.getTime() + LEASE_MINUTES * 60_000), reserveMicros: reserveOf(counted) };
+        return { ...current, budget: counted, tasks: current.tasks.map((t) => (t.id === task.id ? { ...t, lease } : t)) };
+      }
+      return current;
     });
     if (taken) return describe(entry, job, taken);
   }
+  if (waiting) return none("Nothing to take yet. The rest of this job’s spending limit is set aside for work other runs are holding. Try again when they have handed in.");
   return none("Nothing to do. If a draft still needs checking, a different run has to check it.");
 }
 
@@ -387,20 +460,14 @@ function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTa
     ...(setback && { log: [...task.log, ...setback.map((message) => ({ at: now, message }))] }),
   };
   if (setback) next.state = tries >= MAX_TRIES ? "held" : "draft";
-  const budget = job.budget && spend ? charge(job.budget, { step: steps, at: now, taskId: task.id, ...spend }) : job.budget;
-  const spent = isClosed(budget);
+  // Read from what is stored, never taken on trust: a budget that isn't whole is not charged, and stops the job.
+  const valid = usable(job);
+  const budget = valid && spend ? charge(valid, { step: steps, at: now, taskId: task.id, ...spend }) : valid;
+  const spent = !budget || isSpent(budget, capOf(job));
   const out = steps >= job.maxSteps;
-  return {
-    ...job,
-    steps,
-    ...(budget && { budget }),
-    tasks: job.tasks.map((t) => {
-      const current = t.id === task.id ? next : t;
-      return (out || spent) && !settled(current)
-        ? { ...current, state: "held", lease: null, log: [...current.log, { at: now, message: !budget ? NO_LIMIT : spent ? SPENT : "The job reached its step limit" }] }
-        : current;
-    }),
-  };
+  const moved: DraftJob = { ...job, steps, ...(budget && { budget }), tasks: job.tasks.map((t) => (t.id === task.id ? next : t)) };
+  if (!out && !spent) return moved;
+  return holdAll(moved, budget, now, !job.budget ? NO_LIMIT : !budget ? DAMAGED : spent ? SPENT : "The job reached its step limit", task.id);
 }
 
 /** What a step used: what the run reported, or else the size of what was sent and what came back. */
@@ -415,6 +482,8 @@ const limitMessage = (job: DraftJob, taskId: string) =>
     ? "The job reached its spending limit. Nothing more will be handed out. A person will take it from here. Stop here."
     : job.tasks.find((t) => t.id === taskId)!.log.at(-1)?.message === NO_LIMIT
       ? "The job has no spending limit on record. Nothing more will be handed out. A person will take it from here. Stop here."
+      : job.tasks.find((t) => t.id === taskId)!.log.at(-1)?.message === DAMAGED
+        ? "The job’s spending record is incomplete or damaged. Nothing more will be handed out. A person will take it from here. Stop here."
       : "The job reached its step limit. A person will take it from here.";
 
 export type Outcome = { result: "sent_for_check" | "waiting_for_reviewer" | "needs_fixing" | "held"; fix?: string[]; message: string };
