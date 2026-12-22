@@ -34,12 +34,12 @@ export default function SaveSection({
         type="button"
         aria-pressed={saved}
         aria-label={label}
-        title={saved ? "Remove from saved sections" : owner ? "Save this section" : "Save on this device"}
+        title={saved ? "Remove from saved sections" : owner ? "Save this section" : "Save in this browser"}
         onClick={() => {
           const ok = toggle({ course, topicId, section, revision, title: sectionTitle, lesson: lessonTitle });
           if (!ok) return;
           if (saved) toast("Removed from your saved sections.");
-          else toast.success("Saved. Find it on your dashboard.", { action: { label: "Open", onClick: () => router.push("/dashboard#saved") } });
+          else toast.success(owner ? "Saved. Find it on your dashboard." : "Saved in this browser. Find it on your dashboard.", { action: { label: "Open", onClick: () => router.push("/dashboard#saved") } });
         }}
         className={
           "grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sky-50 hover:text-sky-700 " +

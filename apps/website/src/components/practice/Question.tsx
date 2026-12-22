@@ -227,7 +227,7 @@ export default function Question({
               </div>
             )}
             {!review && !feedback.correct && feedback.later && (
-              <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow{owner ? "" : ", on this device"}.</p>
+              <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow{owner ? "" : ", in this browser"}.</p>
             )}
             <Link
               href={feedback.explain.href}

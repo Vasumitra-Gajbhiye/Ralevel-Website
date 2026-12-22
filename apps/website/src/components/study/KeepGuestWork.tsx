@@ -24,7 +24,7 @@ const describe = ({ answers, read, saved }: GuestWork) =>
 export default function KeepGuestWork({ className = "" }: { className?: string }) {
   const { owner, ready, sync } = useStudy();
   const [work, setWork] = useState<GuestWork | null>(null);
-  const [state, setState] = useState<"ask" | "adding" | "added" | "partly" | "failed">("ask");
+  const [state, setState] = useState<"ask" | "adding" | "added" | "partly" | "failed" | "left">("ask");
   useEffect(() => {
     if (!ready || !owner) return;
     const found = guestWork();
@@ -56,18 +56,21 @@ export default function KeepGuestWork({ className = "" }: { className?: string }
       <p role="status" className="min-w-0 flex-1 basis-72 text-sm leading-relaxed text-slate-700">
         {state === "added" ? (
           "Added to your account."
+        ) : state === "left" ? (
+          // Said once, so it isn't taken for lost.
+          "Left where it is. It’s still in this browser, and you’ll see it when you’re signed out."
         ) : state === "partly" ? (
-          "Some of this couldn’t be added to your account. It’s still on this device, and you’ll see it when you’re signed out."
+          "Some of this couldn’t be added to your account. It’s still in this browser, and you’ll see it when you’re signed out."
         ) : state === "failed" ? (
-          "Couldn’t reach your account. Everything is still on this device, and we’ll keep trying."
+          "Couldn’t reach your account. Everything is still in this browser, and we’ll keep trying."
         ) : (
           <>
-            <span className="font-semibold text-slate-900">Is this yours?</span> Before you signed in, this device had{" "}
-            {describe(work)}.
+            <span className="font-semibold text-slate-900">Is this yours?</span> Before you signed in, this browser had{" "}
+            {describe(work)}. It stays here, and out of your account, unless you add it.
           </>
         )}
       </p>
-      {state === "added" || state === "partly" ? null : (
+      {state === "added" || state === "partly" || state === "left" ? null : (
         <div className="flex flex-wrap items-center gap-x-5">
           <button
             type="button"
@@ -82,7 +85,7 @@ export default function KeepGuestWork({ className = "" }: { className?: string }
               type="button"
               onClick={() => {
                 leaveWork(owner, work);
-                setWork(null);
+                setState("left");
               }}
               className="min-h-11 text-sm font-medium text-sky-700 hover:underline"
             >
