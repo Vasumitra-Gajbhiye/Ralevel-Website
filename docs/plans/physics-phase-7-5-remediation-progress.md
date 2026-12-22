@@ -26,7 +26,7 @@ Status is one of: done, part (with what is left), human (cannot be done without 
 | 5 | Measurement | A08 | done for the report. human for the study | Owner approves how codes are matched to consented sheets. Voluntary versus scheduled return is recorded by the observer, not the site |
 | 6 | Discovery, usability, identity, recovery | A05–A07, A11–A13, A16, A19, A20 | part | Done: guest-only mode, results link, checks at 1440, 390 and 320 in Chromium. Not done: a real phone, native zoom, a screen reader, the signed-in A/B matrix, every paper filter and round trip |
 | 7 | Reliability and cost | A14, A15, A17 | part | Done: text cache, unbudgeted jobs, the dead cache script marked. Not done: larger history benchmarks, cache freshness across processes, narrowing the broad refresh |
-| 8 | Production regressions and documents | all | part | Done: errata in five documents, pilot-off check, full suites. Not done here: a local production build (the pull request's own image check stands in for it) and analytics rewrites with dummy tokens |
+| 8 | Production regressions and documents | all | part | Done: errata in five documents, pilot-off check, a local production build, full suites. Not done here: analytics rewrites with dummy tokens. The repository's typecheck and image checks did not run on this pull request, because they run only for pull requests aimed at `main` |
 
 ## A01 to A20
 
@@ -102,5 +102,5 @@ Found while doing this work, beyond the audit's list.
 - **The import offer is unchanged.** It asks before moving anything, which is the designed behaviour. Whether a second safeguard is wanted is the owner's (decision 12).
 - **No signed-in browser run.** That needs the owner's test accounts. Nothing here mocks the sign-in service or claims to show how it behaves.
 - **No phone, tablet, screen reader or native zoom.**
-- **No local production build.** The pull request's image check covers the build. The pilot-off check was run against a development server with the switch unset.
+- **No Windows typecheck or container build.** Those run only for pull requests aimed at `main`. A production build was run locally instead, with the pilot off.
 - **No larger benchmarks, no index, no schema change.**
