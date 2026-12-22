@@ -27,6 +27,10 @@ Added by phase. Nothing here is decided.
 | A02, phase 7.5.3 | Are the five lesson sections and 50 questions correct, in scope for the 2025–2027 syllabus, and marked correctly? | Waiting | |
 | A09, phase 7.5.3 | Do the "derive" and "describe an experiment" objectives need a written answer before the choices are shown? | Waiting | |
 | A18, phase 7.5.3 | Are the opening reversal question and the free-fall apex explanation stated with the right limits? | Waiting | |
+| A10, phase 7.5.3a | 2.1.2 has no quick revision statement about sketching a motion as a graph. What should a student be able to recall for "represent motion with graphs"? | Waiting | |
+| A10, phase 7.5.3a | The question kept back for 2.1.3 (drone) is the lesson's question (robot) with the graph mirrored and new numbers. Is that a fair later-day check, or should it ask for different reasoning? | Waiting | |
+| A10, phase 7.5.3a | 2.1.5 and 2.1.3 share one worked example. Does one example serve both points, or does 2.1.5 need its own? If it serves both, record the reason on the section's review page | Waiting | |
+| A10, phase 7.5.3a | Who is the reviewer? The site counts any head or admin who didn't write a version. It can't tell whether they teach Physics | Waiting on the owner | |
 
 ## Proposed marking policy for typed numbers (not signed)
 
@@ -92,6 +96,32 @@ Revision 1 of each question keeps its old "right within a range" rule, so a set 
 | Marking policy agreed by | Qualification | Date | Revision of each question it applies to | Changes asked for |
 |---|---|---|---|---|
 | Not signed | | | | |
+
+## How the review is carried out
+
+From the plan, section 7.5.3 item 2. Written for the reviewer. Nothing here has been done yet.
+
+1. Work from the Cambridge 9702 syllabus for 2025 to 2027, section 2.1, and the update notice the [audit](physics-phase-7-audit.md) links.
+2. **Solve each of the 50 questions without looking at its key.** Then compare with the stored answer: units, signs, whether each wrong choice is a mistake a student would really make, the conditions stated, other valid methods, and the worked values.
+3. Read each of the five sections as a student would on a phone. Check the graphs, the table that stands in for each graph, and the glossary terms.
+4. For each item, decide on its review page: approve, or send back with a reason. The site records your account, the time and the exact revision.
+5. Record here the source you checked against, your reason where you changed something, and the active minutes you spent. The site adds up time on its own, but only you know what was active.
+
+What the site's words mean:
+
+| The site says | It means | It does not mean |
+|---|---|---|
+| Written | Every part a point needs exists as a draft | Anyone has read it |
+| Reviewed | Every part was approved, or separately checked, by an account that didn't write that version | That the account belongs to a teacher |
+| Pilot ready | Reviewed, with nothing being edited, hidden or reported | That students have used it |
+| "Record my own check" | A second person confirms the exact version students get, when its writer approved it | A second opinion on an older version. A new edit needs a new check |
+| "Counted twice" | A question looks like another, or an example or statement was already counted for an earlier point | That it is wrong. A reviewer who wrote neither can record why both should count |
+
+A check made by the site itself (a validation that ran, a run ID, an AI draft's own notes) is never a review.
+
+| Section or question | Revision | Decision | Source checked against | Reason | Active minutes | By, date |
+|---|---|---|---|---|---|---|
+| None reviewed | | | | | | |
 
 ## How to review with the rehearsal
 

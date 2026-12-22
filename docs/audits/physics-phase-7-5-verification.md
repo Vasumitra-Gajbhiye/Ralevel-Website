@@ -250,3 +250,96 @@ Failures at the end: none.
 - A physical phone keyboard, Safari or Firefox.
 - A measured ("read from a graph") question end to end with real content. None exists yet.
 
+## 7.5.3a · Review controls
+
+Run on 22 December 2026, on the branch stacked on 7.5.2. Same computer and services as above. This part builds what a review is recorded with. It reviews nothing, and nothing below is an academic approval.
+
+### A10 reproduced first
+
+Before the change, coverage counted items. Its own test expected the first drafts of 2.1 to be "9 of 9 ready" once one account approved everything. It did not ask who wrote what was approved, whether a point had a quick revision statement, or whether two questions were one question with new numbers.
+
+### What the plan asked for, and where the proof is
+
+| Asked for | Result | Proof |
+|---|---|---|
+| Tell "written", "reviewed" and "pilot ready" apart | Done. Each syllabus point has one level, and a list of what stands between it and the next | `content/coverage.ts`. `coverage.test.ts`, 21 tests |
+| Each point tied to its explanation, example or figure, exact quick statement, question in the lesson, two different ordinary questions and one kept back | Done. The quick statement is new: the edition names words that one statement must contain, and the statement found is shown to the reviewer | `editions/physics-9702-2025-2027.ts`, `coverage.ts` |
+| Don't count a shared asset twice without a reviewer's reason | Done. A block or statement already counted for an earlier point, and a question that is another in different clothes, are "counted twice" and don't count. A reviewer who wrote neither can record why they differ, in 20 characters or more | `content/alike.ts`, `workflow.ts` `addNote`. `coverage.test.ts`, `workflow.test.ts` |
+| A second reviewer when the approver wrote the revision, or an independent, version-linked check | Done. An approval by the writer is recorded and doesn't count. It counts when someone else approves, or records their own check of the exact version students get. The writer can't vouch for their own version | `content/types.ts` `independentlyReviewed`, `workflow.ts`. `workflow.test.ts`, 14 new tests |
+| An edit or a withdrawal ends readiness | Done. A check belongs to one revision number, so a new revision is unchecked, and the old check stays in the history. An edit in progress, a hidden item and an open student report each block "pilot ready" | `coverage.test.ts`, `workflow.test.ts` |
+| Keep restore history | Done. A restored version is traced back to who wrote and checked the original | `workflow.test.ts`: "follows a restored version back…" |
+| The pilot decision uses it | Done. The pilot gate counts points that are pilot ready, and its label reads "Every syllabus point is reviewed by someone who didn't write it" | `course/pilot-study-server.ts`, `pilot-study.ts`. `pilot-study.test.ts`, `pilot-study.db.test.ts` |
+| Through the staff routes, for a signed-in reviewer | Done in the database suite, with test accounts in the test database | `staff-routes.db.test.ts`, 3 new tests |
+
+The five tests the plan names:
+
+| Test asked for | Test |
+|---|---|
+| A missing quick statement | `coverage.test.ts`: "a quick statement that is missing", "…that was reworded away" |
+| A duplicate reskin | "a kept-back question that is another one in different clothes", "two practice questions that are one question with new numbers" |
+| Self-only approval | `coverage.test.ts`: "an approval by whoever wrote it". `workflow.test.ts`: "doesn't count an approval by its own writer" |
+| A stale note | `workflow.test.ts`: "goes stale with the version it was about", "stops counting when the text changes, and the old check stays in the record" |
+| A hidden question | `coverage.test.ts`: "a hidden question" |
+
+### What the controls found in the first drafts
+
+Run on the real 2.1 content, they report three gaps that the old count passed. None is fixed in this part. Each is a question in the [teacher review](physics-phase-7-5-teacher-review.md), and 7.5.3b drafts answers to the first two.
+
+| Point | Gap |
+|---|---|
+| 2.1.2 Represent motion with graphs | No quick revision statement is about drawing or sketching a motion as a graph |
+| 2.1.3 Displacement from the area under a velocity–time graph | The question kept back (drone) is the lesson's own question (robot) with the graph mirrored and new numbers |
+| 2.1.5 Acceleration from the gradient of a velocity–time graph | Its worked example is the one already counted for 2.1.3 |
+
+With every draft approved by one reviewer who wrote none of them, the count would be 9 points, 8 written, 6 reviewed, 6 pilot ready. With nothing approved, as now, it is 8 written and none reviewed.
+
+The rehearsal preflight now reports this on every run:
+
+```
+NOTE  Syllabus points ready for a pilot
+      0 of 9 ready for a pilot. 0 reviewed, 8 written.
+      Not all written: 2.1.2 (Quick revision statement: missing)
+      Counted twice: 2.1.3 (p21-drone looks like p21-robot. …)
+      Counted twice: 2.1.5 (Already counted for 2.1.3. …)
+…
+Nothing failed, 18 passed, 5 to read.
+```
+
+Seeding twice with `--reset` still gives fingerprint 802df5decd818da1: this part changes no lesson or question.
+
+### Screenshots
+
+In [phase7-5](phase7-5/). **These are the staff components rendered from the real 2.1 content with the site's own stylesheet, not the signed-in staff pages.** Those pages need a real sign-in, and none was used. Headless Chromium, not a physical device.
+
+| File | Shows |
+|---|---|
+| [coverage-first-drafts-1024.png](phase7-5/coverage-first-drafts-1024.png) | The coverage list for the first drafts: every point "written", none reviewed |
+| [coverage-gaps-and-blockers-1024.png](phase7-5/coverage-gaps-and-blockers-1024.png) | The same after one reviewer approves everything: the three gaps, and what blocks each point |
+| [coverage-gaps-and-blockers-390.png](phase7-5/coverage-gaps-and-blockers-390.png) | The same at 390 wide |
+| [who-checked-self-approved-390.png](phase7-5/who-checked-self-approved-390.png) | "Who has checked this version" when only the writer has approved it |
+
+### Automated checks after the change
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | Passed |
+| `pnpm typecheck` (no development server running) | Passed, website and bot |
+| `pnpm test` | Passed. Website 1,475 passed and 398 skipped, 98 files passed and 22 skipped. Bot 8 passed |
+| Database suite | Passed. 1,873 of 1,873 in 120 files |
+| Secret scan (ggshield) on every commit | No secrets found |
+| CI on the 7.5.2 pull request (#63) | 4 of 4 passed |
+
+New tests: 36. **Existing tests that were changed, and why.**
+
+- `coverage.test.ts`: rewritten. It read one `ready` flag, which no longer exists, and expected "9 of 9" for the first drafts. That expectation was the audit's finding, so it is replaced by the three gaps above.
+- `pilot-study.test.ts`, `pilot-study.db.test.ts`: the gate's label changed to say who must have reviewed.
+- Rehearsal `checks.test.ts`: the list of notes a clean rehearsal prints gained "points".
+
+Failures at the end: none.
+
+### Not tested
+
+- The staff coverage page, the item page and the two new buttons in a browser. They need a signed-in staff account. Their logic is tested through the routes, and the components are rendered in tests.
+- Any real review. No reviewer has used these controls.
+- Whether the look-alike check would catch a reskin that is both reworded and redrawn. It caught the one pair in the 50 that it should and flagged no other.
+
