@@ -21,6 +21,7 @@ vi.mock("../useNotebook", () => ({
 }));
 
 import GuestNote, { GUEST_NOTE } from "@/components/study/GuestNote";
+import SubjectEvidence from "@/components/study/SubjectEvidence";
 import type { Notebook, NotebookItem } from "@/lib/course/practice/notebook-types";
 import { newSession, recordAttempt, type PracticeSession } from "@/lib/course/practice/session";
 import type { Feedback } from "@/lib/course/practice/types";
@@ -277,5 +278,16 @@ describe("the next step after a set", () => {
     const mine = text(render([["q1", "tangent", "tangents", false]]).html);
     expect(mine).toContain("Saved to your account.");
     expect(mine).not.toContain(GUEST_NOTE.stays);
+  });
+});
+
+describe("what the dashboard says a student has read", () => {
+  const said = (read: number, lessons: number) => text(renderToStaticMarkup(createElement(SubjectEvidence, { read, lessons, notebook: null })));
+
+  // The pilot has one lesson written for it. Until 7.5.5 the count was out of every published topic.
+  it("counts the lessons it was given, in words that fit one", () => {
+    expect(said(1, 1)).toBe("1 of 1 lesson marked read");
+    expect(said(2, 5)).toBe("2 of 5 lessons marked read");
+    expect(said(0, 1)).toBe("");
   });
 });
