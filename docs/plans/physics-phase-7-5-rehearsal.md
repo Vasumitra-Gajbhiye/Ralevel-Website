@@ -24,7 +24,7 @@ Then, in each participant's own browser profile, open `http://localhost:3217/pra
 - A failed preflight names what is missing and the command that puts it back. It never opens an empty course silently.
 - With the pilot switch off, `pnpm pilot:preflight --db ralevel_pilot --url <site> --expect-off` checks that the site serves only its ordinary pages.
 
-Seed before starting the site. The site remembers course pages for a day, so records added after it started are not shown until it is restarted with `pnpm pilot:dev`.
+Seed before starting the site. The site remembers older topic records for an hour (a day before Phase 7.5.6b), so records added after it started may not show at once. Restart it with `pnpm pilot:dev`, or have a signed-in member of course staff press "Refresh student pages now" at the foot of the course review page. Lessons and questions reviewed in the site show at once and need neither.
 
 ## What the fixture holds
 
@@ -111,4 +111,4 @@ These are the owner's decisions. Nothing here makes them, and no student is to b
 - Any index creation, migration or clean-up on the development or production database. This phase does none. The seed builds indexes only inside the disposable database it creates.
 - A staff account in the rehearsal database, so the student-test page can be opened. `pnpm dev:grant-role` only works on `ralevel_dev`. It needs a real sign-in with a team test account.
 - Changing what production reports about people (see the open decisions in the [progress tracker](physics-phase-7-5-progress.md)).
-- Turning on paid AI drafting. It stays off.
+- Turning on paid AI drafting. It stays off: nothing here sets `COURSE_DRAFT_BUDGET`, and without it the site starts no paid job and hands out no paid work. A practice run still works and spends nothing.

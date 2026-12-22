@@ -958,3 +958,215 @@ Nothing a student sees changed in this phase, so there is nothing else to show.
 - **Whether a set was abandoned or is still open.** A started set with no completion is both.
 - **Which syllabus years a lesson was read under.** Practice events say. Lesson events do not.
 - A physical phone. Touch and scroll are listened for, and were tried only in desktop Chromium.
+
+## 7.5.6b · Reliability and regression
+
+Findings A14, A15 and A17, and the plan's regression list. Two faults that no finding names were met on the way and are fixed here: hiding a draft left the newer draft in front of students, and a link tapped in a lesson could be lost while the reader scrolled. Each was reproduced before it was changed.
+
+Nothing in this phase spent money, called an AI, or touched a database other than the two local test ones.
+
+### Reproduced before any change
+
+| Finding | What the unchanged site did | How it was shown |
+|---|---|---|
+| A14 | Building a course read the full text of every revision of every stored item, including edits no student can be given. One approval made it read all of them again. Every request also read every revision's details, text aside | `live.db.test.ts`: "measures the old read against the new, as the history grows". The old read is kept in the test and run against the same records |
+| A15 | Course pages remembered an older topic record for 86,400 seconds, and search for 3,600. The two could disagree for 23 hours. Nothing in the site ever dropped the older records' tag. The script meant for that, `scripts/invalidate-cache.ts`, cannot work: the call it makes is refused outside the running server | `surfaces.db.test.ts`: "is remembered everywhere after it is unpublished, because nothing told the site". `cache.test.ts`: "is refused outside a request to the running server" |
+| A17 | A drafting job had no limit and no cost. `draft-types.ts` and `drafts.ts` held no field for either | Read in code, as the audit did. Before the change the new tests could not be written: there was nothing to assert on |
+| Hiding a draft (new) | An item whose two newest versions are both first drafts written in the code was hidden by its older one. Staff saw "Hidden". Students were still given the newer one. This is every one of the 22 typed-number questions since 7.5.2 and every lesson section since 7.5.3b | With the fix taken out, three tests in `build.test.ts` and one in `surfaces.db.test.ts` fail |
+| A lost tap (new) | In a lesson, a link tapped just before the reader scrolled past a section heading did nothing. The lesson writes the section into the address as it is read, the framework treats that as a navigation of its own, and a navigation of its own cancels the one still loading. On a quick connection the gap is too short to meet. With the next page delayed by 1.5 seconds it happened every time | `race56.mjs`, before the fix: 2 of 4. The two without scrolling arrived. The two with scrolling stayed on the lesson |
+
+### A14 · What a course read costs
+
+`lib/course/content/live.ts` now makes two narrow reads where it made one wide one.
+
+- **On every request:** each item's place, approvals and hidden list, and for each revision a student could be given, its number, date and origin. No text. Revisions written by a person or an AI that are not approved are left out altogether.
+- **Only when something is missing:** the text of exactly the revisions being served that it does not already hold.
+
+It holds up to 2,000 texts. Past that it lets go of all of them and reads the served ones again, so the limit cannot leave a course half built.
+
+Measured on the local test database, with the pilot's 56 stored items and 82 served revisions. "Edits" is how many unapproved edits each item carries.
+
+| Edits per item | Old: revisions read | Old: kB | New, nothing held: revisions | New: kB | New, already held |
+|---|---|---|---|---|---|
+| 0 | 82 | 205 | 82 | 194 | 0 |
+| 5 | 362 | 865 | 82 | 194 | 0 |
+| 20 | 1,202 | 2,848 | 82 | 194 | 0 |
+| 80 | 4,562 | 10,779 | 82 | 194 | 0 |
+
+| | Old | New |
+|---|---|---|
+| Read on every request, as edits per item go 0 → 80 | 14 → 249 kB | 14 kB throughout |
+| After one approval, with 80 edits per item | 4,563 revisions, 10,780 kB | 1 revision, 1.4 kB |
+| After a restore | Everything again | 1 revision |
+
+Times were 2 to 40 ms for the old read and 2 to 15 ms for the new, on one computer with the database beside it. They say nothing about a hosted database. The counts and sizes are the finding.
+
+Production is given no first draft however the read is narrowed: "gives production no first draft, however the read is narrowed".
+
+**Saving an answer and opening the notebook** (`lib/course/practice/record.ts`) were measured and not changed. The count is the database's own, from its profiler.
+
+| One student's saved answers | Saving one answer examines | Opening the notebook examines |
+|---|---|---|
+| 50 | 10 records | 107 |
+| 500 | 82 | 1,043 |
+| 5,000 | 790 | 10,397 |
+
+Saving an answer reads that student's answers on that one idea, about twice. The notebook goes through that student's whole course twice. Neither ever reads another student's rows. At the 5,000 mark both took under 20 ms here. A pilot student will have tens of answers, so this is bounded and left alone. An index on student, course, question and time would remove most of it. Adding one changes a production database, so it is the owner's to approve and is not done.
+
+### A15 · What students see after a record changes
+
+Two kinds of record feed a course page, and they were always different.
+
+**Lessons and questions reviewed in the site** were already dropped from memory the moment they changed. That is now tested across every place a student can meet them.
+
+**Older topic records**, changed by scripts outside the site, were the finding.
+
+What changed:
+
+- Every course read keeps an older topic record for one hour, as search always did. It was a day (`lib/course/cache.ts`, one constant used by `server.ts` and `catalogue.ts`). Search and the course page can no longer disagree.
+- A course's pages are filed under two tags: the course's own, and the one the older records were always meant to be dropped by.
+- Staff get one quiet button at the foot of the course review page, "Refresh student pages now". It drops both tags. It changes no record. It exists only while the pilot is on, needs course staff access, and refuses a request from another site.
+
+| | Before | After |
+|---|---|---|
+| A reviewed section or question is withdrawn | Gone at once from the lesson. Not tested elsewhere | Gone at once from the lesson, the course page, the chapter, search, practice and its own address. Back at once when shown again |
+| An approved question | Counted at once | Counted at once everywhere, and not counted once withdrawn |
+| A restored version | At once | At once |
+| An older record unpublished by a script, staff do nothing | Search within the hour. Course page within the day | Search and course together within the hour. The lesson's own address within the day (see below) |
+| The same, and staff press Refresh | No such control. The script fails | Gone from every place at once |
+| One course changes | | Only that course's pages are dropped |
+
+**Left alone, and why.** The lesson's own address is read by the older site's reader (`lib/data/curriculum.ts`), which keeps for a day. It serves every subject's notes with the pilot off, so shortening it changes the live site's load for a pilot-only gain. The Refresh button does drop it. With the pilot off there is still no working way to refresh the older site, and there never was. That is decision 17.
+
+### Hiding a draft now hides the one students are given
+
+`shownRevision` in `lib/course/content/types.ts` took the first draft written in the code. Students are given the newest. With one draft the two are the same, which is why nothing caught it until items had two. It now takes the newest.
+
+Proof: six new tests in `build.test.ts` ("withdrawing something the code holds two drafts of"), and "is gone from every place at once when it is withdrawn" in `surfaces.db.test.ts`. Four of them fail with the fix removed and pass with it.
+
+No student met this: the pilot has had none. A reviewer in a rehearsal could have hidden a wrong question and left it in front of a participant.
+
+### A17 · Paid drafting has a limit, and is off
+
+The site never calls an AI itself. An outside agent takes work from it and hands drafts back. So the site cannot see a bill. What it can do is refuse to hand out work, and count what passes through it.
+
+- **Off unless the owner turns it on.** A job that is not a practice run needs a setting, `COURSE_DRAFT_BUDGET`, holding a limit for one job and two prices. Missing, incomplete, repeated, out of range ($0.01 to $50) or not a number, and paid drafting is off: no paid job starts, none is restarted, and no paid work is handed out. Nothing in the repository sets it. A practice run, which replays recorded drafts and uses no AI, is unaffected.
+- **Every step has a cost.** Each time a draft or a check is handed in, the job records the step, which run did it, tokens in and out, and the price. The run may report its own tokens. If it doesn't, the site estimates from the size of what it sent and what came back, at four characters a token, and says the figure is an estimate.
+- **A job stops at its limit.** The step that reaches the limit is recorded, every unfinished task is held with "The job reached its spending limit", nothing more is handed out, and nothing from a stopped task reaches a reviewer. Trying again is refused: a retry never tops the limit up. A job can pass its limit by one step at most, because a cost is only known when the step comes back.
+- **A person can ask for less, never more.** A limit asked for when starting a job is capped at the owner's.
+- **The record can be checked.** `reconcile` says whether every step has exactly one cost and whether they add up, and says so when they don't.
+- **The drafting page shows it.** Under each job: what was spent of its limit, whether the figure is an estimate, and whether it stopped at the limit. A practice run's line says the prices are made up and nothing was spent. An older job says no cost was recorded. With drafting off, the page says so and offers only a practice run.
+
+Every figure in the tests is made up. The two prices used ($3 and $15 a million tokens) are placeholders, not a quote.
+
+| Shown by | |
+|---|---|
+| `budget.test.ts`, 14 tests | The setting, the cost of a step, the limit, the check of the record, and the wording on the page |
+| `drafts.db.test.ts`, 8 new tests | Off until the owner sets a limit. No paid work once the limit is taken away. A practice run records one cost a step and they add up. A job over its limit stops, and nothing reaches a reviewer. One step past the limit at most. A run's own token count priced at the owner's prices. Usage that isn't two whole numbers is refused |
+
+**What this does not do.** It does not read the provider's bill. The cost shown is the site's count of what passed through it, and an agent that makes several attempts before handing one in spends more than the site sees. The provider's own spending limit is the real ceiling. Setting one, and comparing its bill with the page after the first paid job, are the owner's steps (decision 18).
+
+### A link tapped in a lesson is no longer lost
+
+The lesson now writes its section into the address straight to the browser, keeping what the framework stored in the history entry (`lib/course/quiet-address.ts`, used by `LessonPosition.tsx`). The framework is not told, so it starts nothing and cancels nothing. Only the part of the address after `#` changes, which the framework does not render from.
+
+| `race56.mjs`, next page delayed 1.5 s | Before | After |
+|---|---|---|
+| 390, footer link, no scrolling | Arrives | Arrives |
+| 390, footer link, reader scrolls up while waiting | **Stays on the lesson** | Arrives |
+| 1440, course link, no scrolling | Arrives | Arrives |
+| 1440, course link, reader scrolls down while waiting | **Stays on the lesson** | Arrives |
+| The address names the section being read | | Yes |
+| Back returns to the lesson at that section, Forward goes on | | Yes |
+| A reload opens the same section | | Yes |
+
+10 of 10 after the fix. The lesson run (`lesson2.mjs`, 61 checks, which follows the address through every section) passes unchanged.
+
+Two other places write the address the same way and were left: the notes search, which writes as a key is pressed and needs the framework to know, and the practice set, which writes once when a set arrives. Neither follows scrolling. A reader who taps a link and then types in the notes search before the page arrives would stay where they are.
+
+### The regression list
+
+Run as a guest at 390 px against the rehearsal site (`regress56.mjs`, 79 checks, all passing).
+
+| The plan asked for | What was checked | Checks |
+|---|---|---|
+| No unrelated Waves fallback | The 2.1 lesson shows nothing about waves. Its flashcards link reads "All Physics flashcards (not sorted by topic)" and opens the library, not a deck or a study session. One way back, to the lesson. No way back is invented when there is no lesson, and an outside return address is ignored. Practice, the dashboard and the course page suggest no waves deck | 13 |
+| History and Physics anchors | `/resources/physics#papers` and `/resources/history#papers` each land on their own past papers. History shows nothing of Physics. The lesson opens at `#motion-graphs` and `#equations`. An unknown anchor still opens the lesson | 8 |
+| Signed-out navigation | Eleven pages, Home to the dashboard, open without asking for a sign-in. Both staff pages and both staff requests are refused | 16 |
+| Legacy non-Physics routes | Eight pages outside the course open. Four addresses that don't exist (History as a course, a Waves chapter, an unknown lesson) are a plain 404 and never a Physics page | 13 |
+| Missing deck | An unknown deck, its study page and an unknown subject say the page isn't there and offer a way on. A subject with no decks says so and shows no other subject's | 5 |
+| No results | Notes search, the glossary and the library each say nothing matched. "Clear search" brings the list back | 5 |
+| Server failure | A set that can't be fetched says so, and "Try again" works. A server error while an answer is checked keeps the choice and says so. A dropped connection on the second try keeps it again. No attempt is counted while it fails. The third try is marked once. The lesson reads in full with the practice server unreachable | 7, and 1 for page errors shared with the next row |
+| Partial session | After one answer and a visit to Home, Practice offers the unfinished set with its place, reopens the same set, and the dashboard points back to it | 3 |
+| Readable with scripts off | The lesson's sections, text and figures are in the page as sent, with words for the figures. Nothing hides the text until scripts run. Home, the course page and Notes read and link on | 8 |
+
+With scripts off a student can read the whole lesson but cannot answer a question: practice needs scripts, and the page does not say so. That was so before and is not changed.
+
+**Search, deep link, session and cards after publish, withdraw and restore** are the `surfaces.db.test.ts` rows in the A15 table above.
+
+### Lesson and graph readiness
+
+Asked for: an equivalent build, a slow connection and a low-end phone, with compiling kept apart from transfer.
+
+What could be measured is the development build, with the compiler warmed first so that no figure includes compiling, and with the browser slowing the network and the processor. Median of five first visits, nothing cached.
+
+| | First text | 2.1 section and its first graph in the page | Controls respond |
+|---|---|---|---|
+| Desktop 1440, nothing slowed | 1.2 s | 1.1 s | 1.6 s |
+| Phone width, processor 4× slower | 1.3 s | 1.2 s | 3.0 s |
+| Phone width, slow 4G (1.6 Mbit/s, 150 ms), processor 4× slower | 3.0 s | 2.9 s | Not meaningful (57 s) |
+
+The page itself is 294 kB as sent, and the section and its first graph arrive in it, readable before any script runs.
+
+**The last column is not a finding about the site.** A development build sends 9.1 MB of scripts, unminified. A production build sends a small fraction of that. But a production build keeps the pilot off, by design, so the lesson cannot be opened on one here without weakening that safeguard, and that was not done. Time to a working control on a real connection is therefore **not measured**. Nor is a physical phone: the processor figure is the browser's own slowing, which is not a phone. About a second of every row is this computer's development server answering.
+
+### Earlier runs, repeated on this branch
+
+| Run | Result |
+|---|---|
+| `evidence.mjs` (two guest profiles, 7.5.1) | 17 of 17 |
+| `lesson2.mjs` (7.5.3b) | 61 of 61 |
+| `journey54.mjs`, `a11y54.mjs` (7.5.4) | 80 of 80, 16 of 16 |
+| `next55.mjs`, `gap55.mjs`, `later.mjs` right and wrong (7.5.5) | 43 of 43, 23 of 23, 6 of 6, 7 of 7 |
+| `events56.mjs` (7.5.6a) | 29 of 29, after one correction to the script, below |
+| `pnpm pilot:preflight` against the running site | Nothing failed, 27 passed, 5 to read |
+
+`events56.mjs` first gave 28 of 29. The check "nothing typed or chosen is in the record" looks for the number the script types, 987, anywhere in the record, and this time a random set ID happened to hold those digits (`29875664-…`). The record held no answer. The check now looks for 987 as a value of its own. The site was not changed for it.
+
+### Screenshots
+
+| | |
+|---|---|
+| Flashcards opened from the lesson, with the way back | [390](phase7-5/7-5-6b-flashcards-from-lesson-390.png) |
+| Past papers anchors | [Physics](phase7-5/7-5-6b-papers-anchor-physics-390.png), [History](phase7-5/7-5-6b-papers-anchor-history-390.png) |
+| A deck that isn't there | [390](phase7-5/7-5-6b-missing-deck-390.png) |
+| A search with no results | [390](phase7-5/7-5-6b-no-results-390.png) |
+| A set that can't be fetched | [390](phase7-5/7-5-6b-set-failure-390.png) |
+| A check that fails, with the answer kept | [390](phase7-5/7-5-6b-check-failure-390.png) |
+| An unfinished set offered again | [390](phase7-5/7-5-6b-partial-session-390.png) |
+| The lesson with scripts off | [390](phase7-5/7-5-6b-lesson-no-script-390.png) |
+
+The Refresh button and the cost lines are on staff pages. They need a real sign-in and were not opened in a browser, so there is no picture of either.
+
+### Automated checks after the change
+
+| | Result |
+|---|---|
+| `pnpm lint` | 0 errors. 25 warnings, all there before Phase 7.5 |
+| `pnpm typecheck` | 0 errors |
+| `pnpm test` (website) | 1,673 passed, 435 skipped (the database tests, run below). Bot: 8 passed |
+| Database suite against the local test database | 2,108 of 2,108 in 139 files |
+| Secret scan on every commit | Clean |
+
+59 new tests: `live.db.test.ts` 9, `record-cost.db.test.ts` 3, `build.test.ts` +6, `cache.test.ts` 3, `refresh-pages.test.tsx` 2, `surfaces.db.test.ts` 12, `budget.test.ts` 14, `drafts.db.test.ts` +8, `quiet-address.test.ts` 2. No existing assertion changed. One existing setup changed: `drafts.db.test.ts` now sets a made-up spending limit before each test, because a paid job no longer starts without one. Those tests hand the work in themselves and call no AI.
+
+### Not tested
+
+- **Staff pages in a browser.** The Refresh button, the drafting page's cost lines and the switched-off notice are covered by tests and were not seen. That needs a real staff sign-in.
+- **A real drafting agent.** No agent ran, so no real token count was priced and the estimate was never compared with a real one.
+- **The provider's bill.** Nothing was spent, so there is nothing to compare.
+- **A production build, a real slow connection and a physical phone.** See above.
+- **A hosted database.** Every count and time is from a local one.
+- **The hour.** That an older record leaves search and the course page together within the hour is shown with a clock moved by hand in a test, not by waiting.
+- **The older site's own refresh with the pilot off.** There is none, and none was added.
+- **A lost tap on a real slow connection.** It was reproduced with the browser delaying the next page, and fixed against the same delay.
