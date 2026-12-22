@@ -12,6 +12,7 @@
     "audit:physics": "pnpm --filter @ralevel/website exec tsx scripts/physics9702/audit.ts",
     "pilot:seed": "pnpm --filter @ralevel/website exec tsx --import ./scripts/physics9702/allow-server-only.mjs scripts/physics9702/rehearsal.ts seed",
     "pilot:preflight": "pnpm --filter @ralevel/website exec tsx --import ./scripts/physics9702/allow-server-only.mjs scripts/physics9702/rehearsal.ts preflight",
+    "pilot:manifest": "pnpm --filter @ralevel/website exec tsx --import ./scripts/physics9702/allow-server-only.mjs scripts/physics9702/rehearsal.ts manifest",
     "pilot:dev": "pnpm --filter @ralevel/website exec tsx --import ./scripts/physics9702/allow-server-only.mjs scripts/physics9702/rehearsal.ts dev",
     "pilot:report": "pnpm --filter @ralevel/website exec tsx scripts/physics9702/report.ts",
     "dev:bot": "pnpm --filter @ralevel/applications-bot dev",

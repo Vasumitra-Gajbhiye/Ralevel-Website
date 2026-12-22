@@ -25,7 +25,19 @@ const ready = (): Facts => ({
   otherAccounts: 0,
   staff: { writers: 0, reviewers: 0 },
   indexes: [{ collection: "practiceattempts", missing: [] }],
-  points: { total: 9, written: 8, reviewed: 0, pilotReady: 0, notWritten: ["2.1.2 (Quick revision statement: missing)"], countedTwice: ["2.1.3 (p21-drone looks like p21-robot.)"] },
+  points: {
+    total: 9,
+    written: 8,
+    approved: 0,
+    reviewed: 0,
+    pilotReady: 0,
+    openReports: 0,
+    blocked: ["2.1.1 (Explanation: written, not approved)"],
+    notWritten: ["2.1.2 (Quick revision statement: missing)"],
+    countedTwice: ["2.1.3 (p21-drone looks like p21-robot.)"],
+  },
+  reports: { open: 0, closed: 0, mode: "off" },
+  olderRevisions: { answers: 0, questions: [] },
   fixture: { version: 2, differing: [] },
 });
 
@@ -43,6 +55,7 @@ describe("a rehearsal that is ready", () => {
     expect(passed(results)).toBe(true);
     // Unreviewed drafts, no staff account and the browser are notes, never passes.
     expect(results.filter((r) => r.status === "warn").map((r) => r.id)).toEqual(["lesson-review", "question-review", "points", "staff", "browser"]);
+    expect(results.map((r) => r.id)).toEqual(expect.arrayContaining(["reports", "older-revisions"]));
   });
 
   it("never calls unreviewed material approved", () => {
@@ -168,12 +181,29 @@ describe("what is served", () => {
     const { find } = run(() => {});
     expect(find("points")).toMatchObject({ status: "warn" });
     expect(find("points").detail).toBe(
-      "0 of 9 ready for a pilot. 0 reviewed, 8 written. Not all written: 2.1.2 (Quick revision statement: missing) Counted twice: 2.1.3 (p21-drone looks like p21-robot.) Fine for internal QA. Not for students.",
+      "0 of 9 ready for a pilot. 0 checked by someone who didn’t write them, 0 approved, 8 written. Not all written: 2.1.2 (Quick revision statement: missing) Counted twice: 2.1.3 (p21-drone looks like p21-robot.) Fine for internal QA. Not for students.",
     );
-    const done = run((f) => (f.points = { total: 9, written: 9, reviewed: 9, pilotReady: 9, notWritten: [], countedTwice: [] }));
-    expect(done.find("points")).toMatchObject({ status: "pass", detail: expect.stringContaining("not that either is a Physics teacher") });
+    const done = run((f) => (f.points = { ...f.points, written: 9, approved: 9, reviewed: 9, pilotReady: 9, blocked: [], notWritten: [], countedTwice: [] }));
+    expect(done.find("points")).toMatchObject({ status: "pass", detail: expect.stringContaining("not that either belongs to a Physics teacher") });
     // Reviewed is not enough.
-    expect(run((f) => (f.points = { ...f.points, written: 9, reviewed: 9, pilotReady: 8 })).find("points").status).toBe("warn");
+    expect(run((f) => (f.points = { ...f.points, written: 9, approved: 9, reviewed: 9, pilotReady: 8 })).find("points").status).toBe("warn");
+    // Approved by its own writer is less than reviewed, and the line keeps the two apart.
+    expect(run((f) => (f.points = { ...f.points, written: 9, approved: 9, reviewed: 0 })).find("points").detail).toContain("0 checked by someone who didn’t write them, 9 approved");
+  });
+
+  it("reports open student reports, which the audit found it could not see", () => {
+    expect(run(() => {}).find("reports")).toMatchObject({ status: "pass", detail: expect.stringContaining("stores no new report") });
+    const open = run((f) => (f.reports = { open: 1, closed: 2, mode: "receipts" })).find("reports");
+    expect(open).toMatchObject({ status: "warn" });
+    expect(open.detail).toContain("1 open and 2 closed");
+    expect(open.detail).toContain("blocks its syllabus point on the staff page and here alike");
+    expect(run((f) => (f.reports = { open: 0, closed: 2, mode: "on" })).find("reports").detail).toContain("2 closed and still held");
+  });
+
+  it("names saved answers marked against a version that has been replaced", () => {
+    expect(run(() => {}).find("older-revisions").status).toBe("pass");
+    const old = run((f) => (f.olderRevisions = { answers: 3, questions: ["p21-bench", "p21-cyclist"] })).find("older-revisions");
+    expect(old).toMatchObject({ status: "warn", detail: expect.stringContaining("p21-bench, p21-cyclist") });
   });
 
   it("names the stored versions when staff have changed something", () => {

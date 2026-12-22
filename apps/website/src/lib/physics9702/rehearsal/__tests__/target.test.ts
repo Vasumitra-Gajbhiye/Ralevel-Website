@@ -75,4 +75,21 @@ describe("the command line", () => {
     expect(() => parse("dev", "--db", "ralevel_pilot", "--host", "0.0.0.0")).toThrow(/Unknown option --host/);
     expect(parse("dev", "--db", "ralevel_pilot", "--port", "3300").port).toBe(3300);
   });
+
+  it("turns reports and sign-in on only when starting the site, and only when asked", () => {
+    expect(parse("dev", "--db", "ralevel_pilot")).toMatchObject({ reports: false, accounts: false });
+    expect(parse("dev", "--db", "ralevel_pilot", "--reports", "--accounts")).toMatchObject({ reports: true, accounts: true });
+    expect(() => parse("preflight", "--db", "ralevel_pilot", "--reports")).toThrow(/--reports only goes with pilot:dev/);
+    expect(() => parse("seed", "--db", "ralevel_pilot", "--disposable", "--accounts")).toThrow(/--accounts only goes with pilot:dev/);
+    expect(() => parse("dev", "--db", "ralevel_pilot", "--reports=yes")).toThrow(/Unknown option --reports/);
+  });
+
+  it("keeps the student gate and the version list to the check that reads", () => {
+    expect(parse("preflight", "--db", "ralevel_pilot", "--students", "--manifest", "list.json")).toMatchObject({ students: true, manifest: "list.json" });
+    expect(parse("preflight", "--db", "ralevel_pilot")).toMatchObject({ students: false, manifest: null });
+    expect(() => parse("dev", "--db", "ralevel_pilot", "--students")).toThrow(/only go with pilot:preflight/);
+    expect(() => parse("seed", "--db", "ralevel_pilot", "--disposable", "--manifest", "x")).toThrow(/only go with pilot:preflight/);
+    expect(() => parse("preflight", "--db", "ralevel_pilot", "--students", "--expect-off")).toThrow(/Run them apart/);
+    expect(() => parse("preflight", "--db", "ralevel_pilot", "--manifest")).toThrow(/--manifest needs a value/);
+  });
 });

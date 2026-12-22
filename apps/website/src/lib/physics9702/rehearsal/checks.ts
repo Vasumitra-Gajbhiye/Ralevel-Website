@@ -34,7 +34,25 @@ export type Facts = {
     oldMarking: string[];
   } | null;
   /** Syllabus points at each level, as the staff coverage page counts them. */
-  points: { total: number; written: number; reviewed: number; pilotReady: number; notWritten: string[]; countedTwice: string[] };
+  points: {
+    total: number;
+    written: number;
+    /** Every part approved, by anyone, the writer included. */
+    approved: number;
+    /** Approved, and checked by an account that didn't write it. */
+    reviewed: number;
+    pilotReady: number;
+    /** Open student reports across the course, counted as the staff gate counts them. */
+    openReports: number;
+    /** Each point that is not ready, with every reason, in the staff page's own words. */
+    blocked: string[];
+    notWritten: string[];
+    countedTwice: string[];
+  };
+  /** "Report an issue" reports held in this database, and whether the site would store a new one. */
+  reports: { open: number; closed: number; mode: "on" | "receipts" | "off" };
+  /** Saved answers that name a revision of a question older than the one now served. */
+  olderRevisions: { answers: number; questions: string[] };
   /** Items staff have changed, so the database copy is served in place of the code. */
   overrides: { id: string; live: number | null; latest: number; hidden: boolean }[];
   glossary: { needed: string[]; missing: string[] };
@@ -149,13 +167,33 @@ export function evaluate(f: Facts): CheckResult[] {
   {
     const p = f.points;
     const gaps = [...p.notWritten.map((g) => `Not all written: ${g}`), ...p.countedTwice.map((g) => `Counted twice: ${g}`)];
+    const ready = p.total > 0 && p.pilotReady === p.total;
     add(
       "points",
       "Syllabus points ready for a pilot",
-      p.total > 0 && p.pilotReady === p.total ? "pass" : "warn",
-      p.total > 0 && p.pilotReady === p.total
-        ? `All ${p.total}: each part was checked by someone who didn’t write it. That shows two people were involved, not that either is a Physics teacher.`
-        : `${p.pilotReady} of ${p.total} ready for a pilot. ${p.reviewed} reviewed, ${p.written} written.${gaps.length ? ` ${gaps.join(" ")}` : ""} Fine for internal QA. Not for students.`,
+      ready ? "pass" : "warn",
+      ready
+        ? `All ${p.total}: each part was checked by an account that didn’t write it, nothing is being changed and no report is open. That shows two accounts were involved, not that either belongs to a Physics teacher.`
+        : `${p.pilotReady} of ${p.total} ready for a pilot. ${p.reviewed} checked by someone who didn’t write them, ${p.approved} approved, ${p.written} written.${gaps.length ? ` ${gaps.join(" ")}` : ""} Fine for internal QA. Not for students.`,
+    );
+    const { open, closed, mode } = f.reports;
+    const taking = mode === "off" ? "The site stores no new report in this rehearsal." : mode === "receipts" ? "The site is storing reports, with a receipt kept in each sender’s browser." : "The site is storing reports.";
+    add(
+      "reports",
+      "Reports from “Report an issue”",
+      open ? "warn" : "pass",
+      open
+        ? `${open} open${closed ? ` and ${closed} closed` : ""}. Each holds what someone typed, and an open one blocks its syllabus point on the staff page and here alike. Read them on the staff reports page. ${taking}`
+        : `None open${closed ? `, ${closed} closed and still held` : ", and none held"}. ${taking}`,
+    );
+    const old = f.olderRevisions;
+    add(
+      "older-revisions",
+      "Saved answers on an older version of a question",
+      old.answers ? "warn" : "pass",
+      old.answers
+        ? `${old.answers} saved answer(s) were marked against a version that has since been replaced: ${list(old.questions)}. Those sets keep the marking they began with. Count them apart, and use a new profile or account for anyone whose results matter.`
+        : "None. Every saved answer was marked against the version now served.",
     );
   }
 

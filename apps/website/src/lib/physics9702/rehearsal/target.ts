@@ -43,6 +43,14 @@ export type RehearsalArgs = {
   /** `preflight` then expects the ordinary site, with the pilot switched off. */
   expectOff: boolean;
   port: number;
+  /** `dev`: let "Report an issue" store reports, with a receipt kept in the sender's browser. */
+  reports: boolean;
+  /** `dev`: let people sign in. Without it the sign-in pages are closed. */
+  accounts: boolean;
+  /** `preflight`: also run the gate a student session must pass. It fails unless everything is in place. */
+  students: boolean;
+  /** `preflight`: a version list written earlier by `manifest`, to compare with what is served now. */
+  manifest: string | null;
 };
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -73,11 +81,11 @@ export function parseRehearsalArgs(argv: readonly string[], { writes }: { writes
     const arg = rest[i];
     if (!arg.startsWith("--")) throw new TargetError(`Unexpected "${arg}".`);
     const [name, inline] = arg.slice(2).split("=", 2);
-    if (["db", "url", "port"].includes(name)) {
+    if (["db", "url", "port", "manifest"].includes(name)) {
       const value = inline ?? rest[++i];
       if (!value || value.startsWith("--")) throw new TargetError(`--${name} needs a value.`);
       values.set(name, value);
-    } else if (["disposable", "reset", "expect-off"].includes(name) && inline === undefined) {
+    } else if (["disposable", "reset", "expect-off", "reports", "accounts", "students"].includes(name) && inline === undefined) {
       flags.add(name);
     } else {
       throw new TargetError(`Unknown option --${name}.`);
@@ -90,6 +98,11 @@ export function parseRehearsalArgs(argv: readonly string[], { writes }: { writes
     throw new TargetError(`"${command}" writes to ${db}. Add --disposable to confirm that everything in it can be thrown away.`);
   }
   if (flags.has("reset") && !writes(command)) throw new TargetError(`--reset only goes with a command that writes.`);
+  for (const flag of ["reports", "accounts"]) {
+    if (flags.has(flag) && command !== "dev") throw new TargetError(`--${flag} only goes with pilot:dev, which starts the site.`);
+  }
+  if ((flags.has("students") || values.has("manifest")) && command !== "preflight") throw new TargetError("--students and --manifest only go with pilot:preflight.");
+  if (flags.has("students") && flags.has("expect-off")) throw new TargetError("--students checks the pilot, and --expect-off checks that it is off. Run them apart.");
   const port = Number(values.get("port") ?? 3217);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new TargetError("--port must be a number from 1024 to 65535.");
   const url = values.get("url");
@@ -100,5 +113,9 @@ export function parseRehearsalArgs(argv: readonly string[], { writes }: { writes
     url: url ? localSiteUrl(url) : null,
     expectOff: flags.has("expect-off"),
     port,
+    reports: flags.has("reports"),
+    accounts: flags.has("accounts"),
+    students: flags.has("students"),
+    manifest: values.get("manifest") ?? null,
   };
 }

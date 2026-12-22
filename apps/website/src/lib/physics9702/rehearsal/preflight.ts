@@ -11,6 +11,7 @@ import { DECKS, FIXTURE_VERSION, fixtureId, GLOSSARY, LIBRARY, PILOT_TOPIC, TOPI
 import { rehearsalEnv } from "./env";
 import { connectRehearsal, models } from "./seed";
 import type { RehearsalTarget } from "./target";
+import type { Manifest } from "./manifest";
 import type { ServerView } from "./view-types";
 
 const WEBSITE = path.resolve(__dirname, "../../../..");
@@ -80,13 +81,22 @@ export async function collectFacts(target: RehearsalTarget): Promise<Facts> {
   const { hiddenUpTo, latestRevision, liveRevision } = await import("@/lib/course/content/types");
   const stored = await db.collection("courseitems").find({ course: COURSE }).toArray();
 
-  /* How far each syllabus point has got, worked out as the staff coverage page does. */
-  const { pointCoverage, coverageTotals, PART_NAMES } = await import("@/lib/course/content/coverage");
-  const { seedItems } = await import("@/lib/course/content/seeds");
-  const { questionBanks } = await import("@/lib/course/questions");
-  const byId = new Map(stored.map((item) => [String(item._id), item]));
-  const everyItem = [...seedItems(COURSE).map((seed) => (byId.get(seed._id) as never) ?? seed), ...stored.filter((item) => !seedItems(COURSE).some((seed) => seed._id === String(item._id)))];
-  const pointList = pointCoverage(entry, questionBanks(COURSE).find((b) => b.topicId === PILOT_TOPIC), everyItem as never, PILOT_TOPIC);
+  /*
+   * How far each syllabus point has got. This is the staff gate's own function,
+   * reading the same items and the same open reports, so the two cannot differ.
+   */
+  const { PART_NAMES } = await import("@/lib/course/content/coverage");
+  const { courseReadiness } = await import("@/lib/course/pilot-study-server");
+  const readiness = await courseReadiness(entry);
+  const pointList = readiness.points.filter((p) => p.id.startsWith(`${PILOT_TOPIC}.`));
+  const reportRows = (await db.collection("lessonreports").find({ course: COURSE }).project({ status: 1 }).toArray()) as unknown as { status?: string }[];
+  const closedReports = reportRows.filter((r) => r.status === "fixed" || r.status === "dismissed").length;
+  const { reportMode } = await import("@/lib/course/report-policy");
+
+  /* Saved answers and sets that name a revision older than the one now served. */
+  const newest = new Map(current.map((q) => [q.id, q.revision]));
+  const attemptRows = (await db.collection("practiceattempts").find({ course: COURSE }).project({ question: 1, revision: 1 }).toArray()) as unknown as { question: string; revision: number }[];
+  const olderAnswers = attemptRows.filter((a) => (newest.get(a.question) ?? 0) > a.revision);
 
   /* Glossary words the lesson really links to. */
   const needed = [...new Set([...JSON.stringify(lessonRevision ?? {}).matchAll(/\(glossary:([a-z0-9-]+)\)/g)].map((m) => m[1]))].sort();
@@ -175,12 +185,16 @@ export async function collectFacts(target: RehearsalTarget): Promise<Facts> {
         }
       : null,
     points: {
-      ...coverageTotals(pointList),
+      ...readiness.totals,
+      openReports: readiness.openReports,
+      blocked: pointList.filter((p) => !p.pilotReady).map((p) => `${p.id} (${p.blockers.join(" ") || "nothing recorded"})`),
       notWritten: pointList
         .filter((p) => !p.written)
         .map((p) => `${p.id} (${p.parts.filter((part) => part.key !== "cards" && part.state === "missing").map((part) => `${PART_NAMES[part.key]}: missing`).join(", ")})`),
       countedTwice: pointList.flatMap((p) => p.parts.filter((part) => part.state === "repeated").map((part) => `${p.id} (${part.why ?? part.key})`)),
     },
+    reports: { open: readiness.openReports, closed: closedReports, mode: reportMode() },
+    olderRevisions: { answers: olderAnswers.length, questions: [...new Set(olderAnswers.map((a) => a.question))].sort() },
     overrides: stored.map((item) => ({
       id: String(item._id),
       live: liveRevision(item as never),
@@ -281,11 +295,41 @@ export async function siteChecks(url: string, facts: Facts, expectOff: boolean):
   return out;
 }
 
-export async function runPreflight(target: RehearsalTarget, { url, expectOff }: { url: string | null; expectOff: boolean }): Promise<CheckResult[]> {
+export async function runPreflight(
+  target: RehearsalTarget,
+  { url, expectOff, manifest = null }: { url: string | null; expectOff: boolean; /** The text of a version list written earlier by `pnpm pilot:manifest`. */ manifest?: string | null },
+): Promise<CheckResult[]> {
   const facts = await collectFacts(target);
   // With the switch meant to be off, only the site's own behaviour is in question.
   const offline = expectOff ? [] : evaluate(facts);
-  return [...offline, ...(url ? await siteChecks(url, facts, expectOff) : [])];
+  const versions = manifest === null || expectOff ? [] : [compareManifest(manifest, await (await import("./manifest")).buildManifest(target))];
+  return [...offline, ...versions, ...(url ? await siteChecks(url, facts, expectOff) : [])];
+}
+
+/** Whether what is served now is exactly what an earlier version list named. Pure. */
+export function compareManifest(text: string, now: Manifest): CheckResult {
+  const title = "The same versions as the version list";
+  let then: Partial<Manifest> | null = null;
+  try {
+    then = JSON.parse(text) as Partial<Manifest>;
+  } catch {
+    then = null;
+  }
+  if (!then || typeof then.digest !== "string" || !Array.isArray(then.items)) {
+    return { id: "manifest", title, status: "fail", detail: "That file isn’t a version list written by pnpm pilot:manifest." };
+  }
+  if (then.digest === now.digest) {
+    return { id: "manifest", title, status: "pass", detail: `${now.items.length} sections and questions, digest ${now.digest}. The same text and marking as the list. This compares versions. It approves nothing.` };
+  }
+  const before = new Map(then.items.map((i) => [i.id, i]));
+  const changed = now.items.filter((i) => before.get(i.id)?.hash !== i.hash || before.get(i.id)?.revision !== i.revision).map((i) => i.id.split(":").at(-1)!);
+  const gone = then.items.filter((i) => !now.items.some((n) => n.id === i.id)).map((i) => i.id.split(":").at(-1)!);
+  return {
+    id: "manifest",
+    title,
+    status: "fail",
+    detail: `What is served has changed since the list was written (digest ${now.digest}, the list says ${then.digest}). Changed or new: ${changed.join(", ") || "none"}. No longer served: ${gone.join(", ") || "none"}. Anything a reviewer signed for the listed versions does not cover these.`,
+  };
 }
 
 const MARK = { pass: "PASS", fail: "FAIL", warn: "NOTE" } as const;

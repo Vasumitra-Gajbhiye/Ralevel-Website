@@ -53,7 +53,13 @@ const lanDevices = rehearsal && process.env.PILOT_ALLOW_LAN === "1";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The browser can't read the pilot switch, and must also know to report nothing.
-  env: { NEXT_PUBLIC_PILOT_REHEARSAL: rehearsal ? "1" : "" },
+  env: {
+    NEXT_PUBLIC_PILOT_REHEARSAL: rehearsal ? "1" : "",
+    // What `pnpm pilot:dev` chose for this rehearsal, so the page shows what the server will do.
+    // Empty anywhere else, which leaves reports and sign-in exactly as they always were.
+    NEXT_PUBLIC_PILOT_REPORTS: rehearsal ? (process.env.PILOT_REPORTS ?? "") : "",
+    NEXT_PUBLIC_PILOT_ACCOUNTS: rehearsal ? (process.env.PILOT_ACCOUNTS ?? "") : "",
+  },
   ...(lanDevices && { allowedDevOrigins: ["192.168.*.*", "10.*.*.*"] }),
   // Next's badge covers buttons at phone width.
   ...(rehearsal && { devIndicators: false }),
