@@ -2,10 +2,10 @@
 // the server, because it reads the answer.
 
 import type { ChoiceQuestion, NumberQuestion, Question } from "../questions/types";
-import { parseNumber } from "./number";
 import { type Typed, writes } from "./precision";
 import type { AnswerInput } from "./types";
-import { isUnitId, unitMd, UNITS, type UnitId } from "./units";
+import { unitMd, UNITS } from "./units";
+import { readNumber, unmarkable } from "./unmarkable";
 
 export type Grade =
   | { valid: true; correct: boolean; reply: string; misconception?: string }
@@ -36,28 +36,19 @@ function showsSlip(answer: Answer, slip: NumberQuestion["slips"][number], typed:
   return range === undefined ? writes(typed, slip.value * factor) : near(typed.value / factor, slip.value, range);
 }
 
-function gradeChoice(question: ChoiceQuestion, { choice }: AnswerInput): Grade {
-  if (!choice) return { valid: false, field: "choice", message: "Choose an answer first." };
-  const chosen = question.choices.find((c) => c.id === choice);
-  if (!chosen) return { valid: false, field: "choice", message: "Choose one of these answers." };
+function gradeChoice(question: ChoiceQuestion, input: AnswerInput): Grade {
+  const problem = unmarkable(question, input);
+  if (problem) return { valid: false, ...problem };
+  const chosen = question.choices.find((c) => c.id === input.choice)!;
   if (chosen.id === question.answer) return { valid: true, correct: true, reply: question.right };
   return { valid: true, correct: false, reply: chosen.reply ?? question.right, misconception: chosen.misconception };
 }
 
 function gradeNumber(question: NumberQuestion, input: AnswerInput): Grade {
   const { answer } = question;
-  const parsed = parseNumber(input.text ?? "");
-  if (!parsed.ok) return { valid: false, field: "text", message: parsed.message };
-  const chosen = input.unit || null;
-  if (chosen && !isUnitId(chosen)) {
-    return { valid: false, field: "unit", message: "Choose one of these units." };
-  }
-  if (chosen && parsed.unit && chosen !== parsed.unit) {
-    return { valid: false, field: "unit", message: "The unit you typed doesn’t match the one you chose." };
-  }
-  const unit = (chosen as UnitId | null) ?? parsed.unit;
-  if (!unit) return { valid: false, field: "unit", message: "Choose a unit too." };
-  if (!question.units.includes(unit)) return { valid: false, field: "unit", message: "Choose one of these units." };
+  const read = readNumber(question.units, input);
+  if (!read.ok) return { valid: false, field: read.field, message: read.message };
+  const { parsed, unit } = read;
   // About how the answer is written, so it gives nothing away.
   if (answer.figures && parsed.figures < answer.figures) {
     return { valid: false, field: "text", message: `Give at least ${answer.figures} significant figures.` };

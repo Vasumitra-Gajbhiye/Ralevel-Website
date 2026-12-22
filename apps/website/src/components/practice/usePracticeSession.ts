@@ -23,6 +23,7 @@ import type {
 } from "@/lib/course/practice/types";
 import { useStudy } from "@/components/study/StudyAccount";
 import { logAnswer } from "@/lib/course/practice/log";
+import { unmarkable } from "@/lib/course/practice/unmarkable";
 import { track } from "@/lib/course/track";
 import { clientNow } from "@/lib/study/clock";
 import { SYNCED_EVENT } from "@/lib/study/device";
@@ -235,6 +236,16 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
 
   async function submit(id: string, answer: AnswerInput) {
     if (working.current) return;
+    // Something that can't be marked is said here and now. Nothing is sent, so
+    // there is no wait in which a correction could be lost.
+    const question = questions[id];
+    const problem = question && unmarkable(question, answer);
+    if (problem) {
+      setFailed(null);
+      update((s) => saveIfNew(s, id, answer));
+      setInvalid(problem);
+      return;
+    }
     working.current = true;
     setBusy("check");
     setInvalid(null);

@@ -17,6 +17,8 @@ type Props<F extends PublicQuestion["format"]> = {
   answer: AnswerInput;
   /** Marked answers can’t be changed. */
   locked: boolean;
+  /** Away being marked, so it can’t change until the reply is back. */
+  held?: boolean;
   feedback?: Feedback;
   invalid: Invalid | null;
   onChange: (answer: AnswerInput) => void;
@@ -27,7 +29,7 @@ type Props<F extends PublicQuestion["format"]> = {
 
 const ring = "focus-within:ring-2 focus-within:ring-sky-600 focus-within:ring-offset-2";
 
-export function ChoiceAnswer({ question, answer, locked, feedback, invalid, onChange, labelledBy, errorId }: Props<"choice">) {
+export function ChoiceAnswer({ question, answer, locked, held, feedback, invalid, onChange, labelledBy, errorId }: Props<"choice">) {
   const name = useId();
   const charts = question.choices.flatMap((c) => c.chart ?? []);
   return (
@@ -57,7 +59,8 @@ export function ChoiceAnswer({ question, answer, locked, feedback, invalid, onCh
                 name={name}
                 checked={chosen}
                 disabled={locked}
-                onChange={() => onChange({ choice: id })}
+                aria-disabled={held || undefined}
+                onChange={() => !held && onChange({ choice: id })}
                 className="mt-1.5 size-4 shrink-0 accent-sky-700 focus-visible:!outline-none"
               />
               {/* Read out too, so an answer that is only maths still has a name. */}
@@ -98,7 +101,7 @@ export function ChoiceAnswer({ question, answer, locked, feedback, invalid, onCh
   );
 }
 
-export function NumberAnswer({ question, answer, locked, feedback, invalid, onChange, labelledBy, errorId }: Props<"number">) {
+export function NumberAnswer({ question, answer, locked, held, feedback, invalid, onChange, labelledBy, errorId }: Props<"number">) {
   const id = useId();
   const [calculator, setCalculator] = useState(false);
   const text = answer.text ?? "";
@@ -115,6 +118,7 @@ export function NumberAnswer({ question, answer, locked, feedback, invalid, onCh
             <button
               type="button"
               disabled={locked}
+              aria-disabled={held || undefined}
               aria-label="Minus sign"
               aria-pressed={negative}
               onClick={() => onChange({ ...answer, text: negative ? text.replace(/^\s*[-−–]\s*/, "") : `−${text.trimStart()}` })}
@@ -132,7 +136,7 @@ export function NumberAnswer({ question, answer, locked, feedback, invalid, onCh
               enterKeyHint="done"
               maxLength={40}
               value={text}
-              readOnly={locked}
+              readOnly={locked || held}
               aria-invalid={invalid?.field === "text"}
               aria-describedby={invalid?.field === "text" ? errorId : undefined}
               onChange={(event) => onChange({ ...answer, text: event.target.value })}
@@ -159,7 +163,8 @@ export function NumberAnswer({ question, answer, locked, feedback, invalid, onCh
                   type="radio"
                   name={`${id}-unit`}
                   checked={answer.unit === unit}
-                  onChange={() => onChange({ ...answer, unit })}
+                  aria-disabled={held || undefined}
+                  onChange={() => !held && onChange({ ...answer, unit })}
                   className="sr-only"
                   aria-label={UNITS[unit].spoken}
                 />
