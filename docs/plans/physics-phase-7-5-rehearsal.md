@@ -4,6 +4,19 @@ Phase 7.5.1. This is how to run the 2.1 pilot on one computer for internal QA, a
 
 **It does not authorise a student session.** The lesson and all 51 questions are still unreviewed drafts, and the decisions in "Decide before recruiting" below are the owner's and are not made.
 
+## Corrections of 22 December 2026
+
+An [independent audit](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/72) (`docs/audits/physics-phase-7-5-independent-audit.md` on that pull request) found parts of this guide wrong or unsafe. The corrections are made below, in place, and listed here so that anyone who followed the earlier text knows what changed. The evidence is in the [remediation report](../audits/physics-phase-7-5-remediation-verification.md).
+
+| The guide said | What was true | Now |
+|---|---|---|
+| "Guest work never reaches the database" | A guest's "Report an issue" was stored in the rehearsal database, with whatever they typed, and "Remove this browser's study data" left it there | `pilot:dev` stores no report unless started with `--reports`. If it is, the browser keeps a receipt and the removal button withdraws the reports first |
+| To remove a participant, reset the database | A reset removes every participant, every approval and every staff note in that database | A reset is only for ending a whole rehearsal. One participant is removed by the steps below |
+| A browser with a code and the clock unmoved is a participant | Staff trying the site in such a browser were counted as participants | `pilot:report` counts only the codes given with `--participants` |
+| `--through` is the last day of the study | It only decided who was left out of the seven-day figure. Later events were still counted | It is the last day counted, in every figure |
+| No field is longer than 40 characters | True of an event's own fields. An event's ID could carry a longer identifier | No part of an ID is longer than 40 characters either |
+| Sign-in is left to the session runner | Nothing stopped a participant signing in | `pilot:dev` closes the sign-in pages unless started with `--accounts`, and the check page says Stop for a signed-in browser |
+
 ## Commands
 
 From the repository root, with the local Docker services up (`pnpm db:up`):
@@ -13,7 +26,9 @@ pnpm pilot:seed --db ralevel_pilot --disposable --reset   # build the records fr
 pnpm pilot:preflight --db ralevel_pilot                   # read-only: is everything in place?
 pnpm pilot:dev --db ralevel_pilot                         # preflight, then the site on http://localhost:3217
 pnpm pilot:preflight --db ralevel_pilot --url http://localhost:3217   # also checks the running site
-pnpm pilot:report <record.json> [<record.json> …]         # the session's figures, from downloaded records
+pnpm pilot:report <record.json> [<record.json> …] --participants ABCD-2345,EFGH-6789   # the session's figures
+pnpm pilot:manifest --db ralevel_pilot                    # which version of each section and question is served
+pnpm pilot:preflight --db ralevel_pilot --url http://localhost:3217 --students   # the gate for a session with students
 ```
 
 Then, in each participant's own browser profile, open `http://localhost:3217/practice/rehearsal-check` **first**, before any other page.
@@ -22,6 +37,9 @@ Then, in each participant's own browser profile, open `http://localhost:3217/pra
 - `--disposable` is required to write. `--reset` empties that one database first. Without `--reset` a second seed changes nothing.
 - `pilot:dev` refuses to start if the preflight fails, clears the page cache so nothing remembered from another database is shown, turns the shared Redis cache off, and listens on `localhost` only.
 - A failed preflight names what is missing and the command that puts it back. It never opens an empty course silently.
+- `pilot:dev` starts **guest-only and with "Report an issue" storing nothing**. `--accounts` opens sign-in, for staff's own test accounts. `--reports` lets reports be stored, each with a receipt in the sender's browser. Neither is for a participant's session unless the owner has decided so in writing.
+- `pilot:preflight` without `--students` is the **internal QA check**. It passes on unreviewed drafts, because trying the lesson internally is what it is for. `--students` adds a separate gate that is blocked by any unapproved section or question, any open report and any answer marked against a replaced version. It **never exits 0**: 1 means something the site can see is not in place, 2 means only people's evidence is left (a named teacher's review, the owner's consent and retention decisions, a signed protocol). No account, role, flag or file is read as that evidence.
+- **The test service keeps nothing on disk.** Restarting it (`pnpm db:down`, `pnpm db:up`, or a restart of Docker or the computer) loses every approval, review note, report and test account made in the site. `pnpm --silent pilot:manifest --db <name> > versions.json` writes a list of exactly which version of each section and question is served, with a fingerprint of its text and marking. `pnpm pilot:preflight --db <name> --manifest versions.json` fails if anything served has changed since. The list names versions only. It holds no approval, and nothing reads it as one. A reviewer signs for a digest from it, on paper or in the teacher review record.
 - With the pilot switch off, `pnpm pilot:preflight --db ralevel_pilot --url <site> --expect-off` checks that the site serves only its ordinary pages.
 
 Seed before starting the site. The site remembers older topic records for an hour (a day before Phase 7.5.6b), so records added after it started may not show at once. Restart it with `pnpm pilot:dev`, or have a signed-in member of course staff press "Refresh student pages now" at the foot of the course review page. Lessons and questions reviewed in the site show at once and need neither.
@@ -65,9 +83,13 @@ Removing Clerk from the rehearsal would mean weakening sign-in, so it is left as
 | Observation notes typed into the student-test page | The rehearsal database | Staff accounts in that database |
 | A signed-in test account's email | Clerk's development instance | The owner, in Clerk's dashboard |
 | The profile code | That browser profile only. Random, never sent | Whoever reads the screen |
+| A "Report an issue" report, if the site was started with `--reports` | The rehearsal database: the section or question, the category and whatever was typed. No name, no profile code | Staff accounts in that database, on the staff reports page |
+| The receipt for each report sent | That browser profile only (`ralevel.reportReceipts`): the report's ID, the section and the time. Never what was typed | Whoever uses that profile |
 | The session record (below) | That browser profile only, until the observer downloads it. Never sent | Whoever uses that profile. After a download, whoever holds the file |
 
-Guest work never reaches the database: after the browser runs it still held only the two synthetic accounts and their nine answers.
+A guest's answers, sets and reading never reach the database. **One thing a guest does can: "Report an issue".** That is why it stores nothing unless the site is started with `--reports`. (Corrected 22 December 2026. This paragraph used to say guest work never reaches the database.)
+
+Other places a session leaves something: the terminal running `pilot:dev` prints each page address and status (no answer, no typed text), Next's own page cache under `apps/website/.next` (lesson pages, no participant data), and Clerk's development instance (see "What leaves the computer"). Nothing is reported to an analytics service.
 
 Use one browser profile per participant, and the same one for their return visit. Write the profile code on the session sheet against the participant's number, never their name. Two participants showing the same code share a profile and would see each other's work.
 
@@ -76,21 +98,55 @@ Use one browser profile per participant, and the same one for their return visit
 Phase 7.5.6. A rehearsal build keeps a record of what happened in each browser profile, so that the session's figures can be counted afterwards instead of guessed. It is the only measurement there is: nothing is reported to any analytics service from a rehearsal.
 
 - **What it holds.** One line for each thing that happened: a lesson opened, a lesson marked read or unmarked, a set started (and from where) and finished, each answer as right or wrong with its idea ("signed-area"), whether the hint was used, whether the question was new, an idea coming due, an idea cleared, a suggestion shown or followed, and seconds of use on lesson and question pages. Each line has the profile code, a random ID for the visit, the local day and time, and "guest" or "account".
-- **What it never holds.** What was typed or chosen, a question's or a lesson's words, a name, an email address, an account ID, or a page address. No field is longer than 40 characters. The full list of fields is in the [verification report](../audits/physics-phase-7-5-verification.md), section 7.5.6.
+- **What it never holds.** What was typed or chosen, a question's or a lesson's words, a name, an email address, an account ID, or a page address. No field, and no part of an event's ID, is longer than 40 characters: anything longer is kept only as a short code of itself. The full list of fields is in the [verification report](../audits/physics-phase-7-5-verification.md), section 7.5.6.
 - **Where it is.** In that browser profile's own storage, beside the participant's answers. It is sent nowhere. With the pilot off, or on the live site, it is not kept at all.
 - **Getting it out.** With the participant's agreement, open `/practice/rehearsal-check` in their profile at the end of each visit and choose **Download the session record**. The file is named with the profile code (`rehearsal-record-ABCD-2345.json`). Keep it with the session sheet, under the participant's number. After the return visit, download again: the new file holds both visits and replaces the old one.
-- **Counting.** `pnpm pilot:report <files>` reads the downloaded files and prints each figure with what it is out of. It opens no database and sends nothing. Add `--through YYYY-MM-DD` with the last day of the study, or anyone whose seven days are not over is left out of the seven-day figure. A file given twice is counted once.
-- **Test sessions are kept apart.** A browser with no profile code, or with the test clock on, is recorded as a test session, and `pilot:report` leaves it out unless asked with `--stream qa`. So open the check page first (it gives the browser its code), and never move the test clock in a participant's session.
+- **Counting.** `pnpm pilot:report <files> --participants <codes>` reads the downloaded files and prints each figure with what it is out of. It opens no database and sends nothing. A file given twice is counted once.
+- **Who is a participant.** Only the profile codes given with `--participants`, copied from the consented session sheets. A code and an unmoved clock do not make a browser a participant's: staff trying the site look the same. Without `--participants` the command refuses, unless `--stream all` or `--stream qa` is given to check the instruments, and that output says it is not a finding. Keep the list of codes with the session sheets, outside this repository.
+- **The last day.** `--through YYYY-MM-DD` is the last day counted, in the days the participants' own browsers recorded. Nothing after it is counted in any figure, and the output says how many events were left out. It must be a real date. Left out, the last day is the last day anything happened.
+- **People who never came back.** An idea is only recorded as coming due when its owner opens their mistakes again. The report now also counts ideas someone got wrong that never came due in the record, and says they are in neither the "cleared" nor the "first check" figure. Read those two figures as "of the people who came back".
+- **Test sessions are kept apart.** A browser with no profile code, or with the test clock on, is recorded as a test session. So open the check page first (it gives the browser its code), and never move the test clock in a participant's session.
 - **Time in use** counts only while the page is visible and focused, and stops 30 seconds after the last key, tap, scroll or pointer movement. A student reading a long worked example without touching anything for more than 30 seconds is under-counted. The observer's stopwatch is the check on it. Both numbers, 30 seconds and the 15-second count, are choices made for this trial and not findings.
 - **It is not evidence of learning by itself.** It says an idea was cleared by a new question on a later day. It cannot say whether the student could explain it. That is what the observer and the teacher-scored written tasks are for.
 
 ## Removing a participant, and checking it is gone
 
-1. **Browser.** Open `/practice/rehearsal-check` in their profile and choose **Remove this browser's study data**. It deletes every `ralevel.*` entry, including an account's local copy, unsent changes and the session record, and keeps only the profile code. Check that "No earlier work" now reads **Ready**. Deleting the whole browser profile does the same and removes the code too.
-2. **Database.** Guest sessions leave nothing there. If a test account was used, run `pnpm pilot:seed --db ralevel_pilot --disposable --reset`, then `pnpm pilot:preflight --db ralevel_pilot` and check "No other accounts" reads "Only the two synthetic students". Restarting the test service (`pnpm db:down`, `pnpm db:up`) also wipes it: it holds nothing on disk.
+Corrected 22 December 2026. The earlier steps told the reader to reset the database, which removes everyone's work and every approval, and did not mention reports.
+
+1. **Browser.** Open `/practice/rehearsal-check` in their profile and choose **Remove this browser's study data**. If the browser sent any reports, it first asks the site to delete each one, and the site answers only after reading its database back.
+   - **"Removed."** Everything the site stored in that browser is gone, and each report it sent is confirmed deleted. "No earlier work" reads **Ready**.
+   - **"Nothing in this browser was removed."** A report could not be withdrawn (the site was not running, or the connection dropped). Nothing was deleted, because the receipts are the only record of which reports are theirs. Start the site and press **Try again**.
+   - **"Empty this browser only"** is offered after a failure. It clears the browser and leaves the reports in the database. The page then lists their IDs once. Write them down: a member of staff will need them to find and close those reports.
+   - It keeps only the profile code. Deleting the whole browser profile removes that too, but withdraws no report, so use the button first.
+2. **Database.** A guest's answers were never there. Their reports are gone after step 1. To check, a member of staff opens the staff reports page: none of the participant's should be listed. **Do not reset the database to remove one person**: `--reset` deletes every other participant's reports, every approval and every staff note. If a test account was used, remove that account's records only when the whole rehearsal is over, by a reset that everyone running it has agreed to, after writing a version list (`pilot:manifest`) if the approvals matter.
 3. **Sign-in provider.** If a test account was created for the session, the owner deletes it in Clerk's development dashboard. Nothing in this repository can do or check that.
 4. **Downloaded session records.** Delete the participant's `rehearsal-record-<code>.json` files wherever they were saved. Nothing in this repository knows where that is.
-5. **Paper and recordings.** Session sheets and any recording are outside the site. They need their own rule (below).
+5. **Paper and recordings.** Session sheets, the list of participants' codes and any recording are outside the site. They need their own rule (below).
+6. **What cannot be removed.** Staff's own observation notes about the session, the terminal's log of page addresses on the computer that ran the site, and anything Clerk's development instance recorded. Say so before the session, in the consent wording.
+
+### Draft checklist for a removal request (for the owner to change and approve)
+
+Nothing here is decided. It is a draft so that the decision has something to mark up.
+
+- [ ] Who asked, on what date, and for which participant number (never a name in this repository).
+- [ ] Step 1 done in their browser profile, and which of the three outcomes was shown.
+- [ ] If "Empty this browser only" was used: the listed report IDs, and the member of staff who closed each on the staff reports page.
+- [ ] Their downloaded session records deleted, by whom.
+- [ ] Their code struck from the list given to `pilot:report`, and any figures already worked out worked out again.
+- [ ] Their session sheet and any recording dealt with as the retention decision says.
+- [ ] The participant (and guardian, if one consented) told what was removed and what could not be.
+
+### Draft of what a participant is told (for the owner to change and approve)
+
+Not approved, and not to be used until the owner has decided consent, guardian permission and retention (decisions 2, 5, 6 and 15 in the [tracker](physics-phase-7-5-progress.md)). Each line is something the site actually does.
+
+- Your answers stay in this browser. We do not see them unless you show us.
+- The browser keeps a list of what happened: which pages and buttons, and whether each answer was right. It does not keep what you typed. We copy that list only if you agree, at the end.
+- You will not sign in, and we do not ask for your name on this computer.
+- If you spot a mistake in the lesson, tell us and we will write it down. *(If the session was started with `--reports`: "…or use Report an issue. What you type there is kept on this computer until you ask us to remove it.")*
+- The sign-in service the site uses is contacted by every page, though you are not signed in. It learns that a browser opened the site, and not who you are.
+- You can stop at any time, and ask us to remove what was kept. We can remove everything in the browser and anything you reported. We cannot remove our own notes about the session: *[the owner's rule for those]*.
+- We keep *[what]* for *[how long]*, and *[who]* can see it. *(The owner's decision. Options are in the remediation report.)*
 
 ## Decide before recruiting
 

@@ -6,6 +6,15 @@ The protocol for the first supervised student sessions on lesson 2.1, Equations 
 
 This document was written by the same engineering work that built the changes it tests. No teacher and no student has read it. The owner approves it, or changes it, before anyone is invited.
 
+**Corrections of 22 December 2026, after the [independent audit](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/72) (`docs/audits/physics-phase-7-5-independent-audit.md` on that pull request).** Nothing has been run and there are still no results. Four things in this protocol were wrong or are now stricter:
+
+- **Counting.** `pnpm pilot:report` needs `--participants` with the profile codes from the consented session sheets. Without it nothing is a finding: a code and an unmoved clock do not show that a browser was a participant's. `--through` is the last day counted in every figure, not only in the seven-day one.
+- **People who do not come back.** "Ideas cleared" and "first check right" count only ideas that the record shows coming due, which needs the participant to open their mistakes again. The report now prints, beside them, the ideas someone got wrong that never came due. Reconcile it with the observer sheets: a participant who never returned must appear there as never returned, not vanish.
+- **"Report an issue" stores nothing** in a session started as this protocol says. A participant who spots a problem tells the observer, who writes it on the sheet. Sign-in pages are closed.
+- **Removal.** One participant is never removed by resetting the database. The steps are in the [rehearsal guide](../plans/physics-phase-7-5-rehearsal.md), with a draft checklist.
+
+The gates in this protocol are unchanged and are still proposals waiting for approval: 4 of 5 unaided on each combined task in wave one, 6 of 7 in wave two, no unresolved critical problem, and two dry runs by people who did not build the pilot. Before the first session, `pnpm pilot:preflight --db <name> --url <site> --students` must show nothing blocked. It never says "go": the remaining lines are people's evidence.
+
 ## Rules that hold throughout
 
 1. Nothing here is filled in from anything but a real session with a real student. No row is estimated, rehearsed into or copied from a script run.
@@ -234,7 +243,7 @@ Two sources, kept apart: what a person saw, and what the browser recorded.
 
 **From the observer sheet only.** Whether a task was unaided. What the participant said before and after. Whether the feedback was understood. Whether they can explain a new method. Where they think their work is kept. Nothing the site records can answer these.
 
-**From the session record**, with `pnpm pilot:report <the downloaded files> --through <last day of the study>`. It opens no database and sends nothing. It prints eleven lines. Each gives a count and what it is out of, never a percentage.
+**From the session record**, with `pnpm pilot:report <the downloaded files> --participants <the codes on the consented session sheets> --through <last day of the study>`. It opens no database and sends nothing. It prints eleven lines. Each gives a count and what it is out of, never a percentage.
 
 | Line | What it can support | What it cannot |
 |---|---|---|

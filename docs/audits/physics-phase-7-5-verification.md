@@ -4,6 +4,23 @@ What was checked, how, and what the result was. One section per phase, added as 
 
 Base: main at b8d2f38. Checks were run on 22 December 2026 on one computer (macOS, Node 24.18), against local Docker services only. Browsers were headless Chromium at set window sizes. **No physical phone or tablet was used.**
 
+## Corrections of 22 December 2026
+
+An [independent audit](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/72) (`docs/audits/physics-phase-7-5-independent-audit.md` on that pull request) re-ran this report's claims. Everything below this section is left as it was written, so that the original evidence can still be read. Where a claim was wrong or too broad, it is listed here with what replaces it. The new evidence is in the [remediation report](physics-phase-7-5-remediation-verification.md).
+
+| Claimed here | What the audit found | Now |
+|---|---|---|
+| 7.5.1: guest work never reaches the rehearsal database | A guest's "Report an issue" did, and browser removal left it there. Reproduced: one synthetic note still in the database after "No earlier work: Ready" | Reports are off in a rehearsal unless asked for, refused by the route itself, and withdrawn before a browser is cleared |
+| 7.5.2: the marker accepts only the exact value or a correct rounding | It also accepted 5.000000004 for 5, and 17.32050807 and 17.32050809 for 10√3 | The allowance is one part in 10¹², not 10⁹, and more than ten figures is not marked |
+| 7.5.2 and decision 8: staff can withdraw revision 1 | There is no control for one version. Hiding withdraws what students get now and everything before it | The advice is withdrawn. Answers on a replaced version are detected and named instead |
+| 7.5.3: the coverage page's "reviewed" means checked by someone else | A point every part of which was approved by its own writer was labelled reviewed, though not pilot ready | A separate level, "approved, not yet checked by someone else" |
+| 7.5.1 and 7.5.3: the preflight and the staff page agree on readiness | The preflight did not count open reports | Both read one calculation |
+| 7.5.6: test sessions are kept out of the figures | A member of staff in a coded browser with the clock unmoved was a participant. `--through` did not cut off later events. People who never came back were in no denominator. A suggestion shown again after a lapsed visit in one tab was dropped | Each corrected, with a test that failed before |
+| 7.5.6: no field is longer than 40 characters | True of fields, not of an event's ID | True of both |
+| 7.5.6b: served text is kept safely between requests | A second request could empty the store while the first waited, leaving text missing | Each request builds from its own copy |
+| 7.5.6b: a job stops at its spending limit | A job with no budget on record had no limit at all | Such a job takes no work |
+| Scores and "done" in the summary tables | Several rested on the claims above | See the outcome for each finding in the remediation report. No score here is raised without new evidence |
+
 ## Audit findings reproduced before any change
 
 | Finding | How | Result |

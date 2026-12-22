@@ -2,6 +2,20 @@
 
 A record of what a qualified Physics reviewer has checked, and what they decided. Engineering work adds questions here. Only the reviewer adds answers.
 
+**Corrections of 22 December 2026, after the [independent audit](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/72) (`docs/audits/physics-phase-7-5-independent-audit.md` on that pull request).** Engineering corrections only. No reviewer's answer was added or changed, and every signature box is still empty.
+
+| This record said | Correction |
+|---|---|
+| drone is "kept back" (numbers table) | It is ordinary practice. The shuttle question replaced it as the one kept back for 2.1.3, as row "A10, phase 7.5.3a" already said. The table is corrected below |
+| g-gradient is read from a graph (question 5) | It is not. The question states the gradient, 4.85 m s⁻², in words. It tests the factor of two in h = ½gt², with no reading uncertainty. Only tangent-car and ramp-trolley show a graph. Question 5 is corrected below |
+| Revision 1 "can be withdrawn" by itself (question 7) | It cannot. The site's only control hides what students are given now, which is revision 2, and every earlier version with it. Hiding "revision 1" would take the whole question away from students. Question 7 is corrected below |
+| The marker accepts "the exact value or a correct rounding of it" | It also accepted a few wrong values: 5.000000004 for 5, and 17.32050807 and 17.32050809 for 10√3. The allowance for computer arithmetic was a thousand times too wide. It is now one part in 10¹², and those are marked wrong |
+| Nothing about very long answers | A number of more than ten significant figures is now not marked. The student is told "Give no more than 10 significant figures" before it is sent, and no attempt is used. This is a limit of the arithmetic, not a teaching rule, and it is the reviewer's to change (question 3) |
+
+Two replies were added without changing any mark: a unit typed in capitals ("M/S") is still accepted and now adds "Write the unit as m s⁻¹", and the right value rounded to too few figures is still wrong and now says "You rounded too far". Whether either should change a mark is the reviewer's decision.
+
+All 22 numerical answers and all 29 keys were worked again by hand from each question's wording, by the engineer making these corrections, and written into `answer-table.test.ts` as plain decimals and letters. They agree with the bank. **That is not a teacher's review** and signs nothing here.
+
 **Status on 22 December 2026: no review has taken place.** No section, question, tolerance or explanation in the 2.1 pilot has been checked by a qualified reviewer. Nothing below is an approval. The preflight repeats this on every run: "5 of 5 sections" and "51 of 51 questions are unreviewed drafts. Fine for internal QA. Not for students."
 
 The pilot now shows **revision 2** of four lesson sections, and one new question. Both were written in phase 7.5.3 to answer the audit, by the same process as the first drafts. They are drafts too. Revision 1 is kept and can be restored.
@@ -66,7 +80,7 @@ Revision 1 of each question keeps its old "right within a range" rule, so a set 
 | lift | 2.1.1 | −0.5 m/s | 2 (default) | −0.5 | ±0.005 | kept back |
 | skateboarder | 2.1.1 | −2 m/s² | 2 (default) | −2 | ±0.02 | practice |
 | cable-car | 2.1.3, 2.1.2 | 23 m | 2 (default) | 23 | ±0.05 | practice |
-| drone | 2.1.3, 2.1.2 | −6 m | 2 (default) | −6 | ±0.05 | kept back |
+| drone | 2.1.3, 2.1.2 | −6 m | 2 (default) | −6 | ±0.05 | practice *(corrected 22 Dec: was "kept back")* |
 | ball-slope | 2.1.3, 2.1.2 | 15 m | 2 (default) | 15 | ±0.05 | practice |
 | sledge | 2.1.5, 2.1.2 | −1.5 m/s² | 2 (default) | −1.5 | ±0.02 | practice |
 | tangent-car | 2.1.4 | 8 m/s | 2 (default) | 8 | ±0.05 | practice |
@@ -91,15 +105,45 @@ Revision 1 of each question keeps its old "right within a range" rule, so a set 
 2. **Ties.** For 20.25 m the site accepts both 20.2 and 20.3, and for 14.715 both 14.71 and 14.72. Should only "round half up" be right?
 3. **Too many figures.** 17.320508 is accepted for a question whose data has two figures. Should an answer with more figures than the data supports be marked right, marked wrong, or marked right with a note?
 4. **The value of g, and rounding part-way.** Every answer uses g = 9.81 m s⁻². A student who uses 9.8 or 10, or who rounds an intermediate value, can reach a different last digit. For example, the cliff answer is 44.145 m with 9.81 and 44.1 m with 9.8, so 44.10 is marked wrong. Which values of g should each question accept, and should the question state the value to use?
-5. **Answers read from a graph.** tangent-car, ramp-trolley and g-gradient are currently "worked out exactly" because their graphs pass through stated grid points. Should any be marked as a reading, and with what range and why?
+5. **Answers read from a graph.** tangent-car and ramp-trolley are currently "worked out exactly" because their tangents pass through stated grid points. Should either be marked as a reading, and with what range and why? *(Corrected 22 December: g-gradient was listed here. It shows no graph. Its gradient is stated as a number, so there is nothing to read.)*
 6. **A near miss gets the general reply.** 17.66 for 17.32 is told "Not quite" with the method and the answer. Should a value that is close but wrongly rounded get its own reply?
-7. **Revision 1.** It is kept so a set saved before the change can be finished as it began. It can also be withdrawn, which removes those questions from saved sets and stops answers to them counting. No student has used the pilot, so nothing real depends on it. Which is wanted before any student is invited?
+7. **Revision 1.** It is kept so a set saved before the change can be finished as it began. *(Corrected 22 December: this said revision 1 "can also be withdrawn". The site has no control that withdraws revision 1 alone. Hiding a question withdraws revision 2, which is what students get, together with revision 1.)* A new set, a lesson question and a later-day check can only ever be given revision 2, and that is tested. Revision 1 can only be met by finishing a set that was saved before the change, and the rehearsal check page and the preflight now both name any such answer. No student has used the pilot, so no such set exists outside testing. The question for the reviewer is therefore narrower: is it acceptable that a set begun under the old rule, if one ever exists, is finished under it and counted apart? If not, a way to retire one version would have to be built and approved first.
+
+### Options for each question, prepared for the reviewer
+
+These are options, not recommendations from a teacher. The engineering default is what the site does today.
+
+| Question | Options | What the site does today |
+|---|---|---|
+| 1 Nearest rounding | (a) nearest rounding at the student's own precision; (b) also accept a truncated value; (c) a stated range for each question | (a) |
+| 2 Ties | (a) both neighbours; (b) round half up only; (c) round half to even only | (a) |
+| 3 Extra figures | (a) right; (b) right with a note about precision; (c) wrong beyond the data's figures plus one. In every case more than ten figures is refused before marking | (a) |
+| 4 Value of g | (a) only 9.81, stated in the question; (b) accept 9.8 and 9.81; (c) accept 9.8, 9.81 and 10 where the question does not state it | (a): each question that uses g states 9.81 |
+| 5 Graph readings | (a) exact, since the tangents pass through grid points; (b) a range set from the graph's scale before any response is seen, with the reason recorded | (a) |
+| 6 Near miss | (a) the general reply; (b) its own reply naming the rounding. A value rounded too far already has one | (a) |
+| 7 Revision 1 | (a) leave as it is: old sets finish under the old rule and are counted apart; (b) build and approve a way to retire one version before any student is invited | (a) |
 
 | Marking policy agreed by | Qualification | Date | Revision of each question it applies to | Changes asked for |
 |---|---|---|---|---|
 | Not signed | | | | |
 
 ## Revision 2 of the lesson, and the new question (not reviewed)
+
+**Proposed on 22 December 2026, and not in the site: a separate worked example for 2.1.5.** The audit preferred a gradient example of its own over reusing the area example from 2.1.3. This is a draft for the reviewer to accept, change or reject. It is not in the lesson, no student can see it, and adding it would make revision 3 of the "Motion graphs" section, which would then need its own review.
+
+> *A tram's velocity is plotted against time. The line goes from (0 s, 2 m s⁻¹) to (4 s, 10 m s⁻¹), then from (4 s, 10 m s⁻¹) to (9 s, 0 m s⁻¹).*
+> *Step 1. Acceleration is the gradient of a velocity–time graph: the change in velocity divided by the time it took.*
+> *Step 2. First part: (10 − 2) ÷ (4 − 0) = +2.0 m s⁻². The tram gets faster.*
+> *Step 3. Second part: (0 − 10) ÷ (9 − 4) = −2.0 m s⁻². The line slopes down, so the acceleration is negative. The tram is still moving forwards: its velocity is positive the whole time.*
+> *Step 4. Compare with a displacement–time graph, where the gradient is velocity. The same sloping line would there mean a steady velocity and no acceleration at all. Always read the axis label before reading a gradient.*
+
+Why it is separate: it uses its own numbers, asks for no area, has a part where the acceleration is negative while the velocity is positive (the mix-up in 2.1.1), and ends on the difference between the two kinds of graph, which is what 2.1.4 and 2.1.5 together need. Worked values: +2.0 and −2.0 m s⁻².
+
+**Also proposed, not in the site: wording for 2.1.8.** The audit asked for these distinctions to be exact. They are for the reviewer to check against the revision 2 text.
+
+- A timer started by hand **after** the ball leaves gives a time that is too short, so g = 2h ÷ t² comes out too large. A ball released **after** the timer starts gives a time that is too long, so g comes out too small.
+- A delay that is the same on every drop does more than shift the points: h against t² is then no longer a straight line through the origin.
+- A height that is too large by the same amount on every drop moves the line up without changing its gradient, **only if the line is fitted with its intercept free**. A line forced through the origin would give the wrong gradient.
 
 **Status: drafts, written in phase 7.5.3b. No reviewer has read them.** Each section's review page shows revision 2 beside revision 1, with what changed marked.
 

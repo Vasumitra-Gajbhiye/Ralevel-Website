@@ -1,6 +1,7 @@
 "use client";
 
 import { cldImage } from "@/lib/cloudinary";
+import { pageAccountsClosed } from "@/lib/physics9702/rehearsal/session";
 import { AnimatePresence, motion } from "framer-motion";
 import { LogIn, X } from "lucide-react";
 import Image from "next/image";
@@ -26,7 +27,8 @@ function MobileAuthFooter({
   isSignedIn: boolean;
   onClose: () => void;
 }) {
-  if (isSignedIn) return null;
+  // A guest-only rehearsal on this computer has no sign-in to offer. Always false on the live site.
+  if (isSignedIn || pageAccountsClosed()) return null;
 
   return (
     <div className="p-6 border-t flex flex-col gap-3">
