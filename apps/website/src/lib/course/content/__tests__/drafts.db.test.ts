@@ -35,7 +35,7 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
       collection("flashcardagentcontrols").deleteMany({ _id: "courses" } as never),
     ]);
   const approveNotes = (ref = "motion-graphs") =>
-    store.changeItem({ course: KEY, kind: "section", topicId: "2.1", ref }, 0, (i) => approve(i, reviewer, { revision: 1 }, new Date()));
+    store.changeItem({ course: KEY, kind: "section", topicId: "2.1", ref }, 0, (i) => approve(i, reviewer, { revision: i.revisions.at(-1)!.revision }, new Date()));
   const job = async (id: string) => (await drafts.listJobs(KEY)).find((j) => j._id === id) as DraftJob;
   const handIn = (run: string, work: { jobId: string; taskId: string }, body: QuestionBody) =>
     drafts.handInDraft({ run, jobId: work.jobId, taskId: work.taskId, body: body as never, note: "n", source: "s" });
@@ -89,8 +89,9 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
     await rehearse();
     expect((await job(_id)).tasks[0].state).toBe("done");
     const item = (await store.getItem({ course: KEY, kind: "section", topicId: "2.1", ref: "quantities" }))!;
-    expect(item.review).toEqual({ revision: 2, status: "waiting" });
-    expect(item.approvals.map((a) => a.revision)).toEqual([1]);
+    // The code has two revisions of this section. The newest was approved, and the draft comes after it.
+    expect(item.review).toEqual({ revision: 3, status: "waiting" });
+    expect(item.approvals.map((a) => a.revision)).toEqual([2]);
   });
 
   it("never lets a run check its own draft, or shows the checker an answer", async () => {

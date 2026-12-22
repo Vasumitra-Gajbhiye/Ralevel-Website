@@ -150,9 +150,11 @@ describe("questions", () => {
 
 describe("lessons", () => {
   const others = plan.sections.slice(1).length;
+  /** Hides everything written so far, however many revisions the code has. */
+  const hideAll = (item: Item) => hide(item.revisions.length);
 
   it("leaves a hidden section out of the lesson", () => {
-    const live = course({ hidden: [hide(1)] }, { drafts: true, base: firstSection });
+    const live = course({ hidden: [hideAll(firstSection)] }, { drafts: true, base: firstSection });
     expect(live.lessons[0].sections.map((s) => s.id)).toEqual(plan.sections.slice(1).filter((s) => seeds.some((i) => i.ref === s.id && i.revisions.length)).map((s) => s.id));
     expect(live.lessons[0].sections).toHaveLength(seedCourse(KEY).lessons[0].sections.length - 1);
     expect(others).toBeGreaterThan(0);
@@ -183,7 +185,7 @@ describe("lessons", () => {
 
   it("has no lesson when every section is hidden", () => {
     const written = seeds.filter((i) => i.kind === "section" && i.topicId === "2.1" && i.revisions.length);
-    const items = seeds.map((i) => (written.includes(i) ? { ...i, hidden: [hide(1)] } : i));
+    const items = seeds.map((i) => (written.includes(i) ? { ...i, hidden: [hideAll(i)] } : i));
     const live = buildLive(entry, questionBanks(KEY), items, (item, r) => items.find((i) => i._id === item._id)!.revisions.find((x) => x.revision === r)!.body, { drafts: true });
     expect(live.lessons).toEqual([]);
   });

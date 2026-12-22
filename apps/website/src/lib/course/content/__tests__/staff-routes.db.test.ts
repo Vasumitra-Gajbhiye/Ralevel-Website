@@ -182,16 +182,20 @@ describe.skipIf(!enabled)("staff routes (test database)", () => {
   it("takes a reason for a shared block only when the block is in that version of the section", async () => {
     const section = { course: KEY, kind: "section", topicId: "2.1", ref: "motion-graphs" };
     const reason = "Its first step finds the gradient and its third finds each area.";
+    // The version students get: the newest one written in code.
+    const revision = 2;
     as("admin");
-    expect((await send("items", { ...section, version: 0, action: "approve", revision: 1, checked: true })).status).toBe(200);
+    expect((await send("items", { ...section, version: 0, action: "approve", revision, checked: true })).status).toBe(200);
     as("owner");
-    const note = (about: string) => send("items", { ...section, version: 1, action: "note", noteKind: "shared", revision: 1, about, note: reason });
+    const note = (about: string) => send("items", { ...section, version: 1, action: "note", noteKind: "shared", revision, about, note: reason });
     expect((await note("no-such-block")).status).toBe(422);
     expect((await note("quick-99")).status).toBe(422);
     expect((await note("starting-backwards")).status).toBe(200);
     const row = (await items.findOne({ ref: "motion-graphs" })) as unknown as Item;
-    expect(row.notes).toMatchObject([{ kind: "shared", about: "starting-backwards", revision: 1 }]);
-    expect((await send("items", { ...section, version: 2, action: "note", noteKind: "shared", revision: 1, about: "quick-2", note: reason })).status).toBe(200);
+    expect(row.notes).toMatchObject([{ kind: "shared", about: "starting-backwards", revision }]);
+    expect((await send("items", { ...section, version: 2, action: "note", noteKind: "shared", revision, about: "quick-2", note: reason })).status).toBe(200);
+    // A reason given for the version before it is refused as out of date.
+    expect((await send("items", { ...section, version: 3, action: "note", noteKind: "shared", revision: 1, about: "quick-2", note: reason })).status).toBe(409);
   });
 
   it("saves an unfinished draft, but only marks a finished one in the preview", async () => {
