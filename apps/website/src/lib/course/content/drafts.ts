@@ -17,7 +17,7 @@ import { UNITS, type UnitId } from "../practice/units";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import type { CourseEntry } from "../registry";
-import { charge, isSpent, newBudget, parseBudget, PRACTICE_RATES, tokensOf, type Rates, type Usage } from "./budget";
+import { charge, isClosed, isSpent, newBudget, parseBudget, PRACTICE_RATES, tokensOf, type Rates, type Usage } from "./budget";
 import { problems } from "./checks";
 import { MAX_QUESTIONS, MAX_TRIES, MAX_WAITING, STEPS_PER_TASK, type DraftControl, type DraftJob, type DraftTask } from "./draft-types";
 import { ContentError } from "./errors";
@@ -71,6 +71,7 @@ export const paidRates = (): Rates | null => parseBudget(process.env.COURSE_DRAF
 
 const OFF = "Paid drafting is switched off: no spending limit has been set. Only a practice run can start.";
 const SPENT = "The job reached its spending limit";
+const NO_LIMIT = "The job has no spending limit on record, so it can take no more work";
 
 /* ---------------------------------- Jobs ---------------------------------- */
 
@@ -225,6 +226,7 @@ export async function retryTask(course: CourseKey, id: string, taskId: string, n
     if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
     if (!job.rehearsal && !paidRates()) throw new ContentError(409, `${OFF} Nothing was changed.`);
     // Trying again spends from the same limit. It is never topped up.
+    if (!job.budget) throw new ContentError(409, "This job has no spending limit on record, so it can’t be restarted. Start a new one, or write it yourself.");
     if (isSpent(job.budget)) throw new ContentError(409, "This job has reached its spending limit. Start a new one, or write it yourself.");
     return {
       ...job,
@@ -270,7 +272,8 @@ export async function takeWork(
     let taken = null as DraftTask | null;
     const job = await changeJob(found._id, (current) => {
       taken = null;
-      if (current.status !== "running" || isSpent(current.budget)) return current;
+      // No budget on record is closed, the same as a spent one: nothing runs unmetered.
+      if (current.status !== "running" || isClosed(current.budget)) return current;
       const order = [...current.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
       taken = order.find((task) => (!only || task.state === only) && mayTake(task, run, now)) ?? null;
       if (!taken) return current;
@@ -385,7 +388,7 @@ function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTa
   };
   if (setback) next.state = tries >= MAX_TRIES ? "held" : "draft";
   const budget = job.budget && spend ? charge(job.budget, { step: steps, at: now, taskId: task.id, ...spend }) : job.budget;
-  const spent = isSpent(budget);
+  const spent = isClosed(budget);
   const out = steps >= job.maxSteps;
   return {
     ...job,
@@ -394,7 +397,7 @@ function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTa
     tasks: job.tasks.map((t) => {
       const current = t.id === task.id ? next : t;
       return (out || spent) && !settled(current)
-        ? { ...current, state: "held", lease: null, log: [...current.log, { at: now, message: spent ? SPENT : "The job reached its step limit" }] }
+        ? { ...current, state: "held", lease: null, log: [...current.log, { at: now, message: !budget ? NO_LIMIT : spent ? SPENT : "The job reached its step limit" }] }
         : current;
     }),
   };
@@ -410,7 +413,9 @@ function spendOf(run: string, work: "draft" | "check", reported: Usage | undefin
 const limitMessage = (job: DraftJob, taskId: string) =>
   job.tasks.find((t) => t.id === taskId)!.log.at(-1)?.message === SPENT
     ? "The job reached its spending limit. Nothing more will be handed out. A person will take it from here. Stop here."
-    : "The job reached its step limit. A person will take it from here.";
+    : job.tasks.find((t) => t.id === taskId)!.log.at(-1)?.message === NO_LIMIT
+      ? "The job has no spending limit on record. Nothing more will be handed out. A person will take it from here. Stop here."
+      : "The job reached its step limit. A person will take it from here.";
 
 export type Outcome = { result: "sent_for_check" | "waiting_for_reviewer" | "needs_fixing" | "held"; fix?: string[]; message: string };
 

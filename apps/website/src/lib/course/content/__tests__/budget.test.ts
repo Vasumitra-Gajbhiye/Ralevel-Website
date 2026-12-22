@@ -1,7 +1,7 @@
 // Phase 7.5.6b, audit A17: the spending limit and the cost record for AI
 // drafting. Every figure here is made up. No AI is called and nothing is spent.
 import { describe, expect, it } from "vitest";
-import { charge, costLine, dollars, isSpent, newBudget, parseBudget, PRACTICE_RATES, priceOf, reconcile, tokensOf, type Budget } from "../budget";
+import { charge, costLine, dollars, isClosed, isSpent, newBudget, parseBudget, PRACTICE_RATES, priceOf, reconcile, tokensOf, type Budget } from "../budget";
 
 const RATES = { limitMicros: 2_000_000, inMicrosPerMTok: 3_000_000, outMicrosPerMTok: 15_000_000 };
 const at = new Date("2026-12-22T10:00:00Z");
@@ -77,6 +77,11 @@ describe("a job's budget", () => {
     expect(isSpent(charge(budget, entry(1, 5000, 800)))).toBe(true);
     expect(isSpent(undefined)).toBe(false);
     expect(isSpent(null)).toBe(false);
+    // Nothing spent is not the same as allowed to spend: a job with no budget is closed.
+    expect(isClosed(undefined)).toBe(true);
+    expect(isClosed(null)).toBe(true);
+    expect(isClosed(budget)).toBe(false);
+    expect(isClosed(charge(budget, entry(1, 5000, 800)))).toBe(true);
   });
 });
 

@@ -240,6 +240,29 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
       expect(stopped.tasks.some((t) => t.state === "held" && t.log.at(-1)?.message === "The job reached its spending limit")).toBe(true);
     });
 
+    // From the independent audit of Phase 7.5 (A17): a job with no budget on record was never "spent", so it ran with no limit.
+    it("gives no work to a job with no budget on record, restarts none, and holds what is handed in", async () => {
+      await approveNotes();
+      const { _id } = await drafts.startJob(entry, reviewer, start());
+      const run = drafts.newRunId();
+      const work = await drafts.takeWork(run);
+      if (work.work !== "draft") throw new Error(work.work);
+      const before = await collection("courseitems").countDocuments({});
+      // As a job made before limits were kept would be stored.
+      await collection("coursedraftjobs").updateOne({ _id } as never, { $unset: { budget: "" } });
+      expect(await drafts.takeWork(drafts.newRunId())).toMatchObject({ work: "none" });
+      // The step already under way is recorded, and nothing more is handed out or sent on.
+      const outcome = await handIn(run, work, good() as never);
+      expect(outcome).toMatchObject({ result: "held" });
+      const stopped = await job(_id);
+      expect(stopped.tasks.every((t) => t.state === "held" && t.lease === null)).toBe(true);
+      expect(stopped.tasks[0].log.at(-1)?.message).toBe("The job has no spending limit on record, so it can take no more work");
+      expect(await drafts.takeWork(drafts.newRunId())).toMatchObject({ work: "none" });
+      await expect(drafts.retryTask(KEY, _id, "1")).rejects.toThrow("no spending limit on record");
+      // Nothing reached a reviewer.
+      expect(await collection("courseitems").countDocuments({})).toBe(before);
+    });
+
     it("prices a paid job at the owner's prices, by the tokens a run reports or else by size", async () => {
       await approveNotes();
       const started = await drafts.startJob(entry, reviewer, start({ budgetMicros: 99_000_000 }));

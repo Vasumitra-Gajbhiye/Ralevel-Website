@@ -99,6 +99,13 @@ export function charge(budget: Budget, entry: Omit<SpendEntry, "micros" | "input
 
 export const isSpent = (budget: Budget | undefined | null) => !!budget && budget.spentMicros >= budget.limitMicros;
 
+/**
+ * Whether a job may be given no more work. A job with no budget recorded has
+ * no limit to count against, so it is closed, never open: a job made before
+ * limits were kept, or one whose record was damaged, must not run unmetered.
+ */
+export const isClosed = (budget: Budget | undefined | null) => !budget || isSpent(budget);
+
 export type Reconciled = {
   steps: number;
   entries: number;
