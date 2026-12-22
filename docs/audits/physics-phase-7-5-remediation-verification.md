@@ -57,7 +57,7 @@ The [rehearsal check in the default mode](remediation75/after-check-default-390.
 
 ## Checks run
 
-All at 1d2f440, the last commit that changes code.
+All at 1d2f440, the last commit that changes code, unless a row says otherwise.
 
 | Check | Before any change | After |
 |---|---|---|
@@ -77,13 +77,14 @@ Do not add the two test runs together: the database suite includes the first.
 | Chromium, default mode, 390, 1440 and 320 wide | 16 of 17. Sign-in and sign-up 403, report request 403, no text box, no "Sign in" link on practice, eleven figures refused, results link works, no sideways scroll, no analytics request, no page error. The one miss was my own threshold: the opened solution sat 310 px from the top, not under 300 |
 | Chromium, `--reports` mode, two synthetic profiles | 12 of 12, with a read-back from the database |
 | Pilot switched off: `next dev` with no pilot variable, then `pilot:preflight --expect-off` | 3 of 3. The lesson is the older notes, `/practice` leads to the older page, the rehearsal route and `/practice/rehearsal-check` are 404, and the report route is 404 |
+| Production build: `next build` with no pilot variable and the placeholder values the workflow uses, at ab2bb88, then `next start` on this computer | Built. `/`, `/resources`, `/sign-in` and `/sign-up` answer 200, `/practice/rehearsal-check` is 404, a report sent to `/api/learn/reports` is 404 |
 | `pilot:report` on a synthetic record | Refuses without `--participants`, refuses an impossible date, prints the cut-off and left-out counts |
 | `scripts/invalidate-cache.ts` | Prints that nothing was invalidated and exits 1 |
 
 ## Not run, and what that leaves open
 
-- **A local production build.** The pull request's own build check is the evidence. The pilot-off check above ran against a development server.
-- **`/sign-in` with the pilot off** answered 500 in this worktree because it has no env file and the page needs the Cloudinary name. That is the worktree, not this change: the proxy let the request through, which is the behaviour to keep. It was not checked with a full env file.
+- **The repository's own checks on this pull request.** Typecheck (Linux and Windows) and the website image build run only for pull requests aimed at `main`. This one is aimed at #71's branch, so only the secret scan ran on it. The local runs above stand in. The Windows typecheck and the container build have not run on this code and will when it is aimed at `main`.
+- **The production build under a real token arrangement.** It was built and started with the workflow's placeholder values only.
 - **Analytics rewrites with a token set.** Untested here, as in the audit (#62's row).
 - **Signed-in flows, the two-account matrix, staff pages in a browser.** No accounts were used. Nothing here shows how Clerk behaves.
 - **A real phone, native zoom, a screen reader.** The checks were Chromium at three widths.
@@ -183,7 +184,7 @@ No original branch was changed. This is advice for the owner.
 Not done here. No branch was restacked, rebased or retargeted.
 
 - **Earliest unsafe revision.** #63 (04d7dcf): hiding revision 1 can leave revision 2 served, until #70. The other defects enter at #62 (guide says guests leave nothing), #65 (label), #69 (counts) and #70 (race, unbudgeted job).
-- **In production with the switch off**, the routes involved are closed: with no pilot variable the report route, the rehearsal check and the pilot lesson are 404 on this branch. That was checked on the final head only, not on each intermediate head. Drafting is off by default at every head.
+- **In production with the switch off**, the routes involved are closed: with no pilot variable the report route, the rehearsal check and the pilot lesson are 404 on this branch. That was checked on the final head only (development server and production build), not on each intermediate head. Drafting is off by default at every head.
 - **Recommended: land the stack and this branch together.** Merge #62 to #71 in order, then this branch, in one sitting, and treat no intermediate head as something to rehearse on. This keeps every reviewed commit as it was.
 - **If each head must stand alone,** these are the commits to carry back, and they do not apply cleanly because later pull requests touch the same files: 465fc8b and the coverage part of 1e37279 to #65; f6f532a to #63 (with bb99ea7 to #62, since the seed depends on it); 33a8acb and dfa6efd across #62 and #68; 436088f, 35b8383 and 2686dbe to #69; 95d02fc and 893b711 to #70; the documents to #71. After each, run lint, typecheck, both test runs and `pilot:preflight` on that head. That is nine rebuilt branches for no gain in production safety, so it is not recommended.
 - **Either way,** before a rehearsal on the merged result: a fresh database, seed twice, `pilot:manifest` (expect 36e9472c92a91a3a unless content changed), `pilot:preflight`, then `--students`, and the pilot-off check.
