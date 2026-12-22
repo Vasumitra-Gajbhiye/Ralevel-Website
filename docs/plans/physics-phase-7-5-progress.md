@@ -18,7 +18,7 @@ Last updated 22 December 2026, at the end of 7.5.6a.
 | 7.5.3b Content corrections | A09, A18, A02 (part) | **Done as drafts, in review.** Nothing is approved. Needs a qualified reviewer to close | [#66](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/66), draft, stacked on #65, not merged |
 | 7.5.4 Discovery, navigation and reading | A06, A11, A16, A19 | **Done, in review.** Not tried on a physical phone or with a screen reader | [#67](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/67), draft, stacked on #66, not merged |
 | 7.5.5 Returning students, identity and recovery | A05, A07, A12, A13, A06 (the dashboard count) | **Done, in review.** Signed-in paths shown by tests with made-up accounts only. Needs the owner's two test accounts to close A05 | [#68](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/68), draft, stacked on #67, not merged |
-| 7.5.6a Measurement | A08 | **Done, in review.** Every event so far was made by a script. Production reporting unchanged | PR56A |
+| 7.5.6a Measurement | A08 | **Done, in review.** Every event so far was made by a script. Production reporting unchanged | [#69](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/69), draft, stacked on #68, not merged |
 | 7.5.6b Reliability and regression | A14, A15, A17 | Not started | |
 | 7.5.7 Moderated student beta preparation | | Not started. No student contacted | |
 
