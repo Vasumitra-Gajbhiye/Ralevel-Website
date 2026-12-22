@@ -66,6 +66,9 @@ export default async function ChapterPage({ params, searchParams }: Props) {
   // Topics here with their own reviewable questions.
   const live = entry && (await liveCourse(entry));
   const practised = live ? chapter.topics.map((t) => t.id).filter((id) => summaries(live, [id]).length) : [];
+  // One written lesson: say what it is for, and invite the student in once.
+  const only = lessons.length === 1 && lessons[0].interactive ? lessons[0] : null;
+  const goal = only && live?.lessons.find((l) => l.topicId === only.id)?.opening;
   return (
     <div className="study-wrap pb-20 pt-6 text-slate-900 sm:pt-8">
       <SubjectBreadcrumb {...route} chapter={undefined} subjectHref={view.href} currentPage={chapter.title} />
@@ -73,6 +76,11 @@ export default async function ChapterPage({ params, searchParams }: Props) {
         <p className="mt-5 text-sm font-medium text-sky-700">Chapter {chapter.id}</p>
         <h1 className="study-title mt-1">{chapter.title}</h1>
         {guide?.introduction && <p className="mt-3 leading-relaxed text-slate-600">{guide.introduction}</p>}
+        {goal && (
+          <p className="mt-3 leading-relaxed text-slate-600">
+            <strong className="font-semibold text-slate-900">By the end you can answer this.</strong> {goal}
+          </p>
+        )}
 
         <div className="mt-7">
           <StartCard courseId={view.id} lessons={publishedLessons(chapter.topics)} />
@@ -80,28 +88,35 @@ export default async function ChapterPage({ params, searchParams }: Props) {
 
         <section aria-labelledby="lessons" className="mt-9">
           <h2 id="lessons" className="study-section mb-3">
-            {lessons.length === 1 ? "In this lesson" : "Lessons"}
+            {only ? "Sections" : lessons.length === 1 ? "In this lesson" : "Lessons"}
           </h2>
           <ol className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
             {lessons.map((topic) => (
               <li key={topic.id} className="p-2">
-                <Link
-                  href={topic.href!}
-                  className="group flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sky-50"
-                >
-                  <span className="w-9 shrink-0 text-sm tabular-nums text-sky-700">{topic.id}</span>
-                  <span className="min-w-0 flex-1 break-words font-medium group-hover:text-sky-700">{topic.title}</span>
-                  <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
-                </Link>
+                {/* The button above already opens the only lesson. */}
+                {!only && (
+                  <Link
+                    href={topic.href!}
+                    className="group flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-sky-50"
+                  >
+                    <span className="w-9 shrink-0 text-sm tabular-nums text-sky-700">{topic.id}</span>
+                    <span className="min-w-0 flex-1 break-words font-medium group-hover:text-sky-700">{topic.title}</span>
+                    <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
+                  </Link>
+                )}
                 {topic.sections.length > 0 && (
                   <ul className="pb-1">
                     {topic.sections.map((section) => (
                       <li key={section.href}>
                         <Link
                           href={section.href}
-                          className="flex min-h-11 items-center rounded-xl py-2 pl-[60px] pr-3 text-sm text-slate-600 hover:bg-sky-50 hover:text-sky-700"
+                          className={
+                            "flex min-h-11 items-center rounded-xl py-2 pr-3 hover:bg-sky-50 hover:text-sky-700 " +
+                            (only ? "justify-between gap-3 pl-3 font-medium text-slate-800" : "pl-[60px] text-sm text-slate-600")
+                          }
                         >
                           {section.title}
+                          {only && <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400" />}
                         </Link>
                       </li>
                     ))}
