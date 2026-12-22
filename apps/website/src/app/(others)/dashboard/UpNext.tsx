@@ -2,7 +2,7 @@
 
 import { useStudy } from "@/components/study/StudyAccount";
 import { localToday } from "@/lib/course/practice/log";
-import { track } from "@/lib/course/track";
+import { shortHash, track } from "@/lib/course/track";
 import { currentSuggestion, type Suggestion } from "@/lib/study-dashboard";
 import { clientNow } from "@/lib/study/clock";
 import { keyFor, type Owner } from "@/lib/study/owner";
@@ -98,6 +98,11 @@ export default function UpNext({
   useEffect(() => {
     if (settled) setShown(next.id);
   }, [settled, next.id]);
+  // Each suggestion counts as shown once in a visit, however often the page is opened.
+  // Its address is not sent: a short number stands for it.
+  useEffect(() => {
+    if (settled) track("dashboard_suggestion_shown", { id: `${next.kind}-${shortHash(next.id)}`, suggestion: next.kind });
+  }, [settled, next.id, next.kind]);
 
   function skip() {
     const after = currentSuggestion(suggestions, [...skipped.filter((id) => id !== next.id), next.id]);

@@ -4,6 +4,7 @@ import { readTestClock } from "@/lib/study/clock";
 import { applySnapshot } from "@/lib/study/device";
 import { OUTBOX_EVENT, refuse, settle, waiting } from "@/lib/study/outbox";
 import { browserTimeZone, type Owner } from "@/lib/study/owner";
+import { setTrackWho } from "@/lib/course/track";
 import { MAX_OPS, type Snapshot, type SyncOp } from "@/lib/study/sync-types";
 import { useAuth } from "@clerk/nextjs";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -61,6 +62,10 @@ export default function StudyAccount({ children }: { children: ReactNode }) {
   const pulledAt = useRef(0);
 
   useEffect(() => setDays(readTestClock()), []);
+  // Events say whether anyone was signed in, and never who.
+  useEffect(() => {
+    if (ready) setTrackWho(owner ? "account" : "guest");
+  }, [ready, owner]);
   useEffect(() => {
     if (isLoaded) return;
     const timer = window.setTimeout(() => setGaveUp(true), GIVE_UP_AFTER);
