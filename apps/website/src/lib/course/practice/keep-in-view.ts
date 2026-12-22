@@ -16,6 +16,8 @@ type Clock = { setTimeout: (run: () => void, ms: number) => unknown; clearTimeou
 type Listener = { addEventListener: (type: string, run: () => void, options?: AddEventListenerOptions) => void; removeEventListener: (type: string, run: () => void) => void };
 
 export const SETTLE_AT_MS = [350, 900, 2000];
+/** For a scroll that glides: the first look waits until the glide is over, so it is never cut short. */
+export const SETTLE_AFTER_GLIDE_MS = [900, 1500, 2400];
 /** Closer than this is where it was sent. */
 const NEAR_PX = 8;
 const TOUCHES = ["wheel", "touchstart", "pointerdown", "keydown"];

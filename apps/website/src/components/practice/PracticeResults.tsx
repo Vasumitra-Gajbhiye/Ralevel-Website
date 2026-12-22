@@ -8,7 +8,7 @@ import { setupHref } from "@/lib/course/practice/urls";
 import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
 import Link from "next/link";
 import { type RefObject, useEffect, useRef } from "react";
-import { keepInView } from "@/lib/course/practice/keep-in-view";
+import { keepInView, SETTLE_AFTER_GLIDE_MS, SETTLE_AT_MS } from "@/lib/course/practice/keep-in-view";
 import Outcome from "./Outcome";
 import Question, { primary, quiet, secondary } from "./Question";
 import type { Practice } from "./usePracticeSession";
@@ -121,6 +121,8 @@ export default function PracticeResults({
         scroll: () => row.scrollIntoView({ block: "start", behavior: "auto" }),
       },
       window,
+      undefined,
+      calm ? SETTLE_AT_MS : SETTLE_AFTER_GLIDE_MS,
     );
   };
 
