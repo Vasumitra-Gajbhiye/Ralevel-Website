@@ -107,15 +107,21 @@ describe("number questions", () => {
       expect(q.units, label(q)).toContain(q.answer.unit);
       expect(new Set(q.units).size, label(q)).toBe(q.units.length);
       expect(q.units.length, label(q)).toBeGreaterThanOrEqual(2);
-      expect(q.answer.tolerance, label(q)).toBeGreaterThan(0);
+      // Revision 1 keeps the range it was answered under. Every later revision follows the marking contract.
+      if (q.revision === 1) expect(q.answer.tolerance, label(q)).toBeGreaterThan(0);
+      else expect(q.answer.tolerance, label(q)).toBeUndefined();
+      expect(q.answer.marking === undefined, label(q)).toBe(q.revision === 1);
     }
   });
 
   it("show the number the answer holds", () => {
     for (const q of numbers) {
       const shown = Number(q.answer.md.replace(/\\text\{[^}]*\}|\^\{[^}]*\}/g, " ").match(/[-+−]?\d+(?:\.\d+)?/)![0].replace("−", "-"));
-      const slack = Math.max(q.answer.tolerance, 0.5 * 10 ** -(q.answer.md.match(/\d+\.(\d+)/)?.[1].length ?? 0));
+      const slack = Math.max(q.answer.tolerance ?? 0, 0.5 * 10 ** -(q.answer.md.match(/\d+\.(\d+)/)?.[1].length ?? 0));
       expect(Math.abs(shown - q.answer.value), `${label(q)}: ${q.answer.md} vs ${q.answer.value}`).toBeLessThanOrEqual(slack + 1e-9);
+      // What a student is shown as the answer must itself be marked right.
+      const written = q.answer.md.replace(/\\text\{[^}]*\}|\^\{[^}]*\}/g, " ").match(/[-+−]?\d+(?:\.\d+)?/)![0];
+      expect(grade(q, { text: written, unit: q.answer.unit }), `${label(q)}: ${written}`).toMatchObject({ valid: true, correct: true });
     }
   });
 
@@ -138,7 +144,10 @@ describe("number questions", () => {
     for (const q of numbers) {
       q.slips.forEach((slip, i) => {
         const name = `${label(q)} slip ${i} (${slip.value})`;
-        expect(Math.abs(slip.value - q.answer.value), `${name} sits inside the answer's tolerance`).toBeGreaterThan(q.answer.tolerance);
+        expect(Math.abs(slip.value - q.answer.value), `${name} sits inside the answer's tolerance`).toBeGreaterThan(q.answer.tolerance ?? 0);
+        // Written the short way too, where a slip could pass as a rounding of the answer.
+        const short = grade(q, { text: String(Number(slip.value.toPrecision(10))), unit: q.answer.unit });
+        expect(short.valid && short.correct, `${name} typed short`).toBe(false);
         const result = grade(q, { text: slip.value.toPrecision(8), unit: q.answer.unit });
         expect(result, name).toMatchObject({ valid: true, correct: false, reply: slip.reply, misconception: slip.misconception });
       });
@@ -156,7 +165,7 @@ describe("number questions", () => {
   it("give any other value the question's own reply", () => {
     for (const q of numbers) {
       const far = q.answer.value + 1000 * Math.max(1, Math.abs(q.answer.value));
-      expect(grade(q, { text: String(far), unit: q.answer.unit }), label(q)).toMatchObject({ correct: false, reply: q.otherwise });
+      expect(grade(q, { text: far.toPrecision(8), unit: q.answer.unit }), label(q)).toMatchObject({ correct: false, reply: q.otherwise });
     }
   });
 });

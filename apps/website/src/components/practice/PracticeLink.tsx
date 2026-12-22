@@ -32,7 +32,7 @@ export default function PracticeLink(props: { course: string; topics: string[]; 
     return () => window.removeEventListener(SYNCED_EVENT, read);
   }, [course, topic, owner, ready]);
   return (
-    <Link href={saved ? sessionHref(saved.id) : startHref(props)} prefetch={false} className={primary}>
+    <Link href={saved ? sessionHref(saved.id) : startHref({ ...props, from: "lesson" })} prefetch={false} className={primary}>
       {saved ? `Resume practice, ${placeIn(saved)}` : "Practise this topic"}
       <ArrowRight aria-hidden size={17} />
     </Link>

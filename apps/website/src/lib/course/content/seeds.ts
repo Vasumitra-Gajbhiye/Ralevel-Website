@@ -6,7 +6,7 @@ import "server-only";
 // the files later changes nothing that already has a record.
 
 import type { CourseKey } from "../ids";
-import { lessonRevisions } from "../lessons";
+import { lessonHistory } from "../lessons";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import { findEntry } from "../registry";
@@ -34,11 +34,19 @@ const blank = (course: string, kind: ItemKind, ref: string, topicId: string): It
   history: [],
 });
 
-const seeded = (item: Item, body: Body): Item => ({
+type Draft = { body: Body; /** What it changed, for the reviewer. Empty on the first. */ note: string };
+
+/** `drafts` are the code's revisions, 1 first. The newest waits for a reviewer. */
+const seeded = (item: Item, ...drafts: Draft[]): Item => ({
   ...item,
-  revisions: [{ revision: 1, body, by: SEED_AUTHOR, at: SEED_DATE, origin: "code", note: "", source: "" }],
-  review: { revision: 1, status: "waiting" },
+  revisions: drafts.map(({ body, note }, i) => ({ revision: i + 1, body, by: SEED_AUTHOR, at: SEED_DATE, origin: "code", note: i ? note : "", source: "" })),
+  review: { revision: drafts.length, status: "waiting" },
 });
+
+/** What a later revision of a question in the code changed, for the reviewer. */
+const NOTES: Record<number, string> = {
+  2: "Marking only: a correct rounding of the exact answer is right, and a value merely near it is not. Text, answer and replies are unchanged.",
+};
 
 function questionBody(q: Question): QuestionBody {
   const { id: _i, revision: _r, course: _c, topicId: _t, review: _v, withdrawn: _w, ...body } = q;
@@ -47,22 +55,30 @@ function questionBody(q: Question): QuestionBody {
 
 /** Every item the code and lesson plans know, including planned sections with nothing written yet. */
 export function seedItems(course: CourseKey): Item[] {
-  const lessons = lessonRevisions(course);
+  const lessons = lessonHistory(course);
   const plans = findEntry(course)?.associations.lessons ?? [];
-  const sections = plans.flatMap((plan) => {
-    const lesson = lessons.find((l) => l.topicId === plan.topicId);
-    return plan.sections.map(({ id }, i) => {
+  const sections = plans.flatMap((plan) =>
+    plan.sections.map(({ id }, i) => {
       const item = blank(course, "section", id, plan.topicId);
-      const section = lesson?.sections.find((s) => s.id === id);
-      if (!section) return item;
-      const { blocks, quick } = section;
-      return seeded(item, structuredClone({ ...(i === 0 && lesson && { opening: lesson.opening }), blocks, quick }) as Body);
-    });
-  });
+      // A lesson revision that left this section alone adds nothing to its history.
+      const drafts: Draft[] = [];
+      for (const lesson of lessons.filter((l) => l.topicId === plan.topicId)) {
+        const section = lesson.sections.find((s) => s.id === id);
+        if (!section) continue;
+        const { blocks, quick } = section;
+        const body = structuredClone({ ...(i === 0 && { opening: lesson.opening }), blocks, quick }) as Body;
+        if (JSON.stringify(body) !== JSON.stringify(drafts.at(-1)?.body)) drafts.push({ body, note: lesson.changes?.[id] ?? "" });
+      }
+      return drafts.length ? seeded(item, ...drafts) : item;
+    }),
+  );
   const questions = questionBanks(course).flatMap((bank) =>
     bank.questions
       .filter((q) => q.revision === 1)
-      .map((q) => seeded(blank(course, "question", q.id, bank.topicId), questionBody(q))),
+      .map((q) => {
+        const later = bank.questions.filter((r) => r.id === q.id && r.revision > 1).sort((a, b) => a.revision - b.revision);
+        return seeded(blank(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: NOTES[r.revision] ?? "" })));
+      }),
   );
   return [...sections, ...questions];
 }

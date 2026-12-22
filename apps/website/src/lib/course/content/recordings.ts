@@ -23,7 +23,7 @@ const tram = (value: number, sum: string): QuestionBody => ({
   prompt: "The graph shows the velocity of a model tram along a straight track for 5 s.\n\nWhat distance does the tram travel in these 5 s?",
   graph: { start: 6, end: -4, duration: 5 },
   reveal: "area",
-  answer: { value, unit: "m", tolerance: 0.05, md: md`$${value}\ \text{m}$` },
+  answer: { value, unit: "m", marking: { rule: "exact" }, md: md`$${value}\ \text{m}$` },
   sum,
   units: ["m", "m/s", "m/s2"],
   slips: [
@@ -86,7 +86,7 @@ const puck = (value: number, shown: string, sum: string, working: string): Quest
   prompt: md`An ice hockey puck slides at $+5.0\ \text{m s}^{-1}$, hits a soft barrier and leaves at $-3.0\ \text{m s}^{-1}$. It touches the barrier for 0.40 s, and its velocity–time graph is a straight line for this time.
 
 What is its acceleration?`,
-  answer: { value, unit: "m/s2", tolerance: 0.05, md: md`$${shown}\ \text{m s}^{-2}$` },
+  answer: { value, unit: "m/s2", marking: { rule: "exact" }, md: md`$${shown}\ \text{m s}^{-2}$` },
   sum,
   units: ["m", "m/s", "m/s2"],
   slips: [

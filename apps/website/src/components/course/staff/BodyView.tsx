@@ -1,3 +1,4 @@
+import { markingWords } from "@/lib/course/content/marking-words";
 import { FullSection, QuickSectionBody } from "@/components/course/lesson/LessonBlocks";
 import { Units } from "@/components/course/lesson/Units";
 import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart";
@@ -77,9 +78,7 @@ export function QuestionView({ body: q, mixUps = {} }: { body: QuestionBody; mix
               <Md>{q.answer.md}</Md>
               <p className="mt-1 text-xs text-slate-600">
                 <Units>
-                  {`Marks ${q.answer.value} ${UNITS[q.answer.unit].label} as right, give or take ${q.answer.tolerance}${
-                    q.answer.figures ? `, with at least ${plural(q.answer.figures, "significant figure")}` : ""
-                  }. Units offered: ${q.units.map((u) => UNITS[u].label).join(", ")}.`}
+                  {`${markingWords(q.answer, UNITS[q.answer.unit].label)} Units offered: ${q.units.map((u) => UNITS[u].label).join(", ")}.`}
                 </Units>
               </p>
             </div>

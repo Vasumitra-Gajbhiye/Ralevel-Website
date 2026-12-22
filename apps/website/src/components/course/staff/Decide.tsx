@@ -174,3 +174,75 @@ export function ShowButton({ target }: { target: Target }) {
     </ActionDialog>
   );
 }
+
+/** A second reviewer records that they checked this exact version themselves. */
+export function ConfirmButton({ target, revision }: { target: Target; revision: number }) {
+  const seconds = useActiveSeconds();
+  const checks = CHECKLIST[target.kind];
+  const [ticked, setTicked] = useState<number[]>([]);
+  const [note, setNote] = useState("");
+  return (
+    <ActionDialog
+      trigger="Record my own check"
+      title={`You checked version ${revision} yourself?`}
+      intro="Only if you didn’t write it. Your name and today’s date go with this exact version. If it changes, your check no longer counts."
+      confirm="Record it"
+      done={`Your check of version ${revision} is recorded.`}
+      ready={ticked.length === checks.length}
+      body={() => ({ ...target, action: "note", noteKind: "independent", revision, checked: true, seconds: seconds(), ...(note.trim() && { note }) })}
+    >
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-slate-900">Tick what you’ve checked</legend>
+        {checks.map((check, i) => (
+          <label key={check} className={row}>
+            <input
+              type="checkbox"
+              className={box}
+              checked={ticked.includes(i)}
+              onChange={() => setTicked(ticked.includes(i) ? ticked.filter((t) => t !== i) : [...ticked, i])}
+            />
+            {check}
+          </label>
+        ))}
+      </fieldset>
+      <NoteField label="Note (optional)" value={note} onChange={setNote} rows={2} />
+    </ActionDialog>
+  );
+}
+
+/** A reviewer says why something counted twice should count: a different question, or a block that teaches two points. */
+export function ReasonButton({
+  target,
+  revision,
+  noteKind,
+  about,
+  label,
+}: {
+  target: Target;
+  revision: number;
+  noteKind: "distinct" | "shared";
+  about: string;
+  /** What it is being compared with, in words. */
+  label: string;
+}) {
+  const [note, setNote] = useState("");
+  const distinct = noteKind === "distinct";
+  return (
+    <ActionDialog
+      trigger={distinct ? `Say why it differs from ${label}` : `Say why ${label} teaches both`}
+      triggerClass={quiet}
+      title={distinct ? `A different question from ${label}?` : `Does ${label} teach both points?`}
+      intro={
+        distinct
+          ? "Only if a student who has done one still has to think to do the other. Changing the numbers, the object or the direction is not enough."
+          : "Only if it really shows both ideas worked through. Your reason is kept with this exact version."
+      }
+      confirm="Record the reason"
+      done="Recorded. It counts again while this version stays."
+      ready={note.trim().length >= 20}
+      body={() => ({ ...target, action: "note", noteKind, about, revision, note })}
+    >
+      <NoteField label="Why?" hint="A sentence the next reviewer can judge." value={note} onChange={setNote} rows={3} />
+    </ActionDialog>
+  );
+}

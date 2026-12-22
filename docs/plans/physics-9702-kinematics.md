@@ -78,7 +78,7 @@ Things to watch for with real students: some expect a lesson named "velocity–t
 ## Run the student test
 
 1. Find five to eight volunteers who are taking 9702. No one has been contacted.
-2. Start the site as below. For a student's own phone, use `-H 0.0.0.0` in place of `-H localhost` and open `http://<your computer's IP>:3221` on the same Wi-Fi.
+2. Start the site with `pnpm pilot:dev`, as the [rehearsal guide](physics-phase-7-5-rehearsal.md) describes. The earlier advice here to use `-H 0.0.0.0` for a student's phone is withdrawn (Phase 7.5.1): it opened the development server to the whole network. A phone needs the owner's approval and an isolated network first.
 3. Open `/admin/courses/physics-9702/pilot` and follow **How to run it**. It has the words to say and the three tasks.
 4. Add each student as you go. They are numbered, so don't write names.
 5. Turn the most common problems into fixes, try them again with students, then record the decision.
@@ -110,6 +110,8 @@ Gemini solved the 15 new or changed questions without seeing the answers and agr
 - **No names or contact details** are asked for in the student test.
 
 ## Review locally
+
+For a rehearsal with a fixed set of records and a check before it starts, use the [rehearsal guide](physics-phase-7-5-rehearsal.md) in place of the command below.
 
 ```sh
 pnpm install && pnpm db:up

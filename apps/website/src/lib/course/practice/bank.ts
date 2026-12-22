@@ -237,7 +237,8 @@ export function makeSet(
       return [{ skill, title, explain }];
     });
     const response = respond(entry, picked, request, random, banks, skills.length);
-    return { ...response, items: response.items.map((item) => ({ ...item, review: true })), gaps };
+    // A repeat is practice. Only a new question is a check of the idea.
+    return { ...response, items: response.items.map((item) => (item.seen === "new" ? { ...item, review: true } : item)), gaps };
   }
   const pool = summaries(entry, request.topics, banks).filter((q) => !request.section || q.section === request.section);
   const picked = request.like?.length

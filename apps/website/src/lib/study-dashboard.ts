@@ -1,5 +1,5 @@
 import type { StudyProgress } from "./flashcards/stats";
-import { missedWording, type NotebookItem } from "./course/practice/notebook-types";
+import { nextCheck, type NotebookItem } from "./course/practice/notebook-types";
 import { plural } from "./flashcards/browse";
 import { normalizeStudyQuery, type StudySubject } from "./study-catalogue";
 
@@ -92,19 +92,27 @@ export function suggestions(input: SuggestionInput): Suggestion[] {
         },
       ]
     : [];
+  const check = mistakes && nextCheck(mistakes.due, mistakes.today);
+  const review: Suggestion[] =
+    mistakes && check
+      ? [
+          {
+            id: "mistakes",
+            kind: "mistakes",
+            // The first idea by name, with its own reason. The others are counted, never explained by it.
+            title: check.title,
+            detail: [check.why, check.scope && `${check.scope}.`, check.opens].filter(Boolean).join(" "),
+            href: mistakes.href,
+            action: check.action,
+          },
+        ]
+      : [];
+  // Due cards go first on the day a check falls due. A check left from an earlier day goes
+  // ahead of them, so a pile of cards can hold a missed idea back for one day and no longer.
+  const overdue = !!mistakes && !!check && check.batch.some((item) => item.due < mistakes.today);
+  if (overdue) list.push(...review);
   if (!input.cardsDone) list.push(...cards);
-
-  const [first, ...others] = mistakes?.due ?? [];
-  if (mistakes && first) {
-    list.push({
-      id: "mistakes",
-      kind: "mistakes",
-      title: others.length ? `Check ${others.length + 1} ideas again` : first.title.replace(/^./, (c) => c.toUpperCase()),
-      detail: missedWording(first, mistakes.today) + (others.length ? " You’ll get one new question on each idea." : " Here’s a new question on the same idea."),
-      href: mistakes.href,
-      action: others.length ? "Start check" : "Try the question",
-    });
-  }
+  if (!overdue) list.push(...review);
 
   if (lesson) {
     list.push({

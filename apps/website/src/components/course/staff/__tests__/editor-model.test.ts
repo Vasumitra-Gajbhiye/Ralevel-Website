@@ -245,7 +245,8 @@ describe("cleanBody", () => {
   it("leaves out numbers that were never typed, so validation reports them", () => {
     const q = blankQuestion("s", ["2.1.1"], "number") as NumberBody;
     const clean = JSON.parse(bodyJson(q));
-    expect(clean.answer).toEqual({ unit: "m/s", md: "" });
+    // A new number question starts on the exact rule, never on a range.
+    expect(clean.answer).toEqual({ unit: "m/s", marking: { rule: "exact" }, md: "" });
     expect(clean.answer).not.toHaveProperty("value");
     expect(questionSchema.safeParse(clean).success).toBe(false);
   });
@@ -305,9 +306,11 @@ describe("previewGap", () => {
   });
   it("asks for a number answer's numbers and wrong values", () => {
     const q = blankQuestion("s", [], "number") as NumberBody;
-    expect(previewGap(q)).toMatch(/value and tolerance/);
-    const filled = { ...q, answer: { ...q.answer, value: 5, tolerance: 0.1 } };
+    expect(previewGap(q)).toMatch(/answer’s value/);
+    const filled = { ...q, answer: { ...q.answer, value: 5 } };
     expect(previewGap(filled)).toBeNull();
+    const measured = { ...filled, answer: { ...filled.answer, marking: { rule: "measured" as const, range: undefined as unknown as number, reason: "" } } };
+    expect(previewGap(measured)).toMatch(/reading range/);
     expect(previewGap({ ...filled, slips: [{ reply: "x" } as NumberBody["slips"][number]] })).toMatch(/wrong answer/);
   });
   it("asks for an interactive graph's numbers", () => {

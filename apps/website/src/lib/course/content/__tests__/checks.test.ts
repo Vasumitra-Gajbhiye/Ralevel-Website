@@ -38,26 +38,26 @@ const warnings = (findings: Finding[]) => findings.filter((f) => f.level === "wa
 const clone = <T>(value: T): T => structuredClone(value);
 
 const firstChoice = () => {
-  const item = questionItems.find((i) => (i.revisions[0].body as QuestionBody).format === "choice")!;
-  return { ref: item.ref, body: clone(item.revisions[0].body as Extract<QuestionBody, { format: "choice" }>) };
+  const item = questionItems.find((i) => (i.revisions.at(-1)!.body as QuestionBody).format === "choice")!;
+  return { ref: item.ref, body: clone(item.revisions.at(-1)!.body as Extract<QuestionBody, { format: "choice" }>) };
 };
 
 const firstNumber = () => {
-  const item = questionItems.find((i) => (i.revisions[0].body as QuestionBody).format === "number")!;
-  return { ref: item.ref, body: clone(item.revisions[0].body as Extract<QuestionBody, { format: "number" }>) };
+  const item = questionItems.find((i) => (i.revisions.at(-1)!.body as QuestionBody).format === "number")!;
+  return { ref: item.ref, body: clone(item.revisions.at(-1)!.body as Extract<QuestionBody, { format: "number" }>) };
 };
 
 const firstGraphQuestion = (format: "choice" | "number") => {
   const item = questionItems.find((i) => {
-    const b = i.revisions[0].body as QuestionBody;
+    const b = i.revisions.at(-1)!.body as QuestionBody;
     return b.format === format && Boolean(b.graph);
   })!;
-  return { ref: item.ref, body: clone(item.revisions[0].body as QuestionBody) };
+  return { ref: item.ref, body: clone(item.revisions.at(-1)!.body as QuestionBody) };
 };
 
 const sectionByRef = (ref: string) => {
   const item = sectionItems.find((i) => i.ref === ref)!;
-  return { ref: item.ref, body: clone(item.revisions[0].body as SectionBody) };
+  return { ref: item.ref, body: clone(item.revisions.at(-1)!.body as SectionBody) };
 };
 
 describe("seed content", () => {
@@ -66,11 +66,11 @@ describe("seed content", () => {
     expect(questionItems.length).toBeGreaterThan(0);
 
     for (const item of sectionItems) {
-      const found = problems(checkSection(item.ref, item.revisions[0].body as SectionBody, baseContext));
+      const found = problems(checkSection(item.ref, item.revisions.at(-1)!.body as SectionBody, baseContext));
       expect(found, `section ${item.ref}`).toEqual([]);
     }
     for (const item of questionItems) {
-      const found = problems(checkQuestion(item.ref, item.revisions[0].body as QuestionBody, baseContext));
+      const found = problems(checkQuestion(item.ref, item.revisions.at(-1)!.body as QuestionBody, baseContext));
       expect(found, `question ${item.ref}`).toEqual([]);
     }
   });
@@ -126,24 +126,57 @@ describe("checkQuestion problems", () => {
     expect(orderFields).toContain("choices.1.id");
   });
 
-  it("enforces number units, tolerance, grading, slips, shown answer, figures, and sum", () => {
+  it("enforces number units, the marking rule, grading, slips, shown answer, figures, and sum", () => {
     const badUnits = firstNumber();
     badUnits.body.units = ["s", "s"];
     const unitFields = problems(checkQuestion(badUnits.ref, badUnits.body, baseContext)).map((f) => f.field);
     expect(unitFields).toContain("answer.unit");
     expect(unitFields).toContain("units.1");
 
-    const badTol = firstNumber();
-    badTol.body.answer.tolerance = 0;
-    expect(problems(checkQuestion(badTol.ref, badTol.body, baseContext)).map((f) => f.field)).toContain("answer.tolerance");
+    // The old rule: anything within a range is right. No new revision may use it.
+    const oldRule = firstNumber();
+    oldRule.body.answer = { value: oldRule.body.answer.value, unit: oldRule.body.answer.unit, md: oldRule.body.answer.md, tolerance: 0.05 };
+    const oldFound = problems(checkQuestion(oldRule.ref, oldRule.body, baseContext));
+    expect(oldFound.map((f) => f.field)).toContain("answer.marking");
+    expect(oldFound.find((f) => f.field === "answer.marking")!.message).toMatch(/within 0\.05 as right, which is the old rule/);
+
+    const noRule = firstNumber();
+    delete noRule.body.answer.marking;
+    expect(problems(checkQuestion(noRule.ref, noRule.body, baseContext)).map((f) => f.field)).toContain("answer.marking");
+
+    const both = firstNumber();
+    both.body.answer.tolerance = 0.05;
+    expect(problems(checkQuestion(both.ref, both.body, baseContext)).map((f) => f.field)).toContain("answer.tolerance");
+
+    const badRange = firstNumber();
+    badRange.body.answer.marking = { rule: "measured", range: 0, reason: "Half a small square on the velocity axis." };
+    expect(problems(checkQuestion(badRange.ref, badRange.body, baseContext)).map((f) => f.field)).toContain("answer.marking.range");
+
+    const noReason = firstNumber();
+    noReason.body.answer.marking = { rule: "measured", range: 0.1, reason: "graph" };
+    expect(problems(checkQuestion(noReason.ref, noReason.body, baseContext)).map((f) => f.field)).toContain("answer.marking.reason");
+
+    const measured = firstNumber();
+    measured.body.answer.marking = { rule: "measured", range: 0.1, reason: "Half a small square on the velocity axis is 0.1." };
+    expect(problems(checkQuestion(measured.ref, measured.body, baseContext)).filter((f) => f.field?.startsWith("answer.marking"))).toEqual([]);
 
     const ungradable = firstNumber();
     ungradable.body.answer.value = Number.POSITIVE_INFINITY;
     expect(problems(checkQuestion(ungradable.ref, ungradable.body, baseContext)).map((f) => f.field)).toContain("answer.value");
 
-    const slipInTol = firstNumber();
-    slipInTol.body.slips[0].value = slipInTol.body.answer.value + slipInTol.body.answer.tolerance * 0.5;
-    expect(problems(checkQuestion(slipInTol.ref, slipInTol.body, baseContext)).map((f) => f.field)).toContain("slips.0.value");
+    // A wrong answer inside a reading range would be marked right.
+    const slipInRange = firstNumber();
+    slipInRange.body.answer.marking = { rule: "measured", range: 0.1, reason: "Half a small square on the velocity axis is 0.1." };
+    slipInRange.body.slips[0].value = slipInRange.body.answer.value + 0.05;
+    const inRange = problems(checkQuestion(slipInRange.ref, slipInRange.body, baseContext)).filter((f) => f.field === "slips.0.value");
+    expect(inRange.map((f) => f.message).join()).toMatch(/inside the reading range/);
+
+    // So would one that is a correct rounding of an exact answer.
+    const slipRounds = firstNumber();
+    slipRounds.body.answer = { value: 20.25, unit: slipRounds.body.answer.unit, marking: { rule: "exact" }, md: slipRounds.body.answer.md.replace(/[-+−]?\d+(?:\.\d+)?/, "20.25") };
+    slipRounds.body.slips = [{ value: 20.3, reply: "A reply" }];
+    const rounds = problems(checkQuestion(slipRounds.ref, slipRounds.body, baseContext)).filter((f) => f.field === "slips.0.value");
+    expect(rounds.map((f) => f.message).join()).toMatch(/correct rounding of the answer/);
 
     const dupSlip = firstNumber();
     dupSlip.body.slips = [...dupSlip.body.slips, { value: dupSlip.body.slips[0].value, reply: "Another reply" }];
@@ -234,20 +267,28 @@ describe("checkQuestion problems", () => {
 
 describe("checkQuestion warnings", () => {
   it("refuses a shown answer that would be marked wrong, or is in another unit", () => {
-    const answerProblems = (md: string) => {
+    const answerProblems = (md: string, figures?: number) => {
       const q = firstNumber();
-      q.body.answer = { value: 20.25, tolerance: 0.05, unit: "m", md };
+      q.body.answer = { value: 20.25, marking: { rule: "exact" }, unit: "m", md, ...(figures && { figures }) };
       q.body.units = ["m"];
+      if (figures) q.body.prompt += ` Give at least ${figures} significant figures.`;
       return problems(checkQuestion(q.ref, q.body, baseContext)).filter((f) => f.field === "answer.md");
     };
-    expect(answerProblems("$20\\ \\text{m}$")).toHaveLength(1);
+    // A value that is only near the answer is not what a student may be shown.
+    expect(answerProblems("$20.6\\ \\text{m}$")).toHaveLength(1);
+    expect(answerProblems("$20.0\\ \\text{m}$")).toHaveLength(1);
     expect(answerProblems("$20.25\\ \\text{m s}^{-1}$")).toHaveLength(1);
     expect(answerProblems("$20.25\\ \\text{m}$")).toEqual([]);
+    // A correct rounding may be shown, unless the question asks for more figures than it has.
+    expect(answerProblems("$20\\ \\text{m}$")).toEqual([]);
+    expect(answerProblems("$20.3\\ \\text{m}$")).toEqual([]);
+    expect(answerProblems("$20\\ \\text{m}$", 3)).toHaveLength(1);
+    expect(answerProblems("$20.3\\ \\text{m}$", 3)).toEqual([]);
   });
 
   it("checks what a graph question asks for, not every quantity it mentions", () => {
     const graphProblems = (unit: "m" | "km" | "s", value: number) => {
-      const q = structuredClone(questionItems.map((i) => ({ ref: i.ref, body: i.revisions[0].body as QuestionBody })).find((i) => i.body.format === "number"))!;
+      const q = structuredClone(questionItems.map((i) => ({ ref: i.ref, body: i.revisions.at(-1)!.body as QuestionBody })).find((i) => i.body.format === "number"))!;
       if (q.body.format !== "number") throw new Error("Expected a number question");
       q.body.graph = { start: 2, end: 6, duration: 5 };
       q.body.reveal = "area";
@@ -284,7 +325,7 @@ describe("checkQuestion warnings", () => {
 
 describe("drawn graphs", () => {
   const drawn = (id: string) => {
-    const { ref, body } = seedItems(KEY).filter((i) => i.ref === id).map((i) => ({ ref: i.ref, body: structuredClone(i.revisions[0].body) as QuestionBody }))[0];
+    const { ref, body } = seedItems(KEY).filter((i) => i.ref === id).map((i) => ({ ref: i.ref, body: structuredClone(i.revisions.at(-1)!.body) as QuestionBody }))[0];
     return { ref, body };
   };
   const found = ({ ref, body }: { ref: string; body: QuestionBody }) => problems(checkQuestion(ref, body, baseContext));

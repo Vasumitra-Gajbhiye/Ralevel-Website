@@ -77,13 +77,32 @@ export type ChoiceQuestion = Base & {
   ordered?: boolean;
 };
 
+/**
+ * How a typed number is marked. Never a blanket percentage.
+ *
+ * `exact`: the answer comes from a calculation. The value itself is right, and
+ * so is a correct rounding of it that keeps at least two significant figures
+ * (see `practice/precision.ts`). Nothing else is.
+ *
+ * `measured`: the answer is read from a graph or an instrument, so any value
+ * within `range` of it is right. The reason says what limits the reading, and
+ * the reviewer checks it.
+ */
+export type Marking = { rule: "exact" } | { rule: "measured"; /** In the answer's unit. */ range: number; reason: string };
+
 export type NumberQuestion = Base & {
   format: "number";
   answer: {
     value: number;
     unit: UnitId;
-    /** Largest difference still marked right, in `unit`. */
-    tolerance: number;
+    /** Every new revision has one. */
+    marking?: Marking;
+    /**
+     * Revisions written before the marking contract: the largest difference
+     * marked right, in `unit`. Kept only so an answer given to an old revision
+     * is still marked as it was. Never on a new revision.
+     */
+    tolerance?: number;
     /** Fewest significant figures. Say so in the prompt. */
     figures?: number;
     /** As shown to the student. */
@@ -91,7 +110,11 @@ export type NumberQuestion = Base & {
   };
   /** Offered to the student, including `answer.unit` and believable wrong ones. */
   units: readonly UnitId[];
-  /** Wrong values that each show a known mix-up, in `answer.unit`. */
+  /**
+   * Wrong values that each show a known mix-up, in `answer.unit`. A slip never
+   * marks anything right, so it may match a range: `tolerance`, or a correct
+   * rounding of its value when there is none.
+   */
   slips: readonly { value: number; tolerance?: number; reply: string; misconception?: string }[];
   /** For any other wrong value. */
   otherwise: string;

@@ -93,21 +93,29 @@ export function pickLike(
 /**
  * One new question for each missed idea, to check it on a later day. The one
  * kept back for this comes first. `early` is for practising before the check
- * is due, and leaves that one alone. An idea with nothing new left is skipped.
+ * is due, and leaves that one alone. An idea with nothing new left is skipped,
+ * unless the student asked for `repeats`: then it gets the question answered
+ * longest ago, marked as a repeat. A repeat is never offered while something
+ * new is left, and it can't clear the idea.
  */
 export function pickReview(
   pool: readonly QuestionSummary[],
   skills: readonly string[],
-  { seen, count, early = false }: { seen: readonly string[]; count: number; early?: boolean },
+  { seen, count, early = false, repeats = false }: { seen: readonly string[]; count: number; early?: boolean; repeats?: boolean },
   random: Random,
 ): Picked[] {
   return skills
-    .flatMap((skill) => {
-      const fresh = pool.filter((q) => q.skill === skill && !seen.includes(q.id) && !(early && q.reserve));
+    .flatMap((skill): Picked[] => {
+      const same = pool.filter((q) => q.skill === skill);
+      const fresh = same.filter((q) => !seen.includes(q.id) && !(early && q.reserve));
       const [best] = shuffle(fresh, random).sort(
         (a, b) => Number(b.reserve) - Number(a.reserve) || Number(a.check) - Number(b.check),
       );
-      return best ? [{ question: best, seen: "new" as const }] : [];
+      if (best) return [{ question: best, seen: "new" }];
+      // Only once every question on the idea has been answered, the one kept back included.
+      if (!repeats || same.some((q) => !seen.includes(q.id))) return [];
+      const [oldest] = [...same].sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id));
+      return oldest ? [{ question: oldest, seen: "repeat" }] : [];
     })
     .slice(0, count);
 }

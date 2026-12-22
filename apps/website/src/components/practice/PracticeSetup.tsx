@@ -4,6 +4,7 @@ import { DEFAULT_SIZE, SET_SIZES } from "@/lib/course/practice/pick";
 import { loadSeen, loadSessions, type PracticeSession, setItems, unfinished } from "@/lib/course/practice/session";
 import type { QuestionSummary } from "@/lib/course/practice/types";
 import { sessionHref, startHref } from "@/lib/course/practice/urls";
+import GuestNote from "@/components/study/GuestNote";
 import KeepGuestWork from "@/components/study/KeepGuestWork";
 import { useStudy } from "@/components/study/StudyAccount";
 import { SYNCED_EVENT } from "@/lib/study/device";
@@ -202,6 +203,7 @@ export default function PracticeSetup({
                   count: size === DEFAULT_SIZE ? undefined : size,
                   repeats: !fresh,
                   explicitEdition: course.explicitEdition,
+                  from: "setup",
                 })}
                 prefetch={false}
                 className={resume ? secondary : primary}
@@ -222,7 +224,7 @@ export default function PracticeSetup({
       </section>
       <p className="mt-3 text-sm text-slate-600">
         More topics will appear here as their questions are written.{" "}
-        {owner ? "Your sets are saved to your account." : "Your sets are saved on this device."}
+        {owner ? "Your sets are saved to your account." : <GuestNote returnTo="/practice" />}
       </p>
     </>
   );

@@ -235,6 +235,78 @@ describe("marking", () => {
   });
 });
 
+// Audit finding A01, through the route a set, a lesson's question and a later-day check all use.
+describe("the marking contract, as a browser meets it", () => {
+  const PROBES: [id: string, unit: string, accept: string[], reject: string[]][] = [
+    ["cyclist-brakes", "m", ["20", "20.25"], ["20.55"]],
+    ["kicked-ball", "m/s", ["17", "17.3", "17.32"], ["17.66"]],
+    ["bench", "m", ["1.01", "1.010"], ["1.014"]],
+    ["return-time", "m/s", ["14.7", "14.715"], ["14.76"]],
+    ["cyclist", "m/s", ["5", "5.0", "5e0"], ["5.05"]],
+    ["stone-later", "m/s", ["−4.62", "-4.6"], ["+4.62", "4.62"]],
+  ];
+  const ask = (id: string, text: string, unit: string, revision = 2) => call(checkRoute, mark({ id: `p21-${id}`, revision, answer: { text, unit } }));
+
+  it.each(PROBES)("%s", async (id, unit, accept, reject) => {
+    for (const text of accept) expect((await ask(id, text, unit)).body, text).toMatchObject({ valid: true, feedback: { correct: true } });
+    for (const text of reject) expect((await ask(id, text, unit)).body, text).toMatchObject({ valid: true, feedback: { correct: false } });
+  });
+
+  it("a new set, a lesson and a later-day check all ask the revision that states the rule", async () => {
+    const current = (id: string) => Math.max(...bank.questions.filter((q) => q.id === id).map((q) => q.revision));
+    const numeric = new Set(bank.questions.filter((q) => q.format === "number").map((q) => q.id));
+    expect(numeric.size).toBe(22);
+    for (let i = 0; i < 12; i++) {
+      const res = await call(setRoute, set({ count: 10 }));
+      for (const { ref } of res.body.items as { ref: { id: string; revision: number } }[]) {
+        expect(ref.revision, ref.id).toBe(numeric.has(ref.id) ? 2 : 1);
+        expect(ref.revision).toBe(current(ref.id));
+      }
+    }
+    // The question at the end of the Projectiles section, as the lesson page would fetch it.
+    const placed = await call(questionsRoute, { course: COURSE, topics: ["2.1"], refs: [{ id: "p21-kicked-ball", revision: 2 }] });
+    expect(placed.body.questions).toMatchObject([{ id: "p21-kicked-ball", revision: 2, format: "number" }]);
+    const review = await call(setRoute, set({ review: ["choose-equation"] }));
+    expect(review.body.items).toMatchObject([{ ref: { id: "p21-cyclist-brakes", revision: 2 } }]);
+  });
+
+  it("staff see the same marking in a preview as a student gets", async () => {
+    const { respondTo } = await import("../bank");
+    const { COURSE_ENTRIES } = await import("../../registry");
+    const entry = COURSE_ENTRIES.find((e) => e.edition.key === COURSE)!;
+    for (const [id, unit, accept, reject] of PROBES) {
+      const question = bank.questions.find((q) => q.id === `p21-${id}` && q.revision === 2)!;
+      for (const text of [...accept, ...reject, "abc", ""]) {
+        const student = (await ask(id, text, unit)).body;
+        const preview = respondTo(entry, { bank, question }, { answer: { text, unit }, submission: SUBMISSION, seen: [], current: [] }, []);
+        expect(preview.valid, `${id} ${text}`).toBe(student.valid);
+        if (preview.valid) expect([preview.feedback.correct, preview.feedback.reply, preview.feedback.answer]).toEqual([student.feedback.correct, student.feedback.reply, student.feedback.answer]);
+        else expect(preview).toMatchObject({ field: student.field, message: student.message });
+      }
+    }
+  });
+
+  it("refuses what can't be marked with the words the browser shows, and never counts it", async () => {
+    const { unmarkable } = await import("../unmarkable");
+    for (const answer of [{ text: "abc", unit: "m" }, { text: "20.25" }, { text: "20.25 m", unit: "s" }, { text: "", unit: "m" }]) {
+      const res = await ask("cyclist-brakes", answer.text, answer.unit ?? "");
+      expect(res.status).toBe(422);
+      const question = bank.questions.find((q) => q.id === "p21-cyclist-brakes" && q.revision === 2)!;
+      expect(res.body).toEqual({ valid: false, ...unmarkable(question as never, { text: answer.text, unit: answer.unit ?? "" }) });
+    }
+    // Too few figures is the one refusal only the server can make. It gives no number away.
+    const one = await ask("cyclist-brakes", "2e1", "m");
+    expect(one).toMatchObject({ status: 422, body: { field: "text", message: "Give at least 2 significant figures." } });
+    const two = await ask("return-time", "15", "m/s");
+    expect(two).toMatchObject({ status: 422, body: { field: "text", message: "Give at least 3 significant figures." } });
+  });
+
+  it("keeps the older revision for sets made before the rule, marked as it was", async () => {
+    expect((await ask("cyclist-brakes", "20.55", "m", 1)).body).toMatchObject({ valid: true, feedback: { correct: true } });
+    expect((await ask("cyclist-brakes", "20.55", "m", 2)).body).toMatchObject({ valid: true, feedback: { correct: false } });
+  });
+});
+
 describe("saved sets", () => {
   it("returns the exact questions, in the order asked", async () => {
     const refs = [{ id: "p21-swimmer", revision: 1, order: ["d", "c", "b", "a"] }, { id: "p21-cyclist", revision: 1 }];

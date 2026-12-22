@@ -3,7 +3,8 @@ import { chartProblems, gradientAt, regions, type MotionChart } from "../chart";
 import type { LessonBlock, MotionGraph } from "../lessons/types";
 import { motion, T_MAX, V_MAX } from "../motion-graph";
 import { evaluate } from "../practice/calculator";
-import { grade } from "../practice/grade";
+import { accepts, grade } from "../practice/grade";
+import { parseNumber } from "../practice/number";
 import { UNITS } from "../practice/units";
 import type { Question } from "../questions/types";
 import { asking, shownUnit, type Finding } from "./findings";
@@ -25,6 +26,8 @@ export type { Finding };
 
 const CHOICE_IDS = ["a", "b", "c", "d"] as const;
 const EPSILON = 1e-9;
+/** A reading range has to be explained in at least a short sentence. */
+const MIN_REASON = 20;
 
 const near = (a: number, b: number, tolerance = 0) =>
   Math.abs(a - b) <= tolerance + EPSILON * Math.max(1, Math.abs(b));
@@ -34,16 +37,17 @@ const squash = (md: string) => md.replace(/\s+/g, " ").trim().toLowerCase();
 const stripUnitsAndPowers = (md: string) =>
   md.replace(/\\text\{[^}]*\}|\^\{[^}]*\}|\^[-+\d]+/g, " ");
 
-function parseShownNumber(md: string): { value: number; raw: string } | null {
+/** `typed` is the number as a student would enter it, so it can be marked. */
+function parseShownNumber(md: string): { value: number; raw: string; typed: string } | null {
   const sci = /([-+−]?\d+(?:\.\d+)?)\s*(?:\\times|×)\s*10\^\{?([-+−]?\d+)\}?/.exec(md);
   if (sci) {
     const mantissa = Number(sci[1].replace("−", "-"));
     const exp = Number(sci[2].replace("−", "-"));
-    return { value: mantissa * 10 ** exp, raw: sci[0] };
+    return { value: mantissa * 10 ** exp, raw: sci[0], typed: `${mantissa}e${exp}` };
   }
   const match = /[-+−]?\d+(?:\.\d+)?/.exec(stripUnitsAndPowers(md));
   if (!match) return null;
-  return { value: Number(match[0].replace("−", "-")), raw: match[0] };
+  return { value: Number(match[0].replace("−", "-")), raw: match[0], typed: match[0].replace("−", "-") };
 }
 
 function extractNumbers(md: string): number[] {
@@ -290,13 +294,43 @@ function checkNumberQuestion(
     }
   });
 
-  const validTolerance = Number.isFinite(answer.tolerance) && answer.tolerance > 0;
-  if (!validTolerance) {
-    findings.push({ level: "problem", field: "answer.tolerance", message: "Tolerance must be greater than 0." });
+  // How far from the value is still marked right. Zero for an exact answer.
+  const { marking } = answer;
+  let span = 0;
+  let marked = true;
+  if (!marking) {
+    marked = false;
+    findings.push({
+      level: "problem",
+      field: "answer.marking",
+      message:
+        answer.tolerance === undefined
+          ? "Choose how the answer is marked: worked out exactly, or read from a graph."
+          : `This revision marks anything within ${answer.tolerance} as right, which is the old rule. Choose how the answer is marked: worked out exactly, or read from a graph.`,
+    });
+  } else {
+    if (answer.tolerance !== undefined) {
+      findings.push({ level: "problem", field: "answer.tolerance", message: "Remove the old “give or take”. The marking rule replaces it." });
+    }
+    if (marking.rule === "measured") {
+      if (!(Number.isFinite(marking.range) && marking.range > 0)) {
+        marked = false;
+        findings.push({ level: "problem", field: "answer.marking.range", message: "The reading range must be greater than 0." });
+      } else {
+        span = marking.range;
+      }
+      if (marking.reason.trim().length < MIN_REASON) {
+        findings.push({
+          level: "problem",
+          field: "answer.marking.reason",
+          message: "Say what limits the reading, such as the size of one grid square. A reviewer checks it.",
+        });
+      }
+    }
   }
 
   const q = asQuestion(ref, body);
-  if (hasAnswerUnit && validTolerance) {
+  if (hasAnswerUnit && marked) {
     const text = answer.value.toPrecision(Math.max(8, answer.figures ?? 8));
     const byField = grade(q, { text, unit: answer.unit });
     const byText = grade(q, { text: `${text} ${answer.unit}` });
@@ -317,13 +351,21 @@ function checkNumberQuestion(
     } else {
       seenSlipValues.add(slip.value);
     }
-    if (validTolerance && Math.abs(slip.value - answer.value) <= answer.tolerance) {
+    if (marked && Math.abs(slip.value - answer.value) <= span + EPSILON) {
       valueProblem = true;
-      findings.push({ level: "problem", field: `slips.${i}.value`, message: `Wrong answer ${i + 1} is inside the answer’s tolerance, so it would be marked right.` });
+      findings.push({
+        level: "problem",
+        field: `slips.${i}.value`,
+        message: span ? `Wrong answer ${i + 1} is inside the reading range, so it would be marked right.` : `Wrong answer ${i + 1} is the answer itself, so it would be marked right.`,
+      });
     }
-    if (!valueProblem && hasAnswerUnit && validTolerance) {
+    if (!valueProblem && hasAnswerUnit && marked) {
       const res = grade(q, { text: slip.value.toPrecision(8), unit: answer.unit });
-      if (!res.valid || res.correct || res.reply !== slip.reply || res.misconception !== slip.misconception) {
+      // As a student would type it, where 20.3 may be a rounding of 20.25.
+      const short = grade(q, { text: String(Number(slip.value.toPrecision(10))), unit: answer.unit });
+      if ((res.valid && res.correct) || (short.valid && short.correct)) {
+        findings.push({ level: "problem", field: `slips.${i}.value`, message: `Wrong answer ${i + 1} is a correct rounding of the answer, so it would be marked right.` });
+      } else if (!res.valid || res.reply !== slip.reply || res.misconception !== slip.misconception) {
         findings.push({ level: "problem", field: `slips.${i}.value`, message: `Wrong answer ${i + 1} doesn’t get its own reply when marked. It may overlap another one, so change its value.` });
       }
     }
@@ -336,8 +378,18 @@ function checkNumberQuestion(
   if (!shown) {
     findings.push({ level: "problem", field: "answer.md", message: "Include the number in the shown answer." });
   } else {
-    if (Math.abs(shown.value - answer.value) > Math.max(0, answer.tolerance) + EPSILON) {
-      findings.push({ level: "problem", field: "answer.md", message: `The shown answer (${shown.raw}) would be marked wrong. The answer is ${answer.value}, give or take ${answer.tolerance}.` });
+    // The answer a student is shown must itself be marked right, at the figures the question asks for.
+    const typed = parseNumber(shown.typed);
+    if (marked && typed.ok && !accepts(answer, typed)) {
+      findings.push({
+        level: "problem",
+        field: "answer.md",
+        message: span
+          ? `The shown answer (${shown.raw}) would be marked wrong. The answer is ${answer.value}, give or take ${span}.`
+          : `The shown answer (${shown.raw}) would be marked wrong. Show ${answer.value}, or a correct rounding of it to at least ${answer.figures ?? 2} significant figures.`,
+      });
+    } else if (marked && typed.ok && answer.figures && typed.figures < answer.figures) {
+      findings.push({ level: "problem", field: "answer.md", message: `The shown answer (${shown.raw}) has fewer than the ${answer.figures} significant figures the question asks for.` });
     }
     const unit = shownUnit(answer.md);
     if (unit && unit !== answer.unit) {
@@ -357,10 +409,9 @@ function checkNumberQuestion(
     findings.push({ level: "warning", field: "sum", message: "Add the sum behind the answer so it can be checked." });
   }
 
-  const tol = validTolerance ? answer.tolerance : 0;
   if (
     extractNumbers(body.hint).some(
-      (n) => Math.abs(n - answer.value) <= tol || (shown !== null && Math.abs(n - shown.value) <= EPSILON),
+      (n) => Math.abs(n - answer.value) <= span + EPSILON || (shown !== null && Math.abs(n - shown.value) <= EPSILON),
     )
   ) {
     findings.push({ level: "warning", field: "hint", message: "The hint seems to give away the answer’s number." });
@@ -404,7 +455,7 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
     const calc = evaluate(body.sum);
     if (!calc.ok) {
       findings.push({ level: "problem", field: "sum", message: "The sum can’t be calculated. Use only numbers, + - * / ^ √ and brackets, with no units." });
-    } else if (body.format === "number" && !near(calc.value, body.answer.value, Math.max(0, body.answer.tolerance))) {
+    } else if (body.format === "number" && !near(calc.value, body.answer.value, body.answer.marking?.rule === "measured" ? Math.max(0, body.answer.marking.range) : 0)) {
       findings.push({ level: "problem", field: "sum", message: `The sum gives ${calc.value}, which doesn’t match the answer (${body.answer.value}).` });
     }
   }
@@ -464,6 +515,10 @@ function checkBlock(findings: Finding[], i: number, block: LessonBlock, context:
         checkMarkdown(findings, `${prefix}.steps.${j}.title`, s.title, context);
         checkMarkdown(findings, `${prefix}.steps.${j}.md`, s.md, context);
       });
+      if (block.write) {
+        checkMarkdown(findings, `${prefix}.write.prompt`, block.write.prompt, context);
+        block.write.check.forEach((c, j) => checkMarkdown(findings, `${prefix}.write.check.${j}`, c, context));
+      }
       break;
     case "example":
       if (block.graph) checkGraph(findings, `${prefix}.graph`, block.graph);

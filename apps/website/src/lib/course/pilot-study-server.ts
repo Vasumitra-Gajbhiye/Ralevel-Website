@@ -6,7 +6,7 @@ import "server-only";
 
 import connectDB from "@/lib/mongodb";
 import CoursePilotStudy from "@/models/coursePilotStudy";
-import { pointCoverage } from "./content/coverage";
+import { coverageTotals, pointCoverage, type PointCoverage } from "./content/coverage";
 import { ContentError } from "./content/errors";
 import { listItems } from "./content/store";
 import type { Item } from "./content/types";
@@ -30,8 +30,18 @@ export async function readStudy(course: CourseKey): Promise<StudyDoc> {
   return { version, lastStudent, students, problems, decision: decision ?? null };
 }
 
-/** Syllabus points and open reports, worked out as the coverage page does. */
-export async function courseReadiness(entry: CourseEntry, items?: readonly Item[]): Promise<Pick<GateInput, "coverage" | "openReports">> {
+export type CourseReadiness = Pick<GateInput, "coverage" | "openReports"> & {
+  /** Every syllabus point that has been transcribed, with its level and what blocks it. */
+  points: PointCoverage[];
+  totals: ReturnType<typeof coverageTotals>;
+};
+
+/**
+ * Syllabus points and open reports, from the same items and the same count of
+ * open reports the coverage page uses. The staff gate and the rehearsal
+ * preflight both call this, so they cannot disagree about what is ready or why.
+ */
+export async function courseReadiness(entry: CourseEntry, items?: readonly Item[]): Promise<CourseReadiness> {
   const course = entry.edition.key as CourseKey;
   const [all, reports] = await Promise.all([items ?? listItems(course), countOpenReports(course)]);
   const points = entry.edition.chapters
@@ -39,8 +49,12 @@ export async function courseReadiness(entry: CourseEntry, items?: readonly Item[
     .filter((t) => t.points.length > 0)
     .flatMap((t) => pointCoverage(entry, questionBanks(course).find((b) => b.topicId === t.id), all, t.id, { reports }));
   return {
-    coverage: { ready: points.filter((p) => p.ready).length, total: points.length },
+    // Approved is not enough to grow: each part must have been checked by someone who didn't write it,
+    // with nothing being changed and no student report open.
+    coverage: { ready: points.filter((p) => p.pilotReady).length, total: points.length },
     openReports: [...reports.values()].reduce((a, b) => a + b, 0),
+    points,
+    totals: coverageTotals(points),
   };
 }
 

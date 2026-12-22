@@ -12,7 +12,10 @@ const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLa
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function TopicRow({ topic, last, read }: { topic: ViewTopic; last: boolean; read: boolean }) {
+/** Said in words, so nobody has to tell the two kinds of lesson apart by colour. */
+export const KIND = { interactive: "Interactive lesson", older: "Older notes" };
+
+function TopicRow({ topic, last, read, kinds }: { topic: ViewTopic; last: boolean; read: boolean; kinds: boolean }) {
   if (!topic.href) return null;
   return (
     <Link
@@ -33,6 +36,11 @@ function TopicRow({ topic, last, read }: { topic: ViewTopic; last: boolean; read
             Read
           </span>
         )}
+        {kinds && (
+          <span className={"block text-xs font-normal " + (topic.interactive ? "text-sky-800" : "text-slate-600")}>
+            {topic.interactive ? KIND.interactive : KIND.older}
+          </span>
+        )}
       </span>
       <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
     </Link>
@@ -48,12 +56,14 @@ function Chapter({
   onToggle,
   last,
   marks,
+  kinds,
 }: {
   chapter: ViewChapter;
   open: boolean;
   onToggle: (open: boolean) => void;
   last?: string;
   marks: Record<string, number> | null;
+  kinds: boolean;
 }) {
   const lessons = chapter.topics.filter((topic) => topic.href);
   // One lesson needs no second click.
@@ -64,7 +74,7 @@ function Chapter({
           <span className={number}>{chapter.id}</span>
           <span className={title}>{chapter.title}</span>
         </p>
-        <TopicRow topic={lessons[0]} last={lessons[0].id === last} read={!!marks && Object.hasOwn(marks, lessons[0].id)} />
+        <TopicRow topic={lessons[0]} last={lessons[0].id === last} read={!!marks && Object.hasOwn(marks, lessons[0].id)} kinds={kinds} />
       </li>
     );
   }
@@ -84,7 +94,7 @@ function Chapter({
         <ul className="mt-1">
           {lessons.map((topic) => (
             <li key={topic.id}>
-              <TopicRow topic={topic} last={topic.id === last} read={!!marks && Object.hasOwn(marks, topic.id)} />
+              <TopicRow topic={topic} last={topic.id === last} read={!!marks && Object.hasOwn(marks, topic.id)} kinds={kinds} />
             </li>
           ))}
           {chapter.href && (
@@ -142,6 +152,8 @@ export default function CourseOutline({ courseId, stages }: { courseId: string; 
     update((current) => [...current.filter((o) => o !== id), ...(isOpen ? [id] : [])]);
   }
 
+  // Only worth saying when the course has both kinds.
+  const kinds = stages.some((s) => s.chapters.some((c) => c.topics.some((t) => t.interactive)));
   const allOpen = folding.every((c) => open.includes(c.id));
   const groups = available.filter((stage) => stage.chapters.length > 0);
   return (
@@ -174,6 +186,7 @@ export default function CourseOutline({ courseId, stages }: { courseId: string; 
                 onToggle={(isOpen) => toggle(chapter.id, isOpen)}
                 last={reading?.topicId}
                 marks={marks}
+                kinds={kinds}
               />
             ))}
           </ol>

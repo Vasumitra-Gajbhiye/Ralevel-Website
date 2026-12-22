@@ -13,8 +13,26 @@ const row = "flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm leading
 const box = "mt-0.5 size-5 shrink-0 accent-sky-700";
 
 /** Asks for drafts for one section, with limits. A practice run plays recorded ones. */
-export function StartJob({ course, topicId, sections, recorded, busy, full }: { course: string; topicId: string; sections: Section[]; recorded: Recorded; busy: boolean; full: boolean }) {
-  const [rehearsal, setRehearsal] = useState(false);
+export function StartJob({
+  course,
+  topicId,
+  sections,
+  recorded,
+  busy,
+  full,
+  paid,
+}: {
+  course: string;
+  topicId: string;
+  sections: Section[];
+  recorded: Recorded;
+  busy: boolean;
+  full: boolean;
+  /** False until the owner sets a spending limit. Then only a practice run can start. */
+  paid: boolean;
+}) {
+  const [chosenRehearsal, setRehearsal] = useState(false);
+  const rehearsal = chosenRehearsal || !paid;
   const [kind, setKind] = useState<"questions" | "notes">("questions");
   const [id, setId] = useState(sections.find((s) => s.approved)?.id ?? sections[0].id);
   const [skills, setSkills] = useState<string[]>([]);
@@ -51,10 +69,12 @@ export function StartJob({ course, topicId, sections, recorded, busy, full }: { 
       })}
     >
       <label className={row}>
-        <input type="checkbox" className={box} checked={rehearsal} onChange={() => setRehearsal(!rehearsal)} />
+        <input type="checkbox" className={box} checked={rehearsal} disabled={!paid} onChange={() => setRehearsal(!rehearsal)} />
         <span>
           Practice run
-          <span className="block text-slate-500">Plays recorded drafts, some with mistakes, through the real checks. No AI is used.</span>
+          <span className="block text-slate-500">
+            Plays recorded drafts, some with mistakes, through the real checks. No AI is used.{!paid && " Paid drafting is switched off, so this is the only kind that can start."}
+          </span>
         </span>
       </label>
       <fieldset>

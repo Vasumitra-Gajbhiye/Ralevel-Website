@@ -17,6 +17,7 @@ import { UNITS, type UnitId } from "../practice/units";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import type { CourseEntry } from "../registry";
+import { charge, DAY_MS, isClosed, isSpent, lapse, newBudget, parseBudget, parseDayLimit, PRACTICE_RATES, readBudget, reserveOf, spentSince, tokensOf, validRates, type Budget, type LapsedEntry, type Rates, type Usage } from "./budget";
 import { problems } from "./checks";
 import { MAX_QUESTIONS, MAX_TRIES, MAX_WAITING, STEPS_PER_TASK, type DraftControl, type DraftJob, type DraftTask } from "./draft-types";
 import { ContentError } from "./errors";
@@ -57,6 +58,94 @@ export async function pauseDrafts(paused: boolean, by: string, reason = "") {
 async function refuseWhilePaused() {
   const { paused, reason } = await draftControl();
   if (paused) throw new ContentError(409, `Drafting is paused${reason ? `: ${reason}` : ""}. Nothing was saved. Stop here.`);
+}
+
+/* --------------------------------- Spending -------------------------------- */
+
+/**
+ * The owner's limit and prices for paid drafting, or null. While it is null no
+ * paid job can start and no paid work is handed out: only practice runs, which
+ * use no AI, still work. See ./budget for how it is written.
+ */
+export const paidRates = (): Rates | null => parseBudget(process.env.COURSE_DRAFT_BUDGET);
+
+/** The most all paid jobs together may cost in any 24 hours, or null while paid drafting is off. */
+export const paidDayLimit = (): number | null => parseDayLimit(process.env.COURSE_DRAFT_BUDGET);
+
+const OFF = "Paid drafting is switched off: no spending limit has been set. Only a practice run can start.";
+const OFF_HELD = "Paid drafting was switched off, so the job can take no more work";
+const DAY_FULL = "Paid drafting has reached its limit for 24 hours across all jobs.";
+const SPENT = "The job reached its spending limit";
+const NO_LIMIT = "The job has no spending limit on record, so it can take no more work";
+const DAMAGED = "The job’s spending record is incomplete or damaged, so it can take no more work";
+
+/**
+ * The job's budget, if it can be counted against: every part there and
+ * adding up (see `readBudget`), and of the same kind as the job. A paid job
+ * carrying made-up prices, or a practice run carrying real ones, is damaged.
+ * Read afresh from what is stored every time work is started, restarted,
+ * handed out or charged.
+ */
+const usable = (job: Pick<DraftJob, "budget" | "rehearsal">): Budget | null => {
+  const budget = readBudget(job.budget);
+  return budget && budget.madeUp === !!job.rehearsal ? budget : null;
+};
+
+/**
+ * The owner's present limit for a paid job, which a job's own limit never
+ * exceeds even if the owner lowered it after the job began. Nought when paid
+ * drafting has been switched off, which closes every paid job. A practice run
+ * has no owner's limit.
+ */
+const capOf = (job: Pick<DraftJob, "rehearsal">): number | null => (job.rehearsal ? null : (paidRates()?.limitMicros ?? 0));
+
+/** What was set aside for the step a run holds. */
+const reserveOfLease = (lease: NonNullable<DraftTask["lease"]>, budget: Budget) =>
+  typeof lease.reserveMicros === "number" && Number.isSafeInteger(lease.reserveMicros) && lease.reserveMicros > 0 ? lease.reserveMicros : reserveOf(budget);
+
+/** Everything set aside for work that is out with a run, other than one task's own. A lease that has run out still counts until the task is taken again: its run may yet hand in. */
+const reserved = (job: DraftJob, budget: Budget, except?: string) =>
+  job.tasks.reduce((sum, t) => (t.lease && !settled(t) && t.id !== except ? sum + reserveOfLease(t.lease, budget) : sum), 0);
+
+/** Counts what was set aside for a task whose run will never hand it in. */
+const lapseTask = (budget: Budget, task: DraftTask, now: Date, why: LapsedEntry["why"]): Budget =>
+  task.lease ? lapse(budget, { at: now, run: task.lease.run, taskId: task.id, work: task.state === "check" ? "check" : "draft", micros: reserveOfLease(task.lease, budget), why }) : budget;
+
+/**
+ * Holds everything unfinished for a person. Work still out with a run is
+ * counted at what was set aside for it, because that run's hand-in will now
+ * be refused and what it spent would otherwise appear nowhere.
+ */
+function holdAll(job: DraftJob, budget: Budget | null, now: Date, message: string, skip?: string): DraftJob {
+  let counted = budget;
+  const tasks = job.tasks.map((task) => {
+    if (settled(task)) return task;
+    if (counted && task.lease && task.id !== skip) counted = lapseTask(counted, task, now, "stopped");
+    return { ...task, state: "held" as const, lease: null, log: [...task.log, { at: now, message }] };
+  });
+  return { ...job, ...(counted && { budget: counted }), tasks };
+}
+
+/**
+ * What every paid job but one has counted in the last 24 hours, with what is
+ * set aside for work still out. One job's limit says nothing about the next
+ * job's, so without this a day's spending had no limit at all.
+ */
+async function paidElsewhere(now: Date, except?: string): Promise<number> {
+  const since = new Date(now.getTime() - DAY_MS);
+  const jobs = await CourseDraftJob.find({ rehearsal: false, ...(except && { _id: { $ne: except } }), $or: [{ status: "running" }, { at: { $gte: since } }, { endedAt: { $gte: since } }] }).lean<DraftJob[]>();
+  return jobs.reduce((sum, job) => {
+    const budget = usable(job);
+    return sum + spentSince(job.budget, since) + (budget && job.status === "running" ? reserved(job, budget) : 0);
+  }, 0);
+}
+
+/** A paid job cannot go on once paid drafting is switched off. It is handed to a person, so it doesn't stay "running" and block the next job. */
+async function holdPaidJobs(now: Date) {
+  const running = await CourseDraftJob.find({ status: "running", rehearsal: false }).select("_id").lean<{ _id: string }[]>();
+  for (const { _id } of running) {
+    await changeJob(_id, (current) => (current.status === "running" && !current.rehearsal ? holdAll(current, usable(current), now, OFF_HELD) : current));
+  }
 }
 
 /* ---------------------------------- Jobs ---------------------------------- */
@@ -112,6 +201,8 @@ export const startSchema = z
       })
       .strict(),
     rehearsal: z.boolean().default(false),
+    /** A lower spending limit for this job, in millionths of a dollar. Never raises the owner's. */
+    budgetMicros: z.number().int().min(1).max(50_000_000).optional(),
   })
   .strict();
 
@@ -119,6 +210,10 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
   if (!actor.canReview) throw new ContentError(403, "Only a reviewer can start AI drafts.");
   const course = entry.edition.key as CourseKey;
   const { topicId, section, kind, brief, rehearsal } = input;
+  const rates = rehearsal ? PRACTICE_RATES : paidRates();
+  if (!rates) throw new ContentError(409, `${OFF} Nothing was saved.`);
+  const budget = validRates(rates) ? readBudget(newBudget(rates, { limitMicros: input.budgetMicros, madeUp: rehearsal })) : null;
+  if (!budget) throw new ContentError(409, "The spending limit or prices aren’t usable, so no job was started. Nothing was saved.");
   const plan = entry.associations.lessons.find((l) => l.topicId === topicId)?.sections.find((s) => s.id === section);
   const bank = questionBanks(course).find((b) => b.topicId === topicId);
   if (!plan || !bank) throw new ContentError(400, "Choose a lesson section.");
@@ -138,6 +233,9 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
   refuseBacklog(items);
   await connectDB();
   await refuseWhileBusy(course);
+  if (!rehearsal && (await paidElsewhere(now)) >= (paidDayLimit() ?? 0)) {
+    throw new ContentError(409, `${DAY_FULL} No job was started. Nothing was saved.`);
+  }
 
   const recorded = RECORDED[kind];
   if (rehearsal && (recorded.section !== section || input.skills.some((s) => !recorded.skills.includes(s)))) {
@@ -160,6 +258,7 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
     status: "running",
     steps: 0,
     maxSteps: skills.length * STEPS_PER_TASK,
+    budget,
     tasks: skills.map((skill, i) => ({
       id: String(i + 1),
       // Says nothing about the question, so nothing about the answer.
@@ -190,8 +289,12 @@ export const cancelJob = (course: string, id: string, now = new Date()) =>
   changeJob(id, (job) => {
     if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
     if (job.status !== "running") throw new ContentError(409, "This job has already ended.");
+    // Work a run still holds is counted at what was set aside: its hand-in will be refused from here on.
+    let budget = usable(job);
+    for (const task of job.tasks) if (budget && task.lease && !settled(task)) budget = lapseTask(budget, task, now, "cancelled");
     return {
       ...job,
+      ...(budget && { budget }),
       status: "cancelled",
       endedAt: now,
       tasks: job.tasks.map((task) => (settled(task) ? task : { ...task, state: "cancelled", lease: null })),
@@ -205,6 +308,12 @@ export async function retryTask(course: CourseKey, id: string, taskId: string, n
   refuseBacklog(await listItems(course));
   return changeJob(id, (job) => {
     if (job.course !== course) throw new ContentError(404, "That job doesn’t exist.");
+    if (!job.rehearsal && !paidRates()) throw new ContentError(409, `${OFF} Nothing was changed.`);
+    // Trying again spends from the same limit. It is never topped up.
+    if (!job.budget) throw new ContentError(409, "This job has no spending limit on record, so it can’t be restarted. Start a new one, or write it yourself.");
+    const budget = usable(job);
+    if (!budget) throw new ContentError(409, "This job’s spending record is incomplete or damaged, so it can’t be restarted. Start a new one, or write it yourself.");
+    if (isClosed(budget, reserved(job, budget), capOf(job))) throw new ContentError(409, "This job has reached its spending limit. Start a new one, or write it yourself.");
     return {
       ...job,
       status: "running",
@@ -241,22 +350,70 @@ export async function takeWork(
   const none = (message: string): Work => ({ work: "none", message });
   const control = await draftControl();
   if (control.paused) return none("Drafting is paused. Stop here.");
+  if (!rehearsal && !paidRates()) {
+    await connectDB();
+    await holdPaidJobs(now);
+    return none(`${OFF} Stop here.`);
+  }
+  const day = rehearsal ? null : (paidDayLimit() ?? 0);
+  const since = new Date(now.getTime() - DAY_MS);
+  let dayFull = false;
   const jobs = await CourseDraftJob.find({ status: "running", rehearsal }).sort({ at: 1 }).lean<DraftJob[]>();
+  let waiting = false;
   for (const found of jobs) {
     const entry = staffCourse(found.course);
     if (!entry) continue;
     let taken = null as DraftTask | null;
+    // Read before the change, not inside it: another job's step in the same moment can pass this by one step at most.
+    const elsewhere = day === null ? 0 : await paidElsewhere(now, found._id);
     const job = await changeJob(found._id, (current) => {
       taken = null;
+      waiting = false;
+      dayFull = false;
       if (current.status !== "running") return current;
-      const order = [...current.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
-      taken = order.find((task) => (!only || task.state === only) && mayTake(task, run, now)) ?? null;
-      if (!taken) return current;
-      const lease = { run, until: new Date(now.getTime() + LEASE_MINUTES * 60_000) };
-      return { ...current, tasks: current.tasks.map((t) => (t.id === taken?.id ? { ...t, lease } : t)) };
+      // No budget on record, or one that isn't whole, is closed, the same as a spent one: nothing runs unmetered.
+      // The job is handed to a person here, so it neither waits for ever nor blocks the next job.
+      const stored = usable(current);
+      const cap = capOf(current);
+      if (!stored) return holdAll(current, null, now, current.budget ? DAMAGED : NO_LIMIT);
+      if (isSpent(stored, cap)) return holdAll(current, stored, now, SPENT);
+      // Work whose time ran out is counted now, whoever held it, at what was set aside: what it spent is unknown.
+      // Its run can no longer hand it in. Left uncounted, two such tasks near the limit would each wait on the other for ever.
+      let budget = stored;
+      const tasks = current.tasks.map((task) => {
+        if (settled(task) || !task.lease || new Date(task.lease.until) > now) return task;
+        budget = lapseTask(budget, task, now, "expired");
+        return { ...task, lease: null };
+      });
+      const open: DraftJob = budget === stored ? current : { ...current, budget, tasks };
+      if (isSpent(budget, cap)) return holdAll(open, budget, now, SPENT);
+      const order = [...open.tasks].sort((a, b) => Number(b.state === "check") - Number(a.state === "check"));
+      for (const task of order) {
+        if ((only && task.state !== only) || !mayTake(task, run, now)) continue;
+        // This run already holds it and asks again: whatever it did the first time was never handed in, so that is counted too.
+        // Otherwise a run whose answers are refused could take the same task for ever at no recorded cost.
+        const counted = task.lease ? lapseTask(budget, task, now, "retaken") : budget;
+        if (task.lease && isSpent(counted, cap)) return holdAll(open, counted, now, SPENT, task.id);
+        // Spending so far and the work other runs hold must leave room, or several runs would each take "the last step".
+        if (isClosed(counted, reserved(open, counted, task.id), cap)) {
+          waiting = true;
+          continue;
+        }
+        // The same for the day, across every paid job. The job stays open: it can go on when the 24 hours have moved on.
+        if (day !== null && elsewhere + spentSince(counted, since) + reserved(open, counted, task.id) >= day) {
+          dayFull = true;
+          continue;
+        }
+        taken = task;
+        const lease = { run, until: new Date(now.getTime() + LEASE_MINUTES * 60_000), reserveMicros: reserveOf(counted) };
+        return { ...open, budget: counted, tasks: open.tasks.map((t) => (t.id === task.id ? { ...t, lease } : t)) };
+      }
+      return open;
     });
     if (taken) return describe(entry, job, taken);
   }
+  if (dayFull) return none(`${DAY_FULL} Nothing more is handed out until some of that is more than 24 hours old. Stop here.`);
+  if (waiting) return none("Nothing to take yet. The rest of this job’s spending limit is set aside for work other runs are holding. Try again when they have handed in.");
   return none("Nothing to do. If a draft still needs checking, a different run has to check it.");
 }
 
@@ -310,7 +467,13 @@ async function describe(entry: CourseEntry, job: DraftJob, task: DraftTask): Pro
 
 /* ------------------------------ Handing it in ----------------------------- */
 
-const handed = { run: z.string(), jobId: z.string(), taskId: z.string() };
+/** What a run says it used for this step, when it knows. Left out, the site works the cost out from sizes. */
+const usage = z
+  .object({ inputTokens: z.number().int().min(0).max(5_000_000), outputTokens: z.number().int().min(0).max(5_000_000) })
+  .strict()
+  .optional()
+  .describe("Tokens this step used, if you know them. Leave out if you don't.");
+const handed = { run: z.string(), jobId: z.string(), taskId: z.string(), usage };
 export const draftSchema = z
   .object({ ...handed, body: z.record(z.string(), z.unknown()), note: words(500).min(1), source: words(300).min(1) })
   .strict();
@@ -337,8 +500,14 @@ function held(job: DraftJob, taskId: string, run: string, state: "draft" | "chec
   return task;
 }
 
-/** Records one step. A setback goes back to the drafter, or to a person after the last try. */
-function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTask>, setback?: string[]): DraftJob {
+type Spend = { run: string; work: "draft" | "check"; usage: Usage; reported: boolean };
+
+/**
+ * Records one step and what it cost. A setback goes back to the drafter, or to
+ * a person after the last try. At the step limit or the spending limit,
+ * whatever is unfinished is held for a person and nothing more is handed out.
+ */
+function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTask>, setback?: string[], spend?: Spend): DraftJob {
   const steps = job.steps + 1;
   const tries = task.tries + (setback ? 1 : 0);
   const next: DraftTask = {
@@ -350,25 +519,41 @@ function step(job: DraftJob, task: DraftTask, now: Date, change: Partial<DraftTa
     ...(setback && { log: [...task.log, ...setback.map((message) => ({ at: now, message }))] }),
   };
   if (setback) next.state = tries >= MAX_TRIES ? "held" : "draft";
+  // Read from what is stored, never taken on trust: a budget that isn't whole is not charged, and stops the job.
+  const valid = usable(job);
+  const budget = valid && spend ? charge(valid, { step: steps, at: now, taskId: task.id, ...spend }) : valid;
+  const spent = !budget || isSpent(budget, capOf(job));
   const out = steps >= job.maxSteps;
-  return {
-    ...job,
-    steps,
-    tasks: job.tasks.map((t) => {
-      const current = t.id === task.id ? next : t;
-      return out && !settled(current)
-        ? { ...current, state: "held", lease: null, log: [...current.log, { at: now, message: "The job reached its step limit" }] }
-        : current;
-    }),
-  };
+  const moved: DraftJob = { ...job, steps, ...(budget && { budget }), tasks: job.tasks.map((t) => (t.id === task.id ? next : t)) };
+  if (!out && !spent) return moved;
+  return holdAll(moved, budget, now, !job.budget ? NO_LIMIT : !budget ? DAMAGED : spent ? SPENT : "The job reached its step limit", task.id);
 }
+
+/** What a step used: what the run reported, or else the size of what was sent and what came back. */
+function spendOf(run: string, work: "draft" | "check", reported: Usage | undefined, sent: unknown, received: unknown): Spend {
+  if (reported) return { run, work, usage: reported, reported: true };
+  const size = (value: unknown) => JSON.stringify(value ?? "").length;
+  return { run, work, usage: { inputTokens: tokensOf(size(sent)), outputTokens: tokensOf(size(received)) }, reported: false };
+}
+
+const limitMessage = (job: DraftJob, taskId: string) =>
+  job.tasks.find((t) => t.id === taskId)!.log.at(-1)?.message === SPENT
+    ? "The job reached its spending limit. Nothing more will be handed out. A person will take it from here. Stop here."
+    : job.tasks.find((t) => t.id === taskId)!.log.at(-1)?.message === NO_LIMIT
+      ? "The job has no spending limit on record. Nothing more will be handed out. A person will take it from here. Stop here."
+      : job.tasks.find((t) => t.id === taskId)!.log.at(-1)?.message === DAMAGED
+        ? "The job’s spending record is incomplete or damaged. Nothing more will be handed out. A person will take it from here. Stop here."
+      : "The job reached its step limit. A person will take it from here.";
 
 export type Outcome = { result: "sent_for_check" | "waiting_for_reviewer" | "needs_fixing" | "held"; fix?: string[]; message: string };
 
-const setbackOutcome = (job: DraftJob, taskId: string, fix: string[]): Outcome =>
-  job.tasks.find((t) => t.id === taskId)!.state === "held"
-    ? { result: "held", fix, message: "That was the last try. A person will take it from here. Take the next task." }
-    : { result: "needs_fixing", fix, message: "Take the next task to correct it." };
+const setbackOutcome = (job: DraftJob, taskId: string, fix: string[]): Outcome => {
+  const task = job.tasks.find((t) => t.id === taskId)!;
+  if (task.state !== "held") return { result: "needs_fixing", fix, message: "Take the next task to correct it." };
+  return task.log.at(-1)?.message === SPENT
+    ? { result: "held", fix, message: limitMessage(job, taskId) }
+    : { result: "held", fix, message: "That was the last try. A person will take it from here. Take the next task." };
+};
 
 async function draftProblems(entry: CourseEntry, job: DraftJob, task: DraftTask, raw: unknown): Promise<{ body?: Body; fix: string[] }> {
   const kind = job.kind === "notes" ? "section" : "question";
@@ -385,11 +570,13 @@ async function draftProblems(entry: CourseEntry, job: DraftJob, task: DraftTask,
   return { body, fix };
 }
 
-export async function handInDraft({ run, jobId, taskId, body: raw, note, source }: z.infer<typeof draftSchema>, now = new Date()): Promise<Outcome> {
+export async function handInDraft({ run, jobId, taskId, body: raw, note, source, usage: reported }: z.infer<typeof draftSchema>, now = new Date()): Promise<Outcome> {
   await refuseWhilePaused();
   const job = await readJob(jobId);
   const entry = staffCourse(job.course)!;
-  const { body, fix } = await draftProblems(entry, job, held(job, taskId, run, "draft"), raw);
+  const mine = held(job, taskId, run, "draft");
+  const { body, fix } = await draftProblems(entry, job, mine, raw);
+  const spend = spendOf(run, "draft", reported, await describe(entry, job, mine), { body: raw, note, source });
   const saved = await changeJob(jobId, (current) =>
     step(
       current,
@@ -397,12 +584,13 @@ export async function handInDraft({ run, jobId, taskId, body: raw, note, source 
       now,
       { writer: run, note, source, ...(body && { body }), ...(!fix.length && { state: "check" as const }) },
       fix.length ? fix : undefined,
+      spend,
     ),
   );
   if (fix.length) return setbackOutcome(saved, taskId, fix);
   const ended = saved.tasks.find((t) => t.id === taskId)!.state === "held";
   return ended
-    ? { result: "held", message: "The job reached its step limit. A person will take it from here." }
+    ? { result: "held", message: limitMessage(saved, taskId) }
     : { result: "sent_for_check", message: "Saved. A different run will solve it before a person sees it." };
 }
 
@@ -419,24 +607,35 @@ export function compareSolution(q: QuestionBody, { answer = {}, working, defensi
   return { blind: { by, answer: given, working, agrees: !fix.length, concerns }, fix };
 }
 
-export async function handInSolution({ run, jobId, taskId, ...solution }: z.infer<typeof solutionSchema>, now = new Date()): Promise<Outcome> {
+export async function handInSolution({ run, jobId, taskId, usage: reported, ...solution }: z.infer<typeof solutionSchema>, now = new Date()): Promise<Outcome> {
   await refuseWhilePaused();
   const job = await readJob(jobId);
   const task = held(job, taskId, run, "check");
+  const spend = spendOf(run, "check", reported, await describe(staffCourse(job.course)!, job, task), solution);
   if (task.writer === run) throw new ContentError(409, "A draft has to be checked by a different run.");
   const author = job.rehearsal ? REHEARSER : DRAFTER;
   const { working, mistakes, concerns } = solution;
-  const { blind, fix } =
-    job.kind === "questions"
-      ? compareSolution(task.body as QuestionBody, solution, author.name)
-      : { blind: { by: author.name, answer: "", working, agrees: !mistakes.length, concerns }, fix: mistakes };
+  let compared: { blind: BlindSolution; fix: string[] };
+  try {
+    compared =
+      job.kind === "questions"
+        ? compareSolution(task.body as QuestionBody, solution, author.name)
+        : { blind: { by: author.name, answer: "", working, agrees: !mistakes.length, concerns }, fix: mistakes };
+  } catch (error) {
+    if (!(error instanceof ContentError) || error.status !== 422) throw error;
+    // The answer can't be marked, but the run did the work. It is counted as a step and the task is put back,
+    // so answers like this can't be sent over and over at no recorded cost.
+    await changeJob(jobId, (current) => step(current, held(current, taskId, run, "check"), now, {}, undefined, spend));
+    throw new ContentError(422, error.message.replace("Nothing was saved.", "The step was counted and the task put back. Take the next task."));
+  }
+  const { blind, fix } = compared;
 
   if (!fix.length) {
     const blocked = await sendToReview(job, task, author, blind, run, now);
     if (blocked) fix.push(blocked);
   }
   const saved = await changeJob(jobId, (current) =>
-    step(current, held(current, taskId, run, "check"), now, { blind, ...(!fix.length && { state: "done" as const }) }, fix.length ? fix : undefined),
+    step(current, held(current, taskId, run, "check"), now, { blind, ...(!fix.length && { state: "done" as const }) }, fix.length ? fix : undefined, spend),
   );
   if (fix.length) return setbackOutcome(saved, taskId, fix);
   return { result: "waiting_for_reviewer", message: "It agrees. A Physics reviewer will decide whether students get it." };

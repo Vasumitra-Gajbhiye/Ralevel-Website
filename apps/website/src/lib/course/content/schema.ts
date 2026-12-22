@@ -21,12 +21,13 @@ const chart = z
   .strict();
 const step = z.object({ title: text(200), md: text(4000) }).strict();
 const steps = z.array(step).min(1).max(12);
+const write = z.object({ prompt: text(2000), check: z.array(text(400)).min(1).max(8) }).strict();
 
 const block = z.discriminatedUnion("kind", [
   z.object({ id: id.optional(), kind: z.literal("text"), md: text(8000) }).strict(),
   z.object({ id: id.optional(), kind: z.literal("formula"), tex: text(2000), condition: text(2000) }).strict(),
   z.object({ id: id.optional(), kind: z.literal("trap"), title: text(200), md: text(4000) }).strict(),
-  z.object({ id: id.optional(), kind: z.literal("steps"), title: text(200), md: text(4000).optional(), steps }).strict(),
+  z.object({ id: id.optional(), kind: z.literal("steps"), title: text(200), md: text(4000).optional(), steps, write: write.optional() }).strict(),
   z
     .object({ id: id.optional(), kind: z.literal("example"), title: text(200), question: text(4000), graph: graph.optional(), steps, answer: text(2000) })
     .strict(),
@@ -104,7 +105,21 @@ export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("for
       ...written,
       format: z.literal("number"),
       answer: z
-        .object({ value: finite, unit, tolerance: z.number().positive().finite(), figures: z.number().int().min(1).max(6).optional(), md: text(200) })
+        .object({
+          value: finite,
+          unit,
+          // Every revision saved from now on says how it is marked. The checks refuse one that doesn't.
+          marking: z
+            .discriminatedUnion("rule", [
+              z.object({ rule: z.literal("exact") }).strict(),
+              z.object({ rule: z.literal("measured"), range: z.number().positive().finite(), reason: text(400) }).strict(),
+            ])
+            .optional(),
+          // Only so a revision written before the marking contract can still be read and restored.
+          tolerance: z.number().positive().finite().optional(),
+          figures: z.number().int().min(1).max(6).optional(),
+          md: text(200),
+        })
         .strict(),
       units: z.array(unit).min(2).max(8),
       slips: z

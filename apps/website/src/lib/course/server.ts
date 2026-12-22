@@ -4,6 +4,7 @@ import "server-only";
 // are cached by edition; the staff report is never cached. No writes.
 
 import { cachedQuery } from "@/lib/data-cache";
+import { COURSE_REVALIDATE, courseTags } from "./cache";
 import { getSubjectPointCards } from "@/lib/flashcards/coverage";
 import connectDB from "@/lib/mongodb";
 import FlashcardOutline from "@/models/flashcardOutline";
@@ -27,9 +28,9 @@ import { courseReport, type CourseReport, type ReportInput } from "./report";
 import { routeFor } from "./urls";
 import type { LegacyTopicRow } from "./types";
 
-const REVALIDATE = 86400;
-/** "curriculum" is what existing Topic edits already invalidate. */
-const tags = (key: CourseKey) => ["curriculum", `course:${key}`];
+/** One lifetime for every read of an older topic record: see lib/course/cache. */
+const REVALIDATE = COURSE_REVALIDATE;
+const tags = (key: CourseKey) => courseTags(key);
 
 function entryOrThrow(key: CourseKey): CourseEntry {
   const entry = findEntry(key);

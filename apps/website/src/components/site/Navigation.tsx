@@ -15,6 +15,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isNavItemActive, moreItemsFor, navListItems } from "./navigation-data";
+import { pageAccountsClosed } from "@/lib/physics9702/rehearsal/session";
 
 function MenuLinks({
   items,
@@ -133,7 +134,8 @@ export default function Navigation({ practice = false }: { practice?: boolean })
                 <UserRound />
               )}
             </Link>
-          ) : (
+          ) : pageAccountsClosed() ? null : (
+            // The line above is only ever true in a guest-only rehearsal on this computer, which has no sign-in to offer.
             <>
               <Link
                 className="grid h-11 place-items-center px-2 hover:text-sky-700"

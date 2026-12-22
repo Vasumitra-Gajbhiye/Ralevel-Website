@@ -21,7 +21,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { usePathways } from "@/components/course/useReading";
+import { savePathway } from "@/lib/course/reading";
+import { yearsLabel, type CourseSummary } from "@/lib/course/view";
 import type { StudySubject } from "@/lib/study-catalogue";
 
 const icons: Record<string, LucideIcon> = {
@@ -129,20 +132,119 @@ const defaults = [
   "computer-science",
   "economics",
 ];
+const small =
+  "flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline";
+
+/**
+ * A subject that has a course for one syllabus. The tile names that syllabus and opens the course at
+ * the level chosen before. Nobody is asked twice: without a choice it offers both levels here.
+ * The community library keeps its own link, for every other board.
+ */
+function CourseTile({
+  subject,
+  course,
+  chosen,
+  save,
+}: {
+  subject: StudySubject;
+  course: CourseSummary;
+  chosen?: "as" | "full";
+  save: ReactNode;
+}) {
+  const levels = [
+    { id: "as" as const, label: course.levelLabel, href: course.href },
+    ...(course.fullHref
+      ? [{ id: "full" as const, label: "Full A Level", href: course.fullHref }]
+      : []),
+  ];
+  const known =
+    levels.length === 1
+      ? levels[0]
+      : levels.find((level) => level.id === chosen);
+  const body = (
+    <>
+      <SubjectIcon slug={subject.slug} />
+      <span className="min-w-0">
+        <span className="block">{subject.subject}</span>
+        <span className="block text-xs font-normal tracking-normal text-slate-600">
+          {[
+            course.boardLabel,
+            course.code,
+            known?.label,
+            course.years && `Exams in ${yearsLabel(course.years)}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </span>
+    </>
+  );
+  const main =
+    "flex min-h-20 min-w-0 flex-1 items-center gap-4 rounded-xl py-4 pl-4 font-medium tracking-tight";
+  return (
+    <li className="rounded-2xl border border-slate-200 bg-white transition hover:border-sky-300 hover:shadow-sm">
+      <div className="flex items-center gap-1 pr-2">
+        {known ? (
+          <Link
+            prefetch={false}
+            href={known.href}
+            className={main + " hover:text-sky-700"}
+          >
+            {body}
+          </Link>
+        ) : (
+          <div className={main}>{body}</div>
+        )}
+        {save}
+      </div>
+      <div className="flex flex-wrap gap-x-5 border-t border-slate-100 px-4">
+        {!known &&
+          levels.map((level) => (
+            <Link
+              key={level.id}
+              prefetch={false}
+              href={level.href}
+              onClick={() => savePathway(course.id, level.id)}
+              aria-label={`${course.title}, ${level.label}`}
+              className={small}
+            >
+              {level.label}
+            </Link>
+          ))}
+        <Link
+          prefetch={false}
+          href={"/resources/" + subject.slug}
+          className={small + " ml-auto !font-normal !text-slate-600"}
+        >
+          Community resources
+          <span className="sr-only"> for {subject.subject}</span>
+        </Link>
+      </div>
+    </li>
+  );
+}
+
 export default function SubjectGrid({
   subjects,
   priority = [],
   home = false,
   section = "",
   params = "",
+  courses = [],
+  list = false,
 }: {
   subjects: StudySubject[];
   priority?: string[];
   home?: boolean;
   section?: string;
   params?: string;
+  /** Courses for one syllabus, which take over their subject's tile. */
+  courses?: CourseSummary[];
+  /** Plain divided rows instead of boxes, for a list that comes second on its page. */
+  list?: boolean;
 }) {
   const { saved, toggle, failed } = useSaved();
+  const pathways = usePathways(courses.map((c) => c.id));
   const order = [...saved, ...priority, ...(home ? defaults : [])];
   const rank = (slug: string) =>
     order.includes(slug) ? order.indexOf(slug) : order.length;
@@ -155,40 +257,73 @@ export default function SubjectGrid({
           Your browser is blocking saved subjects.
         </p>
       )}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.map(({ slug, subject, notes, papers }) => (
-          <li
-            key={slug}
-            className="flex items-center gap-1 rounded-2xl border border-slate-200 bg-white pr-2 transition hover:border-sky-300 hover:shadow-sm"
-          >
-            <Link
-              prefetch={false}
-              className="flex min-h-20 min-w-0 flex-1 items-center gap-4 rounded-xl py-4 pl-4 font-medium tracking-tight hover:text-sky-700"
-              href={"/resources/" + slug + params + section}
-            >
-              <SubjectIcon slug={slug} />
-              <span>
-                {subject}
-                {section && (
-                  <span className="block text-xs font-normal tracking-normal text-slate-500">
-                    {section === "#papers"
-                      ? !papers[0]?.year
-                        ? "Exam board archive"
-                        : papers.length +
-                          (papers.length === 1 ? " paper set" : " paper sets")
-                      : notes + (notes === 1 ? " resource" : " resources")}
-                  </span>
-                )}
-              </span>
-            </Link>
+      <ul
+        className={
+          list
+            ? "grid gap-x-10 border-t border-slate-200 sm:grid-cols-2 lg:grid-cols-3"
+            : // A course tile is taller than the rest, and the others keep their own height beside it.
+              "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" +
+              (courses.length ? " items-start" : "")
+        }
+      >
+        {visible.map((item) => {
+          const { slug, subject, notes, papers } = item;
+          const course = courses.find((c) => c.subject === slug);
+          const save = (
             <SaveSubject
               subject={subject}
               slug={slug}
               saved={saved}
               toggle={toggle}
             />
-          </li>
-        ))}
+          );
+          if (course)
+            return (
+              <CourseTile
+                key={slug}
+                subject={item}
+                course={course}
+                chosen={pathways[course.id]}
+                save={save}
+              />
+            );
+          return (
+            <li
+              key={slug}
+              className={
+                "flex items-center gap-1 " +
+                (list
+                  ? "border-b border-slate-200"
+                  : "rounded-2xl border border-slate-200 bg-white pr-2 transition hover:border-sky-300 hover:shadow-sm")
+              }
+            >
+              <Link
+                prefetch={false}
+                className={
+                  "flex min-w-0 flex-1 items-center gap-4 rounded-xl font-medium tracking-tight hover:text-sky-700 " +
+                  (list ? "min-h-16 py-2" : "min-h-20 py-4 pl-4")
+                }
+                href={"/resources/" + slug + params + section}
+              >
+                <SubjectIcon slug={slug} />
+                <span>
+                  {subject}
+                  {section && (
+                    <span className="block text-xs font-normal tracking-normal text-slate-500">
+                      {section === "#papers"
+                        ? !papers[0]?.year
+                          ? "Exam board archive"
+                          : papers.length +
+                            (papers.length === 1 ? " paper set" : " paper sets")
+                        : notes + (notes === 1 ? " resource" : " resources")}
+                    </span>
+                  )}
+                </span>
+              </Link>
+              {save}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

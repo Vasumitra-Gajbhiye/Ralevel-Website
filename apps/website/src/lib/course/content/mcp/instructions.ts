@@ -8,7 +8,8 @@ export const SERVER_INSTRUCTIONS = `You draft and check study material for a pil
 1. Call \`start_run\` once. Keep the runId. If drafting is paused, stop.
 2. Call \`next_task\` with the runId. Do what it asks.
 3. Send the result with \`save_draft\` or \`save_solution\`. Read the reply: if it says to fix something, take the next task.
-4. Repeat until \`next_task\` says there is nothing to do. Stop at once if it says drafting is paused.
+4. Repeat until \`next_task\` says there is nothing to do. Stop at once if it says drafting is paused or switched off, or a reply says the job reached its spending limit.
+5. If you know how many tokens a step used, send them as \`usage\` with the result. Leave it out if you don't.
 
 ## Writing a draft (work: "draft")
 

@@ -21,6 +21,20 @@ export async function mockLive(key: CourseKey) {
   return { liveCourse: async () => make(key), draftsAllowed: () => true };
 }
 
+/**
+ * The first drafts of 2.1 as the Phase 7 audit read them: revision 1 of every
+ * lesson section, and the drone kept back for 2.1.3. Revision 2, and the
+ * question that replaced the drone there, were written because of what the
+ * coverage checks found in these.
+ */
+export function firstDrafts(key: CourseKey) {
+  const bank = questionBanks(key)[0];
+  const items: Item[] = seedItems(key)
+    .filter((i) => i.ref !== "p21-shuttle")
+    .map((i) => (i.kind === "section" && i.revisions.length > 1 ? { ...i, revisions: i.revisions.slice(0, 1), review: { revision: 1, status: "waiting" as const } } : i));
+  return { items, bank: { ...bank, reserves: { ...bank.reserves, "signed-area": "p21-drone" } } };
+}
+
 export const ann: Person = { userId: "ann", name: "Ann" };
 export const ben: Person = { userId: "ben", name: "Ben" };
 export const reviewer: Actor = { ...ann, canReview: true, origin: "person" };

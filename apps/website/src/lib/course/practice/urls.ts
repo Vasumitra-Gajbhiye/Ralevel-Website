@@ -28,16 +28,34 @@ const scope = ({ course, topics, explicitEdition }: Scope): [string, string | un
 /** Choose what to practise, with these topics ticked. */
 export const setupHref = (to: Scope) => "/practice" + query(scope(to));
 
+/** Where a set was started from. Counted, never shown. */
+export const ORIGINS = ["lesson", "setup", "results", "notebook", "dashboard", "home"] as const;
+export type Origin = (typeof ORIGINS)[number];
+
 /** Starts a new set straight away. */
-export const startHref = ({ section, count, repeats, ...to }: Scope & { section?: string; count?: number; repeats?: boolean }) =>
-  "/practice/session" + query([...scope(to), ["section", section], ["count", count], ["repeats", repeats ? 1 : undefined]]);
+export const startHref = ({
+  section,
+  count,
+  repeats,
+  from,
+  ...to
+}: Scope & { section?: string; count?: number; repeats?: boolean; from?: Origin }) =>
+  "/practice/session" + query([...scope(to), ["section", section], ["count", count], ["repeats", repeats ? 1 : undefined], ["from", from]]);
 
 /**
  * Checks missed ideas again, one new question on each. `early` is for
- * practising before the check is due.
+ * practising before the check is due. `repeats` is for an idea with nothing
+ * new left: a question answered before, which is practice and clears nothing.
  */
-export const reviewHref = ({ review, early, ...to }: Scope & { review: readonly string[]; early?: boolean }) =>
-  "/practice/session" + query([...scope(to), ["review", review.join(",")], ["early", early ? 1 : undefined]]);
+export const reviewHref = ({
+  review,
+  early,
+  repeats,
+  from,
+  ...to
+}: Scope & { review: readonly string[]; early?: boolean; repeats?: boolean; from?: Origin }) =>
+  "/practice/session" +
+  query([...scope(to), ["review", review.join(",")], ["early", early ? 1 : undefined], ["repeats", repeats ? 1 : undefined], ["from", from]]);
 
 export const MISTAKES_HREF = "/practice/mistakes";
 

@@ -11,6 +11,7 @@ import connectDB from "@/lib/mongodb";
 import type { StudyLink } from "@/lib/study-catalogue";
 import subjectGuide from "@/models/subjectGuide";
 import Topic from "@/models/Topic";
+import { COURSE_REVALIDATE, LEGACY_TAG } from "./cache";
 import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
 import { liveCourse, type LiveCourse } from "./content/live";
 import { pilotEntry } from "./pilot";
@@ -56,7 +57,7 @@ export function getPublishedTopics(): Promise<PublishedTopic[]> {
         (a, b) => a.subject.localeCompare(b.subject) || a.code.localeCompare(b.code),
       );
     },
-    { revalidate: 3600, tags: ["curriculum"] },
+    { revalidate: COURSE_REVALIDATE, tags: [LEGACY_TAG] },
   );
 }
 
@@ -171,11 +172,13 @@ export async function readCourse(route: CourseRoute, searchParams?: SearchParams
   if (canonical.split("?")[0] !== subjectPath(board, level, subject, code)) {
     return { kind: "redirect", href: canonical };
   }
-  const [tree, anchored] = await Promise.all([
+  const [tree, anchored, live] = await Promise.all([
     getCourseTree(entry.edition.key, pathway),
     anchoredSections(entry),
+    liveCourse(entry),
   ]);
-  return { kind: "course", view: editionView(entry, tree, anchored, { explicitEdition }), entry, explicitEdition };
+  const interactive = live.lessons.map((lesson) => lesson.topicId);
+  return { kind: "course", view: editionView(entry, tree, anchored, { explicitEdition, interactive }), entry, explicitEdition };
 }
 
 /** Lessons with named sections, for resolving saved sections. Pilot editions only. */
@@ -219,13 +222,21 @@ export async function getSavedLessons(): Promise<SavedLesson[]> {
 /** One published lesson, in syllabus order. */
 export type CourseLesson = { course: string; topicId: string; title: string; subject: string; href: string };
 
-/** Every published AS lesson of the verified editions, for saying what is next. Pilot editions only. */
+/**
+ * The AS lessons of the verified editions that the dashboard counts and offers next. Pilot editions only.
+ * Lessons written for the edition when there are any, otherwise every published lesson.
+ */
 export async function getCourseLessons(): Promise<CourseLesson[]> {
   const lists = await Promise.all(
     COURSE_ENTRIES.filter((entry) => entry.isDefault && pilotEntry(entry.edition) === entry).map(async (entry) => {
       const { key, subject } = entry.edition;
-      const view = editionView(entry, await getCourseTree(key, "as"));
-      return publishedLessons(viewChapters(view).flatMap((chapter) => chapter.topics)).map(({ id, title, href }) => ({
+      const [tree, live] = await Promise.all([getCourseTree(key, "as"), liveCourse(entry)]);
+      const view = editionView(entry, tree, {}, { interactive: live.lessons.map((lesson) => lesson.topicId) });
+      const topics = viewChapters(view).flatMap((chapter) => chapter.topics);
+      // While the course has lessons written for it, those are what comes next and what is counted.
+      // Older notes stay on the course page, where they are named as such.
+      const written = topics.filter((topic) => topic.interactive);
+      return publishedLessons(written.length ? written : topics).map(({ id, title, href }) => ({
         course: key,
         topicId: id,
         title: `${id} ${title}`,

@@ -16,6 +16,8 @@ export type ViewTopic = {
   href: string | null;
   /** Named sections with working anchors. */
   sections: { title: string; href: string }[];
+  /** Has a lesson written for this edition, with questions and feedback. Older notes are only text. */
+  interactive?: boolean;
 };
 
 export type ViewChapter = {
@@ -69,7 +71,7 @@ export function editionView(
   entry: CourseEntry,
   tree: CourseTree,
   anchored: AnchoredSections = {},
-  options: { explicitEdition?: boolean } = {},
+  { interactive = [], ...options }: { explicitEdition?: boolean; /** Topic IDs with a written lesson. */ interactive?: readonly string[] } = {},
 ): CourseView {
   const { board, subject, code, years, source } = entry.edition;
   const pathway = tree.pathway === "full" ? "full" : "as";
@@ -103,6 +105,7 @@ export function editionView(
                     href: lessonUrl(entry, topic.id, { ...options, section: section.id })!,
                   }))
                 : [],
+            ...(topic.lesson === "available" && interactive.includes(topic.id) ? { interactive: true } : {}),
           })),
         };
       }),
@@ -172,6 +175,27 @@ export const viewChapters = (view: CourseView) => view.stages.flatMap((stage) =>
 /** Topics with a published lesson, in order. */
 export const publishedLessons = (topics: readonly ViewTopic[]) =>
   topics.flatMap(({ id, title, href }) => (href ? [{ id, title, href }] : []));
+
+/** How many published lessons are written for the edition, and how many are older notes. */
+export function lessonKinds(view: CourseView) {
+  const lessons = viewChapters(view).flatMap((chapter) => chapter.topics.filter((topic) => topic.href));
+  const interactive = lessons.filter((topic) => topic.interactive).length;
+  return { interactive, older: lessons.length - interactive };
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** What is published, in a sentence. Older notes are never counted as interactive lessons. */
+export function publishedLine(view: CourseView) {
+  const { interactive, older } = lessonKinds(view);
+  if (!interactive) {
+    return view.lessons === view.topics
+      ? `${view.lessons} lessons published.`
+      : `Lessons published for ${view.lessons} of ${view.topics} syllabus topics.`;
+  }
+  const kinds = [plural(interactive, "interactive lesson"), ...(older ? [`older notes for ${plural(older, "topic")}`] : [])];
+  return `Of ${plural(view.topics, "syllabus topic")}: ${kinds.join(", and ")}.`;
+}
 
 /** The published lessons either side of one, across chapters. */
 export function lessonNeighbours(view: CourseView, topicId: string) {

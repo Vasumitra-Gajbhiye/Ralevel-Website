@@ -1,7 +1,7 @@
 import LessonFigure from "@/components/course/figures/LessonFigure";
 import type { LessonBlock, MotionGraph as Graph, QuickSection, Step } from "@/lib/course/lessons/types";
 import { describeMotion } from "@/lib/course/motion-graph";
-import { ChevronDown, TriangleAlert } from "lucide-react";
+import { ChevronDown, PencilLine, TriangleAlert } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import LessonMarkdown, { type Glossary } from "./LessonMarkdown";
 import MotionGraph from "./MotionGraph";
@@ -41,6 +41,40 @@ function Steps({ steps, glossary }: { steps: readonly Step[]; glossary: Glossary
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * A task done on paper before the steps are shown. There is nothing to type
+ * and nothing is sent: it is never marked and never counts for anything.
+ */
+function WriteFirstBlock({ block, glossary }: { block: Extract<LessonBlock, { kind: "steps" }>; glossary: Glossary }) {
+  const { write } = block;
+  if (!write) return null;
+  return (
+    <div className={text}>
+      <h3 className="mb-2 text-lg font-semibold text-slate-900">{block.title}</h3>
+      {block.md && <LessonMarkdown glossary={glossary}>{block.md}</LessonMarkdown>}
+      <div className="mt-3 rounded-2xl border border-slate-200 p-4 sm:p-6">
+        <p className="flex items-center gap-2 text-sm font-medium text-sky-700">
+          <PencilLine aria-hidden size={16} />
+          Try it on paper first
+        </p>
+        <div className="mt-2">
+          <LessonMarkdown glossary={glossary}>{write.prompt}</LessonMarkdown>
+        </div>
+        <p className="mt-2 text-sm text-slate-600">This isn’t marked, and nothing you write is saved.</p>
+        <div className="mt-2">
+          <Reveal label="Show the steps and check yours">
+            <Steps steps={block.steps} glossary={glossary} />
+            <div className="mt-5 rounded-xl bg-sky-50 px-4 py-3">
+              <p className="text-sm font-semibold text-slate-900">Check yours</p>
+              <LessonMarkdown glossary={glossary}>{write.check.map((item) => `- ${item}`).join("\n")}</LessonMarkdown>
+            </div>
+          </Reveal>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -91,6 +125,7 @@ function Block({ block, id, glossary }: { block: LessonBlock; id: string; glossa
         </div>
       );
     case "steps":
+      if (block.write) return <WriteFirstBlock block={block} glossary={glossary} />;
       return (
         <div className={text}>
           <h3 className="mb-2 text-lg font-semibold text-slate-900">{block.title}</h3>

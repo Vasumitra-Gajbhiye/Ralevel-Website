@@ -1,6 +1,7 @@
 import { SubjectIcon } from "@/components/study/SubjectGrid";
 import { plural } from "@/lib/flashcards/browse";
 import Link from "next/link";
+import ReturnLink from "@/components/course/ReturnLink";
 import BackLink from "@/components/flashcards/BackLink";
 import DeckList from "@/components/flashcards/DeckList";
 import SubjectDeckList from "@/components/flashcards/SubjectDeckList";
@@ -28,6 +29,7 @@ export default async function SubjectFlashcardsPage({ params }: Props) {
 
   return (
     <div className="study-wrap min-h-[70lvh] pb-24 pt-6 sm:pt-8">
+      <ReturnLink className="mb-2" />
       <BackLink href="/flashcards">All flashcards</BackLink>
       <header className="mb-8 mt-4 flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-br from-sky-50 via-cyan-50 to-sky-100 p-6 sm:p-9">
         <SubjectIcon slug={subject.slug} />

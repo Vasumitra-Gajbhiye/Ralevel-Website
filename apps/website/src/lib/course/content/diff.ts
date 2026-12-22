@@ -2,6 +2,7 @@
 // cut so that maths, bold and links stay whole and can be shown as a student
 // sees them. Pure and client-safe.
 
+import { markingWords } from "./marking-words";
 import { describeChart } from "../chart";
 import type { LessonBlock, Step } from "../lessons/types";
 import { UNITS, type UnitId } from "../practice/units";
@@ -39,7 +40,12 @@ function blockFields(block: LessonBlock, key: string): Field[] {
     case "trap":
       return at("md", `${name}: ${block.title}`, `**${block.title}**\n\n${block.md}`);
     case "steps":
-      return [...at("md", `${name}: ${block.title}`, `**${block.title}**\n\n${block.md ?? ""}`), ...stepFields(`${key}.steps`, block.title, block.steps)];
+      return [
+        ...at("md", `${name}: ${block.title}`, `**${block.title}**\n\n${block.md ?? ""}`),
+        ...at("write", `${block.title}, to write first`, block.write?.prompt),
+        ...stepFields(`${key}.steps`, block.title, block.steps),
+        ...at("check", `${block.title}, what to check`, block.write?.check.map((c) => `- ${c}`).join("\n")),
+      ];
     case "example":
       return [
         ...at("question", `${name}: ${block.title}`, `**${block.title}**\n\n${block.question}`),
@@ -98,7 +104,7 @@ function questionFields(q: QuestionBody): Field[] {
           {
             key: "answer",
             label: "Right answer",
-            md: `${q.answer.md}\n\nMarked right within ${q.answer.tolerance} ${unit(q.answer.unit)} of ${q.answer.value} ${unit(q.answer.unit)}${q.answer.figures ? `, with at least ${q.answer.figures} significant figures` : ""}.`,
+            md: `${q.answer.md}\n\n${markingWords(q.answer, unit(q.answer.unit))}`,
           },
           ...(q.sum ? [{ key: "sum", label: "Sum behind the answer", md: q.sum }] : []),
           { key: "units", label: "Units offered", md: q.units.map(unit).join(", ") },

@@ -4,6 +4,7 @@
 //     pnpm exec vitest run src/lib/course/__tests__/catalogue.db.test.ts
 import mongoose from "mongoose";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { lessonKinds, publishedLessons, publishedLine, viewChapters } from "../view";
 import { LEGACY_2_1_MARKDOWN, legacyRows } from "./fixtures";
 
 const enabled = process.env.RUN_DB_TESTS === "1";
@@ -184,6 +185,35 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
       expect(searchStudy(items, "9702 2.1")[0].kind).toBe("lesson");
     });
 
+    // Phase 7.5.4, audit A06.
+    it("marks only the lesson written for this edition as interactive, and counts the rest as older notes", async () => {
+      const read = await course(catalogue.readCourse(ROUTE, params({})));
+      const topics = viewChapters(read.view).flatMap((c) => c.topics);
+      expect(topics.filter((t) => t.interactive).map((t) => t.id)).toEqual(["2.1"]);
+      expect(lessonKinds(read.view)).toEqual({ interactive: 1, older: 31 });
+      expect(publishedLine(read.view)).toBe("Of 32 syllabus topics: 1 interactive lesson, and older notes for 31 topics.");
+      // The first action is the interactive lesson, never the first older notes.
+      expect(publishedLessons(topics.filter((t) => t.interactive))[0].href).toBe(
+        "/learn/cambridge/as-level/physics/9702/kinematics/equations-of-motion",
+      );
+      expect(publishedLessons(topics)[0].id).toBe("1.1");
+    });
+
+    // Phase 7.5.5: the dashboard's "next lesson" and "N of M lessons read" are about the lessons
+    // written for the course, not the 31 topics of older notes beside them.
+    it("gives the dashboard only the interactive lesson to count and to offer next", async () => {
+      const lessons = await catalogue.getCourseLessons();
+      expect(lessons).toEqual([
+        {
+          course: "cambridge/physics/9702/2025-2027",
+          topicId: "2.1",
+          title: "2.1 Equations of motion",
+          subject: expect.any(String),
+          href: expect.stringContaining("/learn/cambridge/as-level/physics/9702/kinematics/equations-of-motion"),
+        },
+      ]);
+    });
+
     it("gives the full course link only to the pilot course", async () => {
       await db.collection("topics").insertOne(
         topicDoc({ ...legacyRows[0], code: "9999", chapterSlug: "c", slug: "s", title: "t" }),
@@ -224,6 +254,19 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
       const links = await catalogue.getCourseLinks();
       expect(links.sections).toEqual([]);
       expect((await catalogue.getCourses())[0].fullHref).toBeNull();
+    });
+
+    // Phase 7.5.4: Home, Notes and the course page change only for a course with a verified syllabus.
+    it("marks no lesson interactive, and gives Home and Notes no course to put first", async () => {
+      const read = await course(catalogue.readCourse(ROUTE, params({})));
+      expect(viewChapters(read.view).flatMap((c) => c.topics).some((t) => t.interactive)).toBe(false);
+      expect(lessonKinds(read.view).interactive).toBe(0);
+      expect(publishedLine(read.view)).toBe("32 lessons published.");
+      expect((await catalogue.getCourses()).filter((c) => c.years)).toEqual([]);
+    });
+
+    it("gives the dashboard no course lessons at all", async () => {
+      expect(await catalogue.getCourseLessons()).toEqual([]);
     });
 
     it("ignores a syllabus parameter", async () => {

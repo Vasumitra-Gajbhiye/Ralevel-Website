@@ -1,13 +1,11 @@
 import posthog from "posthog-js";
 
-const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+import { analyticsPolicy } from "@/lib/analytics/policy";
 
-// Local previews should not send study sessions to the live analytics project.
-const enabled =
-  process.env.NODE_ENV === "production" ||
-  process.env.NEXT_PUBLIC_ENABLE_DEV_ANALYTICS === "true";
-if (token && enabled) {
-  posthog.init(token, {
+// Local builds and pilot rehearsals never start the provider, so nothing is
+// captured, identified, recorded or reported as an error from them.
+if (analyticsPolicy().live) {
+  posthog.init(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN!, {
     api_host: "/ingest",
     ui_host: "https://eu.posthog.com",
     // Include the defaults option as required by PostHog

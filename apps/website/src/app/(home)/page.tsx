@@ -2,6 +2,7 @@ import DueToday from "@/components/practice/DueToday";
 import ResumeStudy from "@/components/study/ResumeStudy";
 import StudyModeCards from "@/components/learn/StudyModeCards";
 import SubjectGrid from "@/components/study/SubjectGrid";
+import { getCourses } from "@/lib/course/catalogue";
 import { practiceEntries } from "@/lib/course/practice/bank";
 import { getStudyCatalogue } from "@/lib/data/study";
 import { getCachedResourcesHomepage } from "@/lib/data/resources-homepage";
@@ -14,9 +15,10 @@ export const metadata = {
 };
 
 export default async function Home() {
-  const [catalogue, homepage] = await Promise.all([
+  const [catalogue, homepage, courses] = await Promise.all([
     getStudyCatalogue(),
     getCachedResourcesHomepage(),
+    getCourses(),
   ]);
   const [practice] = practiceEntries();
   return (
@@ -40,6 +42,8 @@ export default async function Home() {
         <SubjectGrid
           subjects={catalogue.subjects}
           priority={homepage.popularSlugs}
+          // Only a course with a verified syllabus takes over its subject's tile.
+          courses={courses.filter((course) => course.years)}
           home
         />
       </section>

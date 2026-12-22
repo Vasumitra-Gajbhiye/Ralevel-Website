@@ -4,10 +4,10 @@ import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart
 import MotionReadings from "@/components/course/lesson/MotionReadings";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import { describeMotion } from "@/lib/course/motion-graph";
-import { parseNumber } from "@/lib/course/practice/number";
 import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
 import { track } from "@/lib/course/track";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
+import { unmarkable } from "@/lib/course/practice/unmarkable";
 import { useStudy } from "@/components/study/StudyAccount";
 import { ArrowUpRight, Check, ChevronDown, Lightbulb, X } from "lucide-react";
 import Link from "next/link";
@@ -34,13 +34,6 @@ export type Marking = Pick<Practice, "feedback" | "invalid" | "failed" | "busy" 
   hint: (id: string) => unknown;
   session: Pick<PracticeSession, "course"> | null;
 };
-
-/** Points out something missing before anything is sent. */
-function missing(question: PublicQuestion, answer: AnswerInput) {
-  if (question.format === "choice") return !answer.choice;
-  const parsed = parseNumber(answer.text ?? "");
-  return !parsed.ok || !(answer.unit || parsed.unit);
-}
 
 /** One question, from the first look to the feedback. Shared by lessons, sets and results. */
 export default function Question({
@@ -71,6 +64,8 @@ export default function Question({
   const feedback = practice.feedback[id];
   const answer = attempt?.answer ?? item.draft ?? {};
   const locked = !!attempt;
+  // While an answer is away being marked it can't change, and it looks that way.
+  const held = practice.busy === "check" && !locked;
   const form = useRef<HTMLFormElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
   const verdict = useRef<HTMLDivElement>(null);
@@ -96,6 +91,7 @@ export default function Question({
   const props = {
     answer,
     locked,
+    held,
     feedback,
     invalid,
     labelledBy: `${uid}-prompt`,
@@ -115,7 +111,7 @@ export default function Question({
         onSubmit={(event) => {
           event.preventDefault();
           if (locked) return;
-          checking.current = !missing(question, answer);
+          checking.current = !unmarkable(question, answer);
           void practice.submit(id, answer);
         }}
       >
@@ -142,7 +138,10 @@ export default function Question({
             <ChartValues charts={[question.chart]} />
           </figure>
         )}
-        <div className="mt-5">
+        <div
+          aria-busy={held}
+          className={"mt-5 " + (held ? "pointer-events-none opacity-60 motion-safe:transition-opacity motion-safe:delay-200" : "")}
+        >
           {question.format === "choice" ? (
             <ChoiceAnswer {...props} question={question} />
           ) : (
@@ -228,7 +227,7 @@ export default function Question({
               </div>
             )}
             {!review && !feedback.correct && feedback.later && (
-              <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow{owner ? "" : ", on this device"}.</p>
+              <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow{owner ? "" : ", in this browser"}.</p>
             )}
             <Link
               href={feedback.explain.href}

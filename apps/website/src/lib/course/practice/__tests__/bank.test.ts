@@ -295,16 +295,18 @@ describe("check", () => {
 });
 
 describe("a set that checks missed ideas again", () => {
+  /** The question kept back for this idea, whichever one that is. */
+  const KEPT = real.reserves["signed-area"];
   const skillOf = (id: string) => real.questions.find((q) => q.id === id)!.skill;
   const idsOfSkill = (skill: string) => real.questions.filter((q) => q.skill === skill).map((q) => q.id);
   const review = (skills: string[], extra = {}) => makeSet(entry, { topics: ["2.1"], count: 5, seen: [], review: skills, ...extra }, seeded(1));
 
   it("has one new question for each idea, the one kept back first, marked as a review", () => {
     const set = review(["signed-area", "tangent"]);
-    expect(set.items.map((i) => i.ref.id)).toEqual(["p21-drone", "p21-ramp-trolley"]);
+    expect(set.items.map((i) => i.ref.id)).toEqual([KEPT, "p21-ramp-trolley"]);
     expect(set.items.map((i) => i.skill)).toEqual(["signed-area", "tangent"]);
     expect(set.items.every((i) => i.review === true && i.seen === "new")).toBe(true);
-    expect(set.questions.map((q) => q.id)).toEqual(["p21-drone", "p21-ramp-trolley"]);
+    expect(set.questions.map((q) => q.id)).toEqual([KEPT, "p21-ramp-trolley"]);
     expect(set.gaps).toEqual([]);
     expect(set.available).toBe(2);
     // `review: true` on an item only says why it is there.
@@ -329,9 +331,9 @@ describe("a set that checks missed ideas again", () => {
   });
 
   it("falls back to an ordinary question once the one kept back was answered", () => {
-    const set = review(["signed-area"], { seen: ["p21-drone"] });
+    const set = review(["signed-area"], { seen: [KEPT] });
     expect(set.items).toHaveLength(1);
-    expect(set.items[0].ref.id).not.toBe("p21-drone");
+    expect(set.items[0].ref.id).not.toBe(KEPT);
     expect(skillOf(set.items[0].ref.id)).toBe("signed-area");
     expect(set.gaps).toEqual([]);
   });
@@ -347,12 +349,12 @@ describe("a set that checks missed ideas again", () => {
   });
 
   it("has no gap merely because the check is early and only the reserve is new", () => {
-    const own = idsOfSkill("signed-area").filter((id) => id !== "p21-drone");
+    const own = idsOfSkill("signed-area").filter((id) => id !== KEPT);
     const early = review(["signed-area"], { seen: own, early: true });
     expect(early.items).toEqual([]);
     expect(early.gaps).toEqual([]);
     // Once it is due, the reserve is the question.
-    expect(review(["signed-area"], { seen: own }).items.map((i) => i.ref.id)).toEqual(["p21-drone"]);
+    expect(review(["signed-area"], { seen: own }).items.map((i) => i.ref.id)).toEqual([KEPT]);
   });
 
   it("practises early with ordinary questions, never the reserve", () => {
@@ -371,7 +373,7 @@ describe("a set that checks missed ideas again", () => {
   it("ignores ideas the course doesn't have", () => {
     expect(review(["nope"])).toMatchObject({ items: [], questions: [], gaps: [], available: 0 });
     const mixed = review(["nope", "signed-area", "also-nope"]);
-    expect(mixed.items.map((i) => i.ref.id)).toEqual(["p21-drone"]);
+    expect(mixed.items.map((i) => i.ref.id)).toEqual([KEPT]);
     expect(mixed.gaps).toEqual([]);
     expect(mixed.available).toBe(1);
     expect(review([])).toMatchObject({ items: [], gaps: [], available: 0 });
@@ -385,6 +387,29 @@ describe("a set that checks missed ideas again", () => {
     expect(gap.gaps).toHaveLength(1);
   });
 
+  // Phase 7.5.5, audit A13: an honest repeat for an idea with nothing new left.
+  it("gives a repeat only when asked and only when nothing is new, and never calls it a check", () => {
+    const seen = idsOfSkill("signed-area");
+    const set = review(["signed-area"], { seen, repeats: true });
+    expect(set.items).toHaveLength(1);
+    // The one answered longest ago.
+    expect(set.items[0]).toMatchObject({ ref: { id: seen[0] }, skill: "signed-area", seen: "repeat" });
+    expect(set.items[0]).not.toHaveProperty("review");
+    expect(set.questions.map((q) => q.id)).toEqual([seen[0]]);
+    expect(secretKeys(set)).toEqual([]);
+    // With one question still new, asking for repeats gives the new one, as a check.
+    const fresh = review(["signed-area"], { seen: seen.filter((id) => id !== KEPT), repeats: true });
+    expect(fresh.items).toMatchObject([{ ref: { id: KEPT }, seen: "new", review: true }]);
+  });
+
+  it("mixes a check and a repeat by idea, and marks only the new question as a check", () => {
+    const set = review(["signed-area", "tangent"], { seen: idsOfSkill("signed-area"), repeats: true });
+    expect(set.items.map((i) => [i.skill, i.seen, i.review])).toEqual([
+      ["signed-area", "repeat", undefined],
+      ["tangent", "new", true],
+    ]);
+  });
+
   it("stops at the count", () => {
     expect(review(["signed-area", "tangent", "convert-units"], { count: 2 }).items).toHaveLength(2);
   });
@@ -394,10 +419,11 @@ describe("a set that checks missed ideas again", () => {
   });
 
   it("leaves a withdrawn question out", () => {
-    const gone = { ...(real.questions.find((q) => q.id === "p21-drone") as Question), revision: 2, withdrawn: { reason: "wrong", at: "2026-12-21" } };
+    // Newer than every revision the bank has, so it is the one a set would use.
+    const gone = { ...(real.questions.find((q) => q.id === KEPT) as Question), revision: 9, withdrawn: { reason: "wrong", at: "2026-12-21" } };
     const banks = [{ ...real, questions: [...real.questions, gone] }];
     const set = makeSet(entry, { topics: ["2.1"], count: 5, seen: [], review: ["signed-area"] }, seeded(1), banks);
-    expect(set.items.map((i) => i.ref.id)).not.toContain("p21-drone");
+    expect(set.items.map((i) => i.ref.id)).not.toContain(KEPT);
     expect(set.items).toHaveLength(1);
   });
 
@@ -418,8 +444,10 @@ describe("a new set", () => {
     const set = makeSet(entry, { topics: ["2.1"], count: 20, seen: [] }, seeded(4));
     expect(set.items).toHaveLength(set.questions.length);
     for (const item of set.items) {
-      const q = real.questions.find((x) => x.id === item.ref.id)!;
+      // The newest revision: number questions have a second one, marked by the marking contract.
+      const q = real.questions.filter((x) => x.id === item.ref.id).sort((a, b) => b.revision - a.revision)[0];
       expect(item.ref.revision).toBe(q.revision);
+      expect(item.ref.revision).toBe(q.format === "number" ? 2 : 1);
       if (q.format === "number") expect(item.ref).not.toHaveProperty("order");
       else if (q.ordered) expect(item.ref.order).toEqual(q.choices.map((c) => c.id));
       else expect([...item.ref.order!].sort()).toEqual(["a", "b", "c", "d"]);

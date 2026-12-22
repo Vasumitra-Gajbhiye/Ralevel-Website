@@ -23,7 +23,8 @@ import type {
 } from "@/lib/course/practice/types";
 import { useStudy } from "@/components/study/StudyAccount";
 import { logAnswer } from "@/lib/course/practice/log";
-import { track } from "@/lib/course/track";
+import { unmarkable } from "@/lib/course/practice/unmarkable";
+import { shortHash, track } from "@/lib/course/track";
 import { clientNow } from "@/lib/study/clock";
 import { SYNCED_EVENT } from "@/lib/study/device";
 import { enqueue } from "@/lib/study/outbox";
@@ -235,6 +236,16 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
 
   async function submit(id: string, answer: AnswerInput) {
     if (working.current) return;
+    // Something that can't be marked is said here and now. Nothing is sent, so
+    // there is no wait in which a correction could be lost.
+    const question = questions[id];
+    const problem = question && unmarkable(question, answer);
+    if (problem) {
+      setFailed(null);
+      update((s) => saveIfNew(s, id, answer));
+      setInvalid(problem);
+      return;
+    }
     working.current = true;
     setBusy("check");
     setInvalid(null);
@@ -282,6 +293,11 @@ export function usePracticeSession(store: Store, initial: PublicQuestion[] = [],
         outcome: result.feedback.correct ? "right" : "wrong",
         hint: !!item.hint,
         extra: !!item.retryOf,
+        // A check inside a lesson is filed under the lesson's address, which is too much to record.
+        set: set === started!.id ? set : `check-${shortHash(set)}`,
+        skill: item.skill,
+        fresh: item.seen === "new",
+        ...(started!.topics.length === 1 && { topic: started!.topics[0] }),
       });
       const attempt = next?.items.find((item) => item.ref.id === id)?.attempt;
       if (!next || attempt?.submission === first.submission) setFeedback((known) => ({ ...known, [id]: result.feedback }));

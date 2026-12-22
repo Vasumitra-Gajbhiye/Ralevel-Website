@@ -1,36 +1,19 @@
 import Frame, { Filters } from "@/components/course/staff/Frame";
-import { Pill, card, plural } from "@/components/course/staff/ui";
-import { COVERAGE_FILTERS, inFilter, pointCoverage, reviewTime, type CoverageFilter, type Part, type PartKey, type PartState } from "@/lib/course/content/coverage";
+import { plural } from "@/components/course/staff/ui";
+import CoveragePoints from "@/components/course/staff/CoveragePoints";
+import { COVERAGE_FILTERS, coverageTotals, inFilter, pointCoverage, reviewTime, type CoverageFilter } from "@/lib/course/content/coverage";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
-import { STAFF_BASE, itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
+import { STAFF_BASE } from "@/lib/course/content/staff-urls";
 import { listItems } from "@/lib/course/content/store";
 import { pointKey } from "@/lib/course/ids";
 import { questionBanks } from "@/lib/course/questions";
 import { countOpenReports } from "@/lib/course/reports-server";
 import { getLinkedAssets } from "@/lib/course/server";
-import { Check, ChevronDown, Clock, Minus, RefreshCw, EyeOff } from "lucide-react";
-import Link from "next/link";
 import TopicPicker from "./TopicPicker";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Coverage | Physics 9702" };
-
-const PARTS: Record<PartKey, string> = {
-  notes: "Notes and quick revision",
-  example: "Worked or visual example",
-  check: "Question in the lesson",
-  practice: "Practice questions",
-  later: "Question kept for a later day",
-  cards: "Flashcards",
-};
-const STATES: Record<PartState, { label: string; icon: typeof Check; tone: string }> = {
-  ready: { label: "Ready", icon: Check, tone: "text-emerald-700" },
-  waiting: { label: "Waiting for review", icon: Clock, tone: "text-sky-700" },
-  outdated: { label: "Notes changed since", icon: RefreshCw, tone: "text-amber-700" },
-  hidden: { label: "Hidden from students", icon: EyeOff, tone: "text-amber-700" },
-  missing: { label: "Missing", icon: Minus, tone: "text-rose-700" },
-};
 
 export default async function CoveragePage({ searchParams }: { searchParams: Promise<{ topic?: string; show?: string }> }) {
   const denied = await guardSection("courses");
@@ -53,8 +36,8 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
   const cards = Object.fromEntries(topic.points.map((p) => [p.id, assets?.flashcards[pointKey(course, stage, p.id)] ?? 0]));
   const points = pointCoverage(entry, questionBanks(course).find((b) => b.topicId === topic.id), items, topic.id, { cards, reports });
   const shown = points.filter((p) => inFilter(p, filter));
-  const ready = points.filter((p) => p.ready).length;
-  const time = reviewTime(items, topic.id, ready);
+  const totals = coverageTotals(points);
+  const time = reviewTime(items, topic.id, totals.reviewed);
   const href = (show: CoverageFilter) => `${STAFF_BASE}/coverage?topic=${topic.id}${show === "all" ? "" : `&show=${show}`}`;
 
   return (
@@ -79,10 +62,15 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
         <>
           <p className="mb-5 mt-6 text-slate-700">
             <strong className="font-semibold text-slate-900">
-              {ready} of {plural(points.length, "syllabus point")} ready.
+              {totals.pilotReady} of {plural(points.length, "syllabus point")} ready for a pilot.
             </strong>{" "}
+            {totals.reviewed} checked by someone who didn’t write them, {totals.approved} approved, {totals.written} written.{" "}
             {time.minutes >= 1 && `${plural(Math.round(time.minutes), "minute")} of reviewing so far`}
-            {time.perPoint !== null && time.minutes >= 1 ? `, about ${plural(Math.max(1, Math.round(time.perPoint)), "minute")} for each point that’s ready.` : time.minutes >= 1 && "."}
+            {time.perPoint !== null && time.minutes >= 1 ? `, about ${plural(Math.max(1, Math.round(time.perPoint)), "minute")} for each point that’s reviewed.` : time.minutes >= 1 && "."}
+          </p>
+          <p className="mb-5 text-sm leading-relaxed text-slate-600">
+            These counts show which accounts wrote and approved each part. They can’t show whether anyone is a qualified Physics teacher: that is a
+            named person’s signature in the teacher review record, and until it is there no point is cleared for students, whatever this page says.
           </p>
           <Filters
             label="Show points"
@@ -95,74 +83,9 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
             }))}
           />
           {shown.length === 0 && <p className="mt-10 text-center text-sm text-slate-600">No points here.</p>}
-          <ul className={`mt-6 divide-y divide-slate-100 ${shown.length ? card : ""}`}>
-            {shown.map((point) => {
-              const needed = point.parts.filter((p) => p.key !== "cards");
-              const done = needed.filter((p) => p.state === "ready").length;
-              return (
-                <li key={point.id}>
-                  <details className="group/point" open={shown.length === 1}>
-                    <summary className="flex cursor-pointer list-none items-start gap-4 px-4 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-600 sm:px-5 [&::-webkit-details-marker]:hidden">
-                      <span className="w-12 shrink-0 pt-px text-sm font-semibold tabular-nums text-slate-900">{point.id}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words text-[15px] leading-snug text-slate-800">{point.summary}</span>
-                        <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-                          {point.ready ? <Pill className="bg-emerald-50 text-emerald-800">Ready</Pill> : `${done} of ${needed.length} parts ready`}
-                          {point.reports > 0 && <Pill className="bg-amber-50 text-amber-900">{plural(point.reports, "report")}</Pill>}
-                        </span>
-                      </span>
-                      <ChevronDown aria-hidden size={18} className="mt-0.5 shrink-0 text-slate-400 group-open/point:rotate-180 motion-safe:transition-transform" />
-                    </summary>
-                    <ul className="space-y-1 px-4 pb-4 sm:pl-[84px] sm:pr-5">
-                      {point.parts.map((part) => (
-                        <PartRow key={part.key} part={part} topicId={topic.id} />
-                      ))}
-                    </ul>
-                  </details>
-                </li>
-              );
-            })}
-          </ul>
+          <CoveragePoints points={shown} topicId={topic.id} />
         </>
       )}
     </Frame>
-  );
-}
-
-function PartRow({ part, topicId }: { part: Part; topicId: string }) {
-  const { label, icon: Icon, tone } = STATES[part.state];
-  const optional = part.key === "cards" && part.state === "missing";
-  const count = part.need > 1 ? `${part.have} of ${part.need} ready` : part.key === "cards" && part.have ? plural(part.have, "card") : null;
-  return (
-    <li className="flex flex-wrap items-center gap-x-4 text-sm">
-      <span className="flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-2.5 text-slate-800">
-        <Icon aria-hidden size={16} className={`shrink-0 ${optional ? "text-slate-400" : tone}`} />
-        <span>
-          {PARTS[part.key]}
-          <span className="block text-slate-500">
-            {optional ? "None linked yet. Not needed to be ready." : [part.state === "missing" && part.written ? "Needs one more" : label, count].filter(Boolean).join(", ")}
-          </span>
-        </span>
-      </span>
-      <span className="flex flex-wrap gap-x-4">
-        {part.items.map((item, i) => (
-          <Link
-            key={item.ref}
-            href={`${itemHref({ ...item, topicId })}${part.block ? `#${part.block}` : ""}`}
-            className="inline-flex min-h-11 items-center font-medium text-sky-700 hover:underline"
-          >
-            {part.items.length > 1 ? `Open ${i + 1}` : "Open"}
-            <span className="sr-only">
-              , {PARTS[part.key]}, {STATES[item.state].label}
-            </span>
-          </Link>
-        ))}
-        {part.state === "missing" && part.key !== "cards" && part.key !== "notes" && part.key !== "example" && (
-          <Link href={newQuestionHref(topicId)} className="inline-flex min-h-11 items-center font-medium text-sky-700 hover:underline">
-            Write one
-          </Link>
-        )}
-      </span>
-    </li>
   );
 }

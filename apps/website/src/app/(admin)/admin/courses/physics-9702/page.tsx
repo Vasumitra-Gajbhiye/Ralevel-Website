@@ -1,4 +1,5 @@
 import Frame, { Filters } from "@/components/course/staff/Frame";
+import RefreshPages from "@/components/course/staff/RefreshPages";
 import { Pill, StatusPill, card, plural, secondary } from "@/components/course/staff/ui";
 import { countOpenReports } from "@/lib/course/reports-server";
 import { liveCourse } from "@/lib/course/content/live";
@@ -96,6 +97,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           ))}
         </div>
       )}
+      <RefreshPages course={course} />
     </Frame>
   );
 }

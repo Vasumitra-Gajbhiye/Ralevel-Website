@@ -1,6 +1,7 @@
 import type { ResolvedLesson } from "@/lib/course/adapter";
 import type { LessonRevision } from "@/lib/course/lessons/types";
 import type { LessonView } from "@/lib/course/urls";
+import ActiveTime from "@/components/study/ActiveTime";
 import TrackLesson from "@/components/course/TrackLesson";
 import LessonCheck from "@/components/practice/LessonCheck";
 import type { PlacedCheck } from "@/lib/course/practice/types";
@@ -52,7 +53,7 @@ export default function LessonReader({
   const questions = revision.sections.some((s) => checks[s.id]?.some((c) => !c.question.approved));
   return (
     <LessonPosition courseId={courseId} topicId={lesson.topicId} title={lesson.title} view={view} sections={rail.sections}>
-      <div className="mx-auto grid w-full max-w-[1200px] px-5 pb-16 pt-8 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-x-14 lg:px-8">
+      <div className="mx-auto grid w-full max-w-[1200px] px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-x-14 lg:px-8">
         <aside className="hidden lg:block">
           <div className="sticky top-[97px] max-h-[calc(100dvh-121px)] overflow-y-auto pb-4">
             <LessonRail {...rail} />
@@ -60,6 +61,7 @@ export default function LessonReader({
         </aside>
         <article className="min-w-0 text-[17px] leading-[1.7] text-slate-700 [&_.katex-display>.katex]:text-left [&_.katex-display]:my-3">
           <TrackLesson course={courseId} topic={lesson.topicId} view={view} />
+          <ActiveTime place="lesson" course={courseId} topic={lesson.topicId} />
           {breadcrumb}
           <h1 className="study-title">{lesson.title}</h1>
           {view === "full" && revision.opening && (
@@ -97,7 +99,7 @@ export default function LessonReader({
                 key={section.id}
                 id={section.id}
                 aria-labelledby={`${section.id}-heading`}
-                className="!scroll-mt-32 border-b border-slate-100 py-10 last-of-type:border-0"
+                className="!scroll-mt-40 border-b border-slate-100 py-10 last-of-type:border-0 lg:!scroll-mt-32"
               >
                 <div className="mb-5 flex max-w-[42rem] items-start justify-between gap-3">
                   <h2 id={`${section.id}-heading`} tabIndex={-1} className="study-section pt-1.5 focus:!outline-none">

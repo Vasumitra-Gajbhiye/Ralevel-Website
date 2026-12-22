@@ -22,7 +22,7 @@ export default function SubjectEvidence({
   const { answered, right } = notebook?.evidence ?? { answered: 0, right: 0 };
   const waiting = countOf(notebook, "due", "later");
   const parts = [
-    lessons > 0 && read > 0 && `${read} of ${lessons} lessons marked read`,
+    lessons > 0 && read > 0 && `${read} of ${lessons} ${lessons === 1 ? "lesson" : "lessons"} marked read`,
     answered > 0 &&
       `${answered} practice ${answered === 1 ? "question" : "questions"} answered${answered >= ENOUGH ? `, ${right} right first time` : ""}`,
   ].filter(Boolean);

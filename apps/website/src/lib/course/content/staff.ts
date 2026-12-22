@@ -21,9 +21,10 @@ import { checkQuestion, checkSection, problems, type CheckContext } from "./chec
 import { fieldName, type Finding } from "./findings";
 import { ContentError } from "./errors";
 import { bodySchema, shapeProblems } from "./schema";
+import { quickRef } from "./coverage";
 import { changeItem, listItems, type ItemRef } from "./store";
-import { latestRevision, REASONS, revisionOf, shownRevision, type Body, type Item, type QuestionBody, type Reason, type SectionBody } from "./types";
-import { approve, discardDraft, hideItem, requestChanges, restore, saveDraft, showItem, submit, type Actor } from "./workflow";
+import { latestRevision, liveRevision, NOTE_KINDS, REASONS, revisionOf, shownRevision, type Body, type Item, type QuestionBody, type Reason, type SectionBody } from "./types";
+import { addNote, approve, discardDraft, hideItem, requestChanges, restore, saveDraft, showItem, submit, type Actor } from "./workflow";
 
 /** The edition staff may work on, or null while its pilot is off. */
 export function staffCourse(key: string): CourseEntry | null {
@@ -142,6 +143,21 @@ export const actionSchema = z.discriminatedUnion("action", [
   z.object({ ...target, action: z.literal("restore"), revision, note: said("Say why") }).strict(),
   z.object({ ...target, action: z.literal("hide"), reason: said("Say why") }).strict(),
   z.object({ ...target, action: z.literal("show"), note: said("Say why") }).strict(),
+  z
+    .object({
+      ...target,
+      action: z.literal("note"),
+      revision,
+      noteKind: z.enum(NOTE_KINDS),
+      /** Another question, or a block in this section. */
+      about: z.string().regex(/^[a-z][a-z0-9-]{1,47}$/).optional(),
+      note: words(1000).default(""),
+      /** The reviewer's own check, for an independent review. */
+      checked: z.literal(true).optional(),
+      seconds,
+    })
+    .strict()
+    .refine((input) => input.noteKind !== "independent" || input.checked === true, "Confirm the checks first"),
 ]);
 export type ItemAction = z.infer<typeof actionSchema>;
 
@@ -172,6 +188,26 @@ export async function runAction(entry: CourseEntry, actor: Actor, input: ItemAct
       return changeItem(at, version, (item) => hideItem(item, actor, input, now));
     case "show":
       return changeItem(at, version, (item) => showItem(item, actor, input, now));
+    case "note": {
+      // A question is only "different from" one that exists, and the note is tied to the version of it students get.
+      const other =
+        input.noteKind === "distinct" && input.about
+          ? (await listItems(course)).find((i) => i.kind === "question" && i.topicId === topicId && i.ref === input.about)
+          : undefined;
+      if (input.noteKind === "distinct" && (!other || liveRevision(other) === null)) {
+        throw new ContentError(422, "That other question isn’t one students get.");
+      }
+      const aboutRevision = other ? (liveRevision(other) ?? undefined) : undefined;
+      return changeItem(at, version, (item) => {
+        if (input.noteKind === "shared") {
+          const body = item.kind === "section" ? (revisionOf(item, input.revision)?.body as SectionBody | undefined) : undefined;
+          const names = [...(body?.blocks ?? []).flatMap((b) => b.id ?? []), ...(body?.quick.points ?? []).map((_, i) => quickRef(i))];
+          if (!input.about || !names.includes(input.about)) throw new ContentError(422, "That isn’t in this version of the section.");
+        }
+        const { revision, about, note, seconds } = input;
+        return addNote(item, actor, { revision, kind: input.noteKind, about, aboutRevision, note, seconds }, now);
+      });
+    }
   }
 }
 

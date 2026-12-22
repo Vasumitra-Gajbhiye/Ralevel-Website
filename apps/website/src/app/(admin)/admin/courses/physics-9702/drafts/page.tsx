@@ -2,7 +2,8 @@ import { CancelButton, PauseButton, RetryButton, StartJob } from "@/components/c
 import Frame from "@/components/course/staff/Frame";
 import { Pill, card, onDay, plural } from "@/components/course/staff/ui";
 import { MAX_WAITING, type DraftJob, type DraftTask, type TaskState } from "@/lib/course/content/draft-types";
-import { draftControl, listJobs } from "@/lib/course/content/drafts";
+import { costLine, dollars } from "@/lib/course/content/budget";
+import { draftControl, listJobs, paidDayLimit, paidRates } from "@/lib/course/content/drafts";
 import { RECORDED } from "@/lib/course/content/recordings";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
@@ -47,6 +48,8 @@ export default async function DraftsPage() {
       };
     });
   const skillTitle = (id?: string) => bank.skills.find((s) => s.id === id)?.title;
+  const rates = paidRates();
+  const day = paidDayLimit();
 
   return (
     <Frame
@@ -71,7 +74,20 @@ export default async function DraftsPage() {
       {actor.canReview ? (
         !control.paused && (
           <div className="mt-6">
-            <StartJob course={course} topicId={topicId} sections={sections} recorded={RECORDED} busy={jobs.some((j) => j.status === "running")} full={backlog >= MAX_WAITING} />
+            <StartJob
+              course={course}
+              topicId={topicId}
+              sections={sections}
+              recorded={RECORDED}
+              busy={jobs.some((j) => j.status === "running")}
+              full={backlog >= MAX_WAITING}
+              paid={rates !== null}
+            />
+            <p className="mt-3 max-w-xl text-sm text-slate-600">
+              {rates
+                ? `Each job stops at ${dollars(rates.limitMicros)}, and all paid jobs together at ${dollars(day ?? rates.limitMicros)} in any 24 hours. The cost shown is worked out here from what was sent and returned. The provider’s bill is the real figure.`
+                : "Paid drafting is switched off: no spending limit has been set. Practice runs still work and use no AI."}
+            </p>
           </div>
         )
       ) : (
@@ -95,6 +111,7 @@ export default async function DraftsPage() {
                   <p className="mt-0.5 text-sm text-slate-500">
                     {job.rehearsal ? "Practice run, no AI used" : "Claude Duet"} · {onDay(job.at)} · {job.steps} of {plural(job.maxSteps, "step")} used
                   </p>
+                  <p className="mt-0.5 text-sm text-slate-500">{costLine(job) ?? (job.rehearsal ? "" : "No cost was recorded for this job.")}</p>
                 </div>
                 {job.status === "running" && actor.canReview && <CancelButton course={course} jobId={job._id} />}
               </div>

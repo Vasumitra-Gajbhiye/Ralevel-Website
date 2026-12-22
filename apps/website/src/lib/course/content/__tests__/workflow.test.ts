@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { ContentError } from "../errors";
-import { isHidden, latestRevision, liveRevision, statusOf, type Item } from "../types";
+import { hasPendingEdit, independentlyReviewed, isHidden, latestRevision, liveNotes, liveRevision, reviewersOf, statusOf, writerOf, type Item } from "../types";
 import {
+  addNote,
   approve,
   discardDraft,
   hideItem,
@@ -383,5 +384,123 @@ describe("hideItem and showItem", () => {
     const hidden = hideItem(item, writer, { reason: "a" }, now());
     expect(hidden.version).toBe(item.version + 1);
     expect(showItem(hidden, reviewer, { note: "n" }, now()).version).toBe(hidden.version + 1);
+  });
+});
+
+// Audit finding A10: an approval by whoever wrote the text is not independent evidence.
+describe("who has checked what students get", () => {
+  const carl: Actor = { userId: "carl", name: "Carl", canReview: true, origin: "person" };
+  const selfApproved = () => approve(sent(blankItem(), "v1", reviewer), reviewer, { revision: 1 }, now());
+
+  it("counts an approval by someone who didn't write it", () => {
+    const item = ok(sent(blankItem(), "v1"), 1);
+    expect(writerOf(item, 1)).toBe(writer.userId);
+    expect(reviewersOf(item, 1)).toEqual([reviewer.userId]);
+    expect(independentlyReviewed(item)).toBe(true);
+  });
+
+  it("doesn't count an approval by its own writer", () => {
+    const item = selfApproved();
+    expect(liveRevision(item)).toBe(1);
+    expect(independentlyReviewed(item)).toBe(false);
+  });
+
+  it("counts once a second reviewer records their own check of that exact version", () => {
+    const item = addNote(selfApproved(), carl, { revision: 1, kind: "independent", seconds: 300 }, now());
+    expect(independentlyReviewed(item)).toBe(true);
+    expect(item.notes).toMatchObject([{ revision: 1, kind: "independent", by: { userId: "carl" }, seconds: 300 }]);
+    expect(item.history.at(-1)).toMatchObject({ type: "noted", revision: 1, seconds: 300 });
+    expect(item.version).toBe(selfApproved().version + 1);
+  });
+
+  it("never lets the writer vouch for their own version, or anyone who can't review", () => {
+    refused(() => addNote(selfApproved(), reviewer, { revision: 1, kind: "independent" }, now()), 403);
+    refused(() => addNote(selfApproved(), writer, { revision: 1, kind: "independent" }, now()), 403);
+    refused(() => addNote(selfApproved(), robot, { revision: 1, kind: "independent" }, now()), 403);
+  });
+
+  it("refuses a check of anything but the version students get", () => {
+    refused(() => addNote(sent(blankItem(), "v1"), carl, { revision: 1, kind: "independent" }, now()), 409);
+    const two = ok(sent(selfApproved(), "v2"), 2);
+    refused(() => addNote(two, carl, { revision: 1, kind: "independent" }, now()), 409, "stale");
+    const hidden = hideItem(selfApproved(), writer, { reason: "wrong" }, now());
+    refused(() => addNote(hidden, carl, { revision: 1, kind: "independent" }, now()), 409);
+  });
+
+  it("records one check for each reviewer", () => {
+    const once = addNote(selfApproved(), carl, { revision: 1, kind: "independent" }, now());
+    refused(() => addNote(once, carl, { revision: 1, kind: "independent" }, now()), 409, "stale");
+  });
+
+  it("stops counting when the text changes, and the old check stays in the record", () => {
+    const checked = addNote(selfApproved(), carl, { revision: 1, kind: "independent" }, now());
+    const edited = approve(sent(checked, "v2", reviewer), reviewer, { revision: 2 }, now());
+    expect(liveRevision(edited)).toBe(2);
+    expect(independentlyReviewed(edited)).toBe(false);
+    expect(edited.notes).toHaveLength(1);
+    expect(liveNotes(edited, "independent")).toEqual([]);
+  });
+
+  it("follows a restored version back to who wrote and checked the original", () => {
+    // Ben wrote v1 and Ann approved it. Ann then wrote and approved v2 herself, and restored v1.
+    let item = ok(sent(blankItem(), "v1"), 1);
+    item = approve(sent(item, "v2", reviewer), reviewer, { revision: 2 }, now());
+    expect(independentlyReviewed(item)).toBe(false);
+    item = restore(item, reviewer, { revision: 1, note: "back" }, now());
+    expect(liveRevision(item)).toBe(3);
+    expect(writerOf(item, 3)).toBe(writer.userId);
+    expect(independentlyReviewed(item)).toBe(true);
+    // Restoring a version only its writer approved doesn't make it independent.
+    let own = selfApproved();
+    own = ok(sent(own, "v2"), 2);
+    own = restore(own, reviewer, { revision: 1, note: "back" }, now());
+    expect(writerOf(own, 3)).toBe(reviewer.userId);
+    expect(independentlyReviewed(own)).toBe(false);
+  });
+
+  it("says when something is being changed", () => {
+    const item = ok(sent(blankItem(), "v1"), 1);
+    expect(hasPendingEdit(item)).toBe(false);
+    expect(hasPendingEdit(saveDraft(item, writer, { body: body("v2") }, now()))).toBe(true);
+    expect(hasPendingEdit(sent(item, "v2"))).toBe(true);
+    expect(hasPendingEdit(requestChanges(sent(item, "v2"), reviewer, { revision: 2, reasons: ["typo"], note: "n" }, now()))).toBe(true);
+  });
+});
+
+describe("a reviewer's reason for counting something twice", () => {
+  const carl: Actor = { userId: "carl", name: "Carl", canReview: true, origin: "person" };
+  const live = () => ok(sent(blankItem(), "v1"), 1);
+  const reason = "A student who has done one still has to choose the method for the other.";
+
+  it("is kept with the exact version and the other question's version", () => {
+    const item = addNote(live(), carl, { revision: 1, kind: "distinct", about: "q2", aboutRevision: 4, note: reason }, now());
+    expect(liveNotes(item, "distinct")).toMatchObject([{ about: "q2", aboutRevision: 4, note: reason, by: { name: "Carl" } }]);
+    expect(item.history.at(-1)?.note).toContain("distinct: q2");
+  });
+
+  it("needs something to compare with and a real reason", () => {
+    refused(() => addNote(live(), carl, { revision: 1, kind: "distinct", note: reason }, now()), 422);
+    refused(() => addNote(live(), carl, { revision: 1, kind: "distinct", about: "q1", note: reason }, now()), 422);
+    refused(() => addNote(live(), carl, { revision: 1, kind: "distinct", about: "q2", note: "It differs." }, now()), 422);
+    refused(() => addNote(live(), carl, { revision: 1, kind: "shared", note: reason }, now()), 422);
+  });
+
+  it("can't come from whoever wrote the version", () => {
+    refused(() => addNote(live(), { ...writer, canReview: true }, { revision: 1, kind: "distinct", about: "q2", note: reason }, now()), 403);
+  });
+
+  it("replaces the same reviewer's earlier reason, and keeps another reviewer's", () => {
+    let item = addNote(live(), carl, { revision: 1, kind: "shared", about: "example-1", note: reason }, now());
+    item = addNote(item, carl, { revision: 1, kind: "shared", about: "example-1", note: `${reason} Checked again.` }, now());
+    item = addNote(item, reviewer, { revision: 1, kind: "shared", about: "example-1", note: reason }, now());
+    expect(liveNotes(item, "shared").map((n) => n.by.userId)).toEqual(["carl", reviewer.userId]);
+    expect(liveNotes(item, "shared")[0].note).toContain("Checked again");
+  });
+
+  it("goes stale with the version it was about", () => {
+    const noted = addNote(live(), carl, { revision: 1, kind: "shared", about: "example-1", note: reason }, now());
+    const next = ok(sent(noted, "v2"), 2);
+    expect(liveNotes(next, "shared")).toEqual([]);
+    expect(next.notes).toHaveLength(1);
   });
 });

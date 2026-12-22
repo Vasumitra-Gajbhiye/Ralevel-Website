@@ -1,5 +1,6 @@
 "use client";
 
+import ReturnLink from "@/components/course/ReturnLink";
 import BackLink from "@/components/flashcards/BackLink";
 import { StudyFilter, Choice } from "@/components/study/Library";
 import {
@@ -213,6 +214,7 @@ export default function ResourceClient({
   );
   return (
     <div className="study-wrap pb-20 pt-9 text-slate-900">
+      <ReturnLink className="mb-2" />
       <BackLink href="/resources">All subjects</BackLink>
       <div className="mb-6 mt-4 flex flex-wrap items-center gap-3">
         <SubjectIcon slug={slug} />

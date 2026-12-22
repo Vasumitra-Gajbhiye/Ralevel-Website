@@ -32,6 +32,11 @@ export const reportInputSchema = z
     view: z.enum(["full", "quick"]),
     category: z.enum(REPORT_CATEGORIES),
     note: z.string().trim().max(REPORT_NOTE_MAX).default(""),
+    /**
+     * The report's own ID, made at random by the sender's browser so that it
+     * can keep a receipt before sending. It says nothing about the sender.
+     */
+    id: z.string().uuid().optional(),
   })
   .strict();
 
