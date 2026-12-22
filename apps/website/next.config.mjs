@@ -32,17 +32,31 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BOARD_ROUTE_PATTERN =
   "cambridge|edexcel-uk|edexcel-ial|aqa|ocr|wjec";
 
-// For the student test, `next dev -H 0.0.0.0` lets a phone on the same Wi-Fi
-// open the local site. Only home and office network addresses are allowed.
-const pilotOnDevice = process.env.NODE_ENV === "development" && process.env.PHYSICS_9702_PILOT === "local";
+const production = process.env.NODE_ENV === "production";
+// A pilot rehearsal: the pilot switch is set on a build that isn't production.
+const rehearsal = !production && !!process.env.PHYSICS_9702_PILOT;
+
+// The same rule as src/lib/analytics/policy.ts, which this file can't import.
+// A test keeps the two the same. Outside it the site's own /ingest address
+// leads nowhere, so a local build can't reach the provider even by mistake.
+const analyticsLive =
+  process.env.NODE_ENV !== "test" &&
+  !!process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim() &&
+  (production || (!rehearsal && process.env.NEXT_PUBLIC_ENABLE_DEV_ANALYTICS === "true"));
+
+// A rehearsal is opened on the computer running it. `next dev -H 0.0.0.0`
+// would let other devices on the same network open the development server, so
+// they are let in only when that is asked for, on a network the owner has
+// approved for a supervised test.
+const lanDevices = rehearsal && process.env.PILOT_ALLOW_LAN === "1";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  ...(pilotOnDevice && {
-    allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
-    // Next's badge covers buttons at phone width.
-    devIndicators: false,
-  }),
+  // The browser can't read the pilot switch, and must also know to report nothing.
+  env: { NEXT_PUBLIC_PILOT_REHEARSAL: rehearsal ? "1" : "" },
+  ...(lanDevices && { allowedDevOrigins: ["192.168.*.*", "10.*.*.*"] }),
+  // Next's badge covers buttons at phone width.
+  ...(rehearsal && { devIndicators: false }),
   output: "standalone",
   // Bypass dev bundles that older builds marked immutable for a year.
   deploymentId: process.env.NODE_ENV === "development" ? "local" : undefined,
@@ -138,6 +152,7 @@ const nextConfig = {
   },
 
   async rewrites() {
+    if (!analyticsLive) return [];
     return [
       {
         source: "/ingest/static/:path*",
