@@ -7,7 +7,20 @@ import { parseUnit, type UnitId } from "./units";
 export const NUMBER_MAX = 40;
 
 export type ParsedNumber =
-  | { ok: true; value: number; /** The most figures the text could claim. */ figures: number; unit: UnitId | null }
+  | {
+      ok: true;
+      value: number;
+      /** The most figures the text could claim. */
+      figures: number;
+      /** The power of ten of the last digit written: −1 for "14.7", 0 for "20", 1 for "1.20e3". */
+      place: number;
+      /**
+       * Zeros ending a whole number with no decimal point, as in "1200". Each
+       * may be a figure or only a place holder, and the text can't say which.
+       */
+      zeros: number;
+      unit: UnitId | null;
+    }
   | { ok: false; message: string };
 
 const SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
@@ -39,5 +52,8 @@ export function parseNumber(text: string): ParsedNumber {
   if (!Number.isFinite(value)) return { ok: false, message: "That number is too large." };
   // A zero value has no significant figures to count, so don't ask for more.
   const figures = value === 0 ? Infinity : digits.replace(".", "").replace(/^0+/, "").length;
-  return { ok: true, value: value === 0 ? 0 : value, figures, unit };
+  const [whole, fraction] = digits.split(".");
+  const place = Number(e ?? power ?? 0) - (fraction?.length ?? 0);
+  const zeros = fraction === undefined && value !== 0 ? whole.length - whole.replace(/0+$/, "").length : 0;
+  return { ok: true, value: value === 0 ? 0 : value, figures, place, zeros, unit };
 }
