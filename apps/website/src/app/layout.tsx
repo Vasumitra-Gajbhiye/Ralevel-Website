@@ -9,6 +9,7 @@ import { clerkAppearance } from "@/lib/clerkAppearance";
 import { practiceEntries } from "@/lib/course/practice/bank";
 
 import "./globals.css";
+import { GUEST_ONLY_STYLE, pageAccountsClosed } from "@/lib/physics9702/rehearsal/session";
 const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
@@ -45,6 +46,10 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <link rel="icon" href="/favicon.png" />
+        {/* A guest-only rehearsal has no sign-in, and the sign-in service's own developer panel
+            ("Configure your application") would sit over the page on a phone and take the taps meant for it.
+            Never true outside a rehearsal: the value is empty in every other build. */}
+        {pageAccountsClosed() && <style>{GUEST_ONLY_STYLE}</style>}
       </head>
       <body className={poppins.className + " tracking-widest"}>
         <ClerkProvider appearance={clerkAppearance}>

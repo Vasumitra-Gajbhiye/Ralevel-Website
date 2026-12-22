@@ -30,3 +30,9 @@ export const pageAccountsClosed = (value: string | undefined = process.env.NEXT_
 
 /** The pages a guest-only session closes. */
 export const isSignInPath = (path: string): boolean => /^\/(sign-in|sign-up)(\/|$)/.test(path);
+
+/**
+ * For a guest-only session: hides everything the sign-in service draws over the page. With sign-in closed
+ * that is only its developer panel, which otherwise covers part of a phone screen and intercepts taps.
+ */
+export const GUEST_ONLY_STYLE = "#clerk-components{display:none!important}";
