@@ -111,4 +111,41 @@ describe.skipIf(!enabled)("lesson report route (test database)", () => {
     expect((await route.DELETE(request("DELETE", { id: "nope" }))).status).toBe(400);
     expect(await count()).toBe(1);
   });
+
+  it("says whether the report is gone, and how many it removed", async () => {
+    const { id } = await (await route.POST(request("POST", body()))).json();
+    expect(await (await route.DELETE(request("DELETE", { id }))).json()).toEqual({ ok: true, removed: 1, gone: true });
+    expect(await (await route.DELETE(request("DELETE", { id }))).json()).toEqual({ ok: true, removed: 0, gone: true });
+  });
+
+  it("stores nothing when reports are off, whatever the page shows, and still withdraws an earlier one", async () => {
+    const { id } = await (await route.POST(request("POST", body()))).json();
+    vi.stubEnv("PILOT_REPORTS", "off");
+    const refused = await route.POST(request("POST", body({ note: "Typed by hand into the API" })));
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toMatchObject({ code: "reports-off" });
+    expect(await count()).toBe(1);
+    expect((await route.DELETE(request("DELETE", { id }))).status).toBe(200);
+    expect(await count()).toBe(0);
+  });
+
+  it("is off for a rehearsal database unless receipts were asked for", async () => {
+    // Only the setting the route reads: the connection stays on the test database.
+    vi.stubEnv("MONGODB_URI", "mongodb://127.0.0.1:27028/ralevel_pilot_wave1");
+    expect((await route.POST(request("POST", body()))).status).toBe(403);
+    vi.stubEnv("PILOT_REPORTS", "on");
+    expect((await route.POST(request("POST", body()))).status).toBe(403);
+    expect(await count()).toBe(0);
+    vi.stubEnv("PILOT_REPORTS", "receipts");
+    expect((await route.POST(request("POST", body()))).status).toBe(201);
+    expect(await count()).toBe(1);
+  });
+
+  it("withdraws one browser's reports and leaves another's, with staff's record of it", async () => {
+    const mine = [await (await route.POST(request("POST", body()))).json(), await (await route.POST(request("POST", body({ category: "diagram" })))).json()];
+    const theirs = await (await route.POST(request("POST", body({ note: "Someone else" })))).json();
+    await db.collection("lessonreports").updateOne({ publicId: theirs.id }, { $set: { status: "resolved" } });
+    for (const { id } of mine) expect(await (await route.DELETE(request("DELETE", { id }))).json()).toMatchObject({ gone: true, removed: 1 });
+    expect(await db.collection("lessonreports").find({}).toArray()).toMatchObject([{ publicId: theirs.id, status: "resolved", note: "Someone else" }]);
+  });
 });

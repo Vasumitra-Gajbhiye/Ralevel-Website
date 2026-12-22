@@ -3,6 +3,7 @@ import { reportInputSchema } from "@/lib/course/reports";
 import { findEntry } from "@/lib/course/registry";
 import { liveCourse } from "@/lib/course/content/live";
 import { pilotEntry } from "@/lib/course/pilot";
+import { reportMode } from "@/lib/course/report-policy";
 import connectDB from "@/lib/mongodb";
 import { physicsPilotEnabled } from "@/lib/physics9702/pilot";
 import { enforceRateLimit } from "@/lib/rateLimit";
@@ -25,6 +26,11 @@ export async function POST(req: Request) {
 
   const csrfError = enforceSameOrigin(req);
   if (csrfError) return csrfError;
+
+  // Decided here and not by the page: a request typed by hand is refused too, before anything is read or stored.
+  if (reportMode() === "off") {
+    return NextResponse.json({ error: "Reports are switched off for this session. Tell the person running it instead.", code: "reports-off" }, { status: 403 });
+  }
 
   const rlError = await enforceRateLimit(req, "lesson-report", LIMIT);
   if (rlError) return rlError;
@@ -52,6 +58,12 @@ export async function POST(req: Request) {
   return NextResponse.json({ id: publicId }, { status: 201 });
 }
 
+/**
+ * Withdraws one report by the ID its sender was given. Works even while new
+ * reports are switched off, so an earlier one can always be taken back. The
+ * answer says whether the report is gone, read back from the database after
+ * the delete, and how many were removed (0 when it was already gone).
+ */
 export async function DELETE(req: Request) {
   const pilotOn = physicsPilotEnabled({
     board: "cambridge",
@@ -72,6 +84,8 @@ export async function DELETE(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid report" }, { status: 400 });
 
   await connectDB();
-  await LessonReport.deleteOne({ publicId: parsed.data.id });
-  return NextResponse.json({ ok: true });
+  const { deletedCount } = await LessonReport.deleteOne({ publicId: parsed.data.id });
+  const left = await LessonReport.countDocuments({ publicId: parsed.data.id });
+  if (left) return NextResponse.json({ error: "Couldn’t withdraw it", gone: false }, { status: 500 });
+  return NextResponse.json({ ok: true, removed: deletedCount, gone: true });
 }
