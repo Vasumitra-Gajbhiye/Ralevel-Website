@@ -13,7 +13,7 @@ const ready = (): Facts => ({
   route: { expected: "as-level/kinematics/equations-of-motion", found: true },
   lessons: ["1.1", "2.1"],
   lesson: { planned: SECTIONS, served: SECTIONS.map((id) => ({ id, revision: 1, approved: false })) },
-  questions: { current: 50, approved: 0, withdrawn: 0, skills: 14, skillsWithoutOrdinary: [], skillsWithoutReserve: [], lessonChecksMissing: [] },
+  questions: { current: 50, approved: 0, withdrawn: 0, skills: 14, skillsWithoutOrdinary: [], skillsWithoutReserve: [], lessonChecksMissing: [], numeric: 22, oldMarking: [] },
   overrides: [],
   glossary: { needed: ["displacement", "gradient"], missing: [] },
   library: { physicsPapers: 2, physicsSyllabus: true, history: true },
@@ -25,7 +25,7 @@ const ready = (): Facts => ({
   otherAccounts: 0,
   staff: { writers: 0, reviewers: 0 },
   indexes: [{ collection: "practiceattempts", missing: [] }],
-  fixture: { version: 1, differing: [] },
+  fixture: { version: 2, differing: [] },
 });
 
 const run = (change: (facts: Facts) => void) => {
@@ -153,6 +153,14 @@ describe("what is served", () => {
     expect(find("questions").detail).toBe(
       "read-gradient has no ordinary question, area-displacement has no question kept back for a later day, the lesson's question km-graph-01 is not served.",
     );
+  });
+
+  it("fails when a typed-number question is still marked within a range", () => {
+    expect(run(() => {}).find("marking")).toMatchObject({ status: "pass", detail: expect.stringContaining("All 22") });
+    const { find, results } = run((f) => (f.questions!.oldMarking = ["p21-cyclist-brakes", "p21-bench"]));
+    expect(find("marking")).toMatchObject({ status: "fail", detail: expect.stringContaining("2 of 22") });
+    expect(find("marking").detail).toContain("p21-cyclist-brakes, p21-bench");
+    expect(results.some((r) => r.status === "fail")).toBe(true);
   });
 
   it("names the stored versions when staff have changed something", () => {

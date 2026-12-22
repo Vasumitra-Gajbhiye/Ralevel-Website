@@ -574,6 +574,79 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
     });
   });
 
+  /* ------------------------------ The marking contract ------------------------------ */
+
+  // Audit finding A01: 20.55 m was marked right for 20.25 m, and that cleared a missed idea.
+  describe("a later-day check is marked by the stated rule", () => {
+    const MISSED = "p21-landing";
+    const RESERVE = "p21-cyclist-brakes";
+    const SKILL = "choose-equation";
+    const miss = async () => {
+      expect((await answer(MISSED, false)).body).toMatchObject({ saved: true, feedback: { correct: false } });
+      expect(await followUps()).toMatchObject([{ skill: SKILL, open: true, due: DAY2 }]);
+      env.days = 1;
+    };
+    const later = (text: string, extra: Record<string, unknown> = {}) => send(body(RESERVE, { text, unit: "m" }, { revision: 2, set: uuid(), ...extra }));
+
+    it("asks the revision that states the rule", async () => {
+      await miss();
+      const set = await send({ course: COURSE, topics: ["2.1"], count: 5, seen: [], review: [SKILL], account: clerk }, setRoute);
+      expect(set.body.items).toMatchObject([{ ref: { id: RESERVE, revision: 2 }, skill: SKILL, review: true }]);
+    });
+
+    it("stays open after a value that is only near the answer", async () => {
+      await miss();
+      const res = await later("20.55");
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ valid: true, saved: true, feedback: { correct: false } });
+      expect((await rows()).map((r) => [r.kind, r.revision, r.correct])).toEqual([["first", 1, false], ["delayed", 2, false]]);
+      expect(await followUps()).toMatchObject([{ skill: SKILL, open: true, due: DAY3 }]);
+      expect(item((await notebook({ detail: true })).body, SKILL)?.status).not.toBe("cleared");
+    });
+
+    it.each(["20.25", "20", "2.0e1", "20.3"])("clears after %s, a correct way to write the answer", async (text) => {
+      await miss();
+      expect((await later(text)).body).toMatchObject({ valid: true, saved: true, feedback: { correct: true } });
+      expect(await followUps()).toMatchObject([{ skill: SKILL, open: false }]);
+    });
+
+    it("an answer that can't be marked uses nothing up, and the next one still counts", async () => {
+      await miss();
+      for (const answer of [{ text: "abc", unit: "m" }, { text: "20.25" }, { text: "20.25 m", unit: "s" }, { text: "2", unit: "m" }]) {
+        const res = await send(body(RESERVE, answer, { revision: 2, set: uuid() }));
+        expect(res.status, JSON.stringify(answer)).toBe(422);
+        expect(res.body.valid).toBe(false);
+      }
+      expect((await rows()).map((r) => r.kind)).toEqual(["first"]);
+      expect(await followUps()).toMatchObject([{ open: true, due: DAY2, answers: 1 }]);
+      expect(await questionsOn(DAY2)).toBeUndefined();
+      await later("20.25");
+      expect(await followUps()).toMatchObject([{ open: false }]);
+    });
+
+    it("stays open when the right answer came with the hint", async () => {
+      await miss();
+      expect((await later("20.25", { hint: true })).body.feedback.correct).toBe(true);
+      expect(await followUps()).toMatchObject([{ skill: SKILL, open: true, due: DAY3 }]);
+    });
+
+    it("counts one answer when the same submission is sent three times", async () => {
+      await miss();
+      const payload = body(RESERVE, { text: "20.55", unit: "m" }, { revision: 2, set: uuid() });
+      const replies = [await send(payload), await send(payload), await send(payload)];
+      expect(replies.map((r) => r.body.feedback.correct)).toEqual([false, false, false]);
+      expect((await rows()).map((r) => r.kind)).toEqual(["first", "delayed"]);
+      expect(await questionsOn(DAY2)).toBe(1);
+    });
+
+    it("a set made before the rule is finished under the rule it started with", async () => {
+      // Revision 1 is kept so a saved set reads as it did. New sets never ask it.
+      await miss();
+      const old = await send(body(RESERVE, { text: "20.55", unit: "m" }, { revision: 1, set: uuid() }));
+      expect(old.body).toMatchObject({ valid: true, feedback: { correct: true } });
+    });
+  });
+
   /* ---------------------------------- Other students ---------------------------------- */
 
   describe("another student", () => {

@@ -162,6 +162,8 @@ export async function collectFacts(target: RehearsalTarget): Promise<Facts> {
           skillsWithoutOrdinary: bank.skills.filter((s) => !current.some((q) => q.skill === s.id && !reserveIds.has(q.id))).map((s) => s.id),
           skillsWithoutReserve: bank.skills.filter((s) => !current.some((q) => q.id === bank.reserves[s.id])).map((s) => s.id),
           lessonChecksMissing: checks.filter((id) => !current.some((q) => q.id === id)),
+          numeric: current.filter((q) => q.format === "number").length,
+          oldMarking: current.flatMap((q) => (q.format === "number" && !q.answer.marking ? [q.id] : [])),
         }
       : null,
     overrides: stored.map((item) => ({

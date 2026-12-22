@@ -29,6 +29,9 @@ export type Facts = {
     skillsWithoutOrdinary: string[];
     skillsWithoutReserve: string[];
     lessonChecksMissing: string[];
+    /** Typed-number questions, and those still marked by the old "within a range" rule. */
+    numeric: number;
+    oldMarking: string[];
   } | null;
   /** Items staff have changed, so the database copy is served in place of the code. */
   overrides: { id: string; live: number | null; latest: number; hidden: boolean }[];
@@ -126,6 +129,13 @@ export function evaluate(f: Facts): CheckResult[] {
       `${q.current} questions across ${q.skills} ideas, each with one kept back for a later day. ${q.withdrawn} withdrawn.`,
       `${list(gaps)}.`,
     );
+    need(
+      "marking",
+      "Typed numbers are marked by a stated rule",
+      q.oldMarking.length === 0,
+      `All ${q.numeric} say how they are marked: the exact value or a correct rounding of it, or a stated reading range.`,
+      `${q.oldMarking.length} of ${q.numeric} are still marked “right within a range”, which accepts wrong answers: ${list(q.oldMarking)}. A stored copy from before the marking rule is being served. Seed a clean database, or have staff save a new revision that states the rule.`,
+    );
     add(
       "question-review",
       "Questions approved by a Physics reviewer",
@@ -142,7 +152,7 @@ export function evaluate(f: Facts): CheckResult[] {
       ? `Staff have changed ${f.overrides.length} item(s), so the database copy is served for: ${list(
           f.overrides.map((o) => `${o.id.split(":").slice(-1)[0]} (live ${o.live ?? "none"}, latest ${o.latest}${o.hidden ? ", hidden" : ""})`),
         )}.`
-      : "No staff changes. Every section and question is revision 1 from the code.",
+      : "No staff changes. Every section and question is the newest revision in the code.",
   );
 
   need(

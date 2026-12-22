@@ -9,7 +9,7 @@
 import { createHash } from "node:crypto";
 
 /** Raised whenever a record below changes, so a preflight can tell an old seed from the current one. */
-export const FIXTURE_VERSION = 1;
+export const FIXTURE_VERSION = 2;
 
 /** The same 24 hex characters for the same label, every time. */
 export const fixtureId = (label: string) => createHash("sha256").update(`ralevel-pilot-fixture:${label}`).digest("hex").slice(0, 24);
