@@ -351,4 +351,28 @@ describe("who and what the report counts", () => {
     expect(r.delayedAccuracy).toEqual(report(cohort, OPTIONS).delayedAccuracy);
     expect(inWords(r).join("\n")).toContain("Got wrong and never shown as due, because the person did not open their mistakes again or the record ends first: 2.");
   });
+
+  // The audit's example: active on 22 and 29 December, reported through 23 December.
+  it("knows nothing of 29 December in a report through 23 December", () => {
+    const P: Person = { cohort: "EEEE-2222", who: "guest" };
+    const record = [
+      ev(P, "2026-12-22", "e1", "practice_set_started", started("set-e1", "lesson")),
+      ev(P, "2026-12-22", "e1", "practice_answer_checked", answer("e-1")),
+      ev(P, "2026-12-29", "e2", "practice_answer_checked", answer("e-2")),
+      ev(P, "2026-12-29", "e2", "practice_set_completed", done("set-e1")),
+    ];
+    const through = (day: string) => report(record, { observedThrough: day, participants: [P.cohort] });
+    expect(through("2026-12-23")).toMatchObject({
+      events: 2,
+      afterWindow: 2,
+      sessions: 1,
+      practiceCompletion: { count: 0, of: 1 },
+      returning: { count: 0, of: 1 },
+      retention7: { count: 0, of: 0, onDay7: 0, censored: 1 },
+    });
+    // The last day is counted: through the 29th the return is seen, and it is day seven.
+    expect(through("2026-12-29")).toMatchObject({ events: 4, afterWindow: 0, returning: { count: 1, of: 1 }, retention7: { count: 1, of: 1, onDay7: 1, censored: 0 } });
+    // The day before it, the seven days are not over.
+    expect(through("2026-12-28")).toMatchObject({ events: 2, afterWindow: 2, retention7: { count: 0, of: 0, censored: 1 } });
+  });
 });

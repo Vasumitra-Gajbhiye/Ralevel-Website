@@ -19,6 +19,9 @@ import { inWords, readRecords, report } from "../../src/lib/course/metrics";
 const USAGE = "Usage: pnpm pilot:report <record.json> [<record.json> …] --participants CODE,CODE [--through YYYY-MM-DD] [--stream qa|all] [--json]";
 const CODE = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 
+/** A real calendar day, so 2026-02-30 and 2026-13-01 are refused rather than quietly compared as text. */
+const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text;
+
 function main() {
   const args = process.argv.slice(2);
   const files: string[] = [];
@@ -36,9 +39,15 @@ function main() {
     else files.push(arg);
   }
   if (!files.length) throw new Error(USAGE);
-  if (through !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(through)) throw new Error("--through needs a day written as YYYY-MM-DD.");
+  if (through !== undefined && !isDay(through)) throw new Error("--through needs a real day written as YYYY-MM-DD, such as 2026-12-23. It is the last day counted, in the days the participants' own browsers recorded.");
   if (participants && (!participants.length || participants.some((c) => !CODE.test(c)))) throw new Error("--participants needs profile codes such as ABCD-2345, with commas between them.");
   if (participants && stream !== "cohort") throw new Error("--participants counts real sessions, so it does not go with --stream.");
+  // A code and an unmoved clock do not make a browser a participant's. Only the session sheets do.
+  if (!participants && stream === "cohort") {
+    throw new Error(
+      "Say whose records to count. For a finding: --participants with the profile codes from the consented session sheets. To check the instruments only: --stream all (or qa), which is never a finding.",
+    );
+  }
   if (!["cohort", "qa", "all"].includes(stream)) throw new Error("--stream is qa or all. Left out, only real sessions are counted.");
 
   // pnpm runs this inside apps/website, so a path is read from where the command was typed.
@@ -55,9 +64,7 @@ function main() {
   if (rejected) console.log(`${rejected} ${rejected === 1 ? "entry was" : "entries were"} not an event and left out.`);
   console.log(
     stream === "cohort"
-      ? participants
-        ? `Counting the ${participants.length} listed ${participants.length === 1 ? "participant" : "participants"} only. Sessions with the test clock on are left out.`
-        : "Counting every coded browser with its clock unmoved. Give --participants with the codes from the session sheets to count participants."
+      ? `Counting the ${participants!.length} listed ${participants!.length === 1 ? "participant" : "participants"} only. Sessions with the test clock on are left out.`
       : stream === "qa"
         ? "Counting test sessions only: the test clock was on. These are not findings about students."
         : "Counting everything, test sessions included. This is for checking the instruments, never for a finding.",

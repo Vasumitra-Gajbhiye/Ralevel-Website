@@ -49,6 +49,9 @@ function Status({ item }: { item: SessionItem }) {
   );
 }
 
+/** The page address of one answer's row, so a link can open it. */
+const rowId = (id: string) => `answer-${id}`;
+
 export default function PracticeResults({
   practice,
   session,
@@ -94,6 +97,19 @@ export default function PracticeResults({
   const skipped = session.items.find((item) => !item.attempt && !item.withdrawn);
   const setup = setupHref({ course: session.course, topics: session.topics, explicitEdition: session.explicitEdition });
   let place = 0;
+  // The first answer of the idea to start with. Its worked solution is the most useful thing on the page,
+  // and it sat below two panels and a closed row. One link opens it and goes there.
+  const firstMissed = r.missed.find((item) => item.skill === firstIdea) ?? r.missed[0];
+  const showSolution = (id: string) => {
+    const row = document.getElementById(rowId(id));
+    const box = row?.querySelector("details");
+    if (!row || !box) return;
+    // Opening the row asks for its feedback, as pressing it would.
+    box.open = true;
+    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    row.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    box.querySelector("summary")?.focus({ preventScroll: true });
+  };
 
   return (
     <>
@@ -145,6 +161,11 @@ export default function PracticeResults({
                   </button>
                 )}
               </div>
+            )}
+            {firstMissed && practice.questions[firstMissed.ref.id] && (
+              <button type="button" className={`${quiet} mt-1`} onClick={() => showSolution(firstMissed.ref.id)}>
+                See the worked solution first
+              </button>
             )}
           </>
         ) : skipped ? (
@@ -204,7 +225,7 @@ export default function PracticeResults({
             );
           }
           return (
-            <li key={id}>
+            <li key={id} id={rowId(id)} className="scroll-mt-24">
               <details
                 className="group/row"
                 onToggle={(event) => {
