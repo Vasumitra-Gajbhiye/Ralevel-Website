@@ -13,7 +13,7 @@ Last updated 22 December 2026, at the end of 7.5.2.
 | Phase | Findings | Status | Pull request |
 |---|---|---|---|
 | 7.5.1 Reproducible, private rehearsal | A03, A04, A05 (part) | **Done, in review** | [#62](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/62), draft, not merged |
-| 7.5.2 Numerical marking contract | A01, A20 | **Done, in review.** The marking policy is not signed | PR752, draft, stacked on #62, not merged |
+| 7.5.2 Numerical marking contract | A01, A20 | **Done, in review.** The marking policy is not signed | [#63](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/63), draft, stacked on #62, not merged |
 | 7.5.3 Academic coverage and independent review controls | A02, A09, A10, A18 | **Next.** Needs a qualified reviewer to close | |
 | 7.5.4 Discovery, navigation and reading | A06, A11, A16, A19 | Not started | |
 | 7.5.5 Returning students, identity and recovery | A05, A07, A12, A13 | Not started. Needs the owner's test accounts | |
