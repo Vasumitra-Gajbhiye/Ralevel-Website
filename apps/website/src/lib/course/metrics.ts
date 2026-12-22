@@ -19,6 +19,16 @@ export type Report = {
   events: number;
   /** Events left out because they had no participant code. */
   unattributed: number;
+  /**
+   * Whether a list of participants' codes was given. Without one, any coded
+   * browser with its clock unmoved is counted, a member of staff's included,
+   * so nothing in the report is a finding about students.
+   */
+  participantsNamed: boolean;
+  /** Events left out because their code is not on the list of participants. */
+  notParticipants: number;
+  /** Events left out because they happened after the last day the report covers. */
+  afterWindow: number;
   /** Participants: browser profiles with a code, never accounts. */
   people: number;
   guests: number;
@@ -36,7 +46,12 @@ export type Report = {
   /** Sets finished, of sets started. `partial` were finished with a question skipped. */
   practiceCompletion: Share & { partial: number; withWithdrawn: number };
   /** Ideas cleared, of ideas that came due with a new question ready. One for each person and idea. */
-  correction: Share & { daysToClear: number[]; noQuestion: number };
+  /**
+   * `neverDue` are ideas a person got wrong that never showed as due in the record: the person did not
+   * open their mistakes again, or the record ends first. They are in neither number, here or in `delayedAccuracy`,
+   * so both describe only the people who came back.
+   */
+  correction: Share & { daysToClear: number[]; noQuestion: number; neverDue: number };
   /**
    * First check of each due idea: right without the hint, of those attempted.
    * `neverTried` were due and never attempted, and `hinted` were right only with the hint.
@@ -79,6 +94,7 @@ export function report(
   {
     stream = "cohort",
     observedThrough,
+    participants,
   }: {
     /** `all` is for checking the instruments, never for a finding. */
     stream?: "cohort" | "qa" | "all";
@@ -87,13 +103,22 @@ export function report(
      * Left out, it is the last day anything in the record happened, which censors the most.
      */
     observedThrough?: string;
+    /**
+     * The profile codes written on the session sheets of real participants. Only these are counted.
+     * Left out, every coded browser is, and the report says it is not a finding.
+     */
+    participants?: readonly string[];
   } = {},
 ): Report {
   // An ID made from what happened ("this idea came due on this day") is the same for two people, so it is counted once for each.
   const once = [...new Map(record.map((e) => [`${e.meta.cohort ?? e.meta.visit} ${e.meta.id}`, e])).values()].filter(
     (e) => stream === "all" || e.meta.stream === stream,
   );
-  const events = once.filter((e) => e.meta.cohort);
+  const coded = once.filter((e) => e.meta.cohort);
+  const listed = participants ? new Set(participants) : null;
+  const theirs = listed ? coded.filter((e) => listed.has(e.meta.cohort!)) : coded;
+  // The last day is a cut-off, not only a place to stop waiting: nothing after it is counted.
+  const events = observedThrough ? theirs.filter((e) => e.meta.day <= observedThrough) : theirs;
   const through = observedThrough ?? events.reduce((last, e) => (e.meta.day > last ? e.meta.day : last), "");
   const who = (e: Recorded) => e.meta.cohort!;
   const people = uniq(events.map(who));
@@ -156,6 +181,15 @@ export function report(
     if (ready.has(key) && !firstCheck.has(key)) firstCheck.set(key, e);
   }
   const checks = [...firstCheck.values()].map(propsOf);
+  // Ideas someone got wrong that the record never shows coming due. A check is only recorded as due
+  // when its owner opens their mistakes, so people who never came back are otherwise invisible.
+  const missed = uniq(
+    events
+      .filter(is("practice_answer_checked"))
+      .filter((e) => propsOf(e).outcome === "wrong" && propsOf(e).skill)
+      .map((e) => `${who(e)} ${propsOf(e).skill}`),
+  );
+  const neverDue = [...missed].filter((key) => !everDue.has(key)).length;
 
   // Suggestions.
   // "You're up to date" is the page saying it has nothing to suggest. It is not a suggestion.
@@ -198,7 +232,10 @@ export function report(
 
   return {
     events: events.length,
-    unattributed: once.length - events.length,
+    unattributed: once.length - coded.length,
+    participantsNamed: !!listed,
+    notParticipants: coded.length - theirs.length,
+    afterWindow: theirs.length - events.length,
     people: people.size,
     guests: [...classOf.values()].filter((kinds) => kinds.has("guest")).length,
     accounts: [...classOf.values()].filter((kinds) => kinds.has("account")).length,
@@ -216,6 +253,7 @@ export function report(
       ...share(cleared.size, ready.size),
       daysToClear: [...cleared.values()].map((e) => propsOf(e).days).sort((a, b) => a - b),
       noQuestion: [...everDue].filter((key) => !ready.has(key)).length,
+      neverDue,
     },
     delayedAccuracy: {
       ...share(checks.filter((c) => c.outcome === "right" && !c.hint).length, checks.length),
@@ -282,14 +320,22 @@ export function readRecords(texts: readonly string[]): { events: Recorded[]; unr
 export function inWords(r: Report): string[] {
   const of = ({ count, of }: Share) => `${count} of ${of}`;
   const kinds = Object.entries(r.recommendations.byKind).map(([kind, share]) => `${kind} ${of(share)}`);
+  const left = [
+    r.notParticipants && `${r.notParticipants} from codes not on the list of participants`,
+    r.afterWindow && `${r.afterWindow} after the last day covered`,
+  ].filter(Boolean);
   return [
+    ...(r.participantsNamed
+      ? []
+      : ["No list of participants’ codes was given, so every coded browser with its clock unmoved is counted, staff’s included. Nothing below is a finding about students."]),
+    ...(left.length ? [`Left out: ${left.join(", ")}.`] : []),
     `People: ${r.people} (${r.guests} without an account, ${r.accounts} signed in). Visits with something done: ${r.sessions}. Events: ${r.events}${r.unattributed ? `, and ${r.unattributed} more with no participant code, counted nowhere` : ""}.`,
     `Time in use: ${r.activeSeconds} seconds in all, on lesson and question pages only.`,
     `Lesson marked read: ${of(r.topicCompletion)} who opened it.`,
     `Went from the lesson to a set in the same visit: ${of(r.notesToPractice)} who opened it.`,
     `Answered a question inside the lesson: ${of(r.inlineChecks)} who opened it.`,
     `Sets finished: ${of(r.practiceCompletion)} started (${r.practiceCompletion.partial} with a question skipped, ${r.practiceCompletion.withWithdrawn} with a question withdrawn).`,
-    `Ideas cleared: ${of(r.correction)} that came due with a new question ready${r.correction.daysToClear.length ? ` (days each took: ${r.correction.daysToClear.join(", ")})` : ""}. Came due with no new question: ${r.correction.noQuestion}.`,
+    `Ideas cleared: ${of(r.correction)} that came due with a new question ready${r.correction.daysToClear.length ? ` (days each took: ${r.correction.daysToClear.join(", ")})` : ""}. Came due with no new question: ${r.correction.noQuestion}.${r.correction.neverDue ? ` Got wrong and never shown as due, because the person did not open their mistakes again or the record ends first: ${r.correction.neverDue}. These are in neither number, and in neither number of the next line.` : ""}`,
     `First check of a due idea right without the hint: ${of(r.delayedAccuracy)} attempted (${r.delayedAccuracy.due} came due, ${r.delayedAccuracy.neverTried} never tried, ${r.delayedAccuracy.hinted} right only with the hint).`,
     `Dashboard suggestions followed: ${of(r.recommendations)} shown${kinds.length ? ` (${kinds.join("; ")})` : ""}. Visits with nothing to suggest: ${r.recommendations.nothing}.`,
     `Came back on a later day: ${of(r.returning)}.`,

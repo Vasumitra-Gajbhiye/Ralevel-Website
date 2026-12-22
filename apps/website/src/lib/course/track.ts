@@ -155,6 +155,26 @@ const random = () => {
 
 let fallback: { id: string; n: number } | undefined;
 
+/** The visit this tab is in now, if it has one that hasn't lapsed. Reads only. */
+function currentVisit(now: number): string | null {
+  try {
+    const held = JSON.parse(sessionStorage.getItem(VISIT_KEY) ?? "null") as { id?: unknown; at?: unknown } | null;
+    return typeof held?.id === "string" && typeof held.at === "number" && now - held.at < VISIT_GAP ? held.id : (null as string | null);
+  } catch {
+    return fallback?.id ?? null;
+  }
+}
+
+/** A code for a long string that two different strings will not share in practice. Not readable back. */
+function longHash(text: string) {
+  let a = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) a = Math.imul(a ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return `${a.toString(36)}${shortHash(text)}`;
+}
+
+/** One part of an event ID. Anything too long to be an identifier goes in only as a code of itself. */
+const part = (value: unknown) => (typeof value === "string" && value.length > MAX_FIELD ? `~${longHash(value)}` : value);
+
 /**
  * This tab's visit and the next number in it, made here and kept only in the
  * tab. The number goes on across reloads, so two different happenings never
@@ -237,10 +257,14 @@ function brief<P extends object>(props: P): P {
 export function track<E extends StudyEvent>(event: E, props: StudyEvents[E]) {
   const own = "id" in props ? props.id : undefined;
   // The course is part of what happened: the same idea can come due in two courses.
-  const key = own ? [event, props.course, own, "part" in props ? props.part : ""].filter(Boolean).join(":") : undefined;
-  if (key) {
-    if (sent.has(key)) return;
-    sent.add(key);
+  const key = own ? [event, part(props.course), part(own), "part" in props ? props.part : ""].filter(Boolean).join(":") : undefined;
+  // "Shown in this visit" is once for each visit. Without the visit, a suggestion shown again
+  // after half an hour away in the same tab was dropped. Production reports none of these events.
+  const perVisit = PER_VISIT.has(event);
+  const seen = key && perVisit && process.env.NODE_ENV !== "production" ? `${key}@${currentVisit(Date.now()) ?? "new"}` : key;
+  if (seen) {
+    if (sent.has(seen)) return;
+    sent.add(seen);
   }
   try {
     if (process.env.NODE_ENV === "production") {
@@ -258,10 +282,10 @@ export function track<E extends StudyEvent>(event: E, props: StudyEvents[E]) {
     const opened = event === "lesson_opened" ? (props as StudyEvents["lesson_opened"]) : undefined;
     const id = !key
       ? opened
-        ? `${event}:${tab.id}:${opened.topic}:${opened.view}`
+        ? `${event}:${tab.id}:${part(opened.topic)}:${opened.view}`
         : `${event}:${tab.id}:${tab.n}`
       : PER_VISIT.has(event)
-        ? `${event}:${tab.id}:${[props.course, own].filter(Boolean).join(":")}`
+        ? `${event}:${tab.id}:${[part(props.course), part(own)].filter(Boolean).join(":")}`
         : key;
     const meta: EventMeta = {
       id,
@@ -272,6 +296,8 @@ export function track<E extends StudyEvent>(event: E, props: StudyEvents[E]) {
       day: localDay(at),
       at,
     };
+    // A visit that began with this event was "new" a moment ago. Remember it under its own name too.
+    if (key && perVisit) sent.add(`${key}@${tab.id}`);
     const entry = { event, props: brief(props), meta } as Recorded;
     kept = [...kept, entry].slice(-MAX_KEPT);
     if (process.env.NEXT_PUBLIC_PILOT_REHEARSAL) journal(entry);

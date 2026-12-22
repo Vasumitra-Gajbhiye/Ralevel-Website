@@ -363,6 +363,47 @@ describe("what is recorded with every event", () => {
     expect(ids[2]).not.toBe(ids[0]);
   });
 
+  // From the independent audit of Phase 7.5: the second showing was dropped, because repeats were judged before the visit was known.
+  it("counts a suggestion shown again after half an hour away in the same tab, with no reload", () => {
+    browser();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-22T10:00:00Z"));
+    const show = () => mod.track("dashboard_suggestion_shown", { id: "mistakes-1a", suggestion: "mistakes" });
+    show();
+    show();
+    vi.setSystemTime(new Date("2026-12-22T10:10:00Z"));
+    show();
+    vi.setSystemTime(new Date("2026-12-22T11:00:00Z"));
+    show();
+    show();
+    vi.useRealTimers();
+    const shown = details();
+    expect(shown).toHaveLength(2);
+    expect(shown[1].meta.visit).not.toBe(shown[0].meta.visit);
+    expect(shown[1].meta.id).not.toBe(shown[0].meta.id);
+  });
+
+  it("keeps a long string out of the event ID too, and still tells two long strings apart", () => {
+    browser();
+    const long = (name: string) => `check:cambridge/physics/9702/2025-2027/2.1#motion-graphs/${name}`;
+    mod.track("practice_answer_checked", checked(long("p21-robot")));
+    mod.track("practice_answer_checked", checked(long("p21-drone")));
+    mod.track("practice_answer_checked", checked(long("p21-robot")));
+    mod.track("dashboard_suggestion_shown", { id: long("p21-robot"), suggestion: "mistakes" });
+    mod.track("lesson_opened", { topic: long("topic"), view: "full" });
+    const all = details();
+    // The repeat of the first is still one event.
+    expect(all).toHaveLength(4);
+    for (const d of all) {
+      expect(JSON.stringify(d)).not.toMatch(/robot|drone|motion-graphs/);
+      for (const piece of d.meta.id.split(":")) expect(piece.length).toBeLessThanOrEqual(mod.MAX_FIELD);
+    }
+    expect(all[0].meta.id).not.toBe(all[1].meta.id);
+    // An ordinary identifier is still written as it is.
+    mod.track("practice_answer_checked", checked("sub-1", { course: "cambridge/physics/9702/2025-2027" }));
+    expect(details().at(-1)!.meta.id).toBe("practice_answer_checked:cambridge/physics/9702/2025-2027:sub-1");
+  });
+
   it("starts a new visit after half an hour away", () => {
     browser();
     vi.useFakeTimers();

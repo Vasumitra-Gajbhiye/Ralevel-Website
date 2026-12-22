@@ -121,7 +121,9 @@ const cohort: Recorded[] = [
   ev(QA, D7, "q1", "practice_answer_checked", answer("q-1")),
 ];
 
-const OPTIONS = { observedThrough: "2026-12-09" };
+/** The codes written on the four participants' session sheets. The tester's is not among them. */
+const CODES = [P1, P2, P3, P4].map((p) => p.cohort);
+const OPTIONS = { observedThrough: "2026-12-09", participants: CODES };
 const shuffled = <T,>(list: readonly T[], seed: number) => {
   const out = [...list];
   let a = seed;
@@ -164,7 +166,7 @@ describe("the report from a made-up cohort", () => {
   });
 
   it("counts an idea cleared once for each person, out of ideas that came due with a question ready", () => {
-    expect(r.correction).toEqual({ count: 2, of: 3, daysToClear: [1, 2], noQuestion: 1 });
+    expect(r.correction).toEqual({ count: 2, of: 3, daysToClear: [1, 2], noQuestion: 1, neverDue: 0 });
   });
 
   it("judges delayed accuracy by the first check of each idea, and counts the ones never tried", () => {
@@ -213,9 +215,12 @@ describe("the report from a made-up cohort", () => {
 
   it("leaves the tester's stream out, and can show it on its own", () => {
     expect(r.people).toBe(4);
-    const qa = report(cohort, { ...OPTIONS, stream: "qa" });
+    // The list of participants is for real sessions. The tester is on no list.
+    const through = { observedThrough: OPTIONS.observedThrough };
+    const qa = report(cohort, { ...through, stream: "qa" });
     expect(qa).toMatchObject({ people: 1, correction: { count: 1, of: 1 }, returning: { count: 1, of: 1 } });
-    expect(report(cohort, { ...OPTIONS, stream: "all" }).people).toBe(5);
+    expect(report(cohort, { ...through, stream: "all" }).people).toBe(5);
+    expect(report(cohort, { ...OPTIONS, stream: "qa" })).toMatchObject({ people: 0, notParticipants: 6 });
   });
 
   it("censors everyone when the record ends too soon to say", () => {
@@ -274,6 +279,7 @@ describe("the report in words", () => {
 
   it("gives every figure with what it is out of, and no percentage", () => {
     expect(lines).toHaveLength(11);
+    expect(inWords(report(cohort, { observedThrough: "2026-12-09" }))).toHaveLength(12);
     expect(lines.join("\n")).not.toMatch(/%/);
     for (const line of lines.slice(2)) expect(line).toMatch(/\d+ of \d+/);
   });
@@ -288,5 +294,61 @@ describe("the report in words", () => {
   it("says when events had no participant code", () => {
     const loose = cohort.slice(0, 5).map((e) => ({ ...e, meta: { ...e.meta, cohort: undefined, id: `${e.meta.id}-loose` } }) as Recorded);
     expect(inWords(report([...cohort, ...loose], OPTIONS))[0]).toContain("5 more with no participant code, counted nowhere");
+  });
+});
+
+// From the independent audit of Phase 7.5 (A08). Each of these failed before the correction.
+describe("who and what the report counts", () => {
+  /** A member of staff trying the site in a coded browser with the clock unmoved: the stream alone can't tell them from a participant. */
+  const STAFF: Person = { cohort: "STAF-2222", who: "guest" };
+  const staff: Recorded[] = [
+    ev(STAFF, D0, "s1", "lesson_opened", opened),
+    ev(STAFF, D0, "s1", "practice_set_started", started("set-s1", "lesson")),
+    ev(STAFF, D0, "s1", "practice_answer_checked", answer("s-1")),
+    ev(STAFF, D1, "s2", "practice_answer_checked", answer("s-2")),
+  ];
+
+  it("counts only the codes on the participants' list", () => {
+    const withStaff = report([...cohort, ...staff], OPTIONS);
+    expect(withStaff).toEqual({ ...report(cohort, OPTIONS), notParticipants: staff.length });
+    expect(withStaff.people).toBe(4);
+    expect(withStaff.participantsNamed).toBe(true);
+  });
+
+  it("without a list counts staff too, and says that nothing in it is a finding", () => {
+    const unnamed = report([...cohort, ...staff], { observedThrough: "2026-12-09" });
+    expect(unnamed.people).toBe(5);
+    expect(unnamed.participantsNamed).toBe(false);
+    expect(inWords(unnamed)[0]).toContain("Nothing below is a finding about students");
+    expect(inWords(report(cohort, OPTIONS)).join("\n")).not.toContain("Nothing below is a finding");
+  });
+
+  it("counts nothing after the last day it covers, and says how much was left out", () => {
+    // P1 comes back on day 7. A report through day 3 must not know that.
+    const early = report(cohort, { ...OPTIONS, observedThrough: D2 });
+    const cut = report(cohort.filter((e) => e.meta.day <= D2), { ...OPTIONS, observedThrough: D2 });
+    expect(early).toEqual({ ...cut, afterWindow: early.afterWindow });
+    expect(early.afterWindow).toBe(cohort.filter((e) => e.meta.stream === "cohort" && e.meta.day > D2).length);
+    expect(early.afterWindow).toBeGreaterThan(0);
+    expect(early.returning).toEqual({ count: 2, of: 3 });
+    expect(inWords(early).join("\n")).toContain(`${early.afterWindow} after the last day covered`);
+    expect(report(cohort, OPTIONS).afterWindow).toBe(0);
+  });
+
+  it("shows the ideas someone got wrong that never came due, instead of dropping the person", () => {
+    // P3 gets two ideas wrong and never opens their mistakes again. P1 gets one wrong that does come due.
+    const wrong = (skill: string, id: string): StudyEvents["practice_answer_checked"] => ({ ...answer(id), skill });
+    const more = [
+      ev(P3, D0, "c1", "practice_answer_checked", wrong("area", "c-w1")),
+      ev(P3, D0, "c1", "practice_answer_checked", wrong("area", "c-w1b")),
+      ev(P3, D0, "c1", "practice_answer_checked", wrong("tangent", "c-w2")),
+      ev(P1, D0, "a1", "practice_answer_checked", wrong("area", "a-w1")),
+      // Right answers and answers with no idea named say nothing about a follow-up.
+      ev(P3, D0, "c1", "practice_answer_checked", { ...wrong("units", "c-r1"), outcome: "right" }),
+    ];
+    const r = report([...cohort, ...more], OPTIONS);
+    expect(r.correction).toMatchObject({ count: 2, of: 3, neverDue: 2 });
+    expect(r.delayedAccuracy).toEqual(report(cohort, OPTIONS).delayedAccuracy);
+    expect(inWords(r).join("\n")).toContain("Got wrong and never shown as due, because the person did not open their mistakes again or the record ends first: 2.");
   });
 });
