@@ -5,6 +5,7 @@ import "server-only";
 // else changed the item meanwhile.
 
 import { expireDataTags } from "@/lib/data-cache";
+import { courseTag } from "../cache";
 import connectDB from "@/lib/mongodb";
 import CourseItem from "@/models/courseItem";
 import type { CourseKey } from "../ids";
@@ -72,7 +73,7 @@ export async function changeItem(
 
   if (liveRevision(next) !== liveRevision(item) || hiddenUpTo(next) !== hiddenUpTo(item)) {
     // Search, course lists and counts read these. Lessons and marking are read fresh.
-    expireDataTags(`course:${target.course}`);
+    expireDataTags(courseTag(target.course));
   }
   return next;
 }

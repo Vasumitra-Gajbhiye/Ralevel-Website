@@ -11,6 +11,7 @@ import connectDB from "@/lib/mongodb";
 import type { StudyLink } from "@/lib/study-catalogue";
 import subjectGuide from "@/models/subjectGuide";
 import Topic from "@/models/Topic";
+import { COURSE_REVALIDATE, LEGACY_TAG } from "./cache";
 import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
 import { liveCourse, type LiveCourse } from "./content/live";
 import { pilotEntry } from "./pilot";
@@ -56,7 +57,7 @@ export function getPublishedTopics(): Promise<PublishedTopic[]> {
         (a, b) => a.subject.localeCompare(b.subject) || a.code.localeCompare(b.code),
       );
     },
-    { revalidate: 3600, tags: ["curriculum"] },
+    { revalidate: COURSE_REVALIDATE, tags: [LEGACY_TAG] },
   );
 }
 
