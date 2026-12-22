@@ -1,35 +1,35 @@
 import Frame, { Filters } from "@/components/course/staff/Frame";
 import { Pill, card, plural } from "@/components/course/staff/ui";
-import { COVERAGE_FILTERS, inFilter, pointCoverage, reviewTime, type CoverageFilter, type Part, type PartKey, type PartState } from "@/lib/course/content/coverage";
+import { COVERAGE_FILTERS, coverageTotals, inFilter, LEVEL_LABELS, PART_NAMES as PARTS, pointCoverage, reviewTime, type CoverageFilter, type Level, type Part, type PartState } from "@/lib/course/content/coverage";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE, itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
 import { listItems } from "@/lib/course/content/store";
+import { plainLine } from "@/lib/course/content/views";
 import { pointKey } from "@/lib/course/ids";
 import { questionBanks } from "@/lib/course/questions";
 import { countOpenReports } from "@/lib/course/reports-server";
 import { getLinkedAssets } from "@/lib/course/server";
-import { Check, ChevronDown, Clock, Minus, RefreshCw, EyeOff } from "lucide-react";
+import { Check, ChevronDown, Clock, Copy, Minus, RefreshCw, EyeOff } from "lucide-react";
 import Link from "next/link";
 import TopicPicker from "./TopicPicker";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Coverage | Physics 9702" };
 
-const PARTS: Record<PartKey, string> = {
-  notes: "Notes and quick revision",
-  example: "Worked or visual example",
-  check: "Question in the lesson",
-  practice: "Practice questions",
-  later: "Question kept for a later day",
-  cards: "Flashcards",
-};
 const STATES: Record<PartState, { label: string; icon: typeof Check; tone: string }> = {
   ready: { label: "Ready", icon: Check, tone: "text-emerald-700" },
   waiting: { label: "Waiting for review", icon: Clock, tone: "text-sky-700" },
   outdated: { label: "Notes changed since", icon: RefreshCw, tone: "text-amber-700" },
   hidden: { label: "Hidden from students", icon: EyeOff, tone: "text-amber-700" },
+  repeated: { label: "Already counted elsewhere", icon: Copy, tone: "text-amber-700" },
   missing: { label: "Missing", icon: Minus, tone: "text-rose-700" },
+};
+const LEVEL_TONES: Record<Level, string> = {
+  pilot: "bg-emerald-50 text-emerald-800",
+  reviewed: "bg-sky-50 text-sky-800",
+  written: "bg-slate-100 text-slate-700",
+  missing: "bg-rose-50 text-rose-800",
 };
 
 export default async function CoveragePage({ searchParams }: { searchParams: Promise<{ topic?: string; show?: string }> }) {
@@ -53,8 +53,8 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
   const cards = Object.fromEntries(topic.points.map((p) => [p.id, assets?.flashcards[pointKey(course, stage, p.id)] ?? 0]));
   const points = pointCoverage(entry, questionBanks(course).find((b) => b.topicId === topic.id), items, topic.id, { cards, reports });
   const shown = points.filter((p) => inFilter(p, filter));
-  const ready = points.filter((p) => p.ready).length;
-  const time = reviewTime(items, topic.id, ready);
+  const totals = coverageTotals(points);
+  const time = reviewTime(items, topic.id, totals.reviewed);
   const href = (show: CoverageFilter) => `${STAFF_BASE}/coverage?topic=${topic.id}${show === "all" ? "" : `&show=${show}`}`;
 
   return (
@@ -79,10 +79,11 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
         <>
           <p className="mb-5 mt-6 text-slate-700">
             <strong className="font-semibold text-slate-900">
-              {ready} of {plural(points.length, "syllabus point")} ready.
+              {totals.pilotReady} of {plural(points.length, "syllabus point")} ready for a pilot.
             </strong>{" "}
+            {totals.reviewed} reviewed, {totals.written} written.{" "}
             {time.minutes >= 1 && `${plural(Math.round(time.minutes), "minute")} of reviewing so far`}
-            {time.perPoint !== null && time.minutes >= 1 ? `, about ${plural(Math.max(1, Math.round(time.perPoint)), "minute")} for each point that’s ready.` : time.minutes >= 1 && "."}
+            {time.perPoint !== null && time.minutes >= 1 ? `, about ${plural(Math.max(1, Math.round(time.perPoint)), "minute")} for each point that’s reviewed.` : time.minutes >= 1 && "."}
           </p>
           <Filters
             label="Show points"
@@ -107,7 +108,8 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
                       <span className="min-w-0 flex-1">
                         <span className="block break-words text-[15px] leading-snug text-slate-800">{point.summary}</span>
                         <span className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-                          {point.ready ? <Pill className="bg-emerald-50 text-emerald-800">Ready</Pill> : `${done} of ${needed.length} parts ready`}
+                          <Pill className={LEVEL_TONES[point.level]}>{LEVEL_LABELS[point.level]}</Pill>
+                          {!point.reviewed && `${done} of ${needed.length} parts approved`}
                           {point.reports > 0 && <Pill className="bg-amber-50 text-amber-900">{plural(point.reports, "report")}</Pill>}
                         </span>
                       </span>
@@ -118,6 +120,16 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
                         <PartRow key={part.key} part={part} topicId={topic.id} />
                       ))}
                     </ul>
+                    {point.reviewed && point.blockers.length > 0 && (
+                      <div className="mx-4 mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950 sm:ml-[84px] sm:mr-5">
+                        <p className="font-semibold">Before a pilot</p>
+                        <ul className="mt-1 list-disc space-y-1 pl-5">
+                          {point.blockers.map((b) => (
+                            <li key={b}>{b}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </details>
                 </li>
               );
@@ -142,6 +154,8 @@ function PartRow({ part, topicId }: { part: Part; topicId: string }) {
           <span className="block text-slate-500">
             {optional ? "None linked yet. Not needed to be ready." : [part.state === "missing" && part.written ? "Needs one more" : label, count].filter(Boolean).join(", ")}
           </span>
+          {part.text && <span className="block text-slate-500">Counted: “{plainLine(part.text, 140)}”</span>}
+          {part.why && <span className="block text-amber-800">{part.why}</span>}
         </span>
       </span>
       <span className="flex flex-wrap gap-x-4">

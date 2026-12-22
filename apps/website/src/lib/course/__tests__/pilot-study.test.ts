@@ -253,7 +253,7 @@ describe("applying an action", () => {
     expect((error as ContentError).problems).toEqual(["Students can finish each task alone: 0 of 5 students so far", "The top three problems are fixed and tried again: None recorded yet"]);
     const short = await run(emptyStudy(), grow, reviewer, { coverage: { ready: 3, total: 9 }, openReports: 1 }).catch((e: unknown) => e);
     expect((short as ContentError).problems).toEqual([
-      "Every syllabus point is approved: 3 of 9",
+      "Every syllabus point is reviewed by someone who didn’t write it: 3 of 9",
       "Students can finish each task alone: 0 of 5 students so far",
       "Nothing serious is open: 1 open report from students",
       "The top three problems are fixed and tried again: None recorded yet",

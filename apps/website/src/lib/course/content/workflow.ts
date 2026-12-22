@@ -16,9 +16,11 @@ import {
   type EventType,
   type Item,
   type ItemEvent,
+  type NoteKind,
   type Origin,
   type Person,
   type Reason,
+  writerOf,
 } from "./types";
 
 export type Actor = Person & {
@@ -216,4 +218,57 @@ export function showItem(item: Item, actor: Actor, { note }: { note: string }, a
   needReviewer(actor);
   if (!isHidden(item)) throw new ContentError(409, "Students can already see this.", "stale");
   return log({ ...item, hidden: item.hidden.slice(0, -1) }, actor, at, "shown", item.hidden.at(-1)!.revision, { note });
+}
+
+/* ------------------------------ Reviewer notes ----------------------------- */
+
+export const MIN_NOTE = 20;
+
+/**
+ * Records a reviewer's note about exactly what students get now: that they
+ * checked it without having written it, that a question is not another one
+ * with new numbers, or that a block really teaches more than one point.
+ * Whoever wrote the revision can't vouch for it.
+ */
+export function addNote(
+  item: Item,
+  actor: Actor,
+  { revision, kind, about, aboutRevision, note = "", seconds }: { revision: number; kind: NoteKind; about?: string; aboutRevision?: number; note?: string; seconds?: number },
+  at: Date,
+): Item {
+  needReviewer(actor);
+  const live = liveRevision(item);
+  if (live === null) throw new ContentError(409, "Approve a version first. A note is about what students get.");
+  if (live !== revision) throw new ContentError(409, `Students now get version ${live}. Check that one.`, "stale");
+  if (isHidden(item)) throw new ContentError(409, "This is hidden from students, so there is nothing to vouch for.");
+  if (writerOf(item, revision) === actor.userId) {
+    throw new ContentError(403, "You wrote this version. Someone else has to check it.");
+  }
+  const notes = item.notes ?? [];
+  const text = note.trim();
+  if (kind === "independent") {
+    if (notes.some((n) => n.kind === kind && n.revision === revision && n.by.userId === actor.userId)) {
+      throw new ContentError(409, "You’ve already recorded your check of this version.", "stale");
+    }
+  } else {
+    if (!about) throw new ContentError(422, kind === "distinct" ? "Say which question it differs from." : "Say which block is shared.");
+    if (kind === "distinct" && about === item.ref) throw new ContentError(422, "Choose the other question.");
+    if (text.length < MIN_NOTE) throw new ContentError(422, "Give the reason in a sentence, so the next reviewer can judge it.");
+  }
+  const entry = {
+    revision,
+    kind,
+    ...(about && { about }),
+    ...(kind === "distinct" && aboutRevision !== undefined && { aboutRevision }),
+    note: text,
+    by: person(actor),
+    at,
+    ...(seconds !== undefined && { seconds }),
+  };
+  // One note for each thing vouched for: a newer one replaces the same reviewer's older one.
+  const kept = notes.filter((n) => !(n.kind === kind && n.revision === revision && n.about === about && n.by.userId === actor.userId));
+  return log({ ...item, notes: [...kept, entry] }, actor, at, "noted", revision, {
+    note: [kind, about, text].filter(Boolean).join(": "),
+    ...(seconds !== undefined && { seconds }),
+  });
 }

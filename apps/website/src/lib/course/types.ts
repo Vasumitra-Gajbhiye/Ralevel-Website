@@ -135,7 +135,13 @@ export type QuestionMapping = {
 };
 
 /** Which block of a lesson explains one syllabus point, and which shows it worked or drawn. A reviewer confirms both. */
-export type PointEvidence = { section: string; explain: string; example: string };
+export type PointEvidence = {
+  section: string;
+  explain: string;
+  example: string;
+  /** Words that the one quick revision statement for this point must contain. */
+  quick: readonly string[];
+};
 
 export type EditionAssociations = {
   routes: readonly TopicRoute[];

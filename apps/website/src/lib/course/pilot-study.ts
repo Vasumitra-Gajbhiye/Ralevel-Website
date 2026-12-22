@@ -140,7 +140,7 @@ export function pilotGates({ coverage, openReports, study }: GateInput): Gate[] 
   return [
     {
       id: "points",
-      label: "Every syllabus point is approved",
+      label: "Every syllabus point is reviewed by someone who didn’t write it",
       met: coverage.total > 0 && coverage.ready === coverage.total,
       detail: `${coverage.ready} of ${coverage.total}`,
     },

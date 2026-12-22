@@ -1,27 +1,68 @@
-// Which syllabus points have everything a student needs, and what is missing.
-// Pure.
+// Which syllabus points have everything a student needs, how far each has got,
+// and what is missing. Three levels, each harder than the last:
+//
+//   written      every part exists
+//   reviewed     every part is approved, shown, and counted only once
+//   pilot ready  and each was checked by someone who didn't write it, nothing
+//                is being changed, and no student report is open
+//
+// Pure. It can tell that two different people were involved. It can't tell
+// whether either is a qualified Physics teacher: that is recorded by people.
 
 import { checkRefs } from "../questions/placed";
 import type { QuestionBank } from "../questions/types";
 import type { CourseEntry } from "../registry";
-import { hiddenUpTo, isHidden, latestRevision, liveRevision, revisionOf, type Item, type QuestionBody, type SectionBody } from "./types";
+import { alike } from "./alike";
+import {
+  hasPendingEdit,
+  hiddenUpTo,
+  independentlyReviewed,
+  isHidden,
+  latestRevision,
+  liveNotes,
+  liveRevision,
+  revisionOf,
+  type Item,
+  type QuestionBody,
+  type SectionBody,
+} from "./types";
 
-/** ready: approved and shown. waiting: written but not approved. outdated: its notes changed after it was approved. */
-export type PartState = "ready" | "waiting" | "outdated" | "hidden" | "missing";
-export type PartKey = "notes" | "example" | "check" | "practice" | "later" | "cards";
+/**
+ * ready: approved and shown. waiting: written but not approved. outdated: its
+ * notes changed after it was approved. repeated: it is there, but it is the
+ * same thing already counted somewhere else.
+ */
+export type PartState = "ready" | "waiting" | "outdated" | "hidden" | "repeated" | "missing";
+export type PartKey = "notes" | "example" | "quick" | "check" | "practice" | "later" | "cards";
+
+export type PartItem = {
+  kind: Item["kind"];
+  ref: string;
+  state: PartState;
+  /** The question it repeats, and why it looks that way. */
+  repeats?: { of: string; why: string };
+};
 
 export type Part = {
   key: PartKey;
   state: PartState;
-  /** How many are approved, and how many are needed. */
+  /** How many are approved and count, and how many are needed. */
   have: number;
   need: number;
   written: number;
   /** The items behind it, the one to open first at the front. */
-  items: { kind: Item["kind"]; ref: string; state: PartState }[];
+  items: PartItem[];
   /** Where in the lesson it is, when one block is named for it. */
   block?: string;
+  /** The quick revision statement counted for this point, word for word. */
+  text?: string;
+  /** What a reviewer's "shared" note calls the block or statement. */
+  name?: string;
+  /** Why it is counted as a repeat, and what a reviewer can do about it. */
+  why?: string;
 };
+
+export type Level = "missing" | "written" | "reviewed" | "pilot";
 
 export type PointCoverage = {
   id: string;
@@ -30,12 +71,29 @@ export type PointCoverage = {
   sectionTitle: string;
   parts: Part[];
   reports: number;
-  /** Every part a student needs is approved. Flashcards are extra. */
-  ready: boolean;
+  /** Every part a student needs exists. Flashcards are extra. */
+  written: boolean;
+  /** Every part a student needs is approved, shown and counted once. */
+  reviewed: boolean;
+  /** Reviewed, each by someone who didn't write it, with nothing being changed and no open report. */
+  pilotReady: boolean;
+  level: Level;
+  /** What stops it being ready for a pilot, in words. Empty when it is. */
+  blockers: string[];
 };
 
-const REQUIRED: PartKey[] = ["notes", "example", "check", "practice", "later"];
-const WORST: PartState[] = ["hidden", "outdated", "missing", "waiting", "ready"];
+const REQUIRED: PartKey[] = ["notes", "example", "quick", "check", "practice", "later"];
+const WORST: PartState[] = ["hidden", "outdated", "repeated", "missing", "waiting", "ready"];
+
+export const PART_NAMES: Record<PartKey, string> = {
+  notes: "Explanation",
+  example: "Worked or visual example",
+  quick: "Quick revision statement",
+  check: "Question in the lesson",
+  practice: "Practice questions",
+  later: "Question kept for a later day",
+  cards: "Flashcards",
+};
 
 const approvedAt = (item: Item) => item.approvals.at(-1)?.at.getTime() ?? 0;
 
@@ -50,6 +108,24 @@ function stateOf(item: Item | undefined, notes?: Item): PartState {
 
 const bodyFor = <B>(item: Item) => revisionOf(item, liveRevision(item) ?? latestRevision(item))?.body as B | undefined;
 const TEACHES_BY_SHOWING = new Set(["example", "steps", "figure", "motion-graph"]);
+
+const plain = (md: string) => md.replace(/[*_]/g, "").toLowerCase();
+
+/** The first quick revision statement that has every one of these words, or -1. */
+export function quickStatement(points: readonly string[], terms: readonly string[] | undefined): number {
+  if (!terms?.length) return -1;
+  return points.findIndex((p) => terms.every((t) => plain(p).includes(t.toLowerCase())));
+}
+
+/** The name a reviewer's "shared" note uses for a quick revision statement. */
+export const quickRef = (index: number) => `quick-${index + 1}`;
+
+/** A reviewer who didn't write either has said these two are different questions, and neither has changed since. */
+function saidDistinct(a: Item, b: Item): boolean {
+  const vouches = (from: Item, to: Item) =>
+    liveNotes(from, "distinct").some((n) => n.about === to.ref && n.aboutRevision === liveRevision(to));
+  return vouches(a, b) || vouches(b, a);
+}
 
 export function pointCoverage(
   entry: CourseEntry,
@@ -70,6 +146,10 @@ export function pointCoverage(
     const state = stateOf(item, notesOf(body.explain.section));
     return [{ item, body, state }];
   });
+  type Asked = (typeof questions)[number];
+
+  /** Each lesson block or quick statement counts for the first point that names it. */
+  const used = new Map<string, string>();
 
   return (topic?.points ?? []).map((point) => {
     const named = plan?.evidence?.[point.id];
@@ -80,56 +160,158 @@ export function pointCoverage(
     const body = notes && bodyFor<SectionBody>(notes);
     const explains = !named || !!body?.blocks.some((b) => b.id === named.explain);
     const shows = !!body?.blocks.some((b) => TEACHES_BY_SHOWING.has(b.kind) && (!named || b.id === named.example));
+    const statement = body ? quickStatement(body.quick.points, named?.quick) : -1;
     const mine = questions.filter((q) => q.body.points[0] === point.id);
-    const noteItems = section ? [{ kind: "section" as const, ref: section.id, state: notesState }] : [];
+    const noteItems: PartItem[] = section ? [{ kind: "section", ref: section.id, state: notesState }] : [];
 
-    const of = (key: PartKey, need: number, list: typeof questions): Part => {
-      const sorted = [...list].sort((a, b) => WORST.indexOf(a.state) - WORST.indexOf(b.state));
-      const have = list.filter((q) => q.state === "ready").length;
-      const written = list.length;
-      const worst = sorted[0]?.state;
-      const state: PartState =
-        worst === "hidden" || worst === "outdated" ? worst : have >= need ? "ready" : written >= need ? "waiting" : "missing";
-      return { key, state, have, need, written, items: sorted.map((q) => ({ kind: "question", ref: q.item.ref, state: q.state })) };
+    /** A question is a repeat when it looks like one of `others` and no reviewer has said otherwise. */
+    const repeatOf = (q: Asked, others: readonly Asked[]) => {
+      for (const other of others) {
+        if (other === q || other.state === "hidden") continue;
+        const why = alike(other.body, q.body);
+        if (why && !saidDistinct(q.item, other.item)) return { of: other.item.ref, why };
+      }
+      return undefined;
     };
-    const fromNotes = (key: PartKey, state: PartState, block?: string): Part => ({
-      key,
-      state,
-      have: Number(state === "ready"),
-      need: 1,
-      written: Number(state !== "missing"),
-      items: noteItems,
-      ...(block && state !== "missing" && { block }),
-    });
+
+    const of = (key: PartKey, need: number, list: Asked[], against: readonly Asked[] = []): Part => {
+      const counted: Asked[] = [];
+      const rows = list.map((q) => {
+        const repeats = repeatOf(q, [...against, ...counted]);
+        if (!repeats) counted.push(q);
+        return { q, repeats };
+      });
+      const sorted = [...rows].sort((a, b) => WORST.indexOf(a.q.state) - WORST.indexOf(b.q.state));
+      const have = counted.filter((q) => q.state === "ready").length;
+      const worst = sorted[0]?.q.state;
+      const repeat = rows.find((r) => r.repeats);
+      const state: PartState =
+        worst === "hidden" || worst === "outdated"
+          ? worst
+          : have >= need
+            ? "ready"
+            : counted.length >= need
+              ? "waiting"
+              : list.length >= need && repeat
+                ? "repeated"
+                : "missing";
+      return {
+        key,
+        state,
+        have,
+        need,
+        written: list.length,
+        items: sorted.map(({ q, repeats }) => ({ kind: "question", ref: q.item.ref, state: q.state, ...(repeats && { repeats }) })),
+        ...(state === "repeated" && repeat?.repeats && {
+          why: `${repeat.q.item.ref} looks like ${repeat.repeats.of}. ${repeat.repeats.why} Write a different one, or have a reviewer who wrote neither record why they differ.`,
+        }),
+      };
+    };
+
+    /** Something in the notes: the block or statement named for this point. */
+    const fromNotes = (key: PartKey, found: boolean, name: string | undefined, more: Partial<Part> = {}): Part => {
+      const shareKey = section && name ? `${section.id}/${name}` : null;
+      const first = shareKey ? used.get(shareKey) : undefined;
+      if (shareKey && found && !first) used.set(shareKey, point.id);
+      const excused = !!notes && !!name && liveNotes(notes, "shared").some((n) => n.about === name);
+      const state: PartState = !found ? "missing" : first && first !== point.id && !excused ? (notesState === "hidden" ? "hidden" : "repeated") : notesState;
+      return {
+        key,
+        state,
+        have: Number(state === "ready"),
+        need: 1,
+        written: Number(found && notesState !== "missing"),
+        items: noteItems,
+        ...(name && found && key !== "quick" && { block: name }),
+        ...(name && found && { name }),
+        ...more,
+        ...(state === "repeated" && {
+          why: `Already counted for ${first}. Name something else for this point, or have a reviewer who didn’t write the section record why it teaches both.`,
+        }),
+      };
+    };
+
+    const check = mine.filter((q) => checks.has(q.item.ref));
+    const practice = mine.filter((q) => !reserves.has(q.item.ref) && !checks.has(q.item.ref));
     const cardCount = cards[point.id] ?? 0;
     const parts: Part[] = [
-      fromNotes("notes", explains ? notesState : "missing", named?.explain),
-      fromNotes("example", shows ? notesState : "missing", named?.example),
-      of("check", 1, mine.filter((q) => checks.has(q.item.ref))),
-      of("practice", 2, mine.filter((q) => !reserves.has(q.item.ref) && !checks.has(q.item.ref))),
-      of("later", 1, mine.filter((q) => reserves.has(q.item.ref))),
+      fromNotes("notes", explains && notesState !== "missing", named?.explain),
+      fromNotes("example", shows && notesState !== "missing", named?.example),
+      fromNotes("quick", statement >= 0, statement >= 0 ? quickRef(statement) : undefined, statement >= 0 ? { text: body!.quick.points[statement] } : {}),
+      of("check", 1, check),
+      of("practice", 2, practice),
+      // Kept back to see whether the idea transfers, so it can't be a question the student has already met in other clothes.
+      of("later", 1, mine.filter((q) => reserves.has(q.item.ref)), [...check, ...practice]),
       { key: "cards", state: cardCount ? "ready" : "missing", have: cardCount, need: 1, written: cardCount, items: [] },
     ];
+    const needed = parts.filter((p) => REQUIRED.includes(p.key));
+    const written = needed.every((p) => p.state !== "missing");
+    const reviewed = needed.every((p) => p.state === "ready");
+    const open =
+      (section ? (reports.get(`section/${topicId}/${section.id}`) ?? 0) : 0) +
+      mine.reduce((n, q) => n + (reports.get(`question/${topicId}/${q.item.ref}`) ?? 0), 0);
+
+    // Everything students would get for this point, not only the items that were counted.
+    const served = [...(notes ? [notes] : []), ...mine.map((q) => q.item)].filter((item) => liveRevision(item) !== null && !isHidden(item));
+    const selfOnly = served.filter((item) => !independentlyReviewed(item)).map((item) => item.ref);
+    const changing = [...(notes ? [notes] : []), ...mine.map((q) => q.item)].filter(hasPendingEdit).map((item) => item.ref);
+    const blockers = [
+      ...needed.filter((p) => p.state !== "ready").map((p) => `${PART_NAMES[p.key]}: ${p.why ?? STATE_WORDS[p.state]}`),
+      ...(selfOnly.length ? [`Approved only by whoever wrote it: ${selfOnly.join(", ")}. Someone else has to check each one.`] : []),
+      ...(changing.length ? [`A change is being written or is waiting for a decision: ${changing.join(", ")}.`] : []),
+      ...(open ? [`${open} open ${open === 1 ? "report" : "reports"} from students.`] : []),
+    ];
+    const pilotReady = reviewed && blockers.length === 0;
     return {
       id: point.id,
       summary: point.summary,
       section: section?.id ?? null,
       sectionTitle: section?.title ?? "",
       parts,
-      reports:
-        (section ? (reports.get(`section/${topicId}/${section.id}`) ?? 0) : 0) +
-        mine.reduce((n, q) => n + (reports.get(`question/${topicId}/${q.item.ref}`) ?? 0), 0),
-      ready: parts.every((p) => !REQUIRED.includes(p.key) || p.state === "ready"),
+      reports: open,
+      written,
+      reviewed,
+      pilotReady,
+      level: pilotReady ? "pilot" : reviewed ? "reviewed" : written ? "written" : "missing",
+      blockers,
     };
   });
+}
+
+const STATE_WORDS: Record<PartState, string> = {
+  ready: "ready",
+  waiting: "written, not approved",
+  outdated: "its notes changed after it was approved",
+  hidden: "hidden from students",
+  repeated: "the same thing is already counted elsewhere",
+  missing: "missing",
+};
+
+export const LEVEL_LABELS: Record<Level, string> = {
+  missing: "Not all written",
+  written: "Written, not reviewed",
+  reviewed: "Reviewed, not ready for a pilot",
+  pilot: "Ready for a pilot",
+};
+
+/** How many points have reached each level. Each level includes the ones above it. */
+export function coverageTotals(points: readonly PointCoverage[]) {
+  return {
+    total: points.length,
+    written: points.filter((p) => p.written).length,
+    reviewed: points.filter((p) => p.reviewed).length,
+    pilotReady: points.filter((p) => p.pilotReady).length,
+  };
 }
 
 export const COVERAGE_FILTERS = {
   all: "All",
   missing: "Missing",
+  repeated: "Counted twice",
   waiting: "Waiting for review",
   outdated: "Out of date",
   reported: "Reported",
+  unready: "Reviewed, not pilot ready",
 } as const;
 export type CoverageFilter = keyof typeof COVERAGE_FILTERS;
 
@@ -137,6 +319,7 @@ export function inFilter(point: PointCoverage, filter: CoverageFilter): boolean 
   if (filter === "all") return true;
   if (filter === "reported") return point.reports > 0;
   const states = point.parts.filter((p) => REQUIRED.includes(p.key)).map((p) => p.state);
+  if (filter === "unready") return point.reviewed && !point.pilotReady;
   if (filter === "outdated") return states.includes("outdated") || states.includes("hidden");
   return states.includes(filter);
 }

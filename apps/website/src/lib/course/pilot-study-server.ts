@@ -39,7 +39,8 @@ export async function courseReadiness(entry: CourseEntry, items?: readonly Item[
     .filter((t) => t.points.length > 0)
     .flatMap((t) => pointCoverage(entry, questionBanks(course).find((b) => b.topicId === t.id), all, t.id, { reports }));
   return {
-    coverage: { ready: points.filter((p) => p.ready).length, total: points.length },
+    // Approved is not enough to grow: each part must have been checked by someone who didn't write it.
+    coverage: { ready: points.filter((p) => p.pilotReady).length, total: points.length },
     openReports: [...reports.values()].reduce((a, b) => a + b, 0),
   };
 }

@@ -1,4 +1,4 @@
-import { ITEM_KINDS } from "@/lib/course/content/types";
+import { ITEM_KINDS, NOTE_KINDS } from "@/lib/course/content/types";
 import mongoose from "mongoose";
 
 // One lesson section or question with its revisions, approvals and history in
@@ -44,6 +44,17 @@ const courseItemSchema = new mongoose.Schema(
       previous: Number,
       seconds: Number,
       own: Boolean,
+    }),
+    /** Reviewers' notes about one exact revision. Absent on items saved before they existed. */
+    notes: list({
+      revision: { type: Number, required: true },
+      kind: { type: String, enum: NOTE_KINDS, required: true },
+      about: String,
+      aboutRevision: Number,
+      note: { type: String, default: "" },
+      by: person,
+      at: { type: Date, required: true },
+      seconds: Number,
     }),
   },
   { versionKey: false, minimize: false, autoCreate: false, autoIndex: false },

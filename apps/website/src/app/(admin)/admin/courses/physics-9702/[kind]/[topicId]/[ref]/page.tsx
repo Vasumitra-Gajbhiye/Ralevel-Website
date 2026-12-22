@@ -1,8 +1,9 @@
 import { QuestionView, SectionView } from "@/components/course/staff/BodyView";
-import { DecideBar, HideButton, RestoreButton, ShowButton, type Target } from "@/components/course/staff/Decide";
+import { ConfirmButton, DecideBar, HideButton, ReasonButton, RestoreButton, ShowButton, type Target } from "@/components/course/staff/Decide";
 import Diff from "@/components/course/staff/Diff";
 import PhonePreview from "@/components/course/staff/PhonePreview";
 import { Pill, StatusPill, card, onDay, plural, primary, secondary } from "@/components/course/staff/ui";
+import { pointCoverage } from "@/lib/course/content/coverage";
 import { checkBody, checkContext, glossarySlugs } from "@/lib/course/content/staff";
 import { fieldName } from "@/lib/course/content/findings";
 import { guardSection } from "@/lib/admin-access/page-guard";
@@ -12,12 +13,15 @@ import { getItem, listItems } from "@/lib/course/content/store";
 import {
   REASONS,
   hiddenUpTo,
+  independentlyReviewed,
   isHidden,
   latestRevision,
   liveRevision,
+  reviewersOf,
   revisionOf,
   shownRevision,
   statusOf,
+  writerOf,
   type Item,
   type ItemEvent,
   type QuestionBody,
@@ -106,6 +110,12 @@ export default async function ItemPage({ params, searchParams }: Props) {
   const target: Target = { course, kind, topicId, ref, version: item.version };
   const lastRequest = status === "sent_back" || status === "draft" ? item.history.findLast((h) => h.type === "changes_requested") : undefined;
   const mixUps = Object.fromEntries((bank?.misconceptions ?? []).map((m) => [m.id, m.label]));
+  // What stops this item counting towards a syllabus point, as the coverage page works it out.
+  const parts = pointCoverage(entry, bank, items, topicId).flatMap((p) => p.parts);
+  const repeats =
+    kind === "question"
+      ? [...new Set(parts.flatMap((p) => p.items.flatMap((i) => (i.repeats && i.ref === ref ? [i.repeats.of] : i.repeats?.of === ref ? [i.ref] : []))))].map((about) => ({ about, label: about }))
+      : [...new Set(parts.flatMap((p) => (p.state === "repeated" && p.name && p.items[0]?.ref === ref ? [p.name] : [])))].map((about) => ({ about, label: about.replace(/^quick-(\d+)$/, "quick statement $1") }));
 
   return (
     <Shell
@@ -220,6 +230,18 @@ export default async function ItemPage({ params, searchParams }: Props) {
             {current.source && <p>Source given: {current.source}</p>}
           </section>
           <Evidence findings={findings} current={current} />
+          {live !== null && live === revision && !hidden && (
+            <Checked item={item} revision={revision}>
+              {actor.canReview && writerOf(item, revision) !== actor.userId && (
+                <div className="flex flex-col items-start">
+                  {!reviewersOf(item, revision).includes(actor.userId) && <ConfirmButton target={target} revision={revision} />}
+                  {repeats.map(({ about, label }) => (
+                    <ReasonButton key={about} target={target} revision={revision} noteKind={kind === "question" ? "distinct" : "shared"} about={about} label={label} />
+                  ))}
+                </div>
+              )}
+            </Checked>
+          )}
         </aside>
       </div>
       {deciding &&
@@ -320,7 +342,40 @@ function Evidence({ findings, current }: { findings: ReturnType<typeof checkBody
   );
 }
 
+/** Who has checked exactly what students get, and whether any of them didn't write it. */
+function Checked({ item, revision, children }: { item: Item; revision: number; children?: ReactNode }) {
+  const independent = independentlyReviewed(item);
+  const writer = writerOf(item, revision);
+  const names = new Map<string, string>();
+  for (const a of item.approvals) names.set(a.by.userId, a.by.name);
+  for (const n of item.notes ?? []) names.set(n.by.userId, n.by.name);
+  const others = reviewersOf(item, revision).filter((id) => id !== writer).map((id) => names.get(id) ?? id);
+  const reasons = (item.notes ?? []).filter((n) => n.revision === revision && n.kind !== "independent");
+  return (
+    <section className="space-y-2 text-sm leading-relaxed text-slate-700">
+      <h2 className="font-semibold text-slate-900">Who has checked version {revision}</h2>
+      {independent ? (
+        <p>Checked by {others.join(" and ")}, who didn’t write it.</p>
+      ) : (
+        <p className="rounded-xl bg-amber-50 px-4 py-3 text-amber-950">
+          Only the person who wrote it has approved it. It can’t count as ready for a pilot until someone else checks it.
+        </p>
+      )}
+      {reasons.map((n) => (
+        <p key={`${n.kind}${n.about}${n.by.userId}`} className="text-slate-600">
+          {n.by.name}, on {n.kind === "distinct" ? `why it differs from ${n.about}` : `why ${n.about} teaches more than one point`}: {n.note}
+        </p>
+      ))}
+      <p className="text-slate-500">This shows two different people were involved. It can’t show that either is a Physics teacher.</p>
+      {children}
+    </section>
+  );
+}
+
+const NOTED: Record<string, string> = { independent: "recorded their own check of", distinct: "said why another question differs from", shared: "said why a block teaches two points in" };
+
 const SAID: Record<ItemEvent["type"], (event: ItemEvent) => string> = {
+  noted: (e) => `${NOTED[e.note?.split(":")[0] ?? ""] ?? "added a note to"} version ${e.revision}`,
   drafted: () => "started a new version",
   discarded: () => "threw away a draft",
   submitted: (e) => `sent version ${e.revision} for review`,

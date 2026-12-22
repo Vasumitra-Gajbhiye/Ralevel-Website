@@ -59,7 +59,32 @@ export type Revision = {
   blind?: BlindSolution;
 };
 
+/**
+ * A reviewer's signed note about one exact revision. It stops counting the
+ * moment students get a different revision, so it can never vouch for text the
+ * reviewer didn't read.
+ *
+ * independent: someone who didn't write the revision checked it themselves.
+ * distinct: this question is a different question from `about`, not the same one with new numbers.
+ * shared: the lesson block `about` really does teach more than one syllabus point.
+ */
+export const NOTE_KINDS = ["independent", "distinct", "shared"] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+export type ReviewNote = {
+  revision: number;
+  kind: NoteKind;
+  /** distinct: the other question's ID. shared: the block's ID. */
+  about?: string;
+  /** distinct: the other question's revision when this was written. */
+  aboutRevision?: number;
+  note: string;
+  by: Person;
+  at: Date;
+  seconds?: number;
+};
+
 export type EventType =
+  | "noted"
   | "drafted"
   | "discarded"
   | "submitted"
@@ -107,6 +132,8 @@ export type Item = {
   /** Taking out a revision takes out the ones before it too. */
   hidden: { revision: number; reason: string; by: Person; at: Date }[];
   history: ItemEvent[];
+  /** Absent on items saved before notes existed. */
+  notes?: ReviewNote[];
 };
 
 export type Status = "hidden" | "sent_back" | "waiting" | "draft" | "approved";
@@ -127,6 +154,46 @@ export function isHidden(item: Pick<Item, "hidden" | "approvals" | "revisions">)
   const shown = shownRevision(item);
   return shown !== null && hiddenUpTo(item) >= shown;
 }
+
+/**
+ * Who wrote the words of a revision. A restored revision repeats an earlier
+ * one, so its writer is whoever wrote that, not whoever pressed Restore.
+ */
+export function writerOf(item: Pick<Item, "revisions">, revision: number): string | null {
+  const found = revisionOf(item, revision);
+  if (!found) return null;
+  return found.restores && found.restores !== revision ? (writerOf(item, found.restores) ?? found.by.userId) : found.by.userId;
+}
+
+/** Everyone who has approved or independently checked exactly this text. */
+export function reviewersOf(item: Pick<Item, "revisions" | "approvals" | "notes">, revision: number): string[] {
+  const found = revisionOf(item, revision);
+  if (!found) return [];
+  const own = [
+    ...item.approvals.filter((a) => a.revision === revision).map((a) => a.by.userId),
+    ...(item.notes ?? []).filter((n) => n.kind === "independent" && n.revision === revision).map((n) => n.by.userId),
+  ];
+  const earlier = found.restores && found.restores !== revision ? reviewersOf(item, found.restores) : [];
+  return [...new Set([...own, ...earlier])];
+}
+
+/**
+ * Whether what students get has been checked by someone who didn't write it.
+ * It says nothing about that person's qualification: no code can.
+ */
+export function independentlyReviewed(item: Pick<Item, "revisions" | "approvals" | "notes">): boolean {
+  const live = liveRevision(item);
+  if (live === null) return false;
+  const writer = writerOf(item, live);
+  return reviewersOf(item, live).some((id) => id !== writer);
+}
+
+/** A reviewer's notes that still apply: the ones about the revision students get now. */
+export const liveNotes = (item: Pick<Item, "approvals" | "notes">, kind: NoteKind): ReviewNote[] =>
+  (item.notes ?? []).filter((n) => n.kind === kind && n.revision === liveRevision(item));
+
+/** Someone has started changing it, or a change is waiting for a decision. */
+export const hasPendingEdit = (item: Pick<Item, "draft" | "review">) => !!item.draft || item.review !== null;
 
 /** The one thing staff most need to know about an item. */
 export function statusOf(item: Item): Status {
