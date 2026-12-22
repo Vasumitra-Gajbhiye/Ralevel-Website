@@ -32,16 +32,22 @@ export function toRow(r: Stored): ReportRow {
 }
 
 /** Which reports these words name: full IDs, or the eight-character reference the sender was shown. */
-export function matchReports(rows: readonly { id: string }[], wanted: readonly string[]): { ids: string[]; unknown: string[]; ambiguous: string[] } {
-  const out = { ids: [] as string[], unknown: [] as string[], ambiguous: [] as string[] };
+/**
+ * `absent` are full IDs that no stored report has: the report never arrived, or is already gone. They are
+ * not an error, because the browser lists the ID of a report it could not confirm as sent.
+ */
+export function matchReports(rows: readonly { id: string }[], wanted: readonly string[]): { ids: string[]; absent: string[]; unknown: string[]; ambiguous: string[] } {
+  const out = { ids: [] as string[], absent: [] as string[], unknown: [] as string[], ambiguous: [] as string[] };
   for (const raw of wanted) {
     const word = raw.trim().toLowerCase();
     const hits = UUID.test(word) ? rows.filter((r) => r.id === word) : REFERENCE.test(word) ? rows.filter((r) => r.id.startsWith(word)) : [];
     if (hits.length === 1) out.ids.push(hits[0].id);
     else if (hits.length > 1) out.ambiguous.push(raw);
+    else if (UUID.test(word)) out.absent.push(word);
     else out.unknown.push(raw);
   }
   out.ids = [...new Set(out.ids)];
+  out.absent = [...new Set(out.absent)];
   return out;
 }
 
@@ -52,7 +58,7 @@ export async function listReports(target: RehearsalTarget): Promise<ReportRow[]>
   return rows.map(toRow);
 }
 
-export type Removed = { asked: number; removed: number; left: number; unknown: string[]; ambiguous: string[] };
+export type Removed = { asked: number; removed: number; left: number; absent: string[]; unknown: string[]; ambiguous: string[] };
 
 /**
  * Deletes the named reports, or all of them, and reads the database back.
@@ -63,15 +69,20 @@ export async function removeReports(target: RehearsalTarget, which: { all: true 
   const rows = await listReports(target);
   const { default: LessonReport } = await import("@/models/lessonReport");
   const { default: ReportWithdrawal } = await import("@/models/reportWithdrawal");
-  const match = "all" in which ? { ids: rows.map((r) => r.id), unknown: [], ambiguous: [] } : matchReports(rows, which.wanted);
+  const match = "all" in which ? { ids: rows.map((r) => r.id), absent: [], unknown: [], ambiguous: [] } : matchReports(rows, which.wanted);
   // Nothing is removed on a request that is partly unclear: the person asking checks the list first.
-  if (match.unknown.length || match.ambiguous.length) return { asked: match.ids.length, removed: 0, left: rows.length, unknown: match.unknown, ambiguous: match.ambiguous };
-  if (match.ids.length) {
+  if (match.unknown.length || match.ambiguous.length) return { asked: match.ids.length, removed: 0, left: rows.length, absent: match.absent, unknown: match.unknown, ambiguous: match.ambiguous };
+  // An ID with no report is marked as withdrawn all the same: the report may still be on its way.
+  const marked = [...match.ids, ...match.absent];
+  if (marked.length) {
     const at = new Date();
-    await ReportWithdrawal.bulkWrite(match.ids.map((publicId) => ({ updateOne: { filter: { publicId }, update: { $set: { at } }, upsert: true } })));
+    await ReportWithdrawal.bulkWrite(marked.map((publicId) => ({ updateOne: { filter: { publicId }, update: { $set: { at } }, upsert: true } })));
   }
   const { deletedCount } = match.ids.length ? await LessonReport.deleteMany({ publicId: { $in: match.ids } }) : { deletedCount: 0 };
-  return { asked: match.ids.length, removed: deletedCount, left: await LessonReport.countDocuments({}), unknown: [], ambiguous: [] };
+  // A report that arrived after its withdrawal and was not cleared then (the site stopped part way) goes now.
+  const withdrawn = (await ReportWithdrawal.find({}).select("publicId").lean<{ publicId: string }[]>()).map((w) => w.publicId);
+  if (withdrawn.length) await LessonReport.deleteMany({ publicId: { $in: withdrawn } });
+  return { asked: match.ids.length, removed: deletedCount, left: await LessonReport.countDocuments({}), absent: match.absent, unknown: [], ambiguous: [] };
 }
 
 export function printReports(rows: readonly ReportRow[]): void {

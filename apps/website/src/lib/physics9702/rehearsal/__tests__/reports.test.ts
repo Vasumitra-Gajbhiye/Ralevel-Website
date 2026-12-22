@@ -20,9 +20,12 @@ describe("the operator's list of reports", () => {
 
   it("finds a report by its full ID or its reference, and refuses a reference that fits two", () => {
     const rows = [{ id: A }, { id: B }, { id: C }];
-    expect(matchReports(rows, ["9f9f9f9f", A.toUpperCase()])).toEqual({ ids: [C, A], unknown: [], ambiguous: [] });
-    expect(matchReports(rows, ["1a2b3c4d"])).toEqual({ ids: [], unknown: [], ambiguous: ["1a2b3c4d"] });
-    expect(matchReports(rows, ["deadbeef", "9f9f", "", "ABCD-2345"])).toEqual({ ids: [], unknown: ["deadbeef", "9f9f", "", "ABCD-2345"], ambiguous: [] });
+    expect(matchReports(rows, ["9f9f9f9f", A.toUpperCase()])).toEqual({ ids: [C, A], absent: [], unknown: [], ambiguous: [] });
+    expect(matchReports(rows, ["1a2b3c4d"])).toEqual({ ids: [], absent: [], unknown: [], ambiguous: ["1a2b3c4d"] });
+    expect(matchReports(rows, ["deadbeef", "9f9f", "", "ABCD-2345"])).toEqual({ ids: [], absent: [], unknown: ["deadbeef", "9f9f", "", "ABCD-2345"], ambiguous: [] });
     expect(matchReports(rows, [C, "9f9f9f9f"]).ids).toEqual([C]);
+    // A full ID with no report is not an error: the browser lists a report it could not confirm as sent, and the others still go.
+    const never = "0c0c0c0c-0000-4000-8000-000000000009";
+    expect(matchReports(rows, [C, never.toUpperCase(), never])).toEqual({ ids: [C], absent: [never], unknown: [], ambiguous: [] });
   });
 });

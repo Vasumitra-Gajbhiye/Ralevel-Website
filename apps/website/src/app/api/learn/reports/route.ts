@@ -85,10 +85,24 @@ export async function POST(req: Request) {
   }
   // A withdrawal that landed while this was being written wins, whichever came first.
   if (await ReportWithdrawal.exists({ publicId })) {
-    await LessonReport.deleteMany({ publicId });
+    // The sender has already been told it is gone and has dropped its receipt, so this must not be left behind.
+    for (let tries = 0; tries < 3; tries++) {
+      await LessonReport.deleteMany({ publicId }).catch(() => null);
+      if (!(await LessonReport.exists({ publicId }).catch(() => true))) break;
+    }
     return withdrawn();
   }
   return NextResponse.json({ id: publicId }, { status: 201 });
+}
+
+/**
+ * Deletes any report that is marked withdrawn and is still stored. That can only be one that arrived
+ * after its withdrawal and was not cleared then, because the site stopped part way. Every withdrawal
+ * and the operator's command run this, so such a report does not outlast the next of either.
+ */
+async function sweepWithdrawn() {
+  const marks = await ReportWithdrawal.find({}).select("publicId").limit(5000).lean<{ publicId: string }[]>();
+  if (marks.length) await LessonReport.deleteMany({ publicId: { $in: marks.map((m) => m.publicId) } });
 }
 
 /** Longer than any request can be on its way. */
@@ -127,6 +141,7 @@ export async function DELETE(req: Request) {
   const at = new Date();
   await ReportWithdrawal.bulkWrite(ids.map((publicId) => ({ updateOne: { filter: { publicId }, update: { $set: { at } }, upsert: true } })));
   const { deletedCount } = await LessonReport.deleteMany({ publicId: { $in: ids } });
+  await sweepWithdrawn().catch(() => null);
   const left = new Set((await LessonReport.find({ publicId: { $in: ids } }).select("publicId").lean<{ publicId: string }[]>()).map((r) => r.publicId));
   await ReportWithdrawal.deleteMany({ at: { $lt: new Date(at.getTime() - KEEP_WITHDRAWALS_MS) } }).catch(() => null);
 

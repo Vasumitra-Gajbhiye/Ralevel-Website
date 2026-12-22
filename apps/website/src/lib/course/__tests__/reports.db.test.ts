@@ -219,6 +219,18 @@ describe.skipIf(!enabled)("lesson report route (test database)", () => {
       expect(await count()).toBe(0);
     });
 
+    // Found by the second review's critical read: the state left if the site stops between storing a late report and clearing it.
+    it("clears a withdrawn report that was left stored, at the next withdrawal of anything", async () => {
+      const stray = crypto.randomUUID();
+      const other = crypto.randomUUID();
+      expect(await post({ id: other })).toMatchObject({ status: 201 });
+      await db.collection("reportwithdrawals").insertOne({ publicId: stray, at: new Date() });
+      await db.collection("lessonreports").insertOne({ publicId: stray, section: "motion-graphs", category: "typo", note: "left behind", status: "open" });
+      expect(await count()).toBe(2);
+      expect(await del({ id: crypto.randomUUID() })).toEqual({ ok: true, removed: 0, gone: true });
+      expect((await db.collection("lessonreports").find({}).toArray()).map((r) => r.publicId)).toEqual([other]);
+    });
+
     it("withdraws many at once, names each one that is gone, and is the same when asked twice", async () => {
       const mine = Array.from({ length: 60 }, () => crypto.randomUUID());
       const theirs = crypto.randomUUID();

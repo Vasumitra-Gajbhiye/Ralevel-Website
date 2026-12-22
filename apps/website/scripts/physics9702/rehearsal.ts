@@ -78,6 +78,7 @@ async function main() {
       process.exitCode = 1;
       return;
     }
+    if (done.absent.length) console.log(`Not in the database, and marked so that a late copy is refused: ${done.absent.join(", ")}.`);
     console.log(`Removed ${done.removed} of ${done.asked} asked for. ${done.left} ${done.left === 1 ? "report is" : "reports are"} left in ${target.db}, read back after the delete.`);
     if (done.removed !== done.asked) process.exitCode = 1;
     return;
