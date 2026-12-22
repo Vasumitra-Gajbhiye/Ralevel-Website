@@ -141,6 +141,12 @@ export type PointEvidence = {
   example: string;
   /** Words that the one quick revision statement for this point must contain. */
   quick: readonly string[];
+  /**
+   * The block that asks the student to write or sketch before anything is
+   * shown. Named only for a point whose command word asks them to produce
+   * something (derive, describe, represent), which choosing can't show.
+   */
+  write?: string;
 };
 
 export type EditionAssociations = {

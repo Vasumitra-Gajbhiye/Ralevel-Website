@@ -11,6 +11,7 @@ import { coverageTotals, pointCoverage } from "@/lib/course/content/coverage";
 import { seedItems } from "@/lib/course/content/seeds";
 import type { Item } from "@/lib/course/content/types";
 import { addNote, approve, submit, type Actor } from "@/lib/course/content/workflow";
+import { firstDrafts } from "@/lib/course/content/__tests__/helpers";
 import { questionBanks } from "@/lib/course/questions";
 import { findEntry } from "@/lib/course/registry";
 import CoveragePoints from "../CoveragePoints";
@@ -22,28 +23,45 @@ const carl: Actor = { userId: "carl", name: "Carl", canReview: true, origin: "pe
 const at = (m: number) => new Date(Date.UTC(2026, 11, 22, 10, m));
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 const seeds = seedItems(KEY);
-const approved = seeds.map((i) => approve(i, ann, { revision: i.revisions.at(-1)!.revision }, at(0)));
-const cover = (items: readonly Item[]) => pointCoverage(findEntry(KEY)!, questionBanks(KEY)[0], items, "2.1");
-const list = (items: readonly Item[]) => text(renderToStaticMarkup(createElement(CoveragePoints, { points: cover(items), topicId: "2.1" })));
+const approve1 = (items: readonly Item[]) => items.map((i) => approve(i, ann, { revision: i.revisions.at(-1)!.revision }, at(0)));
+const approved = approve1(seeds);
+const cover = (items: readonly Item[], bank = questionBanks(KEY)[0]) => pointCoverage(findEntry(KEY)!, bank, items, "2.1");
+const list = (items: readonly Item[], bank = questionBanks(KEY)[0]) => text(renderToStaticMarkup(createElement(CoveragePoints, { points: cover(items, bank), topicId: "2.1" })));
+/** What the Phase 7 audit read, before revision 2. */
+const first = firstDrafts(KEY);
 
 describe("the coverage list", () => {
-  it("calls the first drafts written, never reviewed or ready", () => {
+  it("calls the first drafts written or not all written, never reviewed or ready", () => {
+    const html = list(first.items, first.bank);
+    expect(html).not.toContain("Ready for a pilot");
+    expect(html).not.toContain("Reviewed, not ready for a pilot");
+    expect(html.match(/Written, not reviewed/g)).toHaveLength(6);
+    expect(html.match(/Not all written/g)).toHaveLength(3);
+    expect(coverageTotals(cover(first.items, first.bank))).toEqual({ total: 9, written: 6, reviewed: 0, pilotReady: 0 });
+  });
+
+  it("calls revision 2 written, and still never reviewed or ready", () => {
     const html = list(seeds);
     expect(html).not.toContain("Ready for a pilot");
     expect(html).not.toContain("Reviewed, not ready for a pilot");
-    expect(html.match(/Written, not reviewed/g)).toHaveLength(8);
-    expect(html.match(/Not all written/g)).toHaveLength(1);
-    expect(coverageTotals(cover(seeds))).toEqual({ total: 9, written: 8, reviewed: 0, pilotReady: 0 });
+    expect(html.match(/Written, not reviewed/g)).toHaveLength(9);
+    expect(html).toContain("Task to write first");
+    expect(coverageTotals(cover(seeds))).toEqual({ total: 9, written: 9, reviewed: 0, pilotReady: 0 });
   });
 
   it("names the statement counted for a point, and says what is counted twice and what to do", () => {
-    const html = list(approved);
+    const html = list(approve1(first.items), first.bank);
     expect(html).toContain("Quick revision statement");
     expect(html).toContain("Counted: “Area below the time axis is negative displacement");
     expect(html).toContain("p21-drone looks like p21-robot.");
     expect(html).toContain("have a reviewer who wrote neither record why they differ");
     expect(html).toContain("Already counted for 2.1.3.");
-    expect(html.match(/Ready for a pilot/g)).toHaveLength(6);
+    expect(html.match(/Ready for a pilot/g)).toHaveLength(4);
+    // Revision 2 leaves only the shared example.
+    const now = list(approved);
+    expect(now).not.toContain("looks like");
+    expect(now).toContain("Already counted for 2.1.3.");
+    expect(now.match(/Ready for a pilot/g)).toHaveLength(8);
   });
 
   it("lists what stands between reviewed and a pilot", () => {

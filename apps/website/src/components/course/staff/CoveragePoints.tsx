@@ -95,7 +95,7 @@ function PartRow({ part, topicId }: { part: Part; topicId: string }) {
             </span>
           </Link>
         ))}
-        {part.state === "missing" && part.key !== "cards" && part.key !== "notes" && part.key !== "example" && part.key !== "quick" && (
+        {part.state === "missing" && part.key !== "cards" && part.key !== "notes" && part.key !== "example" && part.key !== "quick" && part.key !== "write" && (
           <Link href={newQuestionHref(topicId)} className="inline-flex min-h-11 items-center font-medium text-sky-700 hover:underline">
             Write one
           </Link>

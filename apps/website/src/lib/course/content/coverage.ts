@@ -33,7 +33,7 @@ import {
  * same thing already counted somewhere else.
  */
 export type PartState = "ready" | "waiting" | "outdated" | "hidden" | "repeated" | "missing";
-export type PartKey = "notes" | "example" | "quick" | "check" | "practice" | "later" | "cards";
+export type PartKey = "notes" | "example" | "quick" | "write" | "check" | "practice" | "later" | "cards";
 
 export type PartItem = {
   kind: Item["kind"];
@@ -82,13 +82,15 @@ export type PointCoverage = {
   blockers: string[];
 };
 
-const REQUIRED: PartKey[] = ["notes", "example", "quick", "check", "practice", "later"];
+/** `write` is listed only for a point the edition names one for, and is needed whenever it is listed. */
+const REQUIRED: PartKey[] = ["notes", "example", "quick", "write", "check", "practice", "later"];
 const WORST: PartState[] = ["hidden", "outdated", "repeated", "missing", "waiting", "ready"];
 
 export const PART_NAMES: Record<PartKey, string> = {
   notes: "Explanation",
   example: "Worked or visual example",
   quick: "Quick revision statement",
+  write: "Task to write first",
   check: "Question in the lesson",
   practice: "Practice questions",
   later: "Question kept for a later day",
@@ -161,6 +163,7 @@ export function pointCoverage(
     const explains = !named || !!body?.blocks.some((b) => b.id === named.explain);
     const shows = !!body?.blocks.some((b) => TEACHES_BY_SHOWING.has(b.kind) && (!named || b.id === named.example));
     const statement = body ? quickStatement(body.quick.points, named?.quick) : -1;
+    const writes = !!named?.write && !!body?.blocks.some((b) => b.id === named.write && b.kind === "steps" && !!b.write);
     const mine = questions.filter((q) => q.body.points[0] === point.id);
     const noteItems: PartItem[] = section ? [{ kind: "section", ref: section.id, state: notesState }] : [];
 
@@ -238,6 +241,7 @@ export function pointCoverage(
       fromNotes("notes", explains && notesState !== "missing", named?.explain),
       fromNotes("example", shows && notesState !== "missing", named?.example),
       fromNotes("quick", statement >= 0, statement >= 0 ? quickRef(statement) : undefined, statement >= 0 ? { text: body!.quick.points[statement] } : {}),
+      ...(named?.write ? [fromNotes("write", writes && notesState !== "missing", named.write)] : []),
       of("check", 1, check),
       of("practice", 2, practice),
       // Kept back to see whether the idea transfers, so it can't be a question the student has already met in other clothes.

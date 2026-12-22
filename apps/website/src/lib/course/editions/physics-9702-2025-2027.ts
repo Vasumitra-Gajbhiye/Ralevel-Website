@@ -391,13 +391,13 @@ export const PHYSICS_9702_2025_2027_ASSOCIATIONS: EditionAssociations = {
       evidence: {
         "2.1.1": { section: "quantities", explain: "distance-and-displacement", example: "average-velocity", quick: ["displacement", "change in position"] },
         // No quick statement says how to draw a motion as a graph yet, so this one is reported as missing.
-        "2.1.2": { section: "motion-graphs", explain: "reading-velocity-graphs", example: "three-graphs", quick: ["sketch"] },
+        "2.1.2": { section: "motion-graphs", explain: "reading-velocity-graphs", example: "three-graphs", quick: ["sketch"], write: "sketch-a-motion" },
         "2.1.3": { section: "motion-graphs", explain: "area-with-signs", example: "starting-backwards", quick: ["area below", "negative displacement"] },
         "2.1.4": { section: "motion-graphs", explain: "tangents", example: "secant-tangent", quick: ["displacement–time", "gradient is velocity"] },
         "2.1.5": { section: "motion-graphs", explain: "gradient-and-area", example: "starting-backwards", quick: ["velocity–time", "gradient is acceleration"] },
-        "2.1.6": { section: "equations", explain: "deriving-the-equations", example: "area-split", quick: ["to derive them"] },
+        "2.1.6": { section: "equations", explain: "deriving-the-equations", example: "area-split", quick: ["to derive them"], write: "deriving-the-equations" },
         "2.1.7": { section: "equations", explain: "choosing-an-equation", example: "converting-units", quick: ["condition", "constant acceleration"] },
-        "2.1.8": { section: "free-fall", explain: "finding-g", example: "sample-readings", quick: ["measuring", "plot"] },
+        "2.1.8": { section: "free-fall", explain: "finding-g", example: "sample-readings", quick: ["measuring", "plot"], write: "finding-g" },
         "2.1.9": { section: "projectiles", explain: "separate-directions", example: "off-the-table", quick: ["horizontal and vertical", "share only the time"] },
       },
     },

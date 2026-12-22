@@ -7,7 +7,7 @@ import { coverageTotals, inFilter, pointCoverage, quickStatement, reviewTime } f
 import { seedItems } from "../seeds";
 import type { Item, SectionBody } from "../types";
 import { addNote, approve, hideItem, saveDraft, submit, type Actor } from "../workflow";
-import { at, reviewer, writer } from "./helpers";
+import { at, firstDrafts as firstDraftsOf, reviewer, writer } from "./helpers";
 
 const KEY = "cambridge/physics/9702/2025-2027" as const;
 const entry = findEntry(KEY)!;
@@ -15,6 +15,17 @@ const bank = questionBanks(KEY)[0];
 const cover = (items: readonly Item[], more = {}) => pointCoverage(entry, bank, items, "2.1", more);
 const approveAll = (items: readonly Item[], when = at(0)) => items.map((i) => approve(i, reviewer, { revision: i.revisions.at(-1)!.revision, seconds: 60 }, when));
 const seeds = seedItems(KEY);
+
+// What the Phase 7 audit read. Revision 2 was written because of what these checks found in it.
+const { items: firstDrafts, bank: firstBank } = firstDraftsOf(KEY);
+const coverFirst = (items: readonly Item[], more = {}) => pointCoverage(entry, firstBank, items, "2.1", more);
+const gapsIn = (points: ReturnType<typeof cover>) =>
+  Object.fromEntries(
+    points.flatMap((p) => {
+      const short = p.parts.filter((part) => part.key !== "cards" && part.state !== "ready").map((part) => `${part.key}: ${part.state}`);
+      return short.length ? [[p.id, short]] : [];
+    }),
+  );
 
 describe("pointCoverage", () => {
   it("calls nothing reviewed before a person has approved it", () => {
@@ -36,23 +47,29 @@ describe("pointCoverage", () => {
   });
 
   // What the first drafts really lack, found by these checks and not by reading.
-  it("finds three gaps in the first drafts of 2.1, and nothing else", () => {
-    const gaps = Object.fromEntries(
-      cover(approveAll(seeds)).flatMap((p) => {
-        const short = p.parts.filter((part) => part.key !== "cards" && part.state !== "ready").map((part) => `${part.key}: ${part.state}`);
-        return short.length ? [[p.id, short]] : [];
-      }),
-    );
-    expect(gaps).toEqual({
-      // No quick revision statement says how to draw a motion as a graph.
-      "2.1.2": ["quick: missing"],
+  it("finds the gaps in the first drafts of 2.1, and nothing else", () => {
+    const points = coverFirst(approveAll(firstDrafts));
+    expect(gapsIn(points)).toEqual({
+      // No quick revision statement says how to draw a motion as a graph, and nothing asks for a sketch.
+      "2.1.2": ["quick: missing", "write: missing"],
       // The question kept back is the lesson's own question with the graph turned over.
       "2.1.3": ["later: repeated"],
       // One worked example is named for two points.
       "2.1.5": ["example: repeated"],
+      // "Derive" and "describe" could be passed by choosing an answer (audit A09).
+      "2.1.6": ["write: missing"],
+      "2.1.8": ["write: missing"],
     });
-    const totals = coverageTotals(cover(approveAll(seeds)));
-    expect(totals).toEqual({ total: 9, written: 8, reviewed: 6, pilotReady: 6 });
+    expect(coverageTotals(points)).toEqual({ total: 9, written: 6, reviewed: 4, pilotReady: 4 });
+  });
+
+  it("has one gap left in revision 2, which is for a reviewer to settle", () => {
+    const points = cover(approveAll(seeds));
+    // One worked example still stands for two points. A reviewer records why, or a second example is written.
+    expect(gapsIn(points)).toEqual({ "2.1.5": ["example: repeated"] });
+    expect(coverageTotals(points)).toEqual({ total: 9, written: 9, reviewed: 8, pilotReady: 8 });
+    // Written is not reviewed: with nothing approved, as the drafts are now, no point is.
+    expect(coverageTotals(cover(seeds))).toEqual({ total: 9, written: 9, reviewed: 0, pilotReady: 0 });
   });
 
   it("counts a lesson question only for the point it is about", () => {
@@ -105,16 +122,21 @@ describe("pointCoverage", () => {
 describe("what stops a point being ready for a pilot", () => {
   const carl: Actor = { userId: "carl", name: "Carl", canReview: true, origin: "person" };
   const approved = approveAll(seeds);
-  const point = (items: readonly Item[], id: string, more = {}) => cover(items, more).find((p) => p.id === id)!;
-  const part = (items: readonly Item[], id: string, key: string) => point(items, id).parts.find((p) => p.key === key)!;
+  const first = approveAll(firstDrafts);
+  const point = (items: readonly Item[], id: string, more = {}, run = cover) => run(items, more).find((p) => p.id === id)!;
+  const part = (items: readonly Item[], id: string, key: string, run = cover) => point(items, id, {}, run).parts.find((p) => p.key === key)!;
+  const latest = (item: Item) => item.revisions.at(-1)!.revision;
   const change = (items: readonly Item[], ref: string, run: (item: Item) => Item) => items.map((i) => (i.ref === ref ? run(i) : i));
   const body = (item: Item) => item.revisions.at(-1)!.body;
   const reason = "A student who has done one still has to work out which area is negative.";
 
   it("a quick statement that is missing", () => {
-    expect(part(approved, "2.1.2", "quick")).toMatchObject({ state: "missing", have: 0 });
-    expect(point(approved, "2.1.2")).toMatchObject({ written: false, reviewed: false, pilotReady: false, level: "missing" });
-    expect(point(approved, "2.1.2").blockers).toContain("Quick revision statement: missing");
+    expect(part(first, "2.1.2", "quick", coverFirst)).toMatchObject({ state: "missing", have: 0 });
+    expect(point(first, "2.1.2", {}, coverFirst)).toMatchObject({ written: false, reviewed: false, pilotReady: false, level: "missing" });
+    expect(point(first, "2.1.2", {}, coverFirst).blockers).toContain("Quick revision statement: missing");
+    // Revision 2 has one, and it is the statement counted.
+    expect(part(approved, "2.1.2", "quick")).toMatchObject({ state: "ready", have: 1 });
+    expect(part(approved, "2.1.2", "quick").text).toContain("To sketch a motion");
     // Each other point names the one statement counted for it, word for word.
     expect(part(approved, "2.1.3", "quick").text).toContain("Area below the time axis is negative displacement");
     expect(part(approved, "2.1.8", "quick").text).toContain("Measuring");
@@ -125,7 +147,7 @@ describe("what stops a point being ready for a pilot", () => {
       const next = body(item) as SectionBody;
       const quick = { ...next.quick, points: next.quick.points.filter((p) => !p.includes("Measuring")) };
       const sent = submit(item, writer, { body: { ...next, quick }, note: "shorter" }, at(2));
-      return approve(sent, reviewer, { revision: 2 }, at(3));
+      return approve(sent, reviewer, { revision: latest(sent) }, at(3));
     });
     expect(part(items, "2.1.8", "quick").state).toBe("missing");
     expect(point(items, "2.1.8").pilotReady).toBe(false);
@@ -140,11 +162,47 @@ describe("what stops a point being ready for a pilot", () => {
   });
 
   it("a kept-back question that is another one in different clothes", () => {
-    const later = part(approved, "2.1.3", "later");
+    const later = part(first, "2.1.3", "later", coverFirst);
     expect(later).toMatchObject({ state: "repeated", have: 0, written: 1 });
     expect(later.items).toMatchObject([{ ref: "p21-drone", repeats: { of: "p21-robot" } }]);
     expect(later.why).toMatch(/p21-drone looks like p21-robot.*mirrored/);
-    expect(point(approved, "2.1.3")).toMatchObject({ written: true, reviewed: false, level: "written" });
+    expect(point(first, "2.1.3", {}, coverFirst)).toMatchObject({ written: true, reviewed: false, level: "written" });
+  });
+
+  it("is settled by a kept-back question that asks for different reasoning", () => {
+    const later = part(approved, "2.1.3", "later");
+    expect(later).toMatchObject({ state: "ready", have: 1, written: 1 });
+    expect(later.items).toMatchObject([{ ref: "p21-shuttle" }]);
+    expect(later.items[0].repeats).toBeUndefined();
+    // The drone is ordinary practice now, where meeting the same idea again is the point.
+    expect(part(approved, "2.1.3", "practice").items.map((i) => i.ref)).toContain("p21-drone");
+    expect(point(approved, "2.1.3")).toMatchObject({ reviewed: true, pilotReady: true });
+  });
+
+  it("a task to write first that is missing, where the point asks students to produce something", () => {
+    for (const id of ["2.1.2", "2.1.6", "2.1.8"]) {
+      expect(part(first, id, "write", coverFirst), id).toMatchObject({ state: "missing", have: 0, need: 1 });
+      expect(point(first, id, {}, coverFirst), id).toMatchObject({ written: false, level: "missing" });
+      expect(point(first, id, {}, coverFirst).blockers, id).toContain("Task to write first: missing");
+      expect(part(approved, id, "write"), id).toMatchObject({ state: "ready", have: 1 });
+    }
+    // No other point is asked for one.
+    expect(cover(approved).filter((p) => p.parts.some((x) => x.key === "write")).map((p) => p.id)).toEqual(["2.1.2", "2.1.6", "2.1.8"]);
+  });
+
+  it("a task to write first that an edit took away", () => {
+    const items = change(approved, "equations", (item) => {
+      const next = body(item) as SectionBody;
+      const blocks = next.blocks.map((b) => {
+        if (b.kind !== "steps" || !b.write) return b;
+        const { write: _gone, ...rest } = b;
+        return rest;
+      });
+      const sent = submit(item, writer, { body: { ...next, blocks }, note: "simpler" }, at(2));
+      return approve(sent, reviewer, { revision: latest(sent) }, at(3));
+    });
+    expect(part(items, "2.1.6", "write").state).toBe("missing");
+    expect(point(items, "2.1.6")).toMatchObject({ written: false, pilotReady: false });
   });
 
   it("two practice questions that are one question with new numbers", () => {
@@ -167,9 +225,11 @@ describe("what stops a point being ready for a pilot", () => {
   });
 
   it("counts a look-alike again once a reviewer who wrote neither says why, and only while both stay as they were", () => {
+    const approved = first;
+    const part = (items: readonly Item[], id: string, key: string) => point(items, id, {}, coverFirst).parts.find((p) => p.key === key)!;
     const noted = change(approved, "p21-drone", (item) => addNote(item, carl, { revision: 2, kind: "distinct", about: "p21-robot", aboutRevision: 1, note: reason }, at(4)));
     expect(part(noted, "2.1.3", "later")).toMatchObject({ state: "ready", have: 1 });
-    expect(point(noted, "2.1.3")).toMatchObject({ reviewed: true, pilotReady: true });
+    expect(point(noted, "2.1.3", {}, coverFirst)).toMatchObject({ reviewed: true, pilotReady: true });
 
     // A stale note: the question it was about has changed since.
     const robotEdited = change(noted, "p21-robot", (item) => approve(submit(item, writer, { body: { ...body(item), hint: "Look at the sign of each area." }, note: "hint" }, at(5)), reviewer, { revision: 2 }, at(6)));
@@ -187,7 +247,7 @@ describe("what stops a point being ready for a pilot", () => {
     expect(second).toMatchObject({ state: "repeated", have: 0, name: "starting-backwards" });
     expect(second.why).toContain("Already counted for 2.1.3");
     const excused = change(approved, "motion-graphs", (item) =>
-      addNote(item, carl, { revision: 1, kind: "shared", about: "starting-backwards", note: "Its first step finds the gradient and its third finds each area." }, at(4)),
+      addNote(item, carl, { revision: latest(item), kind: "shared", about: "starting-backwards", note: "Its first step finds the gradient and its third finds each area." }, at(4)),
     );
     expect(part(excused, "2.1.5", "example").state).toBe("ready");
     expect(point(excused, "2.1.5").pilotReady).toBe(true);
