@@ -1,5 +1,6 @@
 "use client";
 
+import GuestNote from "@/components/study/GuestNote";
 import { useStudy } from "@/components/study/StudyAccount";
 import MotionChart from "@/components/course/lesson/MotionChart";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
@@ -9,10 +10,10 @@ import {
   countOf,
   dueDayWording,
   missedWording,
+  nextCheck,
   type NotebookAnswer,
   type NotebookItem,
 } from "@/lib/course/practice/notebook-types";
-import { MAX_REVIEW } from "@/lib/course/practice/pick";
 import { reviewHref, setupHref } from "@/lib/course/practice/urls";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
@@ -56,28 +57,39 @@ export default function Mistakes({ course, explicitEdition }: Course) {
   const due = items.filter((item) => item.status === "due");
   const open = items.filter((item) => item.status !== "cleared");
   const cleared = items.filter((item) => item.status === "cleared");
-  const next = due.slice(0, MAX_REVIEW);
+  const check = nextCheck(due, today);
   const later = items.find((item) => item.status === "later");
+  const gap = items.find((item) => item.status === "gap");
   const topics = (list: NotebookItem[]) => [...new Set(list.map((item) => item.topicId))];
   const hrefFor = (list: NotebookItem[], early = false) =>
     reviewHref({ course, explicitEdition, topics: topics(list), review: list.map((item) => item.skill), early });
+  /** A question answered before, on an idea with nothing new left. Labelled as a repeat when it opens. */
+  const repeatHref = (item: NotebookItem) =>
+    reviewHref({ course, explicitEdition, topics: [item.topicId], review: [item.skill], repeats: true });
   const practise = setupHref({ course, topics: [], explicitEdition });
 
   return (
     <>
       <Card>
-        {next.length > 0 ? (
+        {check ? (
           <>
-            <p className="text-lg font-semibold tracking-tight text-slate-900">
-              {due.length === 1 ? `Ready to check: ${due[0].title}` : `${due.length} ideas are ready to check`}
-            </p>
-            <p className="mt-1">
-              {due.length === 1 ? missedWording(due[0], today) : "You’ll get one new question on each."}
-            </p>
-            <Link href={hrefFor(next)} prefetch={false} className={`${primary} mt-4`}>
-              {next.length === 1 ? "Try a new question" : `Check ${next.length} ideas`}
+            <p className="text-lg font-semibold tracking-tight text-slate-900">{check.title}</p>
+            <p className="mt-1">{check.why}</p>
+            {check.scope && (
+              <p className="mt-1">
+                {check.scope}. {check.opens}
+                {check.waiting > 0 && ` The other ${check.waiting} wait for your next sitting.`}
+              </p>
+            )}
+            <Link href={hrefFor(check.batch)} prefetch={false} className={`${primary} mt-4`}>
+              {check.action}
               <ArrowRight aria-hidden size={17} />
             </Link>
+            {check.scope && (
+              <Link href={hrefFor([check.first])} prefetch={false} className={`${quiet} ml-5`}>
+                Only this one
+              </Link>
+            )}
           </>
         ) : later ? (
           <>
@@ -87,10 +99,20 @@ export default function Mistakes({ course, explicitEdition }: Course) {
               {dueDayWording(later.due, today)}. Leaving a day shows what you’ve remembered.
             </p>
           </>
-        ) : open.length ? (
+        ) : gap ? (
           <>
-            <p className="text-lg font-semibold tracking-tight text-slate-900">Nothing to check right now</p>
-            <p className="mt-1">You’ve answered every question we have on these. They’ll come back when there’s a new one.</p>
+            <p className="text-lg font-semibold tracking-tight text-slate-900">No new question on {gap.title} yet</p>
+            <p className="mt-1">
+              You’ve answered every question we have on {open.length === 1 ? "it" : "these ideas"}, so {open.length === 1 ? "it stays" : "they stay"} open until
+              there’s a new one. Go over the worked steps. You can also repeat a question, which is practice and can’t clear the idea.
+            </p>
+            <Link href={gap.explain.href} className={`${primary} mt-4`}>
+              Read “{gap.explain.title}”
+              <ArrowRight aria-hidden size={17} />
+            </Link>
+            <Link href={repeatHref(gap)} prefetch={false} className={`${quiet} ml-5`}>
+              Repeat a question
+            </Link>
           </>
         ) : (
           <>
@@ -134,6 +156,10 @@ export default function Mistakes({ course, explicitEdition }: Course) {
                     <Link href={hrefFor([item])} prefetch={false} className={secondary}>
                       Try a new question
                     </Link>
+                  ) : item.status === "gap" ? (
+                    <Link href={repeatHref(item)} prefetch={false} className={secondary}>
+                      Repeat a question
+                    </Link>
                   ) : (
                     item.status === "later" &&
                     item.more && (
@@ -168,15 +194,9 @@ export default function Mistakes({ course, explicitEdition }: Course) {
       {items.length > 0 && (
         <p className="mt-6 text-sm text-slate-600">
           {!owner ? (
-            <>
-              From your answers on this device.{" "}
-              <Link href="/sign-in?redirect_url=/practice/mistakes" className="font-medium text-sky-700 underline underline-offset-4">
-                Sign in
-              </Link>{" "}
-              to keep them on all your devices.
-            </>
+            <GuestNote returnTo="/practice/mistakes" />
           ) : behind ? (
-            "Some answers are still on this device. We’ll save them to your account when you’re back online."
+            "Some answers are still only in this browser. We’ll save them to your account when you’re back online."
           ) : (
             "Saved to your account. Only you can see this."
           )}
@@ -232,7 +252,8 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
           )}
           {status === "gap" && (
             <p className="text-sm text-slate-600">
-              You’ve answered every question we have on this. We’ll bring it back when there’s a new one.
+              You’ve answered every question we have on this, so it stays open until there’s a new one. A repeat is practice: it
+              can’t clear the idea.
             </p>
           )}
           <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1">

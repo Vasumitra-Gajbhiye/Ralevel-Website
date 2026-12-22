@@ -99,13 +99,43 @@ describe("suggestions", () => {
     expect(list.map((s) => s.kind)).toEqual(["set", "cards", "mistakes", "lesson", "deck"]);
   });
 
-  it("names one missed idea, or counts several", () => {
+  // Until Phase 7.5.5 this read "Check 2 ideas again" with the first idea's mistake as the
+  // reason for all of them (audit finding A12). The step now names the first idea, counts the rest.
+  it("names the first missed idea with its own reason, and counts the others", () => {
     const [one] = suggestions({ progress: [], mistakes: mistakes([idea()]) });
-    expect(one).toMatchObject({ kind: "mistakes", title: "Areas on velocity–time graphs", href: "/practice/mistakes" });
-    expect(one.detail).toBe("You missed a question on areas on velocity–time graphs yesterday. Here’s a new question on the same idea.");
+    expect(one).toMatchObject({ kind: "mistakes", title: "Review areas on velocity–time graphs", href: "/practice/mistakes", action: "Try a new question" });
+    expect(one.detail).toBe("You missed a question on areas on velocity–time graphs yesterday. One new question on this idea.");
     const [many] = suggestions({ progress: [], mistakes: mistakes([idea(), idea({ skill: "tangent", title: "tangents" })]) });
-    expect(many.title).toBe("Check 2 ideas again");
-    expect(many.detail).toContain("one new question on each idea");
+    expect(many.title).toBe("Review areas on velocity–time graphs");
+    expect(many.action).toBe("Check 2 ideas");
+    expect(many.detail).toBe("You missed a question on areas on velocity–time graphs yesterday. 1 other idea due. One new question on each of the 2.");
+  });
+
+  it("offers a check only for ideas with a new question ready", () => {
+    const due = [idea({ status: "gap" }), idea({ skill: "tangent", title: "tangents" }), idea({ skill: "units", status: "later" })];
+    const [only] = suggestions({ progress: [], mistakes: mistakes(due) });
+    expect(only).toMatchObject({ title: "Review tangents", action: "Try a new question" });
+    expect(suggestions({ progress: [], mistakes: mistakes([idea({ status: "gap" })]) }).some((s) => s.kind === "mistakes")).toBe(false);
+  });
+
+  it("lets due cards hold a check back for one day and no longer", () => {
+    const input = { progress: [{ ...deck, due: 500 }], mistakes: mistakes([idea()]), lesson };
+    // The day the check falls due: cards first, the check one quiet switch away.
+    const list = suggestions(input);
+    expect(list.map((s) => s.kind).slice(0, 2)).toEqual(["cards", "mistakes"]);
+    expect(currentSuggestion(list, [list[0].id]).kind).toBe("mistakes");
+    expect(suggestions({ ...input, cardsDone: true })[0].kind).toBe("mistakes");
+    // Any later day: the check is first, whatever is due in the decks and whether or not they were opened.
+    const late = { ...input, mistakes: { ...mistakes([idea()]), today: "2026-12-23" } };
+    expect(suggestions(late).map((s) => s.kind).slice(0, 2)).toEqual(["mistakes", "cards"]);
+    expect(suggestions({ ...late, mistakes: { ...mistakes([idea({ due: "2026-11-30" })]), today: "2027-01-02" } })[0].kind).toBe("mistakes");
+    // A set left part way is still first: it is work already begun.
+    const set = { href: "/practice/session?id=a", topic: "2.1", answered: 2, total: 5 };
+    expect(suggestions({ ...late, set }).map((s) => s.kind).slice(0, 3)).toEqual(["set", "mistakes", "cards"]);
+    // One overdue idea is enough, and the list has each suggestion once.
+    const mixed = suggestions({ ...input, mistakes: { ...mistakes([idea(), idea({ skill: "tangent", due: "2026-12-20" })]), today: "2026-12-22" } });
+    expect(mixed[0].kind).toBe("mistakes");
+    expect(mixed.filter((s) => s.kind === "mistakes")).toHaveLength(1);
   });
 
   it("offers no mistake suggestion when none are due", () => {

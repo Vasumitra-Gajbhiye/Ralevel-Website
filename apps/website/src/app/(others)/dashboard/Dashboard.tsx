@@ -119,14 +119,16 @@ export default function Dashboard({
   // Someone who has practised a subject is studying it, whether or not it's in their list.
   const studying = selected.length ? selected.map((s) => s.slug) : practice && notebook?.evidence.answered ? [practice.subject] : [];
   const next = studying.flatMap((slug) => nextLesson(lessons.filter((l) => l.subject === slug), readIn) ?? [])[0];
-  const due = (notebook?.items ?? []).filter((item) => item.status === "due").slice(0, MAX_REVIEW);
+  const allDue = (notebook?.items ?? []).filter((item) => item.status === "due");
+  // What the button opens: one sitting. The suggestion is told about every idea due, so it can count them.
+  const due = allDue.slice(0, MAX_REVIEW);
   const list = suggestions({
     progress: progress ?? [],
     cardsDone: choices?.cardsDone,
     set: plan?.set && { ...plan.set, topic: topicTitle(lessons, practice?.course, plan.set.topics) },
     mistakes: practice &&
       notebook && {
-        due,
+        due: allDue,
         today: notebook.today,
         href: reviewHref({
           course: practice.course,
@@ -180,7 +182,7 @@ export default function Dashboard({
           </Link>
         ) : (
           <Link className={textLink} href="/sign-in?redirect_url=/dashboard">
-            {practice ? "Sign in to save your progress" : "Sign in to track flashcard progress"} <ArrowRight size={16} />
+            {practice ? "Sign in to save future work" : "Sign in to track flashcard progress"} <ArrowRight size={16} />
           </Link>
         )}
       </div>

@@ -2,6 +2,7 @@
 
 import { type PracticeSession, results, type Results, type SessionItem } from "@/lib/course/practice/session";
 import type { Feedback, LessonRef } from "@/lib/course/practice/types";
+import GuestNote from "@/components/study/GuestNote";
 import { useStudy } from "@/components/study/StudyAccount";
 import { setupHref } from "@/lib/course/practice/urls";
 import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
@@ -85,6 +86,11 @@ export default function PracticeResults({
   const missed = r.missed.map((item) => feedback[item.ref.id]).filter((f): f is Feedback => !!f);
   const same = r.pattern && missed.find((f) => f.misconception?.id === r.pattern!.misconception);
   const read = same ?? missed[0];
+  // One next step: the first idea by name. The others are counted, and each keeps its own explanation below.
+  const ideas = [...new Set(r.missed.map((item) => item.skill))];
+  const firstIdea = read?.skill.id ?? ideas[0];
+  const others = ideas.length - 1;
+  const oneEach = ideas.map((skill) => r.missed.find((item) => item.skill === skill)!.ref.id);
   const skipped = session.items.find((item) => !item.attempt && !item.withdrawn);
   const setup = setupHref({ course: session.course, topics: session.topics, explicitEdition: session.explicitEdition });
   let place = 0;
@@ -104,24 +110,41 @@ export default function PracticeResults({
               {same && `${WORDS[r.pattern!.count] ?? r.pattern!.count} of your answers showed the same mix-up: ${same.misconception!.label}. `}
               {read ? (
                 <>
-                  Read{" "}
+                  Start with <strong className="font-semibold text-slate-900">{read.skill.title}</strong>: read{" "}
                   <Link href={read.explain.href} className="font-medium text-sky-800 underline underline-offset-4">
                     {read.explain.title}
                   </Link>
-                  , then try more questions on the same {r.missed.length > 1 && !same ? "ideas" : "idea"}.
+                  , then try a new question on it.
                 </>
               ) : (
-                "Go over what you missed, then try more questions on the same ideas."
+                "Go over the first idea you missed, then try a new question on it."
               )}
             </p>
+            {others > 0 && (
+              <p className="mt-1 text-slate-700">
+                {count(others, "other idea")} missed. Each has its own worked solution below.
+              </p>
+            )}
             {empty ? (
               <p role="status" className="mt-4 text-slate-800">
                 We couldn’t open more questions just now. Your worked solutions are below.
               </p>
             ) : (
-              <button type="button" className={`${primary} mt-4`} onClick={() => onMore(r.missed.map((i) => i.ref.id))}>
-                Practise what you missed
-              </button>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <button
+                  type="button"
+                  className={primary}
+                  onClick={() => onMore(r.missed.filter((i) => i.skill === firstIdea).map((i) => i.ref.id).slice(0, 1))}
+                >
+                  {read ? `Practise ${read.skill.title}` : "Practise the first idea"}
+                </button>
+                {others > 0 && (
+                  <button type="button" className={quiet} onClick={() => onMore(oneEach)}>
+                    Practise all {ideas.length} ideas
+                    <span className="sr-only">, one question on each</span>
+                  </button>
+                )}
+              </div>
             )}
           </>
         ) : skipped ? (
@@ -216,15 +239,9 @@ export default function PracticeResults({
         {!practice.saving && (!owner || behind) ? (
           "Your browser is blocking saved progress, so this set will go when you leave."
         ) : !owner ? (
-          <>
-            Saved on this device.{" "}
-            <Link href="/sign-in?redirect_url=/practice" className="font-medium text-sky-700 underline underline-offset-4">
-              Sign in
-            </Link>{" "}
-            to keep your work on all your devices.
-          </>
+          <GuestNote returnTo="/practice" />
         ) : behind ? (
-          "Saved on this device. We’ll add it to your account when you’re back online."
+          "Saved in this browser. We’ll add it to your account when you’re back online."
         ) : (
           "Saved to your account."
         )}

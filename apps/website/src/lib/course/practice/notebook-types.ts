@@ -4,6 +4,7 @@ import { daysBetween } from "@/lib/study/days";
 import type { MotionChart } from "../chart";
 import type { MotionGraph } from "../lessons/types";
 import { dayWording, type AttemptKind } from "./follow-up";
+import { MAX_REVIEW } from "./pick";
 
 /** One question the student answered. HTML comes from our own Markdown. */
 export type NotebookAnswer = {
@@ -70,6 +71,37 @@ export function missedWording({ mixUp, title, missedOn }: NotebookItem, today: s
 export function dueDayWording(due: string, today: string) {
   const days = daysBetween(today, due);
   return days <= 0 ? "now" : days === 1 ? "tomorrow" : `in ${days} days`;
+}
+
+/**
+ * The one next step when checks are due, worded the same wherever it is offered.
+ * It names the first idea and its own reason, then counts the others, so one
+ * mistake is never given as the reason for all of them. The action says
+ * exactly what opens: every idea in `batch` has a new question ready.
+ */
+export function nextCheck(due: readonly NotebookItem[], today: string, max = MAX_REVIEW) {
+  const ready = due.filter((item) => item.status === "due");
+  const batch = ready.slice(0, max);
+  const [first] = batch;
+  if (!first) return null;
+  const others = ready.length - 1;
+  const waiting = ready.length - batch.length;
+  const several = batch.length > 1;
+  return {
+    first,
+    batch,
+    /** Such as "Review the sign of an acceleration". */
+    title: `Review ${first.title}`,
+    /** About the first idea only. */
+    why: missedWording(first, today),
+    /** Such as "3 other ideas due". Null when it is the only one. */
+    scope: others ? `${others} other ${others === 1 ? "idea" : "ideas"} due` : null,
+    /** What the button does, with the size of what it opens. */
+    action: several ? `Check ${batch.length} ideas` : "Try a new question",
+    opens: several ? `One new question on each of the ${waiting ? "first " : ""}${batch.length}.` : "One new question on this idea.",
+    /** Due as well, but left for the next sitting. */
+    waiting,
+  };
 }
 
 export const countOf = (notebook: Notebook | null, ...status: NotebookItem["status"][]) =>
