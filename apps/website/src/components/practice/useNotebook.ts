@@ -2,7 +2,9 @@
 
 import { useStudy } from "@/components/study/StudyAccount";
 import { loadLog, localToday } from "@/lib/course/practice/log";
+import { notebookEvents } from "@/lib/course/practice/notebook-events";
 import type { Notebook } from "@/lib/course/practice/notebook-types";
+import { track } from "@/lib/course/track";
 import { clientNow } from "@/lib/study/clock";
 import { SYNCED_EVENT } from "@/lib/study/device";
 import { browserTimeZone, type Owner } from "@/lib/study/owner";
@@ -35,7 +37,11 @@ export function useNotebook(
     const mine = ++turn.count;
     const settle = (next: Notebook | null, failed = false) => {
       if (mine !== turn.count) return;
-      if (next) setHeld({ owner, notebook: (latest.current = next) });
+      if (next) {
+        setHeld({ owner, notebook: (latest.current = next) });
+        // Due checks, delayed answers and cleared ideas, as the server classed them. Each counts once.
+        for (const { event, props } of notebookEvents(course, next)) track(event, props);
+      }
       setFailedFor(failed ? owner : undefined);
     };
     const today = localToday(clientNow());
