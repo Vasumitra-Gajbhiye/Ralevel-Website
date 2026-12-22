@@ -1,6 +1,7 @@
 "use client";
 
 import { useStudy } from "@/components/study/StudyAccount";
+import { replaceAddressQuietly } from "@/lib/course/quiet-address";
 import { loadReadings, saveReading } from "@/lib/course/reading";
 import { isSectionId, type LessonView } from "@/lib/course/urls";
 import { usePathname } from "next/navigation";
@@ -102,7 +103,8 @@ export default function LessonPosition({
       active.current = current?.id ?? null;
       setPosition((p) => ({ ...p, active: active.current }));
       const { pathname, search } = window.location;
-      window.history.replaceState(null, "", pathname + search + (current ? `#${current.id}` : ""));
+      // Not through the router: that would cancel a link the reader tapped just before scrolling on.
+      replaceAddressQuietly(pathname + search + (current ? `#${current.id}` : ""));
       if (current) remember(current);
     }
     const onScroll = () => {
