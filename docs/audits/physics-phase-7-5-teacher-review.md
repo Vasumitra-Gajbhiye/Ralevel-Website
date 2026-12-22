@@ -2,7 +2,9 @@
 
 A record of what a qualified Physics reviewer has checked, and what they decided. Engineering work adds questions here. Only the reviewer adds answers.
 
-**Status on 22 December 2026: no review has taken place.** No section, question, tolerance or explanation in the 2.1 pilot has been checked by a qualified reviewer. Nothing below is an approval. The preflight repeats this on every run: "5 of 5 sections" and "50 of 50 questions are unreviewed drafts. Fine for internal QA. Not for students."
+**Status on 22 December 2026: no review has taken place.** No section, question, tolerance or explanation in the 2.1 pilot has been checked by a qualified reviewer. Nothing below is an approval. The preflight repeats this on every run: "5 of 5 sections" and "51 of 51 questions are unreviewed drafts. Fine for internal QA. Not for students."
+
+The pilot now shows **revision 2** of four lesson sections, and one new question. Both were written in phase 7.5.3 to answer the audit, by the same process as the first drafts. They are drafts too. Revision 1 is kept and can be restored.
 
 ## Rules for this record
 
@@ -24,11 +26,11 @@ Added by phase. Nothing here is decided.
 | From | Question | Decision | By, date, revision |
 |---|---|---|---|
 | A01, phase 7.5.2 | For each numerical question, which roundings of the exact answer should be accepted, and where is a range justified by measurement rather than arithmetic? The proposal and its seven questions are in "Proposed marking policy" below | Waiting | |
-| A02, phase 7.5.3 | Are the five lesson sections and 50 questions correct, in scope for the 2025–2027 syllabus, and marked correctly? | Waiting | |
-| A09, phase 7.5.3 | Do the "derive" and "describe an experiment" objectives need a written answer before the choices are shown? | Waiting | |
-| A18, phase 7.5.3 | Are the opening reversal question and the free-fall apex explanation stated with the right limits? | Waiting | |
-| A10, phase 7.5.3a | 2.1.2 has no quick revision statement about sketching a motion as a graph. What should a student be able to recall for "represent motion with graphs"? | Waiting | |
-| A10, phase 7.5.3a | The question kept back for 2.1.3 (drone) is the lesson's question (robot) with the graph mirrored and new numbers. Is that a fair later-day check, or should it ask for different reasoning? | Waiting | |
+| A02, phase 7.5.3 | Are the five lesson sections and 51 questions correct, in scope for the 2025–2027 syllabus, and marked correctly? | Waiting | |
+| A09, phase 7.5.3 | Do the "derive" and "describe an experiment" objectives need a written answer before the choices are shown? Revision 2 drafts three tasks to do on paper. See "Revision 2" below | Waiting | |
+| A18, phase 7.5.3 | Are the opening reversal question and the free-fall apex explanation stated with the right limits? Revision 2 rewrites both. See "Revision 2" below | Waiting | |
+| A10, phase 7.5.3a | 2.1.2 had no quick revision statement about sketching a motion as a graph. Revision 2 drafts one: "To sketch a motion: label each axis with its quantity and unit, then mark where the object is at rest and where it reverses." Is that what a student should recall? | Waiting | |
+| A10, phase 7.5.3a | The question kept back for 2.1.3 (drone) was the lesson's question (robot) with the graph mirrored and new numbers. A new one, the shuttle, is drafted in its place, and the drone is ordinary practice. Is the shuttle a fair later-day check? | Waiting | |
 | A10, phase 7.5.3a | 2.1.5 and 2.1.3 share one worked example. Does one example serve both points, or does 2.1.5 need its own? If it serves both, record the reason on the section's review page | Waiting | |
 | A10, phase 7.5.3a | Who is the reviewer? The site counts any head or admin who didn't write a version. It can't tell whether they teach Physics | Waiting on the owner | |
 
@@ -97,12 +99,40 @@ Revision 1 of each question keeps its old "right within a range" rule, so a set 
 |---|---|---|---|---|
 | Not signed | | | | |
 
+## Revision 2 of the lesson, and the new question (not reviewed)
+
+**Status: drafts, written in phase 7.5.3b. No reviewer has read them.** Each section's review page shows revision 2 beside revision 1, with what changed marked.
+
+| Where | What revision 2 does | Finding |
+|---|---|---|
+| Opening question | Asks whether the reversing car is getting nearer to its start or further from it, and whether it could end up behind | A18 |
+| Motion graphs, reading velocity–time graphs | Says a negative velocity doesn't show which side of the start the object is on. A table sets −2 m s⁻¹ at +6 m beside −2 m s⁻¹ at −6 m | A18 |
+| Motion graphs, new task | Sketch velocity–time and displacement–time graphs for a ball rolled up a ramp, caught and held. Label the axes, the rest and the reversal | A09, 2.1.2 |
+| Motion graphs, quick revision | Two new statements: velocity against position, and how to sketch a motion | A10, A18 |
+| Equations, the derivation | Asks the student to derive first. The step that removes t says it divides by a. A new step covers a = 0 | A09, 2.1.6 |
+| Free fall, the highest point | The acceleration is still g because the weight still acts. "It would hang there" is replaced by "only if its acceleration were zero and stayed zero" | A18 |
+| Free fall, measuring g | Asks the student to describe the experiment first. Timing and the definition of h moved into the hidden steps. A new step judges an error that repeats | A09, 2.1.8 |
+| Question p21-shuttle | A velocity–time graph with a flat part below the axis. Asks which statement about that part is right. Kept back for a later day | A10, 2.1.3 |
+
+### Questions for the reviewer
+
+1. **The two-positions example.** The car "begins to reverse at a steady 2 m s⁻¹" from 8 m in front of its start. It skips the moment of turning round. Is that simplification acceptable here, or does it invite the idea that velocity can change at once?
+2. **The top of the flight.** Is "the ball would stay at the top only if its acceleration were zero and stayed zero" correct and clear at this level? Is naming the weight right before forces are taught in topic 3?
+3. **The sketching task.** The ball is caught at 4 s, so its velocity goes from −3 m s⁻¹ to zero at once on the sketch. Should the task say the catch is treated as instant? Should it also ask for the acceleration–time graph, since 2.1.2 names all five quantities?
+4. **The derivation.** Is multiplying v − u = at by v + u = 2s/t a derivation Cambridge would credit, and worth showing? Should the a = 0 case be in the notes at all at this level?
+5. **The experiment.** The drawing still marks h from the bottom of the ball, so the task asks "which distance, and why". Is that enough, or should the drawing lose its label? Is "an error that repeats on every drop" the right way to say systematic error before the term is taught? The claim that a late release makes g "come out too small" is argued for one drop. On the graph the points no longer lie exactly on a line through the origin. Is the short version acceptable?
+6. **The self-checks.** Are four or five lines the right things for a student to check their own writing against? Would you mark a student's answer by them?
+7. **The shuttle.** Is "passes its starting point at 8 s" the best answer, and is each wrong choice a mistake a student would really make? Two wrong choices are filed under the same mix-up (reading a velocity–time graph as position). Is that right for the second, "gets further from its start the whole time"?
+8. **What was not rechecked.** The plan asks for a second look at how far the lesson goes with angles in projectiles, the shared time between the two directions, where "ignore air resistance" is stated, the language of uncertainty, the scales on each graph, and the table that stands in for each graph. None of these was changed, and none can be judged by engineering. Please look at each.
+
+**Two unseen written tasks.** The audit asks for a teacher to score two written tasks the student hasn't met, separately from the multiple-choice results. That needs a teacher and students. It is planned in the [beta protocol](physics-phase-7-5-beta-protocol.md) and has not happened.
+
 ## How the review is carried out
 
 From the plan, section 7.5.3 item 2. Written for the reviewer. Nothing here has been done yet.
 
 1. Work from the Cambridge 9702 syllabus for 2025 to 2027, section 2.1, and the update notice the [audit](physics-phase-7-audit.md) links.
-2. **Solve each of the 50 questions without looking at its key.** Then compare with the stored answer: units, signs, whether each wrong choice is a mistake a student would really make, the conditions stated, other valid methods, and the worked values.
+2. **Solve each of the 51 questions without looking at its key.** Then compare with the stored answer: units, signs, whether each wrong choice is a mistake a student would really make, the conditions stated, other valid methods, and the worked values.
 3. Read each of the five sections as a student would on a phone. Check the graphs, the table that stands in for each graph, and the glossary terms.
 4. For each item, decide on its review page: approve, or send back with a reason. The site records your account, the time and the exact revision.
 5. Record here the source you checked against, your reason where you changed something, and the active minutes you spent. The site adds up time on its own, but only you know what was active.

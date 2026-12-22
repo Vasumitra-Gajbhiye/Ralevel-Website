@@ -343,3 +343,134 @@ Failures at the end: none.
 - Any real review. No reviewer has used these controls.
 - Whether the look-alike check would catch a reskin that is both reworded and redrawn. It caught the one pair in the 50 that it should and flagged no other.
 
+## 7.5.3b · Content corrections
+
+Run on 22 December 2026, on the branch stacked on 7.5.3a. Same computer and services as above. **Everything written here is a draft that waits for a Physics reviewer. Nothing below is an academic approval, and no teacher or student has seen it.**
+
+### What changed, and what did not
+
+- **Revision 2 of the 2.1 lesson**, in `lessons/physics-9702-2-1.r2.ts`. Revision 1 is kept byte for byte: a test holds its fingerprint (9adeb89cedd1d88e), so it can't be edited by accident. Four sections have a second revision. Projectiles is unchanged.
+- **One new question**, p21-shuttle, kept back for a later day on 2.1.3. The drone, which it replaces there, becomes ordinary practice. 51 questions now.
+- **A new kind of task**: something to write or sketch on paper before the worked steps are shown.
+- No existing question's text, answer or marking changed. No block that a question or a syllabus point links to was removed.
+
+### What the plan asked for, and where the proof is
+
+| Asked for | Result | Proof |
+|---|---|---|
+| The reversing car first travels back towards its origin and may later pass it | Drafted, in "reading velocity–time graphs", and the opening question no longer asks whether it is "still getting further" | `lesson-revision-2.test.ts`, "audit A18". Browser, both widths |
+| Contrast two positions with equal negative velocity | Drafted as a small table: −2 m s⁻¹ at +6 m and at −6 m. The numbers are recomputed in the test | Same |
+| Explain the apex from continued gravitational acceleration | Drafted: the weight still acts, the change in velocity doesn't pause, and a zero at one instant says nothing about the acceleration. "Would hang there" is gone | Same |
+| 2.1.2: a labelled sketch with rest and reversal | Drafted: a ball rolled up a ramp, caught and held. Steps and a five-line self-check. The worked numbers follow from u = 3 m s⁻¹ and a = −1.5 m s⁻² | "audit A09", and `write-first.test.tsx` |
+| 2.1.6: hide the next line, eliminate t from the definitions, include a = 0 | Drafted. The steps are folded until asked for. The step that removes t says it divides by a. A new step reaches the same result without dividing, checked numerically for a = 0 | Same |
+| 2.1.8: hide the method, then ask how to start and stop timing, define h, repeat, plot and evaluate a bias | Drafted. What starts and stops the timer, and where h is measured from, moved out of the text and caption into the hidden steps | Same. See the limit below |
+| Reveal existing worked steps and a short self-check | Done. Every step revision 1 showed is still shown | Same |
+| No auto-marking of writing, and no credit toward delayed clearance | Done by construction: there is nothing to type, and the task isn't a question. Opening it sends nothing | `write-first.test.tsx`: no input, textarea, form or button. Browser: 0 requests on opening, at both widths |
+| 2.1.3: reserved transfer beyond changing signs or numbers, with reasoning on a flat interval | Drafted: p21-shuttle. It needs the areas, then reasoning about a flat part below the axis. The look-alike check that caught the drone finds no question like it | `kept-back-signed-area.test.ts`, 6 tests. Browser, on a later day |
+| Review every outgoing link in the lesson | Done. Both revisions link only to glossary terms, 7 of them, all present in the rehearsal's glossary. No web address anywhere in the lesson | `lesson-revision-2.test.ts`, "links out of the lesson". Preflight: "All 7 are present" |
+| Recheck equation rendering | Done by machine: every formula in revision 2 passes the same KaTeX check as revision 1, and no formula failed to draw in the browser | `lessons.test.ts` (now reads revision 2), browser |
+| Recheck angle depth, shared time, free-flight assumptions, uncertainty language, scales and text alternatives | **Not done.** These are judgments about teaching. They are written as questions for the reviewer | [Teacher review](physics-phase-7-5-teacher-review.md) |
+| If an asset fails, withhold it and recalculate | Nothing was withheld. The coverage count is recalculated from the content on every run | |
+| No paid generation | None used | |
+| **Exit:** 9/9 traceable, a reviewer's approval, rollback shown | **Not met.** 9 of 9 written, 0 reviewed. A reviewer is not available, so the content stays in internal QA, as the plan says. Restoring an older revision is covered by the existing workflow tests on disposable records | |
+
+**A limit to say plainly.** The apparatus figure still marks h on the drawing, from the bottom of the ball. The figure is shared with revision 1 and was not redrawn. The task therefore asks which distance h is "and why", which the drawing doesn't answer.
+
+### Coverage, before and after
+
+The 7.5.3a controls, run on each state. "First drafts" is revision 1 with the drone kept back, rebuilt in the tests so the finding stays on record.
+
+| | First drafts | Revision 2 |
+|---|---|---|
+| 2.1.2 | No quick statement, no task to write | Both there |
+| 2.1.3 | Kept-back question repeats the lesson's | Kept-back question is new reasoning |
+| 2.1.5 | Example counted for 2.1.3 already | **Still so.** Left for a reviewer |
+| 2.1.6, 2.1.8 | No task to write | Both there |
+| Written, of 9 | 6 | 9 |
+| Would be reviewed if one independent reviewer approved everything | 4 | 8 |
+| Reviewed today | 0 | 0 |
+
+The count of written first drafts fell from the 8 reported in 7.5.3a to 6 because coverage now also asks three points for a task to write. That is the A09 finding, now counted.
+
+### In a browser
+
+The rehearsal site as a guest, headless Chromium at 390 and 1440 wide. 61 of 61.
+
+| Check | 390 | 1440 |
+|---|---|---|
+| The new opening question | Pass | Pass |
+| The reversing car, and two positions with one velocity | Pass | Pass |
+| The top of the flight | Pass | Pass |
+| Each of the three tasks: asks first, says it isn't marked | Pass | Pass |
+| Each: steps hidden until asked | Pass | Pass |
+| Each: nothing to type or send, and opening it sends nothing | Pass | Pass |
+| Each: its one control is 44px tall | Pass | Pass |
+| The text above the experiment task doesn't give the method away | Pass | Pass |
+| No sideways scrolling, no formula failed, no console error | Pass | Pass |
+| Quick revision has the three new statements | Pass | |
+
+The first run showed the two-positions table cramped at 390, with four narrow columns. It was turned on its side (three columns) and the run repeated.
+
+**The new question on a later day.** A guest misses the lesson's own question on signed areas, and the test clock moves one day on.
+
+| Step | Result |
+|---|---|
+| "Review mistakes" says the idea is ready to check, and what was missed | Pass |
+| "Try a new question" gives the shuttle, not a question met before | Pass. Sent as p21-shuttle, revision 1 |
+| "It is at rest, because the line is flat" | Not quite, with the reply about a flat line. The idea stays open, next check tomorrow |
+| In a fresh profile, "passes its starting point at 8 s" | Right. Nothing is left to check |
+
+13 of 13 across the two runs.
+
+### The rehearsal still works
+
+| | Result |
+|---|---|
+| Seed twice with `--reset` | Fingerprint 157ed5f79fd19ddf both times. Fixture version 3: the saved section now carries the revision students get |
+| Offline preflight | Nothing failed, 18 passed, 5 to read. "quantities r2 draft, motion-graphs r2 draft, equations r2 draft, free-fall r2 draft, projectiles r1 draft". "51 of 51 are unreviewed drafts". "0 of 9 ready for a pilot. 0 reviewed, 9 written" |
+| Synthetic students | A: 3 to check again, 0 cleared. B: 0 and 1 cleared. As designed |
+| The 7.5.1 two-profile privacy run | 17 of 17. No analytics request |
+
+### Screenshots
+
+In [phase7-5](phase7-5/). Headless Chromium, not a physical device.
+
+| File | Shows |
+|---|---|
+| [write-first-sketch-folded-390.png](phase7-5/write-first-sketch-folded-390.png) | 2.1.2: the sketching task before the steps are asked for |
+| [write-first-sketch-open-1440.png](phase7-5/write-first-sketch-open-1440.png) | The same opened, at 1440 wide |
+| [write-first-derive-open-390.png](phase7-5/write-first-derive-open-390.png) | 2.1.6: the derivation opened, with the a = 0 step and the self-check |
+| [write-first-measure-g-folded-390.png](phase7-5/write-first-measure-g-folded-390.png) | 2.1.8: the experiment task, method hidden |
+| [write-first-measure-g-open-1440.png](phase7-5/write-first-measure-g-open-1440.png) | The same opened, at 1440 wide |
+| [lesson-reversing-car-390.png](phase7-5/lesson-reversing-car-390.png) | Two positions with one velocity |
+| [lesson-top-of-flight-390.png](phase7-5/lesson-top-of-flight-390.png) | The top of the flight |
+| [quick-motion-graphs-390.png](phase7-5/quick-motion-graphs-390.png) | Quick revision for motion graphs |
+| [later-day-shuttle-390.png](phase7-5/later-day-shuttle-390.png) | The new question, given on a later day |
+| [later-day-shuttle-wrong-390.png](phase7-5/later-day-shuttle-wrong-390.png) | A wrong choice, its reply, and the test clock a day on |
+
+### Automated checks after the change
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | Passed |
+| `pnpm typecheck` (no development server running) | Passed, website and bot |
+| `pnpm test` | Passed. Website 1,518 passed and 398 skipped, 102 files passed and 22 skipped. Bot 8 passed |
+| Database suite | Passed. 1,916 of 1,916 in 124 files |
+| Secret scan (ggshield) on every commit | No secrets found |
+
+New tests: 43. **Existing tests that were changed, and why.** The first database run had 17 failures and the first unit run 15. Every one assumed something this part changes on purpose: that the drone is the question kept back, or that a lesson section has one revision in code.
+
+- `coverage.test.ts`, `review-controls.test.tsx`: the gaps are still asserted, against the first drafts rebuilt by a shared helper, and new tests show which ones revision 2 closes.
+- `bank.test.ts`: reads the kept-back question from the bank where it named the drone.
+- `account.db.test.ts`: the later-day tests name the shuttle as the question kept back. With the drone now ordinary practice there are two fair "similar" questions, so the tests accept either and use the one given. Running out of questions takes one more answer.
+- `build.test.ts`, `drafts.db.test.ts`, `staff-routes.db.test.ts`: hide or approve "the newest revision" where they said "revision 1". One gained a check that a note on the older revision is refused.
+
+Failures at the end: none.
+
+### Not tested
+
+- Whether any of the new text is right, clear or pitched correctly. No reviewer has read it.
+- Whether students do the tasks, or learn from them. No student has seen them, and a task on paper leaves nothing to count.
+- The staff editor's new "Ask students to write or sketch it first" fields in a browser. They need a signed-in staff account. The model, schema, checks and differences are tested.
+- A physical phone, Safari or Firefox, a screen reader, and 200% zoom. The last three are part of 7.5.4.
+
