@@ -17,7 +17,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/data-cache", () => ({ expireDataTags: spy.expire, revalidateDataTags: spy.revalidate }));
 
 const KEY = "cambridge/physics/9702/2025-2027" as const;
-const ref: ItemRef = { course: KEY, kind: "question", topicId: "2.1", ref: "p21-cyclist" };
+// A multiple-choice question: one revision in the code, so the steps below start from revision 1.
+const ref: ItemRef = { course: KEY, kind: "question", topicId: "2.1", ref: "p21-swimmer" };
+/** A typed-number question. The code holds two revisions of it: the second states how it is marked. */
+const numeric: ItemRef = { ...ref, ref: "p21-cyclist" };
 /** Every change gets its own time, so a cached text can never belong to another test. */
 let tick = 0;
 const now = () => at(1000 + ++tick);
@@ -160,7 +163,34 @@ describe.skipIf(!enabled)("course content (test database)", () => {
 
     it("never carries the staff-only sum", async () => {
       await change(0, (item) => approve(item, reviewer, { revision: 1 }, now()));
+      await store.changeItem(numeric, 0, (item) => approve(item, reviewer, { revision: 2 }, now()));
       expect(JSON.stringify((await live.liveCourse((await import("../../registry")).findEntry(KEY)!)).banks)).not.toMatch(/"sum":/);
+    });
+  });
+
+  // Phase 7.5.2: every typed-number question has a second revision in the code that states its marking rule.
+  describe("a question whose marking rule was restated", () => {
+    const answers = async () => (await question(numeric.ref)).map((q) => [q.revision, (q as { answer: { marking?: unknown; tolerance?: number } }).answer]);
+
+    it("serves both revisions until someone acts, the newer one stating the rule", async () => {
+      expect(await answers()).toMatchObject([
+        [1, { tolerance: expect.any(Number) }],
+        [2, { marking: { rule: "exact" } }],
+      ]);
+      expect((await answers())[1][1]).not.toHaveProperty("tolerance");
+      expect((await answers())[0][1]).not.toHaveProperty("marking");
+    });
+
+    it("copies both on the first change, and only the newer one can be approved", async () => {
+      await expect(store.changeItem(numeric, 0, (item) => approve(item, reviewer, { revision: 1 }, now()))).rejects.toMatchObject({
+        message: expect.stringContaining("replaced by version 2"),
+      });
+      expect(await items.countDocuments({ ref: numeric.ref })).toBe(0);
+      await store.changeItem(numeric, 0, (item) => approve(item, reviewer, { revision: 2 }, now()));
+      const row = (await items.findOne({ ref: numeric.ref })) as unknown as Item;
+      expect(row.revisions.map((r) => [r.revision, r.origin])).toEqual([[1, "code"], [2, "code"]]);
+      expect(row.approvals).toMatchObject([{ revision: 2 }]);
+      expect((await question(numeric.ref)).map((q) => [q.revision, q.review.status])).toEqual([[1, "unverified"], [2, "approved"]]);
     });
   });
 

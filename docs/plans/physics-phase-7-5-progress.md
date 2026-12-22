@@ -2,17 +2,19 @@
 
 Live tracker for the [Phase 7.5 plan](physics-phase-7-5.md), which answers the [Phase 7 audit](../audits/physics-phase-7-audit.md). Update it in every Phase 7.5 pull request. Evidence is in the [verification report](../audits/physics-phase-7-5-verification.md).
 
-Last updated 22 December 2026, at the end of 7.5.1.
+Last updated 22 December 2026, at the end of 7.5.2.
 
-**Where things stand.** Student invitations: **no go.** The marking faults (A01) and the absence of any qualified review (A02) are both still open. No student has used the pilot and no teacher has reviewed it. Phase 8 has not been started.
+**Where things stand.** Student invitations: **no go.** The five wrong answers the audit found are no longer marked right (A01), but the rule that replaced the old one is an engineering proposal that no teacher has signed. The absence of any qualified review (A02) is still open. No student has used the pilot and no teacher has reviewed it. Phase 8 has not been started.
+
+**If this session was interrupted:** the phase table says what is done. Each pull request is stacked on the one before it, and none is merged. Carry on from the first phase not marked done, on a new branch from the last finished one.
 
 ## Phases
 
 | Phase | Findings | Status | Pull request |
 |---|---|---|---|
 | 7.5.1 Reproducible, private rehearsal | A03, A04, A05 (part) | **Done, in review** | [#62](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/62), draft, not merged |
-| 7.5.2 Numerical marking contract | A01, A20 | **Next.** Not started | |
-| 7.5.3 Academic coverage and independent review controls | A02, A09, A10, A18 | Not started. Needs a qualified reviewer | |
+| 7.5.2 Numerical marking contract | A01, A20 | **Done, in review.** The marking policy is not signed | PR752, draft, stacked on #62, not merged |
+| 7.5.3 Academic coverage and independent review controls | A02, A09, A10, A18 | **Next.** Needs a qualified reviewer to close | |
 | 7.5.4 Discovery, navigation and reading | A06, A11, A16, A19 | Not started | |
 | 7.5.5 Returning students, identity and recovery | A05, A07, A12, A13 | Not started. Needs the owner's test accounts | |
 | 7.5.6 Measurement, reliability and regression | A08, A14, A15, A17 | Not started | |
@@ -26,7 +28,7 @@ No audit finding has been found to be incorrect so far. One was wider than repor
 
 | ID | Finding, in short | Classification | Status | Evidence, files and tests |
 |---|---|---|---|---|
-| A01 | Five wrong numerical answers are marked right | **Confirmed.** All five reproduced through the real `grade()` | Open → 7.5.2 | Verification report. `lib/course/practice/grade.ts`, `number.ts` |
+| A01 | Five wrong numerical answers are marked right | **Confirmed.** All five reproduced through the real `grade()` before the change | **Fixed in code. Requires human verification:** the rule is a proposal until a teacher signs it. All 22 typed-number questions have revision 2, marked by the exact value or a correct rounding of it. Revision 1 is kept for saved sets | `lib/course/practice/precision.ts`, `grade.ts`, `number.ts`, `questions/types.ts`, `content/checks.ts`. 79 new tests in all for this phase. Browser: 12 of 12. [Proposed policy](../audits/physics-phase-7-5-teacher-review.md) |
 | A02 | No qualified review of the five sections or 50 questions | **Confirmed**, and **requires human verification** to close | Open → 7.5.3 | The preflight reports "5 of 5" and "50 of 50 are unreviewed drafts" on every run. Only a qualified Physics reviewer can close it |
 | A03 | A local sign-in sends name and email to live analytics | **Confirmed, and wider than audited.** Four server callers, not one, and the live token is in the local env | **Fixed for local, test and rehearsal builds.** Production behaviour unchanged: see open decisions 1–3 | `lib/analytics/policy.ts`, `lib/posthog-server.ts`, `instrumentation-client.ts`, `next.config.mjs`. 34 tests. Browser runs: 0 analytics requests |
 | A04 | An empty database gives an empty course and a 404, with nothing said | **Confirmed** | **Fixed for a rehearsal** by the fixture, the preflight and a cleared cache on start. The lesson still depends on a published topic record, by design. The day-long cache is A15 | `lib/physics9702/rehearsal/`, `pnpm pilot:*`. 61 tests. Two clean starts |
@@ -45,7 +47,7 @@ No audit finding has been found to be incorrect so far. One was wider than repor
 | A17 | No spending limit or cost record for paid AI drafting | **Confirmed in code.** No budget or cost field in `draft-types.ts` or `drafts.ts` | Open → 7.5.6. Paid drafting stays off | |
 | A18 | Two explanations overstate what the physics says | Not yet reproduced. **Requires human verification** by a teacher | Open → 7.5.3 | |
 | A19 | Papers and flashcards links lead into the wider library | Not yet reproduced. The fixture keeps the "no Kinematics deck" case so it can be tested | Open → 7.5.4 | |
-| A20 | A unit choice may be lost on reload after a rejected number | Not yet reproduced. The audit could not isolate it either | Open → 7.5.2 | |
+| A20 | A unit choice may be lost on reload after a rejected number | **Confirmed, with its cause.** While a rejected answer was still away being checked, anything typed or chosen was silently dropped. Saving and reloading were never at fault | **Fixed.** What can't be marked is refused in the browser, so nothing is sent. A real answer being marked is visibly held | `lib/course/practice/unmarkable.ts`, `components/practice/usePracticeSession.ts`, `Answer.tsx`, `Question.tsx`. 6 tests. Browser: 12 of 12, red before the fix |
 
 ## Open decisions for the owner
 
@@ -57,22 +59,24 @@ None of these is made here. Each has a recommendation.
 4. **A participant's phone.** The old `-H 0.0.0.0` step is withdrawn. Recommended: hold the phone cohort until an isolated network is arranged, or use a supervised device.
 5. **Consent, guardian permission, who may remove a participant's work, and how long it is kept.** Suggestions are in the [rehearsal guide](physics-phase-7-5-rehearsal.md). Must be decided before recruiting.
 6. **The sign-in provider's development instance** is contacted on every page and learns the first page address a browser opens. Recommended: accept for an internal rehearsal with guests only, and say so in the consent wording.
+7. **The marking policy needs a teacher's signature.** Seven questions are written out for them in the [teacher review](../audits/physics-phase-7-5-teacher-review.md): nearest rounding, ties, extra figures, the value of g, graph readings, the reply to a near miss, and revision 1. Recommended: appoint the reviewer before 7.5.3's content changes are approved, so one person signs both.
+8. **Revision 1 of the 22 typed-number questions** still marks by the old range if a set saved before the change is finished. No student has such a set. Recommended: have staff withdraw revision 1 before any student is invited, once the reviewer agrees. A database that already holds a staff copy of one of these questions keeps serving the old rule until staff save a new revision: `pnpm pilot:preflight` now fails and names them.
 
 ## Risks
 
-- A rehearsal proves the mechanics, not the teaching. Until A01 and A02 close, a student could be taught or marked wrongly.
+- A rehearsal proves the mechanics, not the teaching. Until a teacher signs the marking policy and A02 closes, a student could be taught or marked wrongly.
+- The new rule is stricter. An answer a mark scheme would accept could now be marked wrong, most likely one worked with g = 9.8 or 10, or rounded part-way. No test can settle that: it is question 4 for the reviewer.
 - Production reporting was not changed, so the personal-data part of A03 still applies to the live site.
-- All browser evidence is from headless Chromium on one computer. Nothing was run on a physical phone.
+- All browser evidence is from headless Chromium on one computer. Nothing was run on a physical phone, so the A20 fix has not been tried with a phone keyboard.
 - The fixture's two students are records only. Real sign-in paths are still unproven (A05).
 
-## Handoff: start of 7.5.2
+## Handoff: start of 7.5.3
 
-Next is **7.5.2, the numerical marking contract** (A01, A20). Start a new branch from main once 7.5.1 is merged, or from this branch if it is not.
+Next is **7.5.3, academic coverage and independent review controls** (A02, A09, A10, A18), as two pull requests: review controls first, then content corrections. Branch from `feat/physics-7-5-2-marking-contract`.
 
-1. Read plan section 7.5.2 and the audit's marking notes (around line 154: what was confirmed is that the numbers pass, not what Cambridge would accept).
-2. Write the failing regression tests first, through the real `grade()` with the expected unit: cyclist-brakes 20.25 must reject 20.55, kicked-ball 17.3205 must reject 17.66, bench 1.00964 must reject 1.014, return-time 14.715 must reject 14.76, and the cyclist's 5 must reject 5.05. Keep passing: valid roundings, scientific notation, a typed Unicode minus, negative and zero, matching units and equivalent conversions.
-3. Read `lib/course/practice/grade.ts` and `number.ts` and every `tolerance` in `lib/course/questions/`. Decide the rule per question revision. Tolerances that stand for a measured range need a reason written beside them.
-4. Never change a stored score. A changed rule is a new question revision, and old attempts keep the revision they were marked against.
-5. A20: reproduce the lost unit after a rejected number in `components/practice/Answer` and `usePracticeSession` before changing anything.
-6. Which roundings Cambridge would accept is a teacher's decision. Record it in the [teacher review](../audits/physics-phase-7-5-teacher-review.md) as waiting, and do not mark it reviewed.
-7. Use `pnpm pilot:seed`, `pilot:preflight` and `pilot:dev` for all browser checks. The two synthetic histories are marked by the real rules, so check the seed's fingerprint and the expected follow-ups (A: 3 to check again, B: 1 cleared) still hold after the marking change. If they change, bump `FIXTURE_VERSION` and say why.
+1. Read plan section 7.5.3 and the audit's academic review (from line 106).
+2. Review controls, in `lib/course/content/coverage.ts` and `workflow.ts`: tell "written", "reviewed" and "pilot ready" apart. For each syllabus point require an explanation, a quick statement, a question in the lesson, two different ordinary questions and one kept back. Require a second reviewer when the approver wrote the revision. An edit or a withdrawal ends readiness. Tests: missing quick statement, a reskinned duplicate, self-only approval, a stale note, a hidden question.
+3. Content corrections, as new revisions that wait for review: the reversing car wording, the apex explanation, write-first prompts for 2.1.2, 2.1.6 and 2.1.8, and the flat-interval reasoning in 2.1.3. Never mark writing automatically, and never let it clear a missed idea.
+4. No paid generation. Nothing written here is approved by writing it: every new revision stays an unreviewed draft, and the preflight must keep saying so.
+5. Every typed-number question is now revision 2. A test that assumes a question has one revision should use a multiple-choice question, as `content.db.test.ts` now does.
+6. The fixture is version 2, fingerprint 802df5decd818da1. Bump `FIXTURE_VERSION` if a lesson or question revision changes what the two synthetic students' histories mean.

@@ -124,3 +124,129 @@ New tests: 95. Failures: none, before or after. No existing test was changed.
 - The reporting provider's own project settings, such as session replay. They can only be seen in its dashboard.
 - The student-test page that records observations. It needs a staff account, which needs a real sign-in.
 - Any student, and any teacher review.
+
+## 7.5.2 · Numerical marking contract
+
+Run on 22 December 2026, on the branch stacked on 7.5.1. Same computer and services as above.
+
+### Red before, green after
+
+The tests were written first and run against the unchanged grader.
+
+| Question | Exact answer | Wrong answer | Before | After | Still right |
+|---|---|---|---|---|---|
+| cyclist-brakes | 20.25 m | 20.55 | Marked right | Marked wrong | 20, 20.25 |
+| kicked-ball | 17.32 m/s | 17.66 | Marked right | Marked wrong | 17, 17.3, 17.32 |
+| bench | 1.00964 m | 1.014 | Marked right | Marked wrong | 1.01, 1.010 |
+| return-time | 14.715 m/s | 14.76 | Marked right | Marked wrong | 14.7, 14.715 |
+| cyclist | 5 m/s | 5.05 | Marked right | Marked wrong | 5, 5.0, 5e0 |
+| stone-later | −4.62 m/s | +4.62 | Marked wrong already | Marked wrong | −4.62, -4.6 |
+
+Before the change 11 of the 24 new contract tests failed, the five audit answers among them. After it all 24 pass. The same table passes through the check route (the one a set, a lesson's question and a later-day check all use) and through the staff preview.
+
+### What the plan asked for, and where the proof is
+
+| Asked for | Result | Proof |
+|---|---|---|
+| Separate exact, precision-limited and measured answers | Done. Each question's answer carries `marking`: exact, or measured with a range and a written reason. Too few figures is a third outcome, refused without being marked | `questions/types.ts`, `practice/precision.ts`, `grade.ts`. 26 tests in `precision.test.ts` |
+| Compare with the correctly rounded value at the submitted precision, in the entered unit | Done | `marking-contract.test.ts`: every one of the 22 at its roundings, two units out in the last place, a tiny change, one figure, the wrong sign, scientific notation and each other unit |
+| Ties, trailing zeros, exponent notation, negatives and zero stated | Done, and listed as rules 1 to 7 in the [proposed policy](physics-phase-7-5-teacher-review.md) | `precision.test.ts` |
+| A different dimension is never reinterpreted | Done. The right number with the wrong kind of unit is wrong, with a reply about the unit | `marking-contract.test.ts`, and the unchanged `grade.test.ts` (40 tests) |
+| A justified reading range for graphs, documented in the editor | Built: the staff editor has "How it is marked", and a reading needs a range and a reason of at least 20 characters. No question uses it yet | `content/checks.ts`, `schema.ts`, `EditorQuestion.tsx`. `checks.test.ts`, `editor-model.test.ts` |
+| No blanket percentage | Done. A new revision with a bare range is refused by the content checks | `checks.test.ts` |
+| Malformed, contradictory and too-imprecise answers stay editable and use no attempt | Done | `routes.test.ts`, `account.db.test.ts`: four such answers leave one row, the follow-up untouched and no study day |
+| The audit's table in the pure grader, the API and a browser path | Done | `marking-contract.test.ts`, `routes.test.ts`, and the browser run below |
+| All 22 typed-number revisions tested | Done | `marking-contract.test.ts`, `unmarkable.test.ts` |
+| The same outcome from a preview, a new set and a lesson's question | Done. All three reach one `grade()`. The preview and the route give the same verdict, reply and answer for every probe | `routes.test.ts` |
+| Hints and later-day clearance after wrong, invalid and correct answers | Done, on the kept-back question the audit used. 20.55 leaves the idea open and due the next day. 20.25, 20, 2.0e1 and 20.3 each clear it. The right answer with the hint leaves it open | `account.db.test.ts`, 10 new tests |
+| Increment revisions, keep pinned sets reproducible, never change a past score | Done. Revision 2 of all 22, generated from revision 1 with only the marking changed. Revision 1 still marks as it did | `questions.test.ts`, `content.db.test.ts`, `marking-contract.test.ts` |
+| Withdrawal and idempotency tests pass | They pass unchanged. One submission sent three times is one row and one study day | `account.db.test.ts` |
+| A20 regression | Reproduced, fixed and tested: below | |
+| A signed marking policy | **Not met, and can't be by engineering.** The policy is written out with seven questions for the reviewer. No one has signed it | [Teacher review](physics-phase-7-5-teacher-review.md) |
+
+### A20 · a correction lost after a rejected number
+
+**Reproduced first, in a real browser, with the reply held back by 1.5 s.** Type "abc" and press Check. While the request is away, type 2.00 and choose a unit. Result before the fix: the field still read "abc", no unit was chosen, and a reload brought back "abc". Nothing said why. The cause was in `usePracticeSession`: edits were dropped while a check was in flight, and even "abc" was sent to the server to be refused. Saving and reloading were never at fault, which is why the audit could not isolate it.
+
+**The fix.** What can't be marked (not a number, no unit, a unit that contradicts the typed one, nothing chosen) is refused in the browser by the same function the server runs, so nothing is sent and there is no wait. While a real answer is away being marked, its fields are read-only, dimmed and marked busy.
+
+| Check, at 390 × 844, reply held back 1.5 s | Before | After |
+|---|---|---|
+| "abc" is refused at once, with nothing sent | A request was sent | Pass. 0 requests |
+| The corrected number and unit are kept | **Fail.** "abc", no unit | Pass. 2.00 and m s⁻² |
+| After an immediate reload | **Fail** | Pass |
+| After a later reload | **Fail** | Pass |
+| No attempt and no study day from any of that | Pass | Pass |
+| Offline: the answer is still there, with "Try again" | Fail, it held "abc" | Pass |
+| Offline twice: still no attempt | Pass | Pass |
+| While it is being marked the answer is visibly held | **Fail.** Editable, edits dropped | Pass |
+| One submission ID across both failures and the retry | | Pass |
+| Exactly one attempt once it gets through | | Pass |
+| 2.00 m s⁻² is marked right | | Pass |
+| One study day, counted once | | Pass |
+
+12 of 12 after the fix. "Exact choice order" is covered by the existing order tests, which pass unchanged.
+
+### The marking contract in a browser
+
+The question at the end of the Projectiles section (20 cos 30° = 17.32 m s⁻¹), in a fresh guest profile for each answer, on the rehearsal site.
+
+| Typed | Result |
+|---|---|
+| 17.66 | Not quite |
+| 17, 17.3, 17.32, 17.320508, 1.732e1 | Right |
+| 17.4, 17.0, −17.3 | Not quite |
+| 2e1 | Refused: "Give at least 2 significant figures." Nothing used up |
+| 17.66 at 1440 wide | Not quite |
+| Every request named revision 2 | Pass |
+
+12 of 12.
+
+### The rehearsal still works
+
+| | Result |
+|---|---|
+| Seed twice with `--reset` | Fingerprint 802df5decd818da1 both times. It changed from 7.5.1's because the questions changed, so the fixture is now version 2 |
+| Synthetic student A, B | 3 to check again and 0 cleared, 0 and 1 cleared: as designed, under the new rule |
+| Offline preflight | Nothing failed, 18 passed, 4 to read. The new check reads "All 22 say how they are marked" |
+| Preflight with the running site | Nothing failed, 27 passed, 4 to read |
+| The 7.5.1 two-profile privacy run | 17 of 17. No analytics request |
+
+### Screenshots
+
+In [phase7-5](phase7-5/). Headless Chromium, not a physical device.
+
+| File | Shows |
+|---|---|
+| [marking-near-miss-wrong-390.png](phase7-5/marking-near-miss-wrong-390.png) | 17.66 for 17.32 m s⁻¹ is "Not quite", with the answer and a new question tomorrow |
+| [marking-near-miss-wrong-1440.png](phase7-5/marking-near-miss-wrong-1440.png) | The same at 1440 wide |
+| [marking-two-figures-right-390.png](phase7-5/marking-two-figures-right-390.png) | 17, a correct two-figure rounding, is "Right" |
+| [marking-number-refused-390.png](phase7-5/marking-number-refused-390.png) | "abc" refused in the page, the answer still editable |
+| [marking-number-right-390.png](phase7-5/marking-number-right-390.png) | The corrected 2.00 m s⁻², marked right after two offline tries |
+
+### Automated checks after the change
+
+| Check | Result |
+|---|---|
+| `pnpm lint` | Passed |
+| `pnpm typecheck` (no development server running) | Passed, website and bot |
+| `pnpm test` | Passed. Website 1,442 passed and 395 skipped, 97 files passed and 22 skipped. Bot 8 passed |
+| Database suite | Passed. 1,837 of 1,837 in 119 files |
+| Secret scan (ggshield) on every commit | No secrets found |
+
+New tests: 79. **Existing tests that were changed, and why.** Each one asserted the old range rule or assumed a question has a single revision, both of which this phase changes on purpose:
+
+- `content.db.test.ts`: on the first database run 12 tests failed, because they walk the review workflow on `p21-cyclist` from revision 1 and that question now has two. They now use a multiple-choice question, with every assertion unchanged, and two new tests cover a two-revision question.
+- `checks.test.ts`, `questions.test.ts`, `bank.test.ts`, `build.test.ts`, `coverage.test.ts`, `diff.test.ts`, `editor-model.test.ts`: read the newest revision where they read the first, and expect a marking rule where they expected a range.
+- `grade.test.ts` (40 tests of the old behaviour on hand-made questions) passes untouched.
+
+Failures at the end: none.
+
+### Not tested
+
+- Whether the rule matches what Cambridge would accept. That is the reviewer's decision, and no reviewer has looked.
+- The staff editor's new "How it is marked" control in a browser. It needs a signed-in staff account. Its model, schema and checks are tested.
+- A signed-in student in a browser. The later-day check was tested through the same route with a test account in the database suite.
+- A physical phone keyboard, Safari or Firefox.
+- A measured ("read from a graph") question end to end with real content. None exists yet.
+
