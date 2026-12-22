@@ -8,6 +8,7 @@ import { setupHref } from "@/lib/course/practice/urls";
 import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
 import Link from "next/link";
 import { type RefObject, useEffect, useRef } from "react";
+import { keepInView } from "@/lib/course/practice/keep-in-view";
 import Outcome from "./Outcome";
 import Question, { primary, quiet, secondary } from "./Question";
 import type { Practice } from "./usePracticeSession";
@@ -100,6 +101,8 @@ export default function PracticeResults({
   // The first answer of the idea to start with. Its worked solution is the most useful thing on the page,
   // and it sat below two panels and a closed row. One link opens it and goes there.
   const firstMissed = r.missed.find((item) => item.skill === firstIdea) ?? r.missed[0];
+  const settling = useRef<(() => void) | null>(null);
+  useEffect(() => () => settling.current?.(), []);
   const showSolution = (id: string) => {
     const row = document.getElementById(rowId(id));
     const box = row?.querySelector("details");
@@ -109,6 +112,16 @@ export default function PracticeResults({
     const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     row.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
     box.querySelector("summary")?.focus({ preventScroll: true });
+    // The panels above may still be loading. If they push the row down, it is put back, until the person touches the page.
+    settling.current?.();
+    settling.current = keepInView(
+      {
+        top: () => row.getBoundingClientRect().top,
+        want: () => parseFloat(getComputedStyle(row).scrollMarginTop) || 0,
+        scroll: () => row.scrollIntoView({ block: "start", behavior: "auto" }),
+      },
+      window,
+    );
   };
 
   return (
