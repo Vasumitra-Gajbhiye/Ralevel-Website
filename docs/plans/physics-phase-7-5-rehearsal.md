@@ -87,7 +87,7 @@ Removing Clerk from the rehearsal would mean weakening sign-in, so it is left as
 | The profile code | That browser profile only. Random, never sent | Whoever reads the screen |
 | A "Report an issue" report, if the site was started with `--reports` | The rehearsal database: the section or question, the category and whatever was typed. No name, no profile code | Staff accounts in that database, on the staff reports page |
 | The receipt for each report sent | That browser profile only, one entry for each report (`ralevel.reportReceipt.<reference>`): the report's reference, the section and the time. Never what was typed. It is written before the report is sent, and a browser holds at most 50: the next report is refused, never an older receipt dropped | Whoever uses that profile |
-| A mark for each withdrawn report, if the site was started with `--reports` | The rehearsal database: the reference only, so a copy that arrives late is refused. Deleted after 24 hours | Nobody: no page shows it |
+| A mark for each withdrawn report, if the site was started with `--reports` | The rehearsal database: the reference only, so a copy that arrives late is refused. Kept until the database is reset | Nobody: no page shows it |
 | The session record (below) | That browser profile only, until the observer downloads it. Never sent | Whoever uses that profile. After a download, whoever holds the file |
 
 A guest's answers, sets and reading never reach the database. **One thing a guest does can: "Report an issue".** That is why it stores nothing unless the site is started with `--reports`. (Corrected 22 December 2026. This paragraph used to say guest work never reaches the database.)

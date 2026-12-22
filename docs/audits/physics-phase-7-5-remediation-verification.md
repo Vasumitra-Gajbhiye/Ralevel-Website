@@ -32,6 +32,8 @@ A second independent review read this branch at 54dbdc5. It reproduced the suite
 | aace157 | From the critical read: work a run takes a second time, or hands in as an answer that cannot be marked, is counted. A job that can take no more work is handed to a person instead of waiting for ever |
 | 71f1d47 | From the critical read: a withdrawn report that was left stored is cleared at the next withdrawal. `pilot:reports` deletes what it finds and marks a reference it cannot find |
 | cdc75e5 | From the critical read: a gliding scroll to the worked solution is left to finish before its place is checked |
+| 52601cc | Follow-up: paid drafting has a limit for 24 hours across all jobs, and a paid job is handed to a person when paid drafting is switched off while it runs |
+| 36bce89 | Follow-up: a withdrawal is remembered for as long as the database, not for a day |
 
 ### 1. Reports and receipts
 
@@ -43,13 +45,13 @@ A second independent review read this branch at 54dbdc5. It reproduced the suite
 - **No receipt is ever dropped to make room.** Each receipt is its own entry. At 50 the next report is refused with a reason, before anything is sent. Two tabs cannot overwrite each other's receipts, because they no longer share one list. The older single list is still read and still withdrawn.
 - **A lost answer keeps the receipt.** The page says it cannot tell whether the report arrived. Trying again first withdraws the unanswered one, then sends a new one, so only one is ever stored. A receipt is dropped without an answer only when the site answered that it stored nothing (400, 403, 404, 409 or 429).
 - **The site refuses a second copy.** The record's key is made from the reference, so the database itself refuses a duplicate: a repeat is answered "already stored" and nothing is added.
-- **Withdrawn stays withdrawn.** A withdrawal is marked before the report is deleted, so a copy that arrives late is refused. The mark holds the reference only and is deleted after 24 hours.
+- **Withdrawn stays withdrawn.** A withdrawal is marked before the report is deleted, so a copy that arrives late is refused, however late. The mark holds the reference and a time only. It is kept for as long as the database and goes when the rehearsal's database is reset. (At first it was deleted after 24 hours. Changed in 36bce89.)
 - **Removal confirms before it clears.** "Remove this browser's study data" asks for every receipt at once (50 at a time), clears the browser only after the site has read its database back, reads the receipts again afterwards in case another tab sent one meanwhile, and keeps everything if any is left. If the receipts cannot be read at all it removes nothing and says who can.
 - **Without a receipt.** `pnpm pilot:reports --db <name>` lists reference, time, section, category and whether words were typed, never the words. `--remove <reference>` and `--remove-all` delete, need `--disposable`, work only on a rehearsal database, and read back. A full reference that is not in the database is marked as withdrawn all the same, in case the report is still on its way.
 - **A late copy that slipped through is cleared.** If the site stopped between storing a report that arrived after its withdrawal and deleting it, the next withdrawal of anything, or the command above, deletes it.
 - **Nothing new identifies anyone.** No profile code, account, name, address or link to a study record was added to a report. The reference is random and exists only in that browser and that record.
 
-**What still cannot be guaranteed.** A withdrawal is remembered for 24 hours, so a copy that was somehow still on its way after a day would be stored. No request lasts that long, and the next withdrawal would not clear it. More practically: if a participant's whole browser profile is deleted, or its site data is cleared outside the site, or the session was in a private window that has been closed, the receipt is gone and the report is not. The site cannot then tell whose report it is, by design. The person running the session can delete it only if they know the reference, or delete all of them. **So reports stay switched off by default, and the student gate reports a reports-on site as waiting for the owner's written decision, never as met.** If the owner turns reports on for a trial, the participant sheet should say that a report can be withdrawn from the same browser until the session's data is removed, and that after that only a whole-session deletion removes it.
+**What still cannot be guaranteed.** If a participant's whole browser profile is deleted, or its site data is cleared outside the site, or the session was in a private window that has been closed, the receipt is gone and the report is not. The site cannot then tell whose report it is, by design. The person running the session can delete it only if they know the reference, or delete all of them. **So reports stay switched off by default, and the student gate reports a reports-on site as waiting for the owner's written decision, never as met.** If the owner turns reports on for a trial, the participant sheet should say that a report can be withdrawn from the same browser until the session's data is removed, and that after that only a whole-session deletion removes it.
 
 **Evidence.** All with synthetic notes, on a test database or my own rehearsal database.
 
@@ -89,13 +91,13 @@ Drafting stayed off throughout. No request was made to any paid service: every t
 
 **Still open.**
 
-- One job, one limit. There is no limit across jobs or per day.
+- *(Closed in 52601cc.)* There was no limit across jobs. Now all paid jobs together have a limit for any 24 hours, counted from every paid job's own record with what is set aside for work still out. The owner sets it with a fourth part of the setting, `day=10.00`. **Without it, the day's limit is the same as one job's**, so a second paid job on the same day does not start until the first's spending is more than 24 hours old. A day's limit below one job's switches paid drafting off, as any other mistake in the setting does. A job stopped by the day's limit stays open and goes on when there is room. Two jobs on different courses asking in the same moment can pass it by one step: only one course exists today.
 - A single request can cost more than the amount set aside for it, so a job can pass its limit by the excess of the steps in flight. It can no longer pass it by a whole step for each run.
 - Work that never reported back is counted at the amount set aside, which may be more or less than what the provider charged.
-- If the owner switches paid drafting off while a paid job is running, that job hands out nothing but stays "running" until someone stops it or the switch comes back.
+- *(Closed in 52601cc.)* A paid job used to stay "running" if paid drafting was switched off under it. It is now handed to a person the next time work is asked for, with the work still out counted.
 - None of this has run against a real provider.
 
-**Evidence.** `budget.test.ts` (25) and `drafts.db.test.ts` (44): twelve kinds of damaged budget each take no work and charge nothing; several runs at once near a limit, repeated five times with the same result; duplicate and late results; expired, stopped and cancelled work; the owner lowering the limit; an older record with nothing set aside; a task taken again and again until the limit ends the job; an unmarkable answer counted; two lapsed tasks ending a job that used to hang; a job with a damaged or missing budget ending and no longer blocking the next.
+**Evidence.** `budget.test.ts` (27) and `drafts.db.test.ts` (49): twelve kinds of damaged budget each take no work and charge nothing; several runs at once near a limit, repeated five times with the same result; duplicate and late results; expired, stopped and cancelled work; the owner lowering the limit; an older record with nothing set aside; a task taken again and again until the limit ends the job; an unmarkable answer counted; two lapsed tasks ending a job that used to hang; a job with a damaged or missing budget ending and no longer blocking the next; a second job refused inside 24 hours and allowed after; work handed out only while the day has room; an unreadable record counted at what it shows; a job handed over when paid drafting is switched off.
 
 ### 3. Engineering checks that had not been run
 
@@ -114,13 +116,13 @@ Each was attempted. Where one could not be completed, the blocker is exact.
 
 **Long answer histories.** One student with 5,000, 20,000 and 50,000 saved answers, among 100,000 answers belonging to other students, on the local test database. Every read used an index. None scanned the collection.
 
-| Answers | Saving one | The notebook | Which were seen | The whole record |
+| Answers | Saving one | The notebook | Which were seen | The whole record (benchmark only) |
 |---:|---|---|---|---|
 | 5,000 | 790 records looked at, 6.6 ms (14.2) | 10,397, 16.5 ms (28.2) | 5,001, 4.2 ms (4.9) | 5,001, 6.1 ms (8.8), 1.5 MB |
 | 20,000 | 3,146, 19.1 ms (22.3) | 41,575, 30.2 ms (34.8) | 20,001, 21.7 ms (22.7) | 20,001, 23.4 ms (24.0), 6.1 MB |
 | 50,000 | 7,850, 37.9 ms (39.7) | 103,927, 54.9 ms (56.3) | 50,001, 56.2 ms (63.6) | 50,001, 72.4 ms (79.8), 15.3 MB |
 
-Times are the middle of repeated runs, with the slow tenth in brackets. They are from one laptop and an in-memory database, so they show the shape and not production speed. The shape: every read grows with that student's own history and not with other students', and three of the four read the whole history. That is acceptable for a pilot of a few hundred answers each. It is the reason to add paging before any student could reach tens of thousands (decision 19 stays deferred, now with numbers). Run it again with `RUN_SCALE=1` and `record-scale.db.test.ts`.
+Times are the middle of repeated runs, with the slow tenth in brackets. They are from one laptop and an in-memory database, so they show the shape and not production speed. The shape: every read grows with that student's own history and not with other students', and the counts of which questions were seen look at every one of that student's answers. *(Corrected after the hand-over: this said three of the four "read the whole history". The last column is a read only this benchmark makes. The site itself reads answers only for the ideas a student has missed, and the "seen" count returns one line for each question, at most 51, though the database looks at every answer to make it.)* That is acceptable for a pilot of a few hundred answers each. Making it cheap needs an index that includes the question, or a small running summary for each student. Either changes the production database, so neither was done here: it needs the owner's go-ahead (decision 19, now with numbers). Run it again with `RUN_SCALE=1` and `record-scale.db.test.ts`.
 
 **A warm cache across two server processes.** Two production servers were started from one build on one database, with the shared Redis cache off, and an older topic record's title was changed in the database.
 
@@ -166,19 +168,19 @@ So a refresh is immediate in the process that receives it and does not reach ano
 - **Conflicts.** None: GitHub reports it mergeable.
 - **What it changes.** 329 files at cdc75e5, about +17,800 and −670 lines, all for the Physics pilot: `apps/website/src`, `scripts`, `docs`, the Next configuration, and six `pilot:` commands in the root `package.json`. The lockfile and the website's own `package.json` are unchanged.
 - **What it triggers.** The repository's checks run for pull requests into `main`: typecheck, typecheck on Windows, the website image build (built, never pushed), and the secret scan. The deploy workflows run only on a push to `main`. There are no preview deployments. So opening it deployed nothing.
-- **Result.** All four passed on c19a0b9, 79ca4be, 8f89864 and cdc75e5, the last commit that changes code.
+- **Result.** All four passed on c19a0b9, 79ca4be, 8f89864, cdc75e5 and 36bce89, the last commit that changes code.
 - **Not done:** it is not marked ready, not merged, and has no auto-merge. #62 to #71 and #73 are still open as they were. If #74 is the one that lands, the others would be closed by the owner afterwards. That is not done here.
 
 ### Checks at the end
 
-On cdc75e5, the last commit that changes code.
+On cdc75e5, with the four rows on lint, typecheck and the two test runs repeated on 36bce89, the last commit that changes code.
 
 | Check | Result |
 |---|---|
 | `pnpm lint` | 0 errors, 25 warnings (the same 25 as before any change) |
 | `pnpm typecheck` | Clean. (One run failed inside files Next generates under `.next/dev/types`, cut short when the rehearsal server was stopped. With those deleted and regenerated it is clean. No source file was involved) |
-| `pnpm test` | 1,847 passed, 483 skipped (they need a database), 149 files |
-| Database suite, on the local test database | 2,329 passed, 1 skipped (the scale measurement, run separately), 149 files, 60 s |
+| `pnpm test` | 1,849 passed, 488 skipped (they need a database), 149 files |
+| Database suite, on the local test database | 2,336 passed, 1 skipped (the scale measurement, run separately), 149 files |
 | Production build of this worktree, pilot off, no analytics token, network closed (at 79ca4be, and by the repository's image build on every push) | Built. No rewrites. Nothing tried to leave. Started: `/ingest/…`, `/practice/rehearsal-check`, the rehearsal route and a posted report are 404, `/`, `/resources` and `/sign-in` are 200, a staff request is redirected to sign-in |
 | `pnpm pilot:preflight --url` on a fresh guest-only rehearsal (at 8f89864) | Nothing failed. 30 passed, 5 to read |
 | `pnpm pilot:preflight --students --manifest` (at 8f89864) | **Exit 1, as it must.** Blocked: sections, questions and syllabus points are unreviewed. Six rows that only people can confirm. Version digest 36e9472c92a91a3a, unchanged |
@@ -197,10 +199,10 @@ A separate reviewer with no part in writing them read the code of this round at 
 |---|---|---|---|
 | 1 | A run whose answer was refused could take the same task again and again, each time paying the provider, with nothing counted | Medium | Fixed (aace157), with tests |
 | 2 | Two tasks whose runs never came back, near the limit, each waited on the other, so the job hung and blocked the next | Low to medium | Fixed (aace157), with a test |
-| 3 | A job that could take no more work stayed "running" | Low | Fixed for a damaged, missing or spent budget (aace157). Still open when the owner switches paid drafting off mid-job |
+| 3 | A job that could take no more work stayed "running" | Low | Fixed for a damaged, missing or spent budget (aace157), and when paid drafting is switched off mid-job (52601cc) |
 | 4 | A report that arrived after its withdrawal could stay stored if the site stopped before clearing it | Low | Clearing is retried and read back, and the next withdrawal clears any left (71f1d47) |
 | 5 | `pilot:reports --remove` refused the whole request if one reference had never been stored, which is exactly what the browser can hand over | Low | Fixed (71f1d47) |
-| 6 | A withdrawal is forgotten after 24 hours | Low | Not changed. Needs a request more than a day late. Stated above |
+| 6 | A withdrawal is forgotten after 24 hours | Low | Fixed (36bce89): it is kept for as long as the database |
 | 7 | The first check of the solution's place could cut a gliding scroll short | Low | Fixed (cdc75e5) |
 
 ### Ready to merge is not ready for students
@@ -355,7 +357,7 @@ What a guest session can leave behind in a rehearsal after this work.
 |---|---|---|---|
 | The browser profile | Answers, reading place, notebook, session record, profile code, report receipts | Yes | "Remove this browser's study data" on the rehearsal check. Deleting the profile also empties it, but withdraws no report |
 | Rehearsal database, reports | The section or question, a category and the free text. No name, account or profile code | **No** (only with `--reports`) | Withdraw on the receipt, or the removal button, which withdraws first and confirms. Without a receipt: `pnpm pilot:reports --remove <reference>` or `--remove-all`, by the person running the session |
-| Rehearsal database, withdrawal marks | The reference of each withdrawn report, so one that arrives late is refused. Nothing else | Only with `--reports` | Deleted by the site after 24 hours, or with the database |
+| Rehearsal database, withdrawal marks | The reference of each withdrawn report, so one that arrives late is refused. Nothing else | Only with `--reports` | With the database, when the rehearsal is reset. Not before, so that a late copy is always refused |
 | Rehearsal database, study records | Nothing for a guest | No | — |
 | A downloaded session record | Event names, question IDs, right or wrong, times. No name, email or typed answer | Only if the observer downloads it | Deleting the file. Kept outside Git |
 | Clerk's development service | The page address and the browser's network details | Yes | Not removable here. Disclose (decision 6) |

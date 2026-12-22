@@ -19,10 +19,10 @@ A second independent review read 54dbdc5 and found two defects. Both reproduced 
 
 | # | Asked for | Status | Commits | What is left |
 |---|---|---|---|---|
-| 1 | A sent report can never lose its withdrawal to a receipt limit, storage, a lost answer, tabs or a failed write. The false "profile code" claim corrected | done | 7bcd9db, ca2dbb0, 71f1d47 | A receipt cannot survive the browser profile being deleted or cleared outside the site. Nothing ties a report to a person, so that report can only be deleted by reference or with all the others. Reports therefore stay off by default, and the student gate never counts a reports-on site as settled. Owner decides whether they are ever on (decision 5) |
-| 2 | A stored budget checked whole before any paid work. Runs at once, repeats, retries, lapsed and unrecorded work | done, drafting still off | c19a0b9, aace157 | No limit across jobs or per day. One request can cost more than was set aside for it. The site's count is not a limit at the provider: the owner sets that (decision 18). Never run against a real provider |
+| 1 | A sent report can never lose its withdrawal to a receipt limit, storage, a lost answer, tabs or a failed write. The false "profile code" claim corrected | done | 7bcd9db, ca2dbb0, 71f1d47, 36bce89 | A receipt cannot survive the browser profile being deleted or cleared outside the site. Nothing ties a report to a person, so that report can only be deleted by reference or with all the others. Reports therefore stay off by default, and the student gate never counts a reports-on site as settled. Owner decides whether they are ever on (decision 5) |
+| 2 | A stored budget checked whole before any paid work. Runs at once, repeats, retries, lapsed and unrecorded work | done, drafting still off | c19a0b9, aace157, 52601cc | One request can cost more than was set aside for it. All paid jobs together now have a limit for 24 hours (`day=` in the setting, else one job's limit). The site's count is not a limit at the provider: the owner sets that (decision 18). Never run against a real provider |
 | 3a | Production analytics rewrites, made-up token, network closed | done | — | Delivery to a real project is unverified: needs the owner's token |
-| 3b | Long-history benchmarks | done | c74515b | Three of four reads take the whole history. Add paging before anyone could reach tens of thousands of answers (decision 19) |
+| 3b | Long-history benchmarks | done | c74515b | The count of which questions were seen looks at every answer the student has. Cheap only with a new index or a running summary, which changes the production database: owner's go-ahead (decision 19) |
 | 3c | Warm cache across processes | measured, not fixed | — | A refresh reaches only the process that receives it. Production runs one. Needs a shared cache for page data before running more than one |
 | 3d | Older pages and other subjects | done | — | 31 addresses read the same on this branch and `main` in production builds |
 | 3e | The opened worked solution on a phone | done | f22c2ef, cdc75e5 | A real phone |
@@ -44,7 +44,7 @@ A second independent review read 54dbdc5 and found two defects. Both reproduced 
 
 ### The critical read of this round
 
-A separate reviewer read this round's code at 8f89864. Seven findings, listed with their outcomes in the [report](../audits/physics-phase-7-5-remediation-verification.md#a-critical-read-of-this-rounds-own-changes). Five are fixed in aace157, 71f1d47 and cdc75e5, each with a test. Two are left and recorded: a withdrawal is forgotten after 24 hours, and a paid job stays "running" if the owner switches paid drafting off while it runs.
+A separate reviewer read this round's code at 8f89864. Seven findings, listed with their outcomes in the [report](../audits/physics-phase-7-5-remediation-verification.md#a-critical-read-of-this-rounds-own-changes). Five are fixed in aace157, 71f1d47 and cdc75e5, each with a test. The other two were fixed in a follow-up (52601cc, 36bce89), which also added a limit on paid drafting for 24 hours across all jobs.
 
 ### To run it all again
 
@@ -71,7 +71,7 @@ Status is one of: done, part (with what is left), human (cannot be done without 
 | 4 | Numerical and educational quality | A01, A02, A09, A18, A20 | part | Lesson text is not changed: there is no revision 3. A separate example for 2.1.5 and wording for 2.1.8 are drafted in the teacher pack as proposals only. Teacher signs the seven marking questions and both written rubrics |
 | 5 | Measurement | A08 | done for the report. human for the study | Owner approves how codes are matched to consented sheets. Voluntary versus scheduled return is recorded by the observer, not the site |
 | 6 | Discovery, usability, identity, recovery | A05–A07, A11–A13, A16, A19, A20 | part | Done: guest-only mode, results link, checks at 1440, 390 and 320 in Chromium. Not done: a real phone, native zoom, a screen reader, the signed-in A/B matrix, every paper filter and round trip |
-| 7 | Reliability and cost | A14, A15, A17 | part | Done: text cache, unbudgeted and damaged budgets, runs at once, the dead cache script marked, history measured to 50,000 answers, refresh measured across two processes. Not done: a refresh that reaches every process, narrowing the broad refresh, paging of long histories, a spending limit across jobs |
+| 7 | Reliability and cost | A14, A15, A17 | part | Done: text cache, unbudgeted and damaged budgets, runs at once, the dead cache script marked, history measured to 50,000 answers, refresh measured across two processes. Not done: a refresh that reaches every process, narrowing the broad refresh, an index or summary for long histories |
 | 8 | Production regressions and documents | all | part | Done: errata in five documents, pilot-off check, a local production build, full suites. Not done here: analytics rewrites with dummy tokens. The repository's typecheck and image checks did not run on this pull request, because they run only for pull requests aimed at `main` |
 
 ## A01 to A20
