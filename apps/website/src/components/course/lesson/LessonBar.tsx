@@ -13,7 +13,7 @@ const VIEWS: { id: LessonView; label: string; short?: string }[] = [
   { id: "quick", label: "Quick revision", short: "Quick" },
 ];
 const tab =
-  "flex min-h-[52px] items-center border-b-[3px] border-transparent pt-[3px] text-slate-600 hover:text-sky-700 aria-[current=page]:border-cyan-500 aria-[current=page]:text-sky-700";
+  "flex min-h-[52px] min-w-11 items-center justify-center border-b-[3px] border-transparent pt-[3px] text-slate-600 hover:text-sky-700 aria-[current=page]:border-cyan-500 aria-[current=page]:text-sky-700";
 
 /**
  * Stays below the site header while reading. Switching view keeps the section,
@@ -36,12 +36,13 @@ export default function LessonBar({
   const chosen = useRef<string | null>(null);
   const current = rail.sections.find((section) => section.id === active);
   return (
-    <div className="z-20 -mx-5 border-b border-slate-200 bg-white/95 px-5 backdrop-blur [@media(min-height:480px)]:sticky [@media(min-height:480px)]:top-[73px] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-      <div className="flex min-h-[52px] items-center justify-between gap-3">
+    <div className="relative z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur [@media(min-height:480px)]:sticky [@media(min-height:480px)]:top-[73px] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+      {/* Wraps instead of squeezing, so every name stays whole at 320px and when zoomed. */}
+      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-3">
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger className="flex min-h-11 min-w-0 items-center gap-1.5 text-left text-sm font-medium text-slate-700 hover:text-sky-700 lg:hidden">
-            <span className="sr-only">Syllabus and sections. </span>
-            <span className="truncate">{current?.title ?? `${rail.topicId} sections`}</span>
+          <SheetTrigger className="flex min-h-11 shrink-0 items-center gap-1.5 text-left text-sm font-medium text-slate-700 hover:text-sky-700 lg:hidden">
+            Sections
+            <span className="sr-only"> and syllabus</span>
             <ChevronDown aria-hidden size={16} className="shrink-0" />
           </SheetTrigger>
           <SheetContent
@@ -70,7 +71,7 @@ export default function LessonBar({
           </SheetContent>
         </Sheet>
         {hrefs && (
-          <nav aria-label="Lesson view" className="flex shrink-0 gap-4 text-sm font-medium sm:gap-6">
+          <nav aria-label="Lesson view" className="flex shrink-0 gap-2 text-sm font-medium sm:gap-6">
             {VIEWS.map(({ id, label, short }) => (
               <Link
                 key={id}
@@ -97,6 +98,16 @@ export default function LessonBar({
           </nav>
         )}
       </div>
+      {/*
+        Where the student is, on its own line so a long title wraps instead of being cut.
+        It hangs below the bar without taking space, so the page never moves when the title changes length.
+      */}
+      {current && (
+        <p className="absolute inset-x-0 top-full border-b border-slate-200 bg-white/95 px-4 py-1.5 text-xs leading-snug text-slate-600 backdrop-blur sm:px-6 lg:hidden">
+          <span className="sr-only">Now reading: </span>
+          {rail.topicId} · {current.title}
+        </p>
+      )}
     </div>
   );
 }
