@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseNumber } from "../number";
-import { figuresKept, same, writes } from "../precision";
+import { figuresKept, figuresTyped, MAX_FIGURES, roundsTooFar, same, writes } from "../precision";
 
 const typed = (text: string) => {
   const parsed = parseNumber(text);
@@ -137,5 +137,72 @@ describe("figures kept", () => {
     expect(figuresKept(900, 0)).toBe(3);
     expect(figuresKept(1000, 3)).toBe(1);
     expect(figuresKept(0, 0)).toBe(Infinity);
+  });
+});
+
+// The independent audit of Phase 7.5 found these marked right. Each failed before the allowance was cut to binary rounding.
+describe("the allowance is for binary rounding and nothing else", () => {
+  it("does not make a near value the same value", () => {
+    expect(ok("5.000000004", 5)).toBe(false);
+    expect(ok("4.999999996", 5)).toBe(false);
+    expect(ok("900.0000004", 900)).toBe(false);
+    expect(same(5.000000004, 5)).toBe(false);
+    expect(same(5, 5)).toBe(true);
+    expect(same(0, 0)).toBe(true);
+    expect(same(1e-30, 0)).toBe(false);
+  });
+
+  it("does not turn a wrong last digit into a tie, however large the count of the last place", () => {
+    const root = 10 * Math.sqrt(3); // 17.3205080756...
+    expect(ok("17.32050808", root)).toBe(true);
+    expect(ok("17.32050807", root)).toBe(false); // cut off, not rounded
+    expect(ok("17.32050809", root)).toBe(false);
+    expect(ok("17.3205081", root)).toBe(true);
+    expect(ok("17.3205080", root)).toBe(false);
+    // The same at a larger scale, where the old allowance was wider still.
+    expect(ok("1732050.808", root * 1e5)).toBe(true);
+    expect(ok("1732050.807", root * 1e5)).toBe(false);
+    expect(ok("1732050.809", root * 1e5)).toBe(false);
+  });
+
+  it("still sees a true tie at every size the rule supports", () => {
+    expect(ok("0.000125", 0.0001255)).toBe(true);
+    expect(ok("0.000126", 0.0001255)).toBe(true);
+    expect(ok("1234567.2", 1234567.25)).toBe(true);
+    expect(ok("1234567.3", 1234567.25)).toBe(true);
+    expect(ok("1234567.4", 1234567.25)).toBe(false);
+    expect(ok("44.14", 0.5 * 9.81 * 3 ** 2)).toBe(true);
+    expect(ok("44.15", 0.5 * 9.81 * 3 ** 2)).toBe(true);
+  });
+
+  it("marks nothing right beyond ten figures", () => {
+    expect(MAX_FIGURES).toBe(10);
+    expect(figuresTyped(typed("17.32050808"))).toBe(10);
+    expect(figuresTyped(typed("17.320508076"))).toBe(11);
+    expect(figuresTyped(typed("0.00120"))).toBe(3);
+    expect(figuresTyped(typed("1200"))).toBe(4);
+    expect(figuresTyped(typed("0"))).toBe(0);
+    expect(ok("17.320508076", 10 * Math.sqrt(3))).toBe(false);
+    expect(ok("5.0000000000", 5)).toBe(false);
+  });
+});
+
+describe("rounded too far", () => {
+  const far = (text: string, exact: number, figures?: number) => roundsTooFar(typed(text), exact, figures);
+  it("is the right value kept to fewer figures than asked, and only that", () => {
+    expect(far("20", 23)).toBe(true);
+    expect(far("2e1", 19.6)).toBe(true);
+    expect(far("10", 9.7)).toBe(true);
+    expect(far("14.7", 14.715, 4)).toBe(true);
+    expect(far("15", 14.715, 3)).toBe(true);
+    // Right answers, wrong values and rounding to nothing are not it.
+    expect(far("19.6", 19.6)).toBe(false);
+    // 20 is 19.6 to two figures, and 2e1 is enough when one figure is asked for.
+    expect(far("20", 19.6)).toBe(false);
+    expect(far("2e1", 19.6, 1)).toBe(false);
+    expect(far("30", 23)).toBe(false);
+    expect(far("14.8", 14.715, 4)).toBe(false);
+    expect(far("0", 0.4)).toBe(false);
+    expect(far("0", 0)).toBe(false);
   });
 });

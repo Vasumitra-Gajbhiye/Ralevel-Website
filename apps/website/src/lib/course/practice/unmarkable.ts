@@ -4,6 +4,7 @@
 // code, so the two can't disagree.
 
 import { type ParsedNumber, parseNumber } from "./number";
+import { MAX_FIGURES } from "./precision";
 import type { AnswerInput } from "./types";
 import { isUnitId, type UnitId } from "./units";
 
@@ -19,6 +20,10 @@ export type ReadNumber =
 export function readNumber(units: readonly UnitId[], input: AnswerInput): ReadNumber {
   const parsed = parseNumber(input.text ?? "");
   if (!parsed.ok) return { ok: false, field: "text", message: parsed.message };
+  // Past this, binary rounding is no longer small beside the last digit typed, so no mark would be safe.
+  if (Number.isFinite(parsed.figures) && parsed.figures > MAX_FIGURES) {
+    return { ok: false, field: "text", message: `Give no more than ${MAX_FIGURES} significant figures.` };
+  }
   const chosen = input.unit || null;
   if (chosen && !isUnitId(chosen)) return { ok: false, field: "unit", message: "Choose one of these units." };
   if (chosen && parsed.unit && chosen !== parsed.unit) {

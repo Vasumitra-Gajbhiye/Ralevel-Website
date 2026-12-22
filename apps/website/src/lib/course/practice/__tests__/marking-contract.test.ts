@@ -56,7 +56,9 @@ describe("every number question students are served", () => {
   it("accepts the unrounded value and every correct rounding down to the fewest figures asked for", () => {
     for (const q of exact) {
       const { value, figures = 2 } = q.answer;
-      right(q, value.toPrecision(12));
+      // Ten figures is the most the rule supports. More is not marked, and no attempt is used.
+      right(q, value.toPrecision(10));
+      expect(mark(q, value.toPrecision(11)), `${q.id}: 11 figures`).toMatchObject({ valid: false, field: "text", message: "Give no more than 10 significant figures." });
       for (let n = Math.max(figures, 2); n <= 6; n++) {
         const text = value.toPrecision(n);
         // toPrecision can switch to exponent form, which is also a way to write it.

@@ -20,6 +20,8 @@ export type ParsedNumber =
        */
       zeros: number;
       unit: UnitId | null;
+      /** The unit exactly as typed after the number, capitals kept. Null when none was typed. */
+      unitText: string | null;
     }
   | { ok: false; message: string };
 
@@ -55,5 +57,5 @@ export function parseNumber(text: string): ParsedNumber {
   const [whole, fraction] = digits.split(".");
   const place = Number(e ?? power ?? 0) - (fraction?.length ?? 0);
   const zeros = fraction === undefined && value !== 0 ? whole.length - whole.replace(/0+$/, "").length : 0;
-  return { ok: true, value: value === 0 ? 0 : value, figures, place, zeros, unit };
+  return { ok: true, value: value === 0 ? 0 : value, figures, place, zeros, unit, unitText: tail ?? null };
 }

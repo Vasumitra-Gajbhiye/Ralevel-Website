@@ -259,3 +259,26 @@ describe("number questions", () => {
     });
   });
 });
+
+// From the independent audit of Phase 7.5: capitals in a unit, and rounding too far.
+describe("what the student is told, without changing the mark", () => {
+  const exact = (value: number, figures?: number) => speed({ value, figures, tolerance: undefined, marking: { rule: "exact" } });
+
+  it("reminds them how the unit is written when they typed capitals", () => {
+    const right = grade(exact(5), text("5 M/S"));
+    expect(right).toMatchObject({ valid: true, correct: true });
+    expect(right.valid && right.reply).toBe("RIGHT Write the unit as $\\text{m s}^{-1}$: in SI units a capital letter means something else.");
+    // The same mark as lower case, and nothing added when it was typed as printed or chosen from the list.
+    expect(grade(exact(5), text("5 m/s"))).toEqual({ valid: true, correct: true, reply: "RIGHT" });
+    expect(grade(exact(5), text("5", "m/s"))).toEqual({ valid: true, correct: true, reply: "RIGHT" });
+    expect(grade(exact(5), text("6 M/S"))).toMatchObject({ valid: true, correct: false, reply: "OTHERWISE" });
+  });
+
+  it("says when the right value was rounded too far, and still marks it wrong", () => {
+    expect(grade(exact(23), text("20", "m/s"))).toEqual({ valid: true, correct: false, reply: "You rounded too far. Keep at least 2 significant figures. OTHERWISE" });
+    expect(grade(exact(23), text("23", "m/s"))).toMatchObject({ correct: true });
+    expect(grade(exact(23), text("30", "m/s"))).toEqual({ valid: true, correct: false, reply: "OTHERWISE" });
+    // A range read from a graph is not a rounding rule.
+    expect(grade(speed({ value: 23, tolerance: undefined, marking: { rule: "measured", range: 0.2, reason: "Read from a printed graph by eye." } }), text("20", "m/s"))).toMatchObject({ correct: false, reply: "OTHERWISE" });
+  });
+});

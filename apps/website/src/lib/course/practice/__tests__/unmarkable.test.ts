@@ -75,6 +75,18 @@ describe("what can't be marked is decided the same way in the browser and on the
     expect(unmarkable(asked, { text: "2.00", unit: "m" })).toBeNull();
     expect(unmarkable(asked, { text: "2.00 m/s" })).toBeNull();
   });
+
+  it("asks for fewer figures before sending more than the marker supports, so no attempt is used", () => {
+    const asked = { format: "number" as const, units: ["m", "m/s"] as const };
+    const tooLong = { field: "text", message: "Give no more than 10 significant figures." };
+    expect(unmarkable(asked, { text: "17.320508076", unit: "m/s" })).toEqual(tooLong);
+    expect(unmarkable(asked, { text: "5.0000000000", unit: "m" })).toEqual(tooLong);
+    expect(unmarkable(asked, { text: "12345678901", unit: "m" })).toEqual(tooLong);
+    // Ten is fine, and leading zeros and a zero value count for nothing.
+    expect(unmarkable(asked, { text: "17.32050808", unit: "m/s" })).toBeNull();
+    expect(unmarkable(asked, { text: "0.0000000000012", unit: "m" })).toBeNull();
+    expect(unmarkable(asked, { text: "0.000000000000", unit: "m" })).toBeNull();
+  });
 });
 
 // Audit finding A20: a number is rejected, corrected and a unit chosen.

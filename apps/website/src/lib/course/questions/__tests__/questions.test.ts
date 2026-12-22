@@ -165,7 +165,7 @@ describe("number questions", () => {
   it("give any other value the question's own reply", () => {
     for (const q of numbers) {
       const far = q.answer.value + 1000 * Math.max(1, Math.abs(q.answer.value));
-      expect(grade(q, { text: String(far), unit: q.answer.unit }), label(q)).toMatchObject({ correct: false, reply: q.otherwise });
+      expect(grade(q, { text: far.toPrecision(8), unit: q.answer.unit }), label(q)).toMatchObject({ correct: false, reply: q.otherwise });
     }
   });
 });

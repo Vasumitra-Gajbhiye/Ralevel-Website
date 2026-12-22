@@ -2,9 +2,9 @@
 // the server, because it reads the answer.
 
 import type { ChoiceQuestion, NumberQuestion, Question } from "../questions/types";
-import { type Typed, writes } from "./precision";
+import { roundsTooFar, type Typed, writes } from "./precision";
 import type { AnswerInput } from "./types";
-import { unitMd, UNITS } from "./units";
+import { unitMd, type UnitId, UNITS } from "./units";
 import { readNumber, unmarkable } from "./unmarkable";
 
 export type Grade =
@@ -35,6 +35,14 @@ function showsSlip(answer: Answer, slip: NumberQuestion["slips"][number], typed:
   const range = slip.tolerance ?? (answer.marking ? undefined : answer.tolerance);
   return range === undefined ? writes(typed, slip.value * factor) : near(typed.value / factor, slip.value, range);
 }
+
+/**
+ * A unit typed with a capital it doesn't have, such as "M" or "MS-1". The mark
+ * is unchanged, because the page's own unit list is what was offered. The
+ * student is told, because in SI a capital is a different thing: M is mega.
+ */
+export const unitCaseNote = (typed: string | null, unit: UnitId): string =>
+  typed && /[A-Z]/.test(typed) ? ` Write the unit as ${unitMd(unit)}: in SI units a capital letter means something else.` : "";
 
 function gradeChoice(question: ChoiceQuestion, input: AnswerInput): Grade {
   const problem = unmarkable(question, input);
@@ -72,7 +80,7 @@ function gradeNumber(question: NumberQuestion, input: AnswerInput): Grade {
   // One of the answer's unit, in the unit the student typed.
   const factor = expected.si / given.si;
   const value = parsed.value / factor;
-  if (accepts(answer, parsed, factor)) return { valid: true, correct: true, reply: question.right };
+  if (accepts(answer, parsed, factor)) return { valid: true, correct: true, reply: question.right + unitCaseNote(parsed.unitText, unit) };
   const slip = question.slips
     .filter((s) => showsSlip(answer, s, parsed, factor))
     .sort((a, b) => Math.abs(value - a.value) - Math.abs(value - b.value))[0];
@@ -80,6 +88,10 @@ function gradeNumber(question: NumberQuestion, input: AnswerInput): Grade {
   // The right number in another unit of the same kind, such as 0.9 m for 0.9 km.
   if (unit !== answer.unit && accepts(answer, parsed)) {
     return { valid: true, correct: false, reply: `Check the unit. The answer is ${answer.md}, not in ${unitMd(unit)}.` };
+  }
+  // The right value, rounded to fewer figures than the rule keeps. Still wrong, and told why.
+  if (answer.marking?.rule === "exact" && roundsTooFar(parsed, answer.value * factor, answer.figures)) {
+    return { valid: true, correct: false, reply: `You rounded too far. Keep at least ${Math.max(2, answer.figures ?? 2)} significant figures. ${question.otherwise}` };
   }
   return { valid: true, correct: false, reply: question.otherwise };
 }
