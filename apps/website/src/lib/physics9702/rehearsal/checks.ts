@@ -4,7 +4,6 @@
 // must never open as an empty course with nobody told why.
 
 import type { AnalyticsPolicy } from "@/lib/analytics/policy";
-import { DEFAULT_REHEARSAL_DB } from "./target";
 
 export type CheckStatus = "pass" | "fail" | "warn";
 export type CheckResult = { id: string; title: string; status: CheckStatus; detail: string };
@@ -44,10 +43,10 @@ export type Facts = {
   fixture: { version: number; differing: string[] };
 };
 
-const SEED = `pnpm pilot:seed --db ${DEFAULT_REHEARSAL_DB} --disposable`;
 const list = (items: readonly string[]) => items.join(", ");
 
 export function evaluate(f: Facts): CheckResult[] {
+  const SEED = `pnpm pilot:seed --db ${f.database} --disposable`;
   const out: CheckResult[] = [];
   const add = (id: string, title: string, status: CheckStatus, detail: string) => out.push({ id, title, status, detail });
   const need = (id: string, title: string, ok: boolean, good: string, bad: string) => add(id, title, ok ? "pass" : "fail", ok ? good : bad);

@@ -124,6 +124,21 @@ describe("one way in", () => {
     expect(using(/from\s+["']posthog-node["']/)).toEqual(["src/lib/posthog-server.ts"]);
   });
 
+  it("only sign-in, the account webhook and two submission forms use the server client, and no study code does", () => {
+    // A new caller has to be added here on purpose, with what it sends reviewed.
+    expect(using(/from\s+["']@\/lib\/posthog-server["']/).sort()).toEqual([
+      "src/app/api/forms/[slug]/submit/route.ts",
+      "src/app/api/resources/submit/route.ts",
+      "src/app/api/webhooks/clerk/route.ts",
+      "src/lib/ensureUserData.ts",
+    ]);
+    const study = using(/from\s+["'](posthog-js|posthog-node|@\/lib\/posthog-server)["']/).filter((file) =>
+      /^src\/(lib\/(course|study|physics9702)|app\/api\/(practice|study|course)|components\/(practice|course|study))\//.test(file),
+    );
+    // The event helper reports only in production. The rehearsal check only looks at whether the provider started.
+    expect(study.sort()).toEqual(["src/components/practice/RehearsalCheck.tsx", "src/lib/course/track.ts"]);
+  });
+
   it("only the browser start-up file starts the provider in the browser", () => {
     expect(using(/posthog\s*\.\s*init\s*\(/)).toEqual(["instrumentation-client.ts"]);
   });

@@ -76,7 +76,7 @@ export function browserChecks(f: BrowserFacts): CheckResult[] {
     "The clock is today",
     f.clockDays ? "warn" : "pass",
     f.clockDays
-      ? `The test clock is ${plural(f.clockDays, "day")} ahead. Right for a next-day session. For a first session, set it back with the button below.`
+      ? `The test clock is ${plural(f.clockDays, "day")} ahead. Right for a next-day session. For a first session, choose Back to today on the test clock bar.`
       : "The test clock is not moved.",
   );
 

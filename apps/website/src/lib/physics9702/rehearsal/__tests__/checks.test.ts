@@ -74,6 +74,14 @@ describe("a missing prerequisite is named, never an empty trial", () => {
     expect(passed(results)).toBe(false);
   });
 
+  it("the command it gives names the database that was checked", () => {
+    const { find } = run((f) => {
+      f.database = "ralevel_pilot_wave1";
+      f.route.found = false;
+    });
+    expect(find("route").detail).toContain("pnpm pilot:seed --db ralevel_pilot_wave1 --disposable");
+  });
+
   it("an empty database fails on every fixture at once, each by name", () => {
     const { failed } = run((f) => {
       f.route.found = false;

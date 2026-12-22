@@ -79,6 +79,8 @@ export default function RehearsalCheck({ server }: { server: Pick<ServerView, "d
   if (!facts) return <p className="mt-6 text-slate-600">Checking this browser…</p>;
   const results = browserChecks(facts);
   const stop = results.some((r) => r.status === "fail");
+  // The profile code is always there to write down. Anything else to check changes the heading.
+  const toCheck = results.filter((r) => r.status === "warn" && r.id !== "profile").length;
 
   const empty = () => {
     for (const key of storedKeys()) localStorage.removeItem(key);
@@ -89,14 +91,16 @@ export default function RehearsalCheck({ server }: { server: Pick<ServerView, "d
   return (
     <>
       <p role="status" className="mt-6 text-lg font-semibold tracking-tight text-slate-900">
-        {stop ? "Don’t start yet" : "This browser is ready"}
+        {stop ? "Don’t start yet" : toCheck ? "Ready, if what’s marked Check is expected" : "This browser is ready"}
       </p>
       <ul className="mt-3 divide-y divide-slate-200 border-y border-slate-200">
         {results.map((r) => (
           <li key={r.id} data-check={r.id} data-status={r.status} className="py-3">
             <p className="flex items-baseline justify-between gap-4">
               <span className="font-medium text-slate-900">{r.title}</span>
-              <span className={`shrink-0 text-sm font-semibold ${TONE[r.status]}`}>{MARK[r.status]}</span>
+              <span className={`shrink-0 text-sm font-semibold ${r.id === "profile" ? "text-slate-600" : TONE[r.status]}`}>
+                {r.id === "profile" ? "Write down" : MARK[r.status]}
+              </span>
             </p>
             <p className="mt-1 text-sm text-slate-600">{r.detail}</p>
           </li>
@@ -107,11 +111,6 @@ export default function RehearsalCheck({ server }: { server: Pick<ServerView, "d
         <button type="button" onClick={look} className={primary}>
           Check again
         </button>
-        {facts.clockDays > 0 && (
-          <a href="/api/practice/clock?days=0" className={secondary}>
-            Set the clock to today
-          </a>
-        )}
         {facts.entries > 0 && !asking && (
           <button type="button" onClick={() => setAsking(true)} className={secondary}>
             Remove this browser’s study data
