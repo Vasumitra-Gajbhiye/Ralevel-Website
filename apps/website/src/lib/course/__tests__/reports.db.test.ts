@@ -248,12 +248,15 @@ describe.skipIf(!enabled)("lesson report route (test database)", () => {
       }
     });
 
-    it("forgets a withdrawal after a day, and keeps today's", async () => {
+    // The mark used to be deleted after a day, which left a copy arriving later than that free to be stored.
+    it("keeps a withdrawal for as long as the database lasts, so a copy is refused however late it arrives", async () => {
       const old = crypto.randomUUID();
-      await db.collection("reportwithdrawals").insertOne({ publicId: old, at: new Date(Date.now() - 25 * 60 * 60 * 1000) });
+      await db.collection("reportwithdrawals").insertOne({ publicId: old, at: new Date(Date.now() - 400 * 24 * 60 * 60 * 1000) });
       const id = crypto.randomUUID();
       await del({ id });
-      expect((await db.collection("reportwithdrawals").find({}).toArray()).map((m) => m.publicId)).toEqual([id]);
+      expect((await db.collection("reportwithdrawals").find({}).toArray()).map((m) => m.publicId).sort()).toEqual([id, old].sort());
+      expect(await post({ id: old })).toMatchObject({ status: 409, code: "withdrawn" });
+      expect(await count()).toBe(0);
     });
   });
 

@@ -105,9 +105,6 @@ async function sweepWithdrawn() {
   if (marks.length) await LessonReport.deleteMany({ publicId: { $in: marks.map((m) => m.publicId) } });
 }
 
-/** Longer than any request can be on its way. */
-const KEEP_WITHDRAWALS_MS = 24 * 60 * 60 * 1000;
-
 /**
  * Withdraws reports by the IDs their sender holds: `{ id }` for one, or
  * `{ ids }` for up to 100. Works even while new reports are switched off, so
@@ -143,7 +140,6 @@ export async function DELETE(req: Request) {
   const { deletedCount } = await LessonReport.deleteMany({ publicId: { $in: ids } });
   await sweepWithdrawn().catch(() => null);
   const left = new Set((await LessonReport.find({ publicId: { $in: ids } }).select("publicId").lean<{ publicId: string }[]>()).map((r) => r.publicId));
-  await ReportWithdrawal.deleteMany({ at: { $lt: new Date(at.getTime() - KEEP_WITHDRAWALS_MS) } }).catch(() => null);
 
   if (one) {
     if (left.size) return NextResponse.json({ error: "Couldn’t withdraw it", gone: false }, { status: 500 });
