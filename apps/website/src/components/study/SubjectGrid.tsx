@@ -261,7 +261,9 @@ export default function SubjectGrid({
         className={
           list
             ? "grid gap-x-10 border-t border-slate-200 sm:grid-cols-2 lg:grid-cols-3"
-            : "grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            : // A course tile is taller than the rest, and the others keep their own height beside it.
+              "grid gap-3 sm:grid-cols-2 lg:grid-cols-3" +
+              (courses.length ? " items-start" : "")
         }
       >
         {visible.map((item) => {

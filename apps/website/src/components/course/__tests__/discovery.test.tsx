@@ -151,6 +151,8 @@ describe("a subject with a course on Home", () => {
     const history = (html: string) => html.split("</li>").find((li) => li.includes("History"))!;
     expect(history(withCourse)).toBe(history(without));
     expect(hrefs(without)).toEqual(["/resources/physics", "/resources/history"]);
+    // The list itself is laid out exactly as before.
+    expect(/<ul class="([^"]*)"/.exec(without)![1]).toBe("grid gap-3 sm:grid-cols-2 lg:grid-cols-3");
     expect(text(without)).not.toContain("Community resources");
   });
 
