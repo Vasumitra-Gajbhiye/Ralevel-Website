@@ -295,16 +295,18 @@ describe("check", () => {
 });
 
 describe("a set that checks missed ideas again", () => {
+  /** The question kept back for this idea, whichever one that is. */
+  const KEPT = real.reserves["signed-area"];
   const skillOf = (id: string) => real.questions.find((q) => q.id === id)!.skill;
   const idsOfSkill = (skill: string) => real.questions.filter((q) => q.skill === skill).map((q) => q.id);
   const review = (skills: string[], extra = {}) => makeSet(entry, { topics: ["2.1"], count: 5, seen: [], review: skills, ...extra }, seeded(1));
 
   it("has one new question for each idea, the one kept back first, marked as a review", () => {
     const set = review(["signed-area", "tangent"]);
-    expect(set.items.map((i) => i.ref.id)).toEqual(["p21-drone", "p21-ramp-trolley"]);
+    expect(set.items.map((i) => i.ref.id)).toEqual([KEPT, "p21-ramp-trolley"]);
     expect(set.items.map((i) => i.skill)).toEqual(["signed-area", "tangent"]);
     expect(set.items.every((i) => i.review === true && i.seen === "new")).toBe(true);
-    expect(set.questions.map((q) => q.id)).toEqual(["p21-drone", "p21-ramp-trolley"]);
+    expect(set.questions.map((q) => q.id)).toEqual([KEPT, "p21-ramp-trolley"]);
     expect(set.gaps).toEqual([]);
     expect(set.available).toBe(2);
     // `review: true` on an item only says why it is there.
@@ -329,9 +331,9 @@ describe("a set that checks missed ideas again", () => {
   });
 
   it("falls back to an ordinary question once the one kept back was answered", () => {
-    const set = review(["signed-area"], { seen: ["p21-drone"] });
+    const set = review(["signed-area"], { seen: [KEPT] });
     expect(set.items).toHaveLength(1);
-    expect(set.items[0].ref.id).not.toBe("p21-drone");
+    expect(set.items[0].ref.id).not.toBe(KEPT);
     expect(skillOf(set.items[0].ref.id)).toBe("signed-area");
     expect(set.gaps).toEqual([]);
   });
@@ -347,12 +349,12 @@ describe("a set that checks missed ideas again", () => {
   });
 
   it("has no gap merely because the check is early and only the reserve is new", () => {
-    const own = idsOfSkill("signed-area").filter((id) => id !== "p21-drone");
+    const own = idsOfSkill("signed-area").filter((id) => id !== KEPT);
     const early = review(["signed-area"], { seen: own, early: true });
     expect(early.items).toEqual([]);
     expect(early.gaps).toEqual([]);
     // Once it is due, the reserve is the question.
-    expect(review(["signed-area"], { seen: own }).items.map((i) => i.ref.id)).toEqual(["p21-drone"]);
+    expect(review(["signed-area"], { seen: own }).items.map((i) => i.ref.id)).toEqual([KEPT]);
   });
 
   it("practises early with ordinary questions, never the reserve", () => {
@@ -371,7 +373,7 @@ describe("a set that checks missed ideas again", () => {
   it("ignores ideas the course doesn't have", () => {
     expect(review(["nope"])).toMatchObject({ items: [], questions: [], gaps: [], available: 0 });
     const mixed = review(["nope", "signed-area", "also-nope"]);
-    expect(mixed.items.map((i) => i.ref.id)).toEqual(["p21-drone"]);
+    expect(mixed.items.map((i) => i.ref.id)).toEqual([KEPT]);
     expect(mixed.gaps).toEqual([]);
     expect(mixed.available).toBe(1);
     expect(review([])).toMatchObject({ items: [], gaps: [], available: 0 });
@@ -395,10 +397,10 @@ describe("a set that checks missed ideas again", () => {
 
   it("leaves a withdrawn question out", () => {
     // Newer than every revision the bank has, so it is the one a set would use.
-    const gone = { ...(real.questions.find((q) => q.id === "p21-drone") as Question), revision: 9, withdrawn: { reason: "wrong", at: "2026-12-21" } };
+    const gone = { ...(real.questions.find((q) => q.id === KEPT) as Question), revision: 9, withdrawn: { reason: "wrong", at: "2026-12-21" } };
     const banks = [{ ...real, questions: [...real.questions, gone] }];
     const set = makeSet(entry, { topics: ["2.1"], count: 5, seen: [], review: ["signed-area"] }, seeded(1), banks);
-    expect(set.items.map((i) => i.ref.id)).not.toContain("p21-drone");
+    expect(set.items.map((i) => i.ref.id)).not.toContain(KEPT);
     expect(set.items).toHaveLength(1);
   });
 

@@ -427,17 +427,22 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
 
   describe("the exit test: a missed idea comes back tomorrow", () => {
     const MISSED = "p21-ball-slope";
-    const SIMILAR = "p21-cable-car";
-    /** The third ordinary question on the idea. */
-    const LAST = "p21-robot";
-    const RESERVE = "p21-drone";
+    /** The ordinary questions a similar one may be drawn from. Either is fair, so the tests take whichever comes. */
+    const SIMILAR = ["p21-cable-car", "p21-drone"];
+    /** Every other question on the idea that isn't kept back. */
+    const ORDINARY = ["p21-robot", ...SIMILAR];
+    /** Kept back for a later day. Until Phase 7.5.3 this was the drone, which is the robot's question mirrored. */
+    const RESERVE = "p21-shuttle";
     const dayOne = async () => {
       const miss = await answer(MISSED, false);
       expect(miss.body).toMatchObject({ saved: true, feedback: { correct: false, misconception: { id: "distance-as-displacement" } } });
       const next = await send({ course: COURSE, id: MISSED, seen: [], current: [MISSED], account: clerk }, similar);
-      expect(next.body.items).toMatchObject([{ ref: { id: SIMILAR }, seen: "new" }]);
-      const retry = await answer(SIMILAR, true, { extra: true });
+      expect(next.body.items).toMatchObject([{ seen: "new" }]);
+      const given: string = next.body.items[0].ref.id;
+      expect(SIMILAR).toContain(given);
+      const retry = await answer(given, true, { extra: true });
       expect(retry.body).toMatchObject({ saved: true, feedback: { correct: true } });
+      return given;
     };
     const reviewSet = (extra: Record<string, unknown> = {}) =>
       send({ course: COURSE, topics: ["2.1"], count: 5, seen: [], review: ["signed-area"], account: clerk, ...extra }, setRoute);
@@ -506,12 +511,12 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
     });
 
     it("opens again, due the day after, when the check is wrong", async () => {
-      await dayOne();
-      await answer(LAST, true, { extra: true });
+      const given = await dayOne();
+      for (const id of ORDINARY.filter((q) => q !== given)) await answer(id, true, { extra: true });
       env.days = 1;
       const res = await answer(RESERVE, false, { set: uuid() });
-      expect(res.body).toMatchObject({ saved: true, feedback: { correct: false, misconception: { id: "area-below-axis" } } });
-      expect(await followUps()).toMatchObject([{ skill: "signed-area", open: true, due: DAY3, answers: 4 }]);
+      expect(res.body).toMatchObject({ saved: true, feedback: { correct: false, misconception: { id: slipOf(RESERVE) } } });
+      expect(await followUps()).toMatchObject([{ skill: "signed-area", open: true, due: DAY3, answers: 5 }]);
 
       const nb = (await notebook()).body;
       // The idea is still open and its next check is the day after. Every question on it has been used, so it
@@ -654,6 +659,7 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
       await answer("p21-ball-slope", false);
       await answer("p21-robot", true, { extra: true });
       await answer("p21-cable-car", true, { extra: true });
+      await answer("p21-drone", true, { extra: true });
       const other = newSignedIn();
       const otherClerk = `clerk_${other}`;
 
@@ -675,11 +681,12 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
       signIn(other);
       const similarTheirs = await send({ course: COURSE, id: "p21-ball-slope", seen: [], current: ["p21-ball-slope"], account: otherClerk }, similar);
       expect(similarMine.body.items).toMatchObject([{ seen: "repeat" }]);
-      expect(similarTheirs.body.items).toMatchObject([{ seen: "new", ref: { id: "p21-cable-car" } }]);
+      expect(similarTheirs.body.items).toMatchObject([{ seen: "new" }]);
+      expect(["p21-cable-car", "p21-drone"]).toContain(similarTheirs.body.items[0].ref.id);
 
       // The second student's own review set is for their own misses.
       const review = await send({ course: COURSE, topics: ["2.1"], count: 5, seen: [], review: ["signed-area"], account: otherClerk }, setRoute);
-      expect(review.body.items).toMatchObject([{ ref: { id: "p21-drone" } }]);
+      expect(review.body.items).toMatchObject([{ ref: { id: "p21-shuttle" } }]);
     });
 
     it("keeps their answers apart even when the set and the submission look the same", async () => {
@@ -1067,8 +1074,9 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
       await answer("p21-ball-slope", false);
       await answer("p21-robot", true, { extra: true });
       await answer("p21-cable-car", true, { extra: true });
+      await answer("p21-drone", true, { extra: true });
       env.days = 1;
-      await answer("p21-drone", false, { set: uuid() });
+      await answer("p21-shuttle", false, { set: uuid() });
       const gaps = await notebookLib.contentGaps((await bank.practiceCourse(COURSE))!);
       expect(gaps).toEqual([{ skill: "signed-area", title: expect.any(String), students: 1 }]);
       expect(JSON.stringify(gaps)).not.toContain(student);

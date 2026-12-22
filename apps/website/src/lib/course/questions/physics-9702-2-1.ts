@@ -631,6 +631,59 @@ Above the axis: $\tfrac{1}{2} \times 2 \times 2 = +2\ \text{m}$`,
     ],
     explain: signs,
   }),
+  // Kept back for a later day (Phase 7.5.3). It replaced p21-drone there, which is the lesson's own
+  // question mirrored. This one needs the areas, then reasoning about a flat part below the axis.
+  choice({
+    id: "p21-shuttle",
+    skill: "signed-area",
+    points: ["2.1.3", "2.1.2"],
+    difficulty: 3,
+    prompt: "The graph shows the velocity of a shuttle on a straight track.\n\nWhich statement about the shuttle from 6 s to 9 s is correct?",
+    chart: chartOn({ shows: "velocity", time: { max: 10, step: 1 }, values: { min: -6, max: 6, step: 2 } })([0, 4], [2, 4], [6, -4], [9, -4]),
+    choices: [
+      {
+        id: "a",
+        md: "It is at rest, because the line is flat",
+        reply: md`A flat line means at rest on a displacement–time graph. On this graph it means at rest only if it lies on the axis. Here it is flat at $-4\ \text{m s}^{-1}$, so the shuttle moves backwards at a steady $4\ \text{m s}^{-1}$.`,
+        misconception: "height-as-position",
+      },
+      {
+        id: "b",
+        md: "It moves backwards at a steady speed, and gets further from its start the whole time",
+        reply: md`It does move backwards at a steady speed. But at 6 s it is still 8 m **in front of** its start, so at first it is getting nearer. A negative velocity shows which way it moves, not which side of the start it is on.`,
+        misconception: "height-as-position",
+      },
+      { id: "c", md: "It moves backwards at a steady speed, and passes its starting point at 8 s" },
+      {
+        id: "d",
+        md: "It slows down, because its velocity is negative",
+        reply: md`A negative velocity shows direction. It doesn’t mean slowing down. The line is flat, so the velocity isn’t changing at all.`,
+        misconception: "sign-of-direction",
+      },
+    ],
+    answer: "c",
+    hint: "Use the areas to find where the shuttle is at 6 s. Then ask what a steady velocity below the axis does to that each second.",
+    right: md`At 6 s the shuttle is 8 m in front of its start. Moving back at $4\ \text{m s}^{-1}$, it reaches its start 2 s later and carries on past it.`,
+    solution: [
+      {
+        title: "Find where it is at 6 s",
+        md: md`Above the axis: $2 \times 4 = 8\ \text{m}$, then $\tfrac{1}{2} \times 2 \times 4 = 4\ \text{m}$
+
+Below the axis, from 4 s to 6 s: $\tfrac{1}{2} \times 2 \times (-4) = -4\ \text{m}$
+
+Displacement at 6 s: $8 + 4 - 4 = +8\ \text{m}$`,
+      },
+      {
+        title: "Read the flat part",
+        md: md`From 6 s the line is flat at $-4\ \text{m s}^{-1}$, below the axis. The shuttle moves backwards at a steady speed. It isn’t at rest, and it isn’t slowing down.`,
+      },
+      {
+        title: "Follow the displacement",
+        md: md`It changes by $-4\ \text{m}$ each second: $+8\ \text{m}$ at 6 s, $+4\ \text{m}$ at 7 s, zero at 8 s and $-4\ \text{m}$ at 9 s. So it passes its start at 8 s and ends behind it.`,
+      },
+    ],
+    explain: signs,
+  }),
   number({
     id: "p21-ball-slope",
     skill: "signed-area",
@@ -2150,7 +2203,7 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
   reserves: {
     "distance-displacement": "p21-lift",
     "acceleration-sign": "p21-cart-readings",
-    "signed-area": "p21-drone",
+    "signed-area": "p21-shuttle",
     "reading-graphs": "p21-model-train",
     "gradient-acceleration": "p21-lorry",
     tangent: "p21-ramp-trolley",
