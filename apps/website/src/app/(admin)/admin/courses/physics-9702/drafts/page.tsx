@@ -3,7 +3,7 @@ import Frame from "@/components/course/staff/Frame";
 import { Pill, card, onDay, plural } from "@/components/course/staff/ui";
 import { MAX_WAITING, type DraftJob, type DraftTask, type TaskState } from "@/lib/course/content/draft-types";
 import { costLine, dollars } from "@/lib/course/content/budget";
-import { draftControl, listJobs, paidRates } from "@/lib/course/content/drafts";
+import { draftControl, listJobs, paidDayLimit, paidRates } from "@/lib/course/content/drafts";
 import { RECORDED } from "@/lib/course/content/recordings";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
@@ -49,6 +49,7 @@ export default async function DraftsPage() {
     });
   const skillTitle = (id?: string) => bank.skills.find((s) => s.id === id)?.title;
   const rates = paidRates();
+  const day = paidDayLimit();
 
   return (
     <Frame
@@ -84,7 +85,7 @@ export default async function DraftsPage() {
             />
             <p className="mt-3 max-w-xl text-sm text-slate-600">
               {rates
-                ? `Each job stops at ${dollars(rates.limitMicros)}. The cost shown is worked out here from what was sent and returned. The provider’s bill is the real figure.`
+                ? `Each job stops at ${dollars(rates.limitMicros)}, and all paid jobs together at ${dollars(day ?? rates.limitMicros)} in any 24 hours. The cost shown is worked out here from what was sent and returned. The provider’s bill is the real figure.`
                 : "Paid drafting is switched off: no spending limit has been set. Practice runs still work and use no AI."}
             </p>
           </div>

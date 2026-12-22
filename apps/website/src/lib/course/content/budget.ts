@@ -8,6 +8,9 @@
 // the limit is reached, and show the record. The provider's invoice is the
 // real figure: the owner compares it with this record.
 //
+// Two limits apply: one for each job, and one for all paid jobs together in
+// any 24 hours (the owner's "day=", or else the same as one job's).
+//
 // This is the site's own count, and no more. It cannot stop a run from using
 // more than it reports, or more than was set aside for a step, and it knows
 // nothing of work done outside a job. The only ceiling on money actually
@@ -69,6 +72,8 @@ const DOLLAR = 1_000_000;
 /** No job may be given more than this, whatever is asked. */
 export const MAX_LIMIT_MICROS = 50 * DOLLAR;
 const MAX_RATE = 1000 * DOLLAR;
+/** No day may be given more than this. */
+export const MAX_DAY_MICROS = 500 * DOLLAR;
 
 /** For practice runs only. Invented, so that the limit and the record can be seen working. */
 export const PRACTICE_RATES: Rates = { limitMicros: 5 * DOLLAR, inMicrosPerMTok: 3 * DOLLAR, outMicrosPerMTok: 15 * DOLLAR };
@@ -76,23 +81,62 @@ export const PRACTICE_RATES: Rates = { limitMicros: 5 * DOLLAR, inMicrosPerMTok:
 /**
  * The owner's setting, COURSE_DRAFT_BUDGET, written as
  * "limit=2.00,in=3.00,out=15.00": dollars for one job, then dollars for a
- * million tokens in and out. Null unless all three are there and sensible,
- * and paid drafting stays off while it is null.
+ * million tokens in and out. A fourth part, "day=10.00", is the most all paid
+ * jobs together may cost in any 24 hours. Null unless the first three are
+ * there and everything given is sensible, and paid drafting stays off while
+ * it is null.
  */
-export function parseBudget(raw: string | undefined | null): Rates | null {
+function readSetting(raw: string | undefined | null): (Rates & { dayMicros: Micros }) | null {
   if (!raw) return null;
   const parts = raw.split(",").map((part) => part.trim());
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3 && parts.length !== 4) return null;
   const read: Record<string, number> = {};
   for (const part of parts) {
-    const match = /^(limit|in|out)=(\d{1,4}(?:\.\d{1,4})?)$/.exec(part);
+    const match = /^(limit|in|out|day)=(\d{1,4}(?:\.\d{1,4})?)$/.exec(part);
     if (!match || match[1] in read) return null;
     read[match[1]] = Math.round(Number(match[2]) * DOLLAR);
   }
-  const { limit, in: input, out } = read;
+  const { limit, in: input, out, day } = read;
+  if (limit === undefined || input === undefined || out === undefined) return null;
   if (!(limit >= 10_000 && limit <= MAX_LIMIT_MICROS)) return null;
   if (!(input > 0 && input <= MAX_RATE && out > 0 && out <= MAX_RATE)) return null;
-  return { limitMicros: limit, inMicrosPerMTok: input, outMicrosPerMTok: out };
+  // A day's limit below one job's would be a mistake in one of the two, so the whole setting is refused.
+  if (day !== undefined && !(day >= limit && day <= MAX_DAY_MICROS)) return null;
+  return { limitMicros: limit, inMicrosPerMTok: input, outMicrosPerMTok: out, dayMicros: day ?? limit };
+}
+
+export function parseBudget(raw: string | undefined | null): Rates | null {
+  const read = readSetting(raw);
+  if (!read) return null;
+  const { dayMicros: _day, ...rates } = read;
+  return rates;
+}
+
+/**
+ * The most all paid jobs together may cost in any 24 hours, or null while paid
+ * drafting is off. Unless the owner gives "day=", it is the limit for one job:
+ * a second job the same day then waits, where it used to start with a full
+ * limit of its own.
+ */
+export const parseDayLimit = (raw: string | undefined | null): Micros | null => readSetting(raw)?.dayMicros ?? null;
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * What a job's record counts since a moment: its steps and the amounts assumed
+ * for work never handed in. A record that can't be read whole counts as its
+ * full total, whenever that was: an unreadable record must never make room.
+ */
+export function spentSince(stored: unknown, since: Date): Micros {
+  const budget = readBudget(stored);
+  if (!budget) {
+    if (!stored || typeof stored !== "object") return 0;
+    const { spentMicros, entries, lapsed } = stored as Partial<Budget>;
+    const micros = (list: unknown) => (Array.isArray(list) ? list.reduce((sum: number, e) => sum + (e && Number.isFinite(e.micros) && e.micros > 0 ? e.micros : 0), 0) : 0);
+    return Math.max(Number.isFinite(spentMicros) && (spentMicros as number) > 0 ? (spentMicros as number) : 0, micros(entries) + micros(lapsed));
+  }
+  const recent = (e: { at: Date; micros: Micros }) => new Date(e.at).getTime() >= since.getTime();
+  return [...budget.entries, ...(budget.lapsed ?? [])].filter(recent).reduce((sum, e) => sum + e.micros, 0);
 }
 
 /** A rough rule for English and JSON. Used only when a run doesn't say what it used. */

@@ -17,7 +17,7 @@ import { UNITS, type UnitId } from "../practice/units";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import type { CourseEntry } from "../registry";
-import { charge, isClosed, isSpent, lapse, newBudget, parseBudget, PRACTICE_RATES, readBudget, reserveOf, tokensOf, validRates, type Budget, type LapsedEntry, type Rates, type Usage } from "./budget";
+import { charge, DAY_MS, isClosed, isSpent, lapse, newBudget, parseBudget, parseDayLimit, PRACTICE_RATES, readBudget, reserveOf, spentSince, tokensOf, validRates, type Budget, type LapsedEntry, type Rates, type Usage } from "./budget";
 import { problems } from "./checks";
 import { MAX_QUESTIONS, MAX_TRIES, MAX_WAITING, STEPS_PER_TASK, type DraftControl, type DraftJob, type DraftTask } from "./draft-types";
 import { ContentError } from "./errors";
@@ -69,7 +69,12 @@ async function refuseWhilePaused() {
  */
 export const paidRates = (): Rates | null => parseBudget(process.env.COURSE_DRAFT_BUDGET);
 
+/** The most all paid jobs together may cost in any 24 hours, or null while paid drafting is off. */
+export const paidDayLimit = (): number | null => parseDayLimit(process.env.COURSE_DRAFT_BUDGET);
+
 const OFF = "Paid drafting is switched off: no spending limit has been set. Only a practice run can start.";
+const OFF_HELD = "Paid drafting was switched off, so the job can take no more work";
+const DAY_FULL = "Paid drafting has reached its limit for 24 hours across all jobs.";
 const SPENT = "The job reached its spending limit";
 const NO_LIMIT = "The job has no spending limit on record, so it can take no more work";
 const DAMAGED = "The job’s spending record is incomplete or damaged, so it can take no more work";
@@ -119,6 +124,28 @@ function holdAll(job: DraftJob, budget: Budget | null, now: Date, message: strin
     return { ...task, state: "held" as const, lease: null, log: [...task.log, { at: now, message }] };
   });
   return { ...job, ...(counted && { budget: counted }), tasks };
+}
+
+/**
+ * What every paid job but one has counted in the last 24 hours, with what is
+ * set aside for work still out. One job's limit says nothing about the next
+ * job's, so without this a day's spending had no limit at all.
+ */
+async function paidElsewhere(now: Date, except?: string): Promise<number> {
+  const since = new Date(now.getTime() - DAY_MS);
+  const jobs = await CourseDraftJob.find({ rehearsal: false, ...(except && { _id: { $ne: except } }), $or: [{ status: "running" }, { at: { $gte: since } }, { endedAt: { $gte: since } }] }).lean<DraftJob[]>();
+  return jobs.reduce((sum, job) => {
+    const budget = usable(job);
+    return sum + spentSince(job.budget, since) + (budget && job.status === "running" ? reserved(job, budget) : 0);
+  }, 0);
+}
+
+/** A paid job cannot go on once paid drafting is switched off. It is handed to a person, so it doesn't stay "running" and block the next job. */
+async function holdPaidJobs(now: Date) {
+  const running = await CourseDraftJob.find({ status: "running", rehearsal: false }).select("_id").lean<{ _id: string }[]>();
+  for (const { _id } of running) {
+    await changeJob(_id, (current) => (current.status === "running" && !current.rehearsal ? holdAll(current, usable(current), now, OFF_HELD) : current));
+  }
 }
 
 /* ---------------------------------- Jobs ---------------------------------- */
@@ -206,6 +233,9 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
   refuseBacklog(items);
   await connectDB();
   await refuseWhileBusy(course);
+  if (!rehearsal && (await paidElsewhere(now)) >= (paidDayLimit() ?? 0)) {
+    throw new ContentError(409, `${DAY_FULL} No job was started. Nothing was saved.`);
+  }
 
   const recorded = RECORDED[kind];
   if (rehearsal && (recorded.section !== section || input.skills.some((s) => !recorded.skills.includes(s)))) {
@@ -320,16 +350,26 @@ export async function takeWork(
   const none = (message: string): Work => ({ work: "none", message });
   const control = await draftControl();
   if (control.paused) return none("Drafting is paused. Stop here.");
-  if (!rehearsal && !paidRates()) return none(`${OFF} Stop here.`);
+  if (!rehearsal && !paidRates()) {
+    await connectDB();
+    await holdPaidJobs(now);
+    return none(`${OFF} Stop here.`);
+  }
+  const day = rehearsal ? null : (paidDayLimit() ?? 0);
+  const since = new Date(now.getTime() - DAY_MS);
+  let dayFull = false;
   const jobs = await CourseDraftJob.find({ status: "running", rehearsal }).sort({ at: 1 }).lean<DraftJob[]>();
   let waiting = false;
   for (const found of jobs) {
     const entry = staffCourse(found.course);
     if (!entry) continue;
     let taken = null as DraftTask | null;
+    // Read before the change, not inside it: another job's step in the same moment can pass this by one step at most.
+    const elsewhere = day === null ? 0 : await paidElsewhere(now, found._id);
     const job = await changeJob(found._id, (current) => {
       taken = null;
       waiting = false;
+      dayFull = false;
       if (current.status !== "running") return current;
       // No budget on record, or one that isn't whole, is closed, the same as a spent one: nothing runs unmetered.
       // The job is handed to a person here, so it neither waits for ever nor blocks the next job.
@@ -359,6 +399,11 @@ export async function takeWork(
           waiting = true;
           continue;
         }
+        // The same for the day, across every paid job. The job stays open: it can go on when the 24 hours have moved on.
+        if (day !== null && elsewhere + spentSince(counted, since) + reserved(open, counted, task.id) >= day) {
+          dayFull = true;
+          continue;
+        }
         taken = task;
         const lease = { run, until: new Date(now.getTime() + LEASE_MINUTES * 60_000), reserveMicros: reserveOf(counted) };
         return { ...open, budget: counted, tasks: open.tasks.map((t) => (t.id === task.id ? { ...t, lease } : t)) };
@@ -367,6 +412,7 @@ export async function takeWork(
     });
     if (taken) return describe(entry, job, taken);
   }
+  if (dayFull) return none(`${DAY_FULL} Nothing more is handed out until some of that is more than 24 hours old. Stop here.`);
   if (waiting) return none("Nothing to take yet. The rest of this job’s spending limit is set aside for work other runs are holding. Try again when they have handed in.");
   return none("Nothing to do. If a draft still needs checking, a different run has to check it.");
 }

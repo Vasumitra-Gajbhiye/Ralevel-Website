@@ -185,6 +185,87 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
       await expect(drafts.retryTask(KEY, _id, "1")).rejects.toThrow("Paid drafting is switched off");
     });
 
+    it("hands a paid job to a person when paid drafting is switched off while it runs, counting the work still out", async () => {
+      await approveNotes();
+      const { _id } = await drafts.startJob(entry, reviewer, start());
+      const run = drafts.newRunId();
+      const work = await drafts.takeWork(run);
+      if (work.work !== "draft") throw new Error(work.work);
+      vi.stubEnv("COURSE_DRAFT_BUDGET", undefined);
+      expect(await drafts.takeWork(drafts.newRunId())).toMatchObject({ work: "none", message: expect.stringContaining("switched off") });
+      const stopped = await job(_id);
+      // It used to stay "running", and block every other job on the course until someone stopped it.
+      expect(stopped.status).toBe("finished");
+      expect(stopped.tasks.every((t) => t.state === "held" && t.lease === null && t.log.at(-1)?.message === "Paid drafting was switched off, so the job can take no more work")).toBe(true);
+      expect(stopped.budget).toMatchObject({ spentMicros: 120_000, lapsed: [{ run, why: "stopped" }] });
+      await expect(handIn(run, work, recordings["signed-area"].drafts[1] as never)).rejects.toThrow("isn’t yours any more");
+      // A practice run, which spends nothing, is no longer blocked by it.
+      await expect(drafts.startJob(entry, reviewer, start({ rehearsal: true }))).resolves.toMatchObject({ status: "running" });
+    });
+
+    describe("a limit for 24 hours across every paid job", () => {
+      const BIG = { inputTokens: 100_000, outputTokens: 20_000 }; // 600,000 at these prices
+      const spendOnce = async (now: Date) => {
+        const started = await drafts.startJob(entry, reviewer, start({ skills: ["signed-area", "reading-graphs", "gradient-acceleration"] }), now);
+        const run = drafts.newRunId();
+        const work = await drafts.takeWork(run, { now });
+        if (work.work !== "draft") throw new Error(work.work);
+        await drafts.handInDraft({ run, jobId: started._id, taskId: work.taskId, body: recordings["signed-area"].drafts[1] as never, note: "n", source: "s", usage: BIG }, now);
+        return started._id;
+      };
+      const T0 = new Date("2026-12-22T09:00:00Z");
+      const hours = (n: number) => new Date(T0.getTime() + n * 3_600_000);
+
+      it("is one job's limit unless the owner gives a day's, so a second job the same day does not start", async () => {
+        await approveNotes();
+        vi.stubEnv("COURSE_DRAFT_BUDGET", "limit=0.20,in=3.00,out=15.00");
+        expect(drafts.paidDayLimit()).toBe(200_000);
+        const first = await spendOnce(T0);
+        expect((await job(first)).status).toBe("finished");
+        await expect(drafts.startJob(entry, reviewer, start(), hours(1))).rejects.toThrow("limit for 24 hours across all jobs");
+        await expect(drafts.startJob(entry, reviewer, start(), hours(23.9))).rejects.toThrow("limit for 24 hours");
+        expect(await drafts.listJobs(KEY)).toHaveLength(1);
+        // A practice run spends nothing and is not counted or stopped.
+        const practice = await drafts.startJob(entry, reviewer, start({ rehearsal: true }), hours(1));
+        await drafts.cancelJob(KEY, practice._id);
+        // A day later the first job's spending has moved out of the 24 hours.
+        await expect(drafts.startJob(entry, reviewer, start(), hours(24.1))).resolves.toMatchObject({ status: "running" });
+      });
+
+      it("hands out work in a second job only while the day has room, and leaves that job open", async () => {
+        await approveNotes();
+        // 600,000 is spent by the first job. The day allows 700,000: room for one more step set aside (120,000), not two.
+        vi.stubEnv("COURSE_DRAFT_BUDGET", "limit=0.20,in=3.00,out=15.00,day=0.70");
+        expect(drafts.paidDayLimit()).toBe(700_000);
+        await spendOnce(T0);
+        const second = await drafts.startJob(entry, reviewer, start({ skills: ["signed-area", "reading-graphs", "gradient-acceleration"] }), hours(1));
+        expect((await drafts.takeWork(drafts.newRunId(), { now: hours(1) })).work).toBe("draft");
+        expect(await drafts.takeWork(drafts.newRunId(), { now: hours(1) })).toEqual({ work: "none", message: expect.stringContaining("limit for 24 hours across all jobs") });
+        const waiting = await job(second._id);
+        expect(waiting.status).toBe("running");
+        expect(waiting.tasks.filter((t) => t.lease)).toHaveLength(1);
+        expect(waiting.budget!.spentMicros).toBe(0);
+        // Once the first job's spending is more than 24 hours old there is room again.
+        expect((await drafts.takeWork(drafts.newRunId(), { now: hours(24.5) })).work).toBe("draft");
+      });
+
+      it("counts a job whose record can't be read at everything it shows, never at nothing", async () => {
+        await approveNotes();
+        vi.stubEnv("COURSE_DRAFT_BUDGET", "limit=0.20,in=3.00,out=15.00");
+        const first = await spendOnce(T0);
+        // Its list of steps is gone, so nothing in it has a time any more. The total it still shows is counted.
+        await collection("coursedraftjobs").updateOne({ _id: first } as never, { $set: { "budget.entries": "gone" } });
+        await expect(drafts.startJob(entry, reviewer, start(), hours(1))).rejects.toThrow("limit for 24 hours");
+      });
+
+      it("keeps paid drafting off when the day's limit is below one job's, or isn't a sensible number", async () => {
+        for (const raw of ["limit=2.00,in=3.00,out=15.00,day=1.00", "limit=2.00,in=3.00,out=15.00,day=501", "limit=2.00,in=3.00,out=15.00,day=", "limit=2.00,in=3.00,out=15.00,day=5,day=6", "limit=2.00,in=3.00,day=5"]) {
+          vi.stubEnv("COURSE_DRAFT_BUDGET", raw);
+          expect([raw, drafts.paidRates(), drafts.paidDayLimit()]).toEqual([raw, null, null]);
+        }
+      });
+    });
+
     it("records a cost for every step of a practice run, at made-up prices, and they add up", async () => {
       await approveNotes();
       const { _id } = await drafts.startJob(entry, reviewer, start({ rehearsal: true, skills: ["signed-area", "reading-graphs", "gradient-acceleration"] }));

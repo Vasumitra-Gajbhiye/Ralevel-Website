@@ -1,7 +1,7 @@
 // Phase 7.5.6b, audit A17: the spending limit and the cost record for AI
 // drafting. Every figure here is made up. No AI is called and nothing is spent.
 import { describe, expect, it } from "vitest";
-import { charge, costLine, dollars, isClosed, isSpent, lapse, newBudget, parseBudget, PRACTICE_RATES, priceOf, readBudget, reconcile, RESERVE_USAGE, reserveOf, tokensOf, validRates, type Budget } from "../budget";
+import { charge, costLine, dollars, isClosed, isSpent, lapse, newBudget, parseBudget, parseDayLimit, spentSince, PRACTICE_RATES, priceOf, readBudget, reconcile, RESERVE_USAGE, reserveOf, tokensOf, validRates, type Budget } from "../budget";
 
 const RATES = { limitMicros: 2_000_000, inMicrosPerMTok: 3_000_000, outMicrosPerMTok: 15_000_000 };
 const at = new Date("2026-12-22T10:00:00Z");
@@ -11,6 +11,12 @@ describe("the owner's setting", () => {
   it("reads a limit and two prices, in dollars", () => {
     expect(parseBudget("limit=2.00,in=3.00,out=15.00")).toEqual(RATES);
     expect(parseBudget(" out=15 , limit=0.5 , in=3 ")).toEqual({ limitMicros: 500_000, inMicrosPerMTok: 3_000_000, outMicrosPerMTok: 15_000_000 });
+    // A day's limit is read apart, and never becomes part of a job's own record.
+    expect(parseBudget("limit=2.00,in=3.00,out=15.00,day=10")).toEqual(RATES);
+    expect(parseDayLimit("limit=2.00,in=3.00,out=15.00,day=10")).toBe(10_000_000);
+    expect(parseDayLimit("limit=2.00,in=3.00,out=15.00")).toBe(2_000_000);
+    expect(parseDayLimit("limit=2.00,in=3.00,out=15.00,day=2")).toBe(2_000_000);
+    expect(parseDayLimit(undefined)).toBeNull();
   });
 
   it("is off when it is missing, incomplete, repeated, out of range or not a number", () => {
@@ -264,5 +270,31 @@ describe("what the runs page says", () => {
     const over = charge(newBudget(RATES, { limitMicros: 20_000, madeUp: false }), entry(1, 5000, 800));
     expect(costLine({ steps: 1, budget: over })).toBe("$0.03 of $0.02, estimated from the size of each step · limit reached");
     expect(costLine({ steps: 3, budget: over })).toBe("$0.03 of $0.02, estimated from the size of each step · limit reached · cost record incomplete: 3 steps, 1 with a cost");
+  });
+});
+
+describe("what a job counted since a moment", () => {
+  const at = (h: number) => new Date(Date.UTC(2026, 11, 22, h));
+  const whole = () => {
+    let b = newBudget(RATES, { madeUp: false });
+    b = charge(b, { step: 1, at: at(1), run: "r", taskId: "1", work: "draft", usage: { inputTokens: 1000, outputTokens: 100 }, reported: true });
+    b = lapse(b, { at: at(5), run: "r", taskId: "2", work: "draft", micros: 700, why: "expired" });
+    return charge(b, { step: 2, at: at(9), run: "r", taskId: "1", work: "check", usage: { inputTokens: 2000, outputTokens: 200 }, reported: true });
+  };
+
+  it("adds the steps and the assumed amounts from then on, and nothing from before", () => {
+    const b = whole();
+    expect(spentSince(b, at(0))).toBe(b.spentMicros);
+    expect(spentSince(b, at(5))).toBe(700 + 9_000);
+    expect(spentSince(b, at(9))).toBe(9_000);
+    expect(spentSince(b, at(10))).toBe(0);
+  });
+
+  it("counts a record that can't be read whole at the most it shows, whenever that was", () => {
+    const { limitMicros: _limit, ...noLimit } = whole();
+    expect(spentSince(noLimit, at(23))).toBe(4_500 + 700 + 9_000);
+    expect(spentSince({ spentMicros: 5 }, at(23))).toBe(5);
+    expect(spentSince({ spentMicros: Number.NaN, entries: [{ micros: 40 }, { micros: -1 }, null], lapsed: "x" }, at(23))).toBe(40);
+    for (const nothing of [undefined, null, "limit=2", 7, {}]) expect(spentSince(nothing, at(0))).toBe(0);
   });
 });
