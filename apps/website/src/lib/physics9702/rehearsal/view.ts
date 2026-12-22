@@ -37,5 +37,6 @@ export async function rehearsalView(): Promise<ServerView | null> {
     years: live?.edition.years ?? "",
     sections: (lesson?.sections ?? []).map((s) => ({ id: s.id, revision: s.revision ?? 1 })),
     questions: bank ? currentQuestions(bank).length : 0,
+    current: bank ? currentQuestions(bank).map((q) => ({ id: q.id, revision: q.revision })) : [],
   };
 }

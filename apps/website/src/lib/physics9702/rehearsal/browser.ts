@@ -23,6 +23,8 @@ export type BrowserFacts = {
   server: Pick<ServerView, "database" | "rehearsal" | "analytics" | "redis" | "reports" | "accountsClosed">;
   /** Reports this browser sent and can still withdraw. */
   receipts: number;
+  /** Answers kept here that were marked against a version no longer given to new sets. */
+  older: { answers: number; questions: string[] };
   /** Made up at random in this browser and never sent anywhere. */
   profile: string;
 };
@@ -122,12 +124,36 @@ export function browserChecks(f: BrowserFacts): CheckResult[] {
   );
 
   add(
+    "older-versions",
+    "Answers are on the versions served now",
+    f.older.answers ? "warn" : "pass",
+    f.older.answers
+      ? `${plural(f.older.answers, "answer")} kept in this browser ${f.older.answers === 1 ? "was" : "were"} marked against a version that has since been replaced or withdrawn: ${f.older.questions.join(", ")}. ${f.older.answers === 1 ? "It keeps" : "They keep"} that marking. Don’t count ${f.older.answers === 1 ? "it" : "them"} with new answers. A participant whose results matter starts in a profile with none.`
+      : "No answer kept here was marked against a replaced version.",
+  );
+
+  add(
     "profile",
     "Profile code",
     "warn",
     `${f.profile}. Write it on the session sheet. Two participants must never show the same code: that would mean they share a browser profile and would see each other's work.`,
   );
   return out;
+}
+
+/* --------------------------- Replaced versions --------------------------- */
+
+type AnsweredSet = { items: readonly { ref: { id: string; revision: number }; attempt?: unknown }[] };
+
+/**
+ * Answers in these sets whose question has since moved on: a newer version is
+ * served, or the question was withdrawn. A set keeps the version it began
+ * with, so such answers were marked by the older rule and stay that way.
+ */
+export function olderAnswers(sets: readonly AnsweredSet[], current: readonly { id: string; revision: number }[]): { answers: number; questions: string[] } {
+  const now = new Map(current.map((q) => [q.id, q.revision]));
+  const old = sets.flatMap((set) => set.items).filter((item) => item.attempt && now.get(item.ref.id) !== item.ref.revision);
+  return { answers: old.length, questions: [...new Set(old.map((item) => `${item.ref.id} r${item.ref.revision}`))].sort() };
 }
 
 /* ------------------------------- Removal --------------------------------- */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browserChecks, isProfileCode, profileCode, sendWithdrawal, withdrawReports, type BrowserFacts } from "../browser";
+import { browserChecks, isProfileCode, profileCode, olderAnswers, sendWithdrawal, withdrawReports, type BrowserFacts } from "../browser";
 
 const clean = (): BrowserFacts => ({
   storage: true,
@@ -11,6 +11,7 @@ const clean = (): BrowserFacts => ({
   reporting: { live: false, reason: "pilot-rehearsal", started: false },
   server: { database: "ralevel_pilot", rehearsal: true, analytics: { live: false, reason: "pilot-rehearsal" }, redis: false, reports: "off", accountsClosed: true },
   receipts: 0,
+  older: { answers: 0, questions: [] },
   profile: "ABCD-2345",
 });
 
@@ -99,6 +100,32 @@ describe("the profile code", () => {
   it("is recognised when kept, and anything else is replaced", () => {
     expect(isProfileCode("ABCD-EFGH")).toBe(true);
     for (const other of [null, "", "abcd-efgh", "ABCD-EFG", "ABCD-EFGI", "ABCD-EFG0", "<script>"]) expect(isProfileCode(other), String(other)).toBe(false);
+  });
+});
+
+describe("answers marked against a replaced version", () => {
+  const current = [
+    { id: "p21-bench", revision: 2 },
+    { id: "p21-swimmer", revision: 1 },
+  ];
+  const item = (id: string, revision: number, answered = true) => ({ ref: { id, revision }, ...(answered && { attempt: { correct: true } }) });
+
+  it("counts only answers whose question has moved on or been withdrawn", () => {
+    const sets = [
+      { items: [item("p21-bench", 1), item("p21-swimmer", 1), item("p21-bench", 2)] },
+      // Not answered, so nothing was marked. And a question that is no longer served at all.
+      { items: [item("p21-bench", 1, false), item("p21-gone", 1), item("p21-bench", 1)] },
+    ];
+    expect(olderAnswers(sets, current)).toEqual({ answers: 3, questions: ["p21-bench r1", "p21-gone r1"] });
+    expect(olderAnswers([], current)).toEqual({ answers: 0, questions: [] });
+    expect(olderAnswers([{ items: [item("p21-bench", 2)] }], current)).toEqual({ answers: 0, questions: [] });
+  });
+
+  it("is something to check, never a silent pass", () => {
+    expect(run().find("older-versions").status).toBe("pass");
+    const old = run((f) => (f.older = { answers: 2, questions: ["p21-bench r1"] })).find("older-versions");
+    expect(old).toMatchObject({ status: "warn", detail: expect.stringContaining("p21-bench r1") });
+    expect(old.detail).toContain("Don’t count them with new answers");
   });
 });
 

@@ -15,4 +15,6 @@ export type ServerView = {
   years: string;
   sections: { id: string; revision: number }[];
   questions: number;
+  /** The version of each question a new set would use. IDs and numbers only: no wording, no answer. */
+  current: { id: string; revision: number }[];
 };

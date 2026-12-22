@@ -5,7 +5,7 @@ import { analyticsPolicy } from "@/lib/analytics/policy";
 import { readJournal } from "@/lib/course/track";
 import { loadSessions } from "@/lib/course/practice/session";
 import { dropReceipt, readReceipts } from "@/lib/course/report-policy";
-import { browserChecks, isProfileCode, profileCode, sendWithdrawal, withdrawReports, type BrowserFacts } from "@/lib/physics9702/rehearsal/browser";
+import { browserChecks, isProfileCode, profileCode, olderAnswers, sendWithdrawal, withdrawReports, type BrowserFacts } from "@/lib/physics9702/rehearsal/browser";
 import type { ServerView } from "@/lib/physics9702/rehearsal/view-types";
 import { readTestClock } from "@/lib/study/clock";
 import { guestWork } from "@/lib/study/guest-work";
@@ -52,7 +52,7 @@ function storedKeys(): string[] {
   }
 }
 
-function collect(server: BrowserFacts["server"], owner: string | null): BrowserFacts {
+function collect(server: BrowserFacts["server"], current: ServerView["current"], owner: string | null): BrowserFacts {
   const work = guestWork();
   const policy = analyticsPolicy();
   return {
@@ -65,6 +65,7 @@ function collect(server: BrowserFacts["server"], owner: string | null): BrowserF
     reporting: { live: policy.live, reason: policy.reason, started: !!(posthog as { __loaded?: boolean }).__loaded },
     server,
     receipts: readReceipts().length,
+    older: olderAnswers(loadSessions(null), current),
     profile: profile(),
   };
 }
@@ -79,13 +80,13 @@ type Outcome =
   | { kind: "kept"; withdrawn: number; left: string[] }
   | { kind: "local"; left: string[] };
 
-export default function RehearsalCheck({ server }: { server: Pick<ServerView, "database" | "rehearsal" | "analytics" | "redis" | "reports" | "accountsClosed"> }) {
+export default function RehearsalCheck({ server, current }: { server: BrowserFacts["server"]; current: ServerView["current"] }) {
   const { owner, ready } = useStudy();
   const [facts, setFacts] = useState<BrowserFacts | null>(null);
   const [asking, setAsking] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const look = useCallback(() => setFacts(collect(server, owner)), [server, owner]);
+  const look = useCallback(() => setFacts(collect(server, current, owner)), [server, current, owner]);
   useEffect(() => {
     if (ready) look();
   }, [ready, look]);

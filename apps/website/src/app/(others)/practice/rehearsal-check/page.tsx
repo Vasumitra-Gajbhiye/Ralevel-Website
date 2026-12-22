@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function RehearsalCheckPage() {
   const view = await rehearsalView();
   if (!view) notFound();
-  const { database, rehearsal, analytics, redis, reports, accountsClosed } = view;
+  const { database, rehearsal, analytics, redis, reports, accountsClosed, current } = view;
   return (
     <div className="mx-auto w-full max-w-[46rem] px-5 pb-20 pt-8 text-slate-700 sm:px-6 sm:pt-10">
       <h1 className="study-title">Rehearsal check</h1>
@@ -17,7 +17,7 @@ export default async function RehearsalCheckPage() {
       <noscript>
         <p className="mt-6">This check needs JavaScript.</p>
       </noscript>
-      <RehearsalCheck server={{ database, rehearsal, analytics, redis, reports, accountsClosed }} />
+      <RehearsalCheck server={{ database, rehearsal, analytics, redis, reports, accountsClosed }} current={current} />
     </div>
   );
 }
