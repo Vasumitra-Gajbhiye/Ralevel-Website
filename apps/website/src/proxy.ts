@@ -6,16 +6,21 @@ const isAdminPage = createRouteMatcher(["/admin(.*)"]);
 const isAdminApi = createRouteMatcher(["/api/admin(.*)"]);
 const isTasks = createRouteMatcher(["/tasks(.*)", "/api/tasks(.*)"]);
 
+/** Guest-only rehearsal: the answer wherever a sign-in would otherwise be asked for. */
+const closed = () =>
+  new NextResponse("Signing in is closed for this session. Go back to carry on: your work stays in this browser.", {
+    status: 403,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  });
+
 export default clerkMiddleware(async (auth, req) => {
   // A guest-only rehearsal on this computer, and nowhere else: see accountsClosed.
-  if (isSignInPath(req.nextUrl.pathname) && accountsClosed()) {
-    return new NextResponse("Signing in is closed for this session. Go back to carry on: your work stays in this browser.", {
-      status: 403,
-      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
-    });
-  }
+  const guestOnly = accountsClosed();
+  if (guestOnly && isSignInPath(req.nextUrl.pathname)) return closed();
 
   if (isAdminPage(req) || isAdminApi(req) || isTasks(req)) {
+    // Asking for a sign-in here would send a guest to the sign-in service's own page, which this site can't close.
+    if (guestOnly && !(await auth()).userId) return closed();
     await auth.protect();
   }
 

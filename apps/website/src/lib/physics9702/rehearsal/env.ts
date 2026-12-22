@@ -29,6 +29,10 @@ export function rehearsalEnv(target: RehearsalTarget, { reports = false, account
     // Always set, so nothing in a developer's env files can turn either on by accident.
     PILOT_REPORTS: reports ? "receipts" : "off",
     PILOT_ACCOUNTS: accounts ? "on" : "off",
+    // Anything that asks for a sign-in goes to this site's own pages, which a guest-only session closes.
+    // Left unset, the sign-in service sends people to a page of its own that this site can't close.
+    NEXT_PUBLIC_CLERK_SIGN_IN_URL: "/sign-in",
+    NEXT_PUBLIC_CLERK_SIGN_UP_URL: "/sign-up",
   };
 }
 
