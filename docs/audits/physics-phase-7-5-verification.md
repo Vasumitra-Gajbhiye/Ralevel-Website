@@ -1170,3 +1170,19 @@ The Refresh button and the cost lines are on staff pages. They need a real sign-
 - **The hour.** That an older record leaves search and the course page together within the hour is shown with a clock moved by hand in a test, not by waiting.
 - **The older site's own refresh with the pilot off.** There is none, and none was added.
 - **A lost tap on a real slow connection.** It was reproduced with the browser delaying the next page, and fixed against the same delay.
+
+## 7.5.7 · Moderated beta protocol
+
+Documents only. No code changed, so no test changed.
+
+**What was written.** The [beta protocol](physics-phase-7-5-beta-protocol.md), from section 7.5.7 of the plan: rules that hold throughout, the readiness table as it stands today (two rows done, eight not), who takes part, who runs it, the check before each visit, the moderator's words for five tasks across two visits, the two written tasks, the survey, the observer sheet, when to stop, how each figure is counted and from which source, a proposed scoring guide for a teacher to change and sign, the decision rule, and empty results tables.
+
+**What ties it to what was built.** The visit check uses the rows of `/practice/rehearsal-check` by the names they show. The figures come from the session record and `pnpm pilot:report`, with a column for what each line cannot support. Participants are guests, because sign-in has not been tried with real accounts. A return visit is a real later day, because the test clock marks a session as a test and the report leaves it out.
+
+**What was not done, on purpose.** No student was contacted or recruited. No session was held, real or pretended. No result, quote, rating or score was written: every results cell reads "No data" and the gate reads "not attempted". No dry run by a person. The scoring guide is not signed and no teacher has seen it.
+
+**Checks.** The names of the check page's rows, the report's eleven lines, the staff student-test page's address and the decision numbers were each read from the code or the tracker, not from memory. Every link in the file was checked to lead to a file that exists.
+
+| | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm test`, database suite | As at the end of 7.5.6b. Nothing they read was changed |

@@ -2,9 +2,9 @@
 
 Live tracker for the [Phase 7.5 plan](physics-phase-7-5.md), which answers the [Phase 7 audit](../audits/physics-phase-7-audit.md). Update it in every Phase 7.5 pull request. Evidence is in the [verification report](../audits/physics-phase-7-5-verification.md).
 
-Last updated 22 December 2026, at the end of 7.5.6b.
+Last updated 22 December 2026, at the end of 7.5.7. **Every part of Phase 7.5 that could be done without a teacher, a student or the owner's sign-in is done and in review.**
 
-**Where things stand.** Student invitations: **no go.** The five wrong answers the audit found are no longer marked right (A01), but the rule that replaced the old one is an engineering proposal that no teacher has signed. The site can now tell a point that is written from one that is reviewed by someone who didn't write it (A10), and on the first drafts it reported 0 of 9 points ready and five gaps. Revision 2 of the lesson and one new question answer four of them and the audit's two wording findings (A09, A18), as drafts that wait for a reviewer: the site still reports 0 of 9 ready. The absence of any qualified review (A02) is still open. Home, the course page and the chapter page now lead to the one interactive lesson and say in words which notes are older (A06, A16), and the reader's toolbar is whole at 320 px (A11). A guest is told in one sentence, everywhere, that their answers stay in this browser (A07). Results, the notebook, the dashboard and Home name one next step and count the rest (A12). An idea with no new question left points to its worked steps and offers a repeat that is labelled as one and clears nothing (A13). A guest, account A and account B on one browser are shown separate by tests with made-up accounts; no real sign-in was used (A05). A rehearsal now keeps a record in each participant's browser that can tell a delayed success from a repeat, a hinted answer or an early check, and `pnpm pilot:report` counts each figure with what it is out of; production reports exactly what it did before (A08). A course read no longer grows with the number of edits (A14), every place a student can meet a lesson agrees at once when staff change it (A15), and paid AI drafting is off until the owner sets a spending limit, with a cost recorded for every step when it is on (A17). No student has used the pilot and no teacher has reviewed it. Phase 8 has not been started.
+**Where things stand.** Student invitations: **no go.** The five wrong answers the audit found are no longer marked right (A01), but the rule that replaced the old one is an engineering proposal that no teacher has signed. The site can now tell a point that is written from one that is reviewed by someone who didn't write it (A10), and on the first drafts it reported 0 of 9 points ready and five gaps. Revision 2 of the lesson and one new question answer four of them and the audit's two wording findings (A09, A18), as drafts that wait for a reviewer: the site still reports 0 of 9 ready. The absence of any qualified review (A02) is still open. Home, the course page and the chapter page now lead to the one interactive lesson and say in words which notes are older (A06, A16), and the reader's toolbar is whole at 320 px (A11). A guest is told in one sentence, everywhere, that their answers stay in this browser (A07). Results, the notebook, the dashboard and Home name one next step and count the rest (A12). An idea with no new question left points to its worked steps and offers a repeat that is labelled as one and clears nothing (A13). A guest, account A and account B on one browser are shown separate by tests with made-up accounts; no real sign-in was used (A05). A rehearsal now keeps a record in each participant's browser that can tell a delayed success from a repeat, a hinted answer or an early check, and `pnpm pilot:report` counts each figure with what it is out of; production reports exactly what it did before (A08). A course read no longer grows with the number of edits (A14), every place a student can meet a lesson agrees at once when staff change it (A15), and paid AI drafting is off until the owner sets a spending limit, with a cost recorded for every step when it is on (A17). The protocol for a moderated beta is written and waits for approval: nobody has been invited. No student has used the pilot and no teacher has reviewed it. Phase 8 has not been started.
 
 **If this session was interrupted:** the phase table says what is done. Each pull request is stacked on the one before it, and none is merged. Carry on from the first phase not marked done, on a new branch from the last finished one.
 
@@ -20,7 +20,7 @@ Last updated 22 December 2026, at the end of 7.5.6b.
 | 7.5.5 Returning students, identity and recovery | A05, A07, A12, A13, A06 (the dashboard count) | **Done, in review.** Signed-in paths shown by tests with made-up accounts only. Needs the owner's two test accounts to close A05 | [#68](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/68), draft, stacked on #67, not merged |
 | 7.5.6a Measurement | A08 | **Done, in review.** Every event so far was made by a script. Production reporting unchanged | [#69](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/69), draft, stacked on #68, not merged |
 | 7.5.6b Reliability and regression | A14, A15, A17 | **Done, in review.** Staff pages not seen in a browser. No production build, real slow connection or phone was timed. Nothing was spent | [#70](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/70), draft, stacked on #69, not merged |
-| 7.5.7 Moderated student beta preparation | | Not started. No student contacted | |
+| 7.5.7 Moderated student beta preparation | | **Written, in review. Not run.** No student contacted, no results, gate not attempted | PRLINK57 |
 
 ## Findings
 
@@ -75,6 +75,7 @@ None of these is made here. Each has a recommendation.
 17. **The older site's memory of a lesson address.** `lib/data/curriculum.ts` keeps a lesson page for a day, for every subject. With the pilot off nothing can refresh it: the script written for that (`scripts/invalidate-cache.ts`) fails, because the call it makes only works inside the running server. This was so before Phase 7.5 and is not changed. Recommended: either accept a day, or give the live site a staff-only refresh like the pilot's, as its own piece of work. Remove or mark the script either way, since it reports success to nobody and does nothing.
 18. **Turning paid AI drafting on.** It is off. Turning it on means the owner choosing a limit for one job and entering the provider's real prices in `COURSE_DRAFT_BUDGET`. The two prices in the tests are placeholders. Recommended: set a spending limit at the provider first, as the real ceiling. Start with one small job. Compare the provider's bill with the drafting page afterwards, and trust the page only after they agree. An agent that makes several attempts before handing one in spends more than the site can see.
 19. **An index for saved answers.** Opening the notebook goes through that student's whole course twice. That is bounded for a pilot. Recommended: no change now. If the pilot grows, add an index on student, course, question and time, which is a change to the production database and needs approval.
+20. **The beta protocol.** The [protocol](../audits/physics-phase-7-5-beta-protocol.md) is written and waits for approval. Three things in it are proposals: the second gate (6 of 7 unaided in wave two), the scoring guide for the two written tasks, which a Physics teacher should change and sign, and guests only. Recommended: approve or change each before anyone is invited, and have two members of the team who did not build the pilot dry-run the script first.
 
 ## Risks
 
@@ -105,12 +106,27 @@ None of these is made here. Each has a recommendation.
 - The lost tap was found by accident, by a script that clicked faster than a person. Two other places write the address in a way that could cancel a tap (the notes search and a starting practice set). Both are far less likely to be met and were left.
 - Time to a working graph on a slow phone is not known. The lesson is readable before scripts arrive, which was measured. How long a student waits for the controls was not.
 
-## Handoff: start of 7.5.7
+## Handoff: end of Phase 7.5
 
-Next is **7.5.7, moderated student beta preparation**. Branch from `feat/physics-7-5-6b-reliability`. It is documents only. No student is contacted and no result is written.
+All seven sub-phases are written, tested and in review as nine stacked draft pull requests, #62 to #71. None is merged. Nothing was deployed, no migration was run and no production database was touched. **Phase 8 has not been started and should not be** until the beta's gate is met and the owner approves.
 
-1. Finish the [beta protocol](../audits/physics-phase-7-5-beta-protocol.md): 12 students in waves of five and seven, the script, the observer sheet, the survey, and the decision rule.
-2. It should use the session record and `pnpm pilot:report` (7.5.6a) beside the observer sheet, and keep participants as guests until the sign-in matrix has been run with the owner's two test accounts.
-3. A teacher scores the two unseen written tasks separately from the multiple-choice results.
-4. Then the final report for the whole of Phase 7.5. Do not start Phase 8.
-5. The fixture is version 3, fingerprint 157ed5f79fd19ddf. Browser scripts added in 7.5.6b: `regress56.mjs` (79 checks), `race56.mjs` (10), `timing56.mjs`. They are in the session's scratch folder, not the repository, and the verification report says what each checks.
+What is left needs a person. In the order it blocks things:
+
+| Who | What | Unblocks |
+|---|---|---|
+| Owner | Review and merge the stack in order, #62 first | Everything below |
+| A qualified Physics reviewer | Answer the seven questions on the marking rule and sign it. Review revision 2 of the lesson and the 51 questions (one of them new), on the review pages. The [teacher review](../audits/physics-phase-7-5-teacher-review.md) says how | A01, A02, A09, A10, A18. The site reports 0 of 9 points ready until then |
+| The same reviewer | Change and sign the scoring guide for the two written tasks | The beta's written tasks |
+| Owner | Create two throwaway accounts and run the sign-in checks: guest, account A, sign out, account B, offline switch, second device | A05. Until then participants are guests |
+| Owner | Decisions 1 to 20 above. The ones that block recruiting: 2, 4, 5, 13, 15 and 20 | Recruiting |
+| Owner | A staff sign-in on the rehearsal site, to look at the review pages, the Refresh button and the drafting page, none of which was seen in a browser | The parts of A10, A15 and A17 shown only by tests |
+| Owner | A physical phone on an approved isolated network: the typed-number fix with a phone keyboard, the reader at 320 px, touch | A20, A11 on a real device |
+| Someone who uses a screen reader | The lesson, a question and the notebook | Accessibility beyond the automated scan |
+| Owner | The analytics provider's own settings, in its dashboard | Decision 3 |
+| Two team members who did not build the pilot | A dry run of the beta script | The beta |
+| Students, through the team's consent process | The beta itself, waves of five and seven | The gate, and Phase 8 |
+| Owner | If paid drafting is wanted: decision 18 | A17 in use |
+
+If this work is picked up again by a new session: there is nothing further to implement in Phase 7.5. Start from review comments on the pull requests, or from a human result above.
+
+The fixture is version 3, fingerprint 157ed5f79fd19ddf. The browser scripts are in the session's scratch folder, not the repository. The verification report says what each one checks, so they can be written again.
