@@ -62,10 +62,10 @@ export default function Mistakes({ course, explicitEdition }: Course) {
   const gap = items.find((item) => item.status === "gap");
   const topics = (list: NotebookItem[]) => [...new Set(list.map((item) => item.topicId))];
   const hrefFor = (list: NotebookItem[], early = false) =>
-    reviewHref({ course, explicitEdition, topics: topics(list), review: list.map((item) => item.skill), early });
+    reviewHref({ course, explicitEdition, topics: topics(list), review: list.map((item) => item.skill), early, from: "notebook" });
   /** A question answered before, on an idea with nothing new left. Labelled as a repeat when it opens. */
   const repeatHref = (item: NotebookItem) =>
-    reviewHref({ course, explicitEdition, topics: [item.topicId], review: [item.skill], repeats: true });
+    reviewHref({ course, explicitEdition, topics: [item.topicId], review: [item.skill], repeats: true, from: "notebook" });
   const practise = setupHref({ course, topics: [], explicitEdition });
 
   return (

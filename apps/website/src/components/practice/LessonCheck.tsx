@@ -131,7 +131,7 @@ function Check({
                 </span>
               )}
               <Link
-                href={startHref({ course, topics: [question.topicId], section: question.section, explicitEdition })}
+                href={startHref({ course, topics: [question.topicId], section: question.section, explicitEdition, from: "lesson" })}
                 className={quiet}
               >
                 Practise {sectionTitle.toLowerCase()}

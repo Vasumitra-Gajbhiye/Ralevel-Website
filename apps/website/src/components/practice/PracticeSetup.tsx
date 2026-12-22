@@ -203,6 +203,7 @@ export default function PracticeSetup({
                   count: size === DEFAULT_SIZE ? undefined : size,
                   repeats: !fresh,
                   explicitEdition: course.explicitEdition,
+                  from: "setup",
                 })}
                 prefetch={false}
                 className={resume ? secondary : primary}

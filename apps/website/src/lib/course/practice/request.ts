@@ -4,7 +4,7 @@ import { entriesFor, entryForUrl, type CourseEntry } from "../registry";
 import { isSectionId } from "../urls";
 import { practiceEntries } from "./bank";
 import { DEFAULT_SIZE, MAX_REVIEW, SET_SIZES } from "./pick";
-import { courseSlug } from "./urls";
+import { courseSlug, ORIGINS, type Origin } from "./urls";
 
 export type Params = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
@@ -22,6 +22,8 @@ export function readPracticeParams(params: Params): {
   /** Skills to check again. */
   review?: string[];
   early?: boolean;
+  /** Where the set was started from, when the link said. */
+  origin?: Origin;
   explicitEdition: boolean;
 } | null {
   const open = practiceEntries();
@@ -40,6 +42,7 @@ export function readPracticeParams(params: Params): {
   const review = [...new Set((one(params.review) ?? "").split(",").filter(Boolean))].slice(0, MAX_REVIEW);
   if (review.some((skill) => !isSectionId(skill))) return null;
   const size = Number(one(params.count));
+  const origin = ORIGINS.find((o) => o === one(params.from));
   return {
     entry,
     topics,
@@ -47,6 +50,7 @@ export function readPracticeParams(params: Params): {
     count: SET_SIZES.find((n) => n === size) ?? DEFAULT_SIZE,
     repeats: one(params.repeats) === "1",
     ...(review.length && { review, early: one(params.early) === "1" }),
+    ...(origin && { origin }),
     explicitEdition: syllabus !== undefined,
   };
 }

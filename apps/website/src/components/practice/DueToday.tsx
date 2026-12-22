@@ -15,7 +15,7 @@ export default function DueToday({ course }: { course: string }) {
   const topics = [...new Set(due.map((item) => item.topicId))];
   return (
     <Link
-      href={reviewHref({ course, topics, review: due.map((item) => item.skill) })}
+      href={reviewHref({ course, topics, review: due.map((item) => item.skill), from: "home" })}
       // Opening a practice address starts a set, so it waits for a tap.
       prefetch={false}
       className="mt-5 flex min-h-12 items-center gap-3 rounded-xl bg-cyan-50 px-4 py-3 text-sm text-sky-900 hover:underline"

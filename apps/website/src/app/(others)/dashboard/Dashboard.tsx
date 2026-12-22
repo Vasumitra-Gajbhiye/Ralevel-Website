@@ -134,6 +134,7 @@ export default function Dashboard({
           course: practice.course,
           topics: [...new Set(due.map((item) => item.topicId))],
           review: due.map((item) => item.skill),
+          from: "dashboard",
         }),
       },
     lesson: plan?.lesson,
