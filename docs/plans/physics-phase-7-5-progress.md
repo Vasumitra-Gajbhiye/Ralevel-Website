@@ -16,7 +16,7 @@ Last updated 22 December 2026, at the end of 7.5.4.
 | 7.5.2 Numerical marking contract | A01, A20 | **Done, in review.** The marking policy is not signed | [#63](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/63), draft, stacked on #62, not merged |
 | 7.5.3a Review controls | A10, A02 (the controls only) | **Done, in review** | [#65](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/65), draft, stacked on #63, not merged |
 | 7.5.3b Content corrections | A09, A18, A02 (part) | **Done as drafts, in review.** Nothing is approved. Needs a qualified reviewer to close | [#66](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/66), draft, stacked on #65, not merged |
-| 7.5.4 Discovery, navigation and reading | A06, A11, A16, A19 | **Done, in review.** Not tried on a physical phone or with a screen reader | PR_7_5_4 |
+| 7.5.4 Discovery, navigation and reading | A06, A11, A16, A19 | **Done, in review.** Not tried on a physical phone or with a screen reader | [#67](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pull/67), draft, stacked on #66, not merged |
 | 7.5.5 Returning students, identity and recovery | A05, A07, A12, A13 | Not started. Needs the owner's test accounts | |
 | 7.5.6 Measurement, reliability and regression | A08, A14, A15, A17 | Not started | |
 | 7.5.7 Moderated student beta preparation | | Not started. No student contacted | |
