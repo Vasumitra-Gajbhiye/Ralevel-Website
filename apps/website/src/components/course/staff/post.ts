@@ -1,7 +1,7 @@
 /** What a staff route said. `problems` lists what to fix, and `code` is "stale" when someone else got there first. */
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: string; problems?: string[]; code?: string };
 
-export async function postStaff<T = { version: number }>(path: "items" | "preview" | "reports" | "drafts" | "pilot", body: unknown): Promise<Reply<T>> {
+export async function postStaff<T = { version: number }>(path: "items" | "preview" | "reports" | "drafts" | "pilot" | "refresh", body: unknown): Promise<Reply<T>> {
   try {
     const res = await fetch(`/api/admin/courses/${path}`, {
       method: "POST",
