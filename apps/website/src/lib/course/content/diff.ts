@@ -40,7 +40,12 @@ function blockFields(block: LessonBlock, key: string): Field[] {
     case "trap":
       return at("md", `${name}: ${block.title}`, `**${block.title}**\n\n${block.md}`);
     case "steps":
-      return [...at("md", `${name}: ${block.title}`, `**${block.title}**\n\n${block.md ?? ""}`), ...stepFields(`${key}.steps`, block.title, block.steps)];
+      return [
+        ...at("md", `${name}: ${block.title}`, `**${block.title}**\n\n${block.md ?? ""}`),
+        ...at("write", `${block.title}, to write first`, block.write?.prompt),
+        ...stepFields(`${key}.steps`, block.title, block.steps),
+        ...at("check", `${block.title}, what to check`, block.write?.check.map((c) => `- ${c}`).join("\n")),
+      ];
     case "example":
       return [
         ...at("question", `${name}: ${block.title}`, `**${block.title}**\n\n${block.question}`),

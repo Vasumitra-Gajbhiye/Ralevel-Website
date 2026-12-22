@@ -5,7 +5,7 @@
 
 import { readChart } from "@/lib/course/content/schema";
 import type { Body, ItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
-import type { FigureId, LessonBlock, MotionGraph } from "@/lib/course/lessons/types";
+import type { FigureId, LessonBlock, MotionGraph, WriteFirst } from "@/lib/course/lessons/types";
 import { T_MAX, V_MAX } from "@/lib/course/motion-graph";
 import { isUnitId } from "@/lib/course/practice/units";
 
@@ -220,6 +220,15 @@ const steps = (v: unknown) => {
   return list.length ? list : [blankStep()];
 };
 
+/** The task to do on paper first, if the block has one. */
+function writeOf(v: unknown): WriteFirst | undefined {
+  if (!isRecord(v)) return undefined;
+  const check = Array.isArray(v.check) ? v.check.map(str) : [];
+  return { prompt: str(v.prompt), check: check.length ? check : [""] };
+}
+
+export const blankWrite = (): WriteFirst => ({ prompt: "", check: [""] });
+
 function graphOf(v: unknown): MotionGraph | undefined {
   if (!isRecord(v)) return undefined;
   const { start, end, duration } = v;
@@ -236,8 +245,10 @@ function blockOf(v: unknown): LessonBlock | null {
       return { ...id, kind: "formula", tex: str(v.tex), condition: str(v.condition) };
     case "trap":
       return { ...id, kind: "trap", title: str(v.title), md: str(v.md) };
-    case "steps":
-      return { ...id, kind: "steps", title: str(v.title), ...(typeof v.md === "string" && { md: v.md }), steps: steps(v.steps) };
+    case "steps": {
+      const write = writeOf(v.write);
+      return { ...id, kind: "steps", title: str(v.title), ...(typeof v.md === "string" && { md: v.md }), steps: steps(v.steps), ...(write && { write }) };
+    }
     case "example": {
       const graph = graphOf(v.graph);
       return { ...id, kind: "example", title: str(v.title), question: str(v.question), ...(graph && { graph }), steps: steps(v.steps), answer: str(v.answer) };

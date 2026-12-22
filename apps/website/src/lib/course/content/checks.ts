@@ -515,6 +515,10 @@ function checkBlock(findings: Finding[], i: number, block: LessonBlock, context:
         checkMarkdown(findings, `${prefix}.steps.${j}.title`, s.title, context);
         checkMarkdown(findings, `${prefix}.steps.${j}.md`, s.md, context);
       });
+      if (block.write) {
+        checkMarkdown(findings, `${prefix}.write.prompt`, block.write.prompt, context);
+        block.write.check.forEach((c, j) => checkMarkdown(findings, `${prefix}.write.check.${j}`, c, context));
+      }
       break;
     case "example":
       if (block.graph) checkGraph(findings, `${prefix}.graph`, block.graph);

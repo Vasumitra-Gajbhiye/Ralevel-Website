@@ -25,12 +25,25 @@ export type GraphPrediction = {
 
 export type Step = { title: string; md: string };
 
+/**
+ * A task to do on paper before the steps are shown, for a syllabus point that
+ * asks a student to produce something: a sketch, a derivation, a method.
+ * Choosing an answer can't show that. It is never marked, nothing written is
+ * sent or saved, and it never counts towards clearing a missed idea.
+ */
+export type WriteFirst = {
+  /** What to write or draw. */
+  prompt: string;
+  /** What a good answer has, for the student to compare with their own. */
+  check: readonly string[];
+};
+
 /** `id` is a stable anchor inside the section, for links to one exact explanation. */
 export type LessonBlock = { id?: string } & (
   | { kind: "text"; md: string }
   | { kind: "formula"; tex: string; condition: string }
   | { kind: "trap"; title: string; md: string }
-  | { kind: "steps"; title: string; md?: string; steps: readonly Step[] }
+  | { kind: "steps"; title: string; md?: string; steps: readonly Step[]; write?: WriteFirst }
   | { kind: "example"; title: string; question: string; graph?: MotionGraph; steps: readonly Step[]; answer: string }
   | { kind: "figure"; figure: FigureId; caption: string }
   | { kind: "motion-graph"; graph: MotionGraph; prediction: GraphPrediction }
@@ -62,4 +75,6 @@ export type LessonRevision = {
   opening: string;
   sections: readonly LessonRevisionSection[];
   review: Review;
+  /** What this revision changed in each section, by section ID, for the reviewer. */
+  changes?: Readonly<Record<string, string>>;
 };
