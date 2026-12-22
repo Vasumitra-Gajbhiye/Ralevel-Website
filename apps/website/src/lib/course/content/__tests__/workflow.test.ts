@@ -504,4 +504,3 @@ describe("a reviewer's reason for counting something twice", () => {
     expect(next.notes).toHaveLength(1);
   });
 });
-
