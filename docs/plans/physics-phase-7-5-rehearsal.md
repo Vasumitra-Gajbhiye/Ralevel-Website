@@ -2,7 +2,7 @@
 
 Phase 7.5.1. This is how to run the 2.1 pilot on one computer for internal QA, a teacher review or a supervised session, with a known set of records and nothing reported anywhere. It replaces the "How to run the test" start-up steps in the [Phase 7 handoff](physics-9702-kinematics.md). Evidence that it works is in the [verification report](../audits/physics-phase-7-5-verification.md).
 
-**It does not authorise a student session.** The lesson and all 50 questions are still unreviewed drafts, and the decisions in "Decide before recruiting" below are the owner's and are not made.
+**It does not authorise a student session.** The lesson and all 51 questions are still unreviewed drafts, and the decisions in "Decide before recruiting" below are the owner's and are not made.
 
 ## Commands
 
@@ -13,6 +13,7 @@ pnpm pilot:seed --db ralevel_pilot --disposable --reset   # build the records fr
 pnpm pilot:preflight --db ralevel_pilot                   # read-only: is everything in place?
 pnpm pilot:dev --db ralevel_pilot                         # preflight, then the site on http://localhost:3217
 pnpm pilot:preflight --db ralevel_pilot --url http://localhost:3217   # also checks the running site
+pnpm pilot:report <record.json> [<record.json> …]         # the session's figures, from downloaded records
 ```
 
 Then, in each participant's own browser profile, open `http://localhost:3217/practice/rehearsal-check` **first**, before any other page.
@@ -27,7 +28,7 @@ Seed before starting the site. The site remembers course pages for a day, so rec
 
 ## What the fixture holds
 
-Fixture version 1. Nothing is copied from the development or production database.
+Fixture version 3 (the questions gained a revision in 7.5.2, and the lesson one in 7.5.3b). Nothing is copied from the development or production database.
 
 | Records | What | Why |
 |---|---|---|
@@ -37,7 +38,7 @@ Fixture version 1. Nothing is copied from the development or production database
 | 1 flashcard deck | "Wave basics", three cards. No Kinematics deck | The missing-deck case must stay honest |
 | 2 accounts | "Synthetic student A" and "B", at addresses ending `@rehearsal.invalid` | Two histories to check accounts stay separate |
 
-The lesson's five sections and 50 questions come from the code, as revision 1. The two students' answers are saved through the same code that saves a real signed-in student's work, so they are marked and followed up by the real rules. A ends with three ideas to check again, B with one cleared on a later day. Nobody can sign in as them: they exist only as database records, for checks and tests.
+The lesson's five sections and 51 questions come from the code, at their latest revision. The two students' answers are saved through the same code that saves a real signed-in student's work, so they are marked and followed up by the real rules. A ends with three ideas to check again, B with one cleared on a later day. Nobody can sign in as them: they exist only as database records, for checks and tests.
 
 ## What leaves the computer
 
@@ -64,17 +65,32 @@ Removing Clerk from the rehearsal would mean weakening sign-in, so it is left as
 | Observation notes typed into the student-test page | The rehearsal database | Staff accounts in that database |
 | A signed-in test account's email | Clerk's development instance | The owner, in Clerk's dashboard |
 | The profile code | That browser profile only. Random, never sent | Whoever reads the screen |
+| The session record (below) | That browser profile only, until the observer downloads it. Never sent | Whoever uses that profile. After a download, whoever holds the file |
 
 Guest work never reaches the database: after the browser runs it still held only the two synthetic accounts and their nine answers.
 
 Use one browser profile per participant, and the same one for their return visit. Write the profile code on the session sheet against the participant's number, never their name. Two participants showing the same code share a profile and would see each other's work.
 
+## The session record
+
+Phase 7.5.6. A rehearsal build keeps a record of what happened in each browser profile, so that the session's figures can be counted afterwards instead of guessed. It is the only measurement there is: nothing is reported to any analytics service from a rehearsal.
+
+- **What it holds.** One line for each thing that happened: a lesson opened, a lesson marked read or unmarked, a set started (and from where) and finished, each answer as right or wrong with its idea ("signed-area"), whether the hint was used, whether the question was new, an idea coming due, an idea cleared, a suggestion shown or followed, and seconds of use on lesson and question pages. Each line has the profile code, a random ID for the visit, the local day and time, and "guest" or "account".
+- **What it never holds.** What was typed or chosen, a question's or a lesson's words, a name, an email address, an account ID, or a page address. No field is longer than 40 characters. The full list of fields is in the [verification report](../audits/physics-phase-7-5-verification.md), section 7.5.6.
+- **Where it is.** In that browser profile's own storage, beside the participant's answers. It is sent nowhere. With the pilot off, or on the live site, it is not kept at all.
+- **Getting it out.** With the participant's agreement, open `/practice/rehearsal-check` in their profile at the end of each visit and choose **Download the session record**. The file is named with the profile code (`rehearsal-record-ABCD-2345.json`). Keep it with the session sheet, under the participant's number. After the return visit, download again: the new file holds both visits and replaces the old one.
+- **Counting.** `pnpm pilot:report <files>` reads the downloaded files and prints each figure with what it is out of. It opens no database and sends nothing. Add `--through YYYY-MM-DD` with the last day of the study, or anyone whose seven days are not over is left out of the seven-day figure. A file given twice is counted once.
+- **Test sessions are kept apart.** A browser with no profile code, or with the test clock on, is recorded as a test session, and `pilot:report` leaves it out unless asked with `--stream qa`. So open the check page first (it gives the browser its code), and never move the test clock in a participant's session.
+- **Time in use** counts only while the page is visible and focused, and stops 30 seconds after the last key, tap, scroll or pointer movement. A student reading a long worked example without touching anything for more than 30 seconds is under-counted. The observer's stopwatch is the check on it. Both numbers, 30 seconds and the 15-second count, are choices made for this trial and not findings.
+- **It is not evidence of learning by itself.** It says an idea was cleared by a new question on a later day. It cannot say whether the student could explain it. That is what the observer and the teacher-scored written tasks are for.
+
 ## Removing a participant, and checking it is gone
 
-1. **Browser.** Open `/practice/rehearsal-check` in their profile and choose **Remove this browser's study data**. It deletes every `ralevel.*` entry, including an account's local copy and unsent changes, and keeps only the profile code. Check that "No earlier work" now reads **Ready**. Deleting the whole browser profile does the same and removes the code too.
+1. **Browser.** Open `/practice/rehearsal-check` in their profile and choose **Remove this browser's study data**. It deletes every `ralevel.*` entry, including an account's local copy, unsent changes and the session record, and keeps only the profile code. Check that "No earlier work" now reads **Ready**. Deleting the whole browser profile does the same and removes the code too.
 2. **Database.** Guest sessions leave nothing there. If a test account was used, run `pnpm pilot:seed --db ralevel_pilot --disposable --reset`, then `pnpm pilot:preflight --db ralevel_pilot` and check "No other accounts" reads "Only the two synthetic students". Restarting the test service (`pnpm db:down`, `pnpm db:up`) also wipes it: it holds nothing on disk.
 3. **Sign-in provider.** If a test account was created for the session, the owner deletes it in Clerk's development dashboard. Nothing in this repository can do or check that.
-4. **Paper and recordings.** Session sheets and any recording are outside the site. They need their own rule (below).
+4. **Downloaded session records.** Delete the participant's `rehearsal-record-<code>.json` files wherever they were saved. Nothing in this repository knows where that is.
+5. **Paper and recordings.** Session sheets and any recording are outside the site. They need their own rule (below).
 
 ## Decide before recruiting
 
@@ -87,6 +103,7 @@ These are the owner's decisions. Nothing here makes them, and no student is to b
 | Who may remove a participant's work | The person running the session, on request and at the end of the last visit. The owner for anything in Clerk |
 | How long a browser profile is kept | Until the return visit, and no longer than 14 days after the first session |
 | Session sheets and recordings | Participant numbers only. No recording unless consent covers it |
+| The session record | Say in the consent wording that the browser keeps a record of pages opened and of right and wrong answers, with no answers and no name in it, and that it is downloaded only if they agree. Keep the files as long as the session sheets and no longer |
 | A phone on the local network | Not until an isolated network is arranged and approved |
 
 ## Needs separate permission

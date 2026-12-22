@@ -770,3 +770,191 @@ The rehearsal site stopped once during this phase, when its background time limi
 - The staff count of ideas that have run out, in a browser. The admin pages need a staff sign-in. It is asserted in the database suite.
 - The pilot switched off, in a browser. With it off there is no course practice, and the routes these pages call answer 404: that is asserted in the route tests.
 - Local midnight on a real clock. The day boundaries are tests with fixed instants and time zones, and the browser runs used the test clock.
+
+## 7.5.6a · Measurement
+
+Audit finding A08. Branch `feat/physics-7-5-6-measurement`, stacked on 7.5.5. Run on 22 December 2026 against the disposable rehearsal database (fixture version 3, fingerprint 157ed5f79fd19ddf), as a guest, in headless Chromium. **Every event below was made by a script or a test. None is a student's.** No analytics service was contacted, and nothing about production reporting changed.
+
+7.5.6 is in two pull requests: this one for measurement, and 7.5.6b for the three reliability findings (A14, A15, A17).
+
+### Reproduced first
+
+One missed question was followed through the unchanged `lib/course/track.ts`: a guest misses a question on areas under a velocity–time graph, and next day answers a new one on the same idea, right, without the hint.
+
+| What an analyst would ask | What the unchanged events said |
+|---|---|
+| Which idea was missed? | Nothing. `practice_answer_checked` had a random ID, `source`, `outcome`, `hint` and `extra`. No idea, no topic |
+| Which set did the answer belong to? | Nothing. The answer's ID and the set's ID could not be joined |
+| Was the next day's right answer on a new question, or one seen before? | Nothing. Both are `source: "review"`, `outcome: "right"` |
+| Was the check due, or taken early? | Nothing. An early check and a due one sent the same event |
+| Did the idea clear? | Nothing. No event said so. It had to be guessed from a right answer |
+| How many ideas came due, so that "cleared" has something to be out of? | Nothing |
+| Was a suggestion shown before it was followed or skipped? | Nothing. Only following and skipping were events |
+| Did the student mark the lesson read? Take the mark back? | Nothing |
+| How long were they working? | Nothing |
+| Is this the same person as yesterday? A tester? | Nothing outside production. Local events had no ID, visit, day or person of any kind |
+
+**Confirmed.** A delayed success, a repeat, an early check and a hinted answer could not be told apart, and no rate had a denominator.
+
+### What changed
+
+- **Every event is recorded with the same six things:** its own ID, a random visit ID, the browser profile's random code (when a rehearsal gave it one), "guest" or "account", the student's local day, and whether it belongs to a real session or a test one.
+- **Six new events,** and new fields on three old ones. The table below is the whole contract.
+- **Clearing is read, not guessed.** `mistake_cleared`, `review_due` and `practice_answer_classed` are made from the notebook, which is the server's own record of each idea for an account and the same rules run in the browser for a guest. So a cleared idea is the follow-up actually closing.
+- **A set says where it was started:** the lesson, practice setup, results, the notebook, the dashboard or Home. The link carries one word (`from=lesson`). It is never sent to the server.
+- **Time in use** on lesson and question pages, counted only while the page is visible, focused and touched within the last 30 seconds.
+- **Where events go.** Production reports exactly the events and fields it reported before this phase, by an allow-list in the code. The new events and fields are not sent by production: turning them on is the owner's decision (decision 14). Every other build reports nowhere. A rehearsal build also keeps the events in that browser's own storage, once per event ID, and the rehearsal check page can download them as a file.
+- **`pnpm pilot:report`** reads downloaded files and prints each figure with what it is out of.
+
+### The event contract
+
+Common to every recorded event:
+
+| Field | What it is | What it is not |
+|---|---|---|
+| `id` | The same for the same happening after a reload or in another tab. For an answer, the server's submission ID. For "this idea came due", the course, idea and day. For something that can happen again (a lesson opened), the visit and what was opened | Not a person. Not readable as a question |
+| `visit` | Random. One sitting in one tab. A new one after 30 minutes away | Not kept after the tab closes |
+| `cohort` | The browser profile's random code from the rehearsal check page, such as `ABCD-2345` | Not an account, a name or an email. Absent outside a rehearsal |
+| `stream` | `cohort` for a real session. `qa` when there is no code or the test clock is on | |
+| `who` | `guest` or `account` | Never which account |
+| `day`, `at` | The student's local calendar day, and the time | |
+
+Each event's own fields (`course` is on all of them):
+
+| Event | Fields | New |
+|---|---|---|
+| `lesson_opened`, `lesson_view_switched` | `topic`, `view` | |
+| `lesson_read_changed` | `topic`, `read` (true or false) | New |
+| `practice_set_started` | `id`, `source` (topic or review), `questions`, and now `origin`, `topic`, `early`, `repeats` | Fields |
+| `practice_answer_checked` | `id`, `source` (set, lesson or review), `outcome`, `hint`, `extra`, and now `set`, `skill`, `topic`, `fresh` | Fields |
+| `practice_feedback_opened` | `id`, `part` | |
+| `practice_set_completed` | `id`, `source`, `answered`, and now `questions`, `skipped`, `withdrawn` | Fields |
+| `review_check_opened` | `id`, `ideas` | |
+| `review_due` | `id`, `skill`, `due`, `available` (whether a new question is ready) | New |
+| `practice_answer_classed` | `id`, `skill`, `kind` (first, retry, repeat or delayed), `outcome`, `hint`, `on` | New |
+| `mistake_cleared` | `id`, `skill`, `missed`, `cleared`, `days` | New |
+| `dashboard_suggestion_shown` | `id`, `suggestion` (its kind) | New |
+| `dashboard_suggestion_followed`, `dashboard_suggestion_skipped` | `suggestion` | |
+| `active_time` | `id`, `place` (lesson or practice), `seconds`, `topic` | New |
+
+Never recorded: what was typed or chosen, a unit, a question's or lesson's words, a question's ID in readable form, a name, an email, an account ID, a page address. `skill` is the idea's short code, such as `signed-area`. No string longer than 40 characters is kept: a longer one is replaced by a short code of itself at the point of recording.
+
+### How each figure is counted
+
+One participant is one profile code. An event with no code is counted nowhere, and the report says how many there were.
+
+| Figure | Counted | Out of | Kept apart |
+|---|---|---|---|
+| Study sessions | Visits in which an answer was checked, a set started or a read mark changed | | Visits that only opened pages |
+| Time in use | Seconds, with two tabs open at once counted once | | Hidden, unfocused or untouched time: zero |
+| Lesson marked read | People whose last word on the lesson was "read" | People who opened it | A mark taken back |
+| Notes to practice | People who started a set from the lesson in the visit they opened it | People who opened it | Sets started from anywhere else |
+| Questions inside the lesson | People who answered one | People who opened it | |
+| Sets finished | Sets with a completion | Sets started | Finished with a skip; with a withdrawn question |
+| Ideas cleared | One for each person and idea whose follow-up closed | Ideas that came due **with a new question ready** | Ideas that came due with no new question, counted separately and in neither number |
+| Delayed accuracy | First check of each due idea that was right without the hint | Due ideas actually attempted | Never tried; right only with the hint. A repeat, a retry and an early check are never in it |
+| Suggestions followed | One for each visit and kind | Suggestions shown in that visit | "You're up to date", which is not a suggestion |
+| Came back | People with something done on a later day | Everyone | |
+| Within seven days | People with something done on days 1 to 7 | People whose seven days are over | Everyone else, counted as not yet known |
+
+The made-up cohort in `metrics.test.ts` has a student who clears one idea and never tries another, one who needs the hint first, one who never returns, one whose seven days are not over, and a tester with the clock moved. The same report comes out with the record doubled and in five shuffled orders.
+
+### In a browser
+
+`events56.mjs`: one guest, two days by the test clock, at 390 px. **29 of 29.**
+
+| | Result |
+|---|---|
+| A new profile has a code and no record | Pass |
+| 20 s of scrolling on the lesson is counted (10 to 40 s allowed for the count's grain) | Pass: 25 s in the run kept below |
+| 20 s with the window out of focus, pointer still moving | Zero added |
+| 35 s untouched | Zero added |
+| Reloading the results page | No answer, set or completion added. Every event ID is in the record once |
+| Six answers recorded, one inside the lesson and five in the set, each with its set, its idea and whether the question was new | Pass |
+| The set says it was started from the lesson, and its completion says 5 questions, 0 skipped, 0 withdrawn | Pass |
+| Marking read, unmarking and marking again | Three events, true, false, true |
+| The dashboard opened twice in one visit | One suggestion shown |
+| Next day: the ideas that came due, each with a question ready | Recorded, in the test stream, dated a day later |
+| The check opened from the notebook, answered right without the hint | `practice_answer_classed` delayed, right, no hint. `mistake_cleared` once, 1 day. The first miss is classed first, wrong |
+| No field named for an answer, a name, an email, a title or an address. Nothing typed or chosen in the record. No string over 40 characters | Pass, **after a fix**: see below |
+| The check page says how many events, downloads them as `rehearsal-record-<code>.json`, and "Remove this browser's study data" empties the record | Pass |
+| Requests to an analytics address, or posted to any other site | None |
+
+**Two things the browser run found that the tests had not.** The first run failed two checks: an answer inside a lesson recorded its `set` as the lesson's full address with the question's ID at the end (66 characters, containing "robot"). The contract test could not see it, because it checks sample events and not what callers pass. Fixed twice over: that caller now sends a short code, and the recorder itself now shortens any string over 40 characters, with a test. Then, running the downloaded record through the report showed "You're up to date" counted as a suggestion nobody followed. It is now counted apart, with a test.
+
+The same record through `pnpm pilot:report`:
+
+```
+1 file, 35 events read.
+Counting real sessions only. Sessions with the test clock on, or with no participant code, are left out.
+
+People: 1 (1 without an account, 0 signed in). Visits with something done: 1. Events: 24.
+Time in use: 25 seconds in all, on lesson and question pages only.
+Lesson marked read: 1 of 1 who opened it.
+Went from the lesson to a set in the same visit: 1 of 1 who opened it.
+Answered a question inside the lesson: 1 of 1 who opened it.
+Sets finished: 1 of 1 started (0 with a question skipped, 0 with a question withdrawn).
+Ideas cleared: 0 of 0 that came due with a new question ready. Came due with no new question: 0.
+First check of a due idea right without the hint: 0 of 0 attempted (0 came due, 0 never tried, 0 right only with the hint).
+Dashboard suggestions followed: 0 of 0 shown. Visits with nothing to suggest: 1.
+Came back on a later day: 0 of 1.
+Came back within seven days: 0 of 0 whose seven days are over (0 on day seven itself; 1 not counted because their seven days are not over).
+```
+
+The second day is missing from it on purpose: it was made with the test clock, so it is a test session. With `--stream qa` the same file gives "Ideas cleared: 1 of 5 … First check of a due idea right without the hint: 1 of 1 attempted (5 came due, 4 never tried…)".
+
+### What the plan asked for, and where the proof is
+
+| The plan | Result | Proof |
+|---|---|---|
+| Start with an in-memory test sink and a manual observer sheet. No live tracking for a local study | Done. In memory, and in the browser's own storage for a rehearsal. The observer sheet is in the beta protocol (7.5.7) | `track.test.ts` "what is recorded with every event", browser run: no analytics request |
+| Common fields: random cohort ID, visit, event ID, edition, topic, source, local day, guest or account | Done, with one gap: practice events carry the syllabus years in `course`, lesson events carry the course without them (the lesson is the same for both sets of years) | `track.test.ts`, the contract above |
+| Set ID, coarse skill, eligible, fresh, hint, attempt class and outcome only where needed | Done | `notebook-events.test.ts` (8), `track.test.ts` |
+| Derive correction from the actual follow-up transition | Done: from the notebook's own record | `notebook-events.test.ts` "says an idea was cleared, with the days it took", "classes each answer as the server did" |
+| Count a displayed recommendation once per visit and suggestion | Done | `track.test.ts`, browser run |
+| Never send answers, labels, names, email, contact or identifying URLs | Done, and the recorder now enforces a length | `track.test.ts` "what an event may carry" (widened to all 15 events and the new fields), "keeps no string long enough…", browser run |
+| Separate QA and cohort streams | Done | `track.test.ts`, `metrics.test.ts`, browser run |
+| Deduplicate across reloads and tabs using stable event IDs | Done. Shown across a reload in the browser and in tests. **Two tabs at once was shown by test only**, not in a browser | `track.test.ts` "gives the same event ID to the same answer after a reload…", "is kept in this browser only in a rehearsal build, once for each event ID", `metrics.test.ts` "is the same when the whole record is given twice, or in any order" |
+| Explicit read and unread, recommendation displayed, eligible due task, cleared task, active interval | Done | The contract above |
+| 30-second idle cutoff, 15-second heartbeats, stop on blur or hide, one active tab, cap the final interval | Done. Only a focused page counts, so two windows cannot both count, and the report counts overlapping time once | `active-time.test.ts` (11), browser run |
+| Document the threshold as an operational choice | Done, in the code, the rehearsal guide and here | |
+| Hidden and idle minutes contribute zero | Pass | `active-time.test.ts`, browser run |
+| Reconstruct each metric from a synthetic cohort including non-returners, retries and a censored last day | Done | `metrics.test.ts` (25) |
+| Replay twice and recover one denominator per eligible person and skill | Done | `metrics.test.ts` "is the same when the whole record is given twice, or in any order", "counts an idea cleared once for each person…" |
+
+### Earlier runs repeated
+
+All against this branch: rehearsal evidence 17 of 17 (the new storage entry is removed with the rest, and still nothing is reported). Lesson 61 of 61. Journey 80 of 80. Accessibility 16 of 16. Next step 43 of 43. No new question 23 of 23. Next-day check 6 of 6 answered right and 7 of 7 answered wrong. Preflight against the running site: nothing failed, 27 passed, 5 to read.
+
+### Screenshots
+
+| | |
+|---|---|
+| The session record on the rehearsal check page | [390](phase7-5/7-5-6-session-record-control-390.png), [1440](phase7-5/7-5-6-session-record-control-1440.png) |
+
+Nothing a student sees changed in this phase, so there is nothing else to show.
+
+### Automated checks after the change
+
+| | Result |
+|---|---|
+| `pnpm lint` | 0 errors. 25 warnings, all there before Phase 7.5 |
+| `pnpm typecheck` | 0 errors |
+| `pnpm test` (website) | 1,646 passed, 403 skipped (the database tests, run below) |
+| Database suite against the local test database | 2,049 of 2,049 in 132 files |
+| Secret scan on every commit | Clean |
+
+67 new tests: `track.test.ts` +17, `metrics.test.ts` 25, `active-time.test.ts` 11, `notebook-events.test.ts` 8, `addresses.test.ts` 6. One existing assertion changed: the announcement on the window now also carries `meta`, so "announces the event on the window and never reports" expects it. The contract tests were widened to all 15 events and the new fields, not loosened.
+
+### Not tested, and what an analyst still cannot tell
+
+- **No student.** Every number above is from a script. Whether the figures mean anything about learning is the beta's question, and a cleared idea is still one multiple-choice or typed answer.
+- **Production.** The new events and fields are not sent by production, so nothing here was seen in the analytics provider, and the live site's reporting is what it was. Decisions 1, 2, 3 and 14 come first.
+- **A signed-in session.** "account" is set from the page's own knowledge of who is signed in and is covered by a test. It was not seen in a browser: that needs a real sign-in.
+- **Two tabs at once, in a browser.** Covered by tests on the recorder and the report.
+- **A participant who clears their browser, or uses two profiles,** is two people to the report. The session sheet is the only check.
+- **Reading without touching.** More than 30 seconds without a key, tap or scroll is not counted, so time on a long worked example is under-counted. The observer's own timing is the check.
+- **Time on the dashboard, the notebook, the course page and results** is not counted. Only lesson and question pages have the meter.
+- **Whether a set was abandoned or is still open.** A started set with no completion is both.
+- **Which syllabus years a lesson was read under.** Practice events say. Lesson events do not.
+- A physical phone. Touch and scroll are listened for, and were tried only in desktop Chromium.
