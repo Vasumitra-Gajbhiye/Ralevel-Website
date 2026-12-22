@@ -46,15 +46,22 @@ export const ACCOUNTS: readonly SyntheticAccount[] = [
 
 export const isSyntheticEmail = (email: string) => /@rehearsal\.invalid$/.test(email);
 
+/**
+ * A number as a student would type it: ten significant figures at most, which
+ * is all the marker reads. A worked-out value such as 15 − 9.81 × 2 is stored
+ * as −4.620000000000001, and typing that in full is refused before marking.
+ */
+const typed = (value: number) => String(Number(value.toPrecision(10)));
+
 /** One sitting: what was done, and the moment the account heard about it. */
 export type Sitting = { now: Date; ops: SyncOp[] };
 
 const right = (q: Question): AnswerInput =>
-  q.format === "choice" ? { choice: q.answer } : { text: String(q.answer.value), unit: q.answer.unit };
+  q.format === "choice" ? { choice: q.answer } : { text: typed(q.answer.value), unit: q.answer.unit };
 
 /** Marked, and wrong: the first wrong choice, or the first mix-up a number question lists. */
 const wrong = (q: Question): AnswerInput =>
-  q.format === "choice" ? { choice: q.choices.find((c) => c.id !== q.answer)!.id } : { text: String(q.slips[0].value), unit: q.answer.unit };
+  q.format === "choice" ? { choice: q.choices.find((c) => c.id !== q.answer)!.id } : { text: typed(q.slips[0].value), unit: q.answer.unit };
 
 type Picked = { question: Question; section: string; check: boolean; reserve: boolean };
 
