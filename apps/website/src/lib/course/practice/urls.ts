@@ -34,10 +34,17 @@ export const startHref = ({ section, count, repeats, ...to }: Scope & { section?
 
 /**
  * Checks missed ideas again, one new question on each. `early` is for
- * practising before the check is due.
+ * practising before the check is due. `repeats` is for an idea with nothing
+ * new left: a question answered before, which is practice and clears nothing.
  */
-export const reviewHref = ({ review, early, ...to }: Scope & { review: readonly string[]; early?: boolean }) =>
-  "/practice/session" + query([...scope(to), ["review", review.join(",")], ["early", early ? 1 : undefined]]);
+export const reviewHref = ({
+  review,
+  early,
+  repeats,
+  ...to
+}: Scope & { review: readonly string[]; early?: boolean; repeats?: boolean }) =>
+  "/practice/session" +
+  query([...scope(to), ["review", review.join(",")], ["early", early ? 1 : undefined], ["repeats", repeats ? 1 : undefined]]);
 
 export const MISTAKES_HREF = "/practice/mistakes";
 

@@ -89,7 +89,8 @@ function Session({ start }: { start: Start | null }) {
         begin(next, response);
         const source = request.review ? "review" : "topic";
         track("practice_set_started", { course, id: next.id, source, questions: next.items.length });
-        if (request.review && !request.early) track("review_check_opened", { course, id: next.id, ideas: next.items.length });
+        // A repeat is practice, not a check.
+        if (request.review && !request.early && !request.repeats) track("review_check_opened", { course, id: next.id, ideas: next.items.length });
         // A refresh opens this set again instead of starting another.
         window.history[replace ? "replaceState" : "pushState"](null, "", sessionHref(next.id));
         moved.current = !replace;
@@ -248,7 +249,9 @@ function Session({ start }: { start: Start | null }) {
         </span>
       </h1>
       {item.seen === "repeat" && (
-        <p className="mt-1 text-sm text-slate-600">Repeat question. You’ve answered it before, so it won’t change your first-try score.</p>
+        <p className="mt-1 text-sm text-slate-600">
+          Repeat question. You’ve answered it before, so it won’t change your first-try score or clear the idea.
+        </p>
       )}
       {removed > 0 && (
         <p role="status" className="mt-1 text-sm text-slate-600">
@@ -354,7 +357,7 @@ function ProblemPage({ problem, signedIn, start, retry, repeat }: { problem: Pro
       <Notice title="No new question on this yet">
         <p>
           You’ve answered every question we have on {problem.gaps.length === 1 ? problem.gaps[0].title : "these ideas"}. We’ll
-          bring this back when there’s a new one. Until then, go over how it works.
+          bring this back when there’s a new one, and it stays on your list until then. Go over how it works first.
         </p>
         <ul className="mt-4 space-y-1">
           {problem.gaps.map(({ skill, explain }) => (
@@ -365,9 +368,17 @@ function ProblemPage({ problem, signedIn, start, retry, repeat }: { problem: Pro
             </li>
           ))}
         </ul>
-        <Link href={MISTAKES_HREF} className={`${primary} mt-5`}>
-          Back to your mistakes
-        </Link>
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link href={MISTAKES_HREF} className={primary}>
+            Back to your mistakes
+          </Link>
+          {start && !start.repeats && (
+            <button type="button" className={quiet} onClick={repeat}>
+              Repeat a question
+            </button>
+          )}
+        </div>
+        <p className="mt-3 text-sm text-slate-600">A repeat is practice. It can’t clear the idea, because you’ve seen the answer.</p>
       </Notice>
     );
   }

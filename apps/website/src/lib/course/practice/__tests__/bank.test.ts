@@ -387,6 +387,29 @@ describe("a set that checks missed ideas again", () => {
     expect(gap.gaps).toHaveLength(1);
   });
 
+  // Phase 7.5.5, audit A13: an honest repeat for an idea with nothing new left.
+  it("gives a repeat only when asked and only when nothing is new, and never calls it a check", () => {
+    const seen = idsOfSkill("signed-area");
+    const set = review(["signed-area"], { seen, repeats: true });
+    expect(set.items).toHaveLength(1);
+    // The one answered longest ago.
+    expect(set.items[0]).toMatchObject({ ref: { id: seen[0] }, skill: "signed-area", seen: "repeat" });
+    expect(set.items[0]).not.toHaveProperty("review");
+    expect(set.questions.map((q) => q.id)).toEqual([seen[0]]);
+    expect(secretKeys(set)).toEqual([]);
+    // With one question still new, asking for repeats gives the new one, as a check.
+    const fresh = review(["signed-area"], { seen: seen.filter((id) => id !== KEPT), repeats: true });
+    expect(fresh.items).toMatchObject([{ ref: { id: KEPT }, seen: "new", review: true }]);
+  });
+
+  it("mixes a check and a repeat by idea, and marks only the new question as a check", () => {
+    const set = review(["signed-area", "tangent"], { seen: idsOfSkill("signed-area"), repeats: true });
+    expect(set.items.map((i) => [i.skill, i.seen, i.review])).toEqual([
+      ["signed-area", "repeat", undefined],
+      ["tangent", "new", true],
+    ]);
+  });
+
   it("stops at the count", () => {
     expect(review(["signed-area", "tangent", "convert-units"], { count: 2 }).items).toHaveLength(2);
   });

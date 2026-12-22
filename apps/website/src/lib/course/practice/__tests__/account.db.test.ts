@@ -529,6 +529,46 @@ describe.skipIf(!enabled)("practice for an account (test database)", () => {
       expect(set.body.gaps).toMatchObject([{ skill: "signed-area" }]);
     });
 
+    // Phase 7.5.5, audit A13: nothing new is left, so the student may repeat a question. It is practice only.
+    it("offers a labelled repeat once every question is used, and a right answer to it clears nothing", async () => {
+      const given = await dayOne();
+      for (const id of ORDINARY.filter((q) => q !== given)) await answer(id, true, { extra: true });
+      env.days = 1;
+      await answer(RESERVE, false, { set: uuid() });
+      const before = (await notebook({ detail: true })).body;
+      expect(item(before)).toMatchObject({ status: "gap", due: DAY3 });
+
+      // Without asking, there is nothing: the gap is told as it is.
+      expect((await reviewSet()).body.items).toEqual([]);
+      // Asked for, it is a question answered longest ago, marked as a repeat and not as a check.
+      // The test's clock stands still within a day, so any of the first day's four may come. Never the newest.
+      const set = await reviewSet({ repeats: true });
+      expect(set.status).toBe(200);
+      expect(set.body.items).toMatchObject([{ skill: "signed-area", seen: "repeat" }]);
+      expect(set.body.items[0]).not.toHaveProperty("review");
+      const again: string = set.body.items[0].ref.id;
+      expect([MISSED, ...ORDINARY]).toContain(again);
+      expect(again).not.toBe(RESERVE);
+
+      // The same day, and the day the check is due: right both times, and still open.
+      for (const days of [1, 2, 9]) {
+        env.days = days;
+        const res = await send(body(again, rightAnswer(again), { set: uuid() }));
+        expect(res.body).toMatchObject({ saved: true, feedback: { correct: true } });
+      }
+      expect((await rows()).filter((r) => r.kind === "repeat")).toHaveLength(3);
+      expect(await followUps()).toMatchObject([{ skill: "signed-area", open: true }]);
+      const after = (await notebook({ detail: true })).body;
+      expect(item(after)).toMatchObject({ status: "gap", missedOn: DAY2 });
+      expect(item(after)).not.toHaveProperty("clearedOn");
+      expect(types.countOf(after, "cleared")).toBe(0);
+      // Repeats are not evidence: the first-try count is what it was.
+      expect(after.evidence).toEqual(before.evidence);
+      // And staff still see that this idea has run out for one student.
+      const gaps = await notebookLib.contentGaps((await bank.practiceCourse(COURSE))!);
+      expect(gaps).toMatchObject([{ skill: "signed-area", students: 1 }]);
+    });
+
     it("stays open, checked once more the day after, when the check was answered with the hint", async () => {
       await dayOne();
       env.days = 1;

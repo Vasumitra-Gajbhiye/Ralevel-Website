@@ -256,6 +256,46 @@ describe("pickReview", () => {
     expect(ids(pickReview(pool, ["slope"], { seen: ["slope-1"], count: 5 }, seeded(1)))).toEqual(["slope-reserve"]);
   });
 
+  describe("a repeat, for an idea with nothing new left", () => {
+    const all = ["area-2", "area-reserve", "area-1"];
+
+    it("is never given unless it was asked for", () => {
+      expect(pickReview(pool, ["area"], { seen: all, count: 5 }, seeded(1))).toEqual([]);
+      expect(pickReview(pool, ["area"], { seen: all, count: 5, early: true }, seeded(1))).toEqual([]);
+    });
+
+    it("is never given while any question on the idea is new, the one kept back included", () => {
+      for (const seed of SEEDS) {
+        // The reserve is new: asking for repeats changes nothing.
+        const kept = pickReview(pool, ["area"], { seen: ["area-1", "area-2"], count: 5, repeats: true }, seeded(seed));
+        expect(kept, `seed ${seed}`).toEqual([{ question: expect.objectContaining({ id: "area-reserve" }), seen: "new" }]);
+        const one = pickReview(pool, ["area"], { seen: ["area-reserve", "area-1"], count: 5, repeats: true }, seeded(seed));
+        expect(one, `seed ${seed}`).toEqual([{ question: expect.objectContaining({ id: "area-2" }), seen: "new" }]);
+      }
+      // Practising early leaves the reserve alone, and still gives no repeat while it is unanswered.
+      expect(pickReview(pool, ["area"], { seen: ["area-1", "area-2"], count: 5, early: true, repeats: true }, seeded(1))).toEqual([]);
+    });
+
+    it("is the question answered longest ago, and is marked as a repeat", () => {
+      for (const seed of SEEDS) {
+        const picked = pickReview(pool, ["area"], { seen: all, count: 5, repeats: true }, seeded(seed));
+        expect(picked, `seed ${seed}`).toEqual([{ question: expect.objectContaining({ id: "area-2" }), seen: "repeat" }]);
+      }
+      const later = pickReview(pool, ["area"], { seen: ["area-reserve", "area-1", "area-2"], count: 5, repeats: true }, seeded(1));
+      expect(ids(later)).toEqual(["area-reserve"]);
+      expect(later[0].seen).toBe("repeat");
+    });
+
+    it("is decided idea by idea: new where there is one, a repeat only where there isn't", () => {
+      const picked = pickReview(pool, ["area", "slope", "units"], { seen: [...all, "slope-1"], count: 5, repeats: true }, seeded(1));
+      expect(picked.map((p) => [p.question.id, p.seen])).toEqual([
+        ["area-2", "repeat"],
+        ["slope-reserve", "new"],
+        [expect.stringMatching(/^units-[12]$/), "new"],
+      ]);
+    });
+  });
+
   it("stops at the count, keeping the first ideas asked for", () => {
     expect(ids(pickReview(pool, ["area", "slope", "units"], { seen: [], count: 2 }, seeded(1)))).toEqual(["area-reserve", "slope-reserve"]);
     expect(pickReview(pool, ["area", "slope", "units"], { seen: [], count: 0 }, seeded(1))).toEqual([]);
