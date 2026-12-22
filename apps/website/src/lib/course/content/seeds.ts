@@ -34,11 +34,17 @@ const blank = (course: string, kind: ItemKind, ref: string, topicId: string): It
   history: [],
 });
 
-const seeded = (item: Item, body: Body): Item => ({
+/** `bodies` are the code's revisions, 1 first. The newest waits for a reviewer. */
+const seeded = (item: Item, ...bodies: Body[]): Item => ({
   ...item,
-  revisions: [{ revision: 1, body, by: SEED_AUTHOR, at: SEED_DATE, origin: "code", note: "", source: "" }],
-  review: { revision: 1, status: "waiting" },
+  revisions: bodies.map((body, i) => ({ revision: i + 1, body, by: SEED_AUTHOR, at: SEED_DATE, origin: "code", note: i ? NOTES[i + 1] ?? "" : "", source: "" })),
+  review: { revision: bodies.length, status: "waiting" },
 });
+
+/** What a later revision in the code changed, for the reviewer. */
+const NOTES: Record<number, string> = {
+  2: "Marking only: a correct rounding of the exact answer is right, and a value merely near it is not. Text, answer and replies are unchanged.",
+};
 
 function questionBody(q: Question): QuestionBody {
   const { id: _i, revision: _r, course: _c, topicId: _t, review: _v, withdrawn: _w, ...body } = q;
@@ -62,7 +68,10 @@ export function seedItems(course: CourseKey): Item[] {
   const questions = questionBanks(course).flatMap((bank) =>
     bank.questions
       .filter((q) => q.revision === 1)
-      .map((q) => seeded(blank(course, "question", q.id, bank.topicId), questionBody(q))),
+      .map((q) => {
+        const later = bank.questions.filter((r) => r.id === q.id && r.revision > 1).sort((a, b) => a.revision - b.revision);
+        return seeded(blank(course, "question", q.id, bank.topicId), ...[q, ...later].map(questionBody));
+      }),
   );
   return [...sections, ...questions];
 }

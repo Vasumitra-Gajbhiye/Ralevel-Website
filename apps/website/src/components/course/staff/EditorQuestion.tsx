@@ -279,6 +279,14 @@ function NumberFields({
     const units = body.units.includes(id) ? body.units : [...body.units, id];
     onChange({ ...body, answer: { ...body.answer, unit: id }, units });
   };
+  const rule = answer.marking?.rule ?? "";
+  const chooseRule = (next: string) => {
+    if (next !== "exact" && next !== "measured") return;
+    // Choosing a rule replaces the old range. It is never carried over as a reading range unseen.
+    const { tolerance: _, ...rest } = body.answer;
+    const marking = next === "exact" ? { rule: "exact" as const } : { rule: "measured" as const, range: undefined as unknown as number, reason: "" };
+    onChange({ ...body, answer: { ...rest, marking } });
+  };
   const toggleUnit = (id: UnitId, on: boolean) => set(["units"], on ? [...body.units, id] : body.units.filter((u) => u !== id));
 
   return (
@@ -291,7 +299,24 @@ function NumberFields({
           onChange={chooseUnit}
           options={UNIT_IDS.map((id) => ({ value: id, label: `${UNITS[id].label} (${UNITS[id].spoken})` }))}
         />
-        <NumberField label={`Marked right within (${unitLabel})`} hint="How far off the answer can be. Above 0." value={answer.tolerance} onChange={(v) => set(["answer", "tolerance"], v)} />
+        <SelectField
+          label="How it is marked"
+          hint={
+            rule === "exact"
+              ? `Right: the answer itself, or a correct rounding of it that keeps at least ${answer.figures ?? 2} significant figures. A value that is only close is wrong.`
+              : rule === "measured"
+                ? "Right: any value inside the reading range. Only for a value read from a graph or an instrument."
+                : "This revision still uses the old “give or take”. Choose a rule to replace it."
+          }
+          value={rule}
+          empty={rule ? undefined : `Old rule: within ${answer.tolerance ?? "?"} ${unitLabel}`}
+          onChange={chooseRule}
+          options={[
+            { value: "exact", label: "Worked out exactly" },
+            { value: "measured", label: "Read from a graph" },
+          ]}
+          focusKey="answer.marking"
+        />
         <NumberField
           label="Significant figures (optional)"
           hint="If you set this, the question must say “at least N significant figures”."
@@ -299,6 +324,25 @@ function NumberFields({
           onChange={(v) => set(["answer", "figures"], v)}
         />
       </div>
+      {answer.marking?.rule === "measured" && (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <NumberField
+            label={`Reading range (± ${unitLabel})`}
+            hint="How far from the answer a careful reading can be. Above 0."
+            value={answer.marking.range}
+            onChange={(v) => set(["answer", "marking", "range"], v)}
+            focusKey="answer.marking.range"
+          />
+          <TextField
+            label="Why this range"
+            hint="What limits the reading, such as “half a small square on the velocity axis is 0.1 m s⁻¹”. The reviewer checks it."
+            rows={2}
+            value={answer.marking.reason}
+            onChange={(v) => set(["answer", "marking", "reason"], v)}
+            focusKey="answer.marking.reason"
+          />
+        </div>
+      )}
       <TextField
         label="The answer as shown"
         hint={`What the student sees as the right answer. Include the number, such as $+5.0\\ \\text{m s}^{-1}$.`}

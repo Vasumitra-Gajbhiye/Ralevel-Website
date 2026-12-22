@@ -122,6 +122,14 @@ export const blankStep = () => ({ title: "", md: "" });
 const blankChoices = (): ChoiceBody["choices"] =>
   CHOICE_IDS.map((id) => ({ id, md: "", ...(id === "a" ? {} : { reply: "" }) })) as unknown as ChoiceBody["choices"];
 
+/** The marking rule of a stored answer, if it has a readable one. */
+function markingOf(value: unknown): NumberBody["answer"]["marking"] | undefined {
+  if (!isRecord(value)) return undefined;
+  if (value.rule === "exact") return { rule: "exact" };
+  if (value.rule === "measured") return { rule: "measured", range: finite(value.range) as number, reason: str(value.reason) };
+  return undefined;
+}
+
 export function blankQuestion(skill: string, points: readonly string[] = [], format: Format = "choice"): QuestionBody {
   const shared = {
     skill,
@@ -136,7 +144,7 @@ export function blankQuestion(skill: string, points: readonly string[] = [], for
   };
   return format === "choice"
     ? { ...shared, format, answer: "a", choices: blankChoices() }
-    : { ...shared, format, answer: { unit: "m/s", md: "" } as NumberBody["answer"], units: ["m/s"], slips: [], otherwise: "" };
+    : { ...shared, format, answer: { unit: "m/s", marking: { rule: "exact" }, md: "" } as NumberBody["answer"], units: ["m/s"], slips: [], otherwise: "" };
 }
 
 export function blankBlock(kind: BlockKind, id?: string): LessonBlock {
@@ -307,7 +315,9 @@ function questionOf(raw: unknown): QuestionBody {
       answer: {
         value: finite(a.value),
         unit: isUnitId(a.unit) ? a.unit : "m/s",
-        tolerance: finite(a.tolerance),
+        ...(markingOf(a.marking) && { marking: markingOf(a.marking) }),
+        // An old revision's range is kept until the editor chooses a rule, so nothing changes unseen.
+        ...(!markingOf(a.marking) && finite(a.tolerance) !== undefined && { tolerance: finite(a.tolerance) }),
         ...(finite(a.figures) !== undefined && { figures: finite(a.figures) }),
         md: str(a.md),
       } as NumberBody["answer"],
@@ -408,7 +418,8 @@ export function previewGap(body: Body): string | null {
   if (gap) return gap;
   if (body.format === "number") {
     const { answer, slips } = body;
-    if (typeof answer.value !== "number" || typeof answer.tolerance !== "number") return "Fill in the answer’s value and tolerance";
+    if (typeof answer.value !== "number") return "Fill in the answer’s value";
+    if (answer.marking?.rule === "measured" && typeof answer.marking.range !== "number") return "Fill in the reading range";
     if (!isUnitId(answer.unit)) return "Choose the answer’s unit";
     if (slips.some((s) => typeof s.value !== "number")) return "Fill in the value of every wrong answer";
   }

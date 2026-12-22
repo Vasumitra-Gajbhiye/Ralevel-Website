@@ -104,7 +104,21 @@ export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("for
       ...written,
       format: z.literal("number"),
       answer: z
-        .object({ value: finite, unit, tolerance: z.number().positive().finite(), figures: z.number().int().min(1).max(6).optional(), md: text(200) })
+        .object({
+          value: finite,
+          unit,
+          // Every revision saved from now on says how it is marked. The checks refuse one that doesn't.
+          marking: z
+            .discriminatedUnion("rule", [
+              z.object({ rule: z.literal("exact") }).strict(),
+              z.object({ rule: z.literal("measured"), range: z.number().positive().finite(), reason: text(400) }).strict(),
+            ])
+            .optional(),
+          // Only so a revision written before the marking contract can still be read and restored.
+          tolerance: z.number().positive().finite().optional(),
+          figures: z.number().int().min(1).max(6).optional(),
+          md: text(200),
+        })
         .strict(),
       units: z.array(unit).min(2).max(8),
       slips: z

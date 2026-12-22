@@ -13,7 +13,7 @@ const KEY = "cambridge/physics/9702/2025-2027" as const;
 const entry = findEntry(KEY)!;
 const bank = questionBanks(KEY)[0];
 const cover = (items: readonly Item[], more = {}) => pointCoverage(entry, bank, items, "2.1", more);
-const approveAll = (items: readonly Item[], when = at(0)) => items.map((i) => approve(i, reviewer, { revision: 1, seconds: 60 }, when));
+const approveAll = (items: readonly Item[], when = at(0)) => items.map((i) => approve(i, reviewer, { revision: i.revisions.at(-1)!.revision, seconds: 60 }, when));
 const seeds = seedItems(KEY);
 
 describe("pointCoverage", () => {

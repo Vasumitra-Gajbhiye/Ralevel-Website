@@ -394,7 +394,8 @@ describe("a set that checks missed ideas again", () => {
   });
 
   it("leaves a withdrawn question out", () => {
-    const gone = { ...(real.questions.find((q) => q.id === "p21-drone") as Question), revision: 2, withdrawn: { reason: "wrong", at: "2026-12-21" } };
+    // Newer than every revision the bank has, so it is the one a set would use.
+    const gone = { ...(real.questions.find((q) => q.id === "p21-drone") as Question), revision: 9, withdrawn: { reason: "wrong", at: "2026-12-21" } };
     const banks = [{ ...real, questions: [...real.questions, gone] }];
     const set = makeSet(entry, { topics: ["2.1"], count: 5, seen: [], review: ["signed-area"] }, seeded(1), banks);
     expect(set.items.map((i) => i.ref.id)).not.toContain("p21-drone");
@@ -418,8 +419,10 @@ describe("a new set", () => {
     const set = makeSet(entry, { topics: ["2.1"], count: 20, seen: [] }, seeded(4));
     expect(set.items).toHaveLength(set.questions.length);
     for (const item of set.items) {
-      const q = real.questions.find((x) => x.id === item.ref.id)!;
+      // The newest revision: number questions have a second one, marked by the marking contract.
+      const q = real.questions.filter((x) => x.id === item.ref.id).sort((a, b) => b.revision - a.revision)[0];
       expect(item.ref.revision).toBe(q.revision);
+      expect(item.ref.revision).toBe(q.format === "number" ? 2 : 1);
       if (q.format === "number") expect(item.ref).not.toHaveProperty("order");
       else if (q.ordered) expect(item.ref.order).toEqual(q.choices.map((c) => c.id));
       else expect([...item.ref.order!].sort()).toEqual(["a", "b", "c", "d"]);

@@ -47,8 +47,14 @@ describe("diffBodies", () => {
     expect(diffBodies(choice, other).map((f) => f.key)).toEqual(["answer"]);
     const number = items.map((i) => i.revisions[0].body as QuestionBody).find((b) => b.format === "number") as Extract<QuestionBody, { format: "number" }>;
     const looser = structuredClone(number);
-    looser.answer.tolerance *= 10;
+    looser.answer.tolerance! *= 10;
     expect(diffBodies(number, looser).map((f) => f.key)).toEqual(["answer"]);
+    // The change of marking rule itself is shown to the reviewer, in words.
+    const [first, second] = items.find((i) => i.ref === "p21-cyclist-brakes")!.revisions.map((r) => r.body as QuestionBody);
+    const changed = diffBodies(first, second);
+    expect(changed.map((f) => f.key)).toEqual(["answer"]);
+    expect(JSON.stringify(changed)).toMatch(/Old rule: anything within 0\.3/);
+    expect(JSON.stringify(changed)).toMatch(/Worked out exactly/);
   });
 
   it("doesn't call untouched blocks changed when one is added above them", () => {

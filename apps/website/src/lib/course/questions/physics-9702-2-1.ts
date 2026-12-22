@@ -2056,6 +2056,23 @@ What was its speed just after it was kicked? Give at least 2 significant figures
   }),
 ];
 
+const first: Question[] = [...quantities, ...graphs, ...equations, ...freeFall, ...projectiles];
+
+/**
+ * Revision 2 of every number question: the same question, marked by the
+ * marking contract in place of a ± range (Phase 7.5.2, audit A01). Revision 1
+ * stays, so an answer already given is still marked as it was.
+ *
+ * All 22 are calculations from stated values or from points on grid lines, so
+ * each is `exact`. Whether any should be `measured`, and which roundings to
+ * accept, is for the Physics reviewer.
+ */
+function remarked(q: Question): Question[] {
+  if (q.format !== "number") return [];
+  const { tolerance: _, ...answer } = q.answer;
+  return [{ ...q, revision: 2, answer: { ...answer, marking: { rule: "exact" } } }];
+}
+
 export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
   course: COURSE,
   topicId: "2.1",
@@ -2146,5 +2163,5 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
     "independent-motion": "p21-cliff",
     components: "p21-football",
   },
-  questions: [...quantities, ...graphs, ...equations, ...freeFall, ...projectiles],
+  questions: [...first, ...first.flatMap(remarked)],
 };

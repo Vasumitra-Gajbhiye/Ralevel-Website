@@ -74,8 +74,13 @@ describe("a course with nothing reviewed", () => {
   it("serves only our first drafts with drafts on, none of them approved", () => {
     const live = seedCourse(KEY);
     const all = live.banks.flatMap((b) => b.questions);
-    expect(all.length).toBe(questionBanks(KEY).flatMap((b) => b.questions).filter((q) => q.revision === 1).length);
-    expect(all.every((q) => q.revision === 1 && q.review.status !== "approved")).toBe(true);
+    // Every revision written in the code: one for each choice question, and two for each
+    // number question, so a set started on the first is still marked by it.
+    const written = questionBanks(KEY).flatMap((b) => b.questions);
+    expect(all.map((q) => `${q.id}@${q.revision}`).sort()).toEqual(written.map((q) => `${q.id}@${q.revision}`).sort());
+    expect(new Set(all.map((q) => q.id)).size).toBe(written.filter((q) => q.revision === 1).length);
+    expect(all.every((q) => q.review.status !== "approved")).toBe(true);
+    expect(all.filter((q) => q.revision > 1).every((q) => q.format === "number" && q.revision === 2)).toBe(true);
     expect(live.lessons.map((l) => l.topicId)).toEqual(["2.1"]);
     expect(live.lessons[0].review.status).not.toBe("approved");
   });
@@ -138,7 +143,7 @@ describe("questions", () => {
   });
 
   it("leaves every other question as it was", () => {
-    const ids = (live: ReturnType<typeof course>) => live.banks.flatMap((b) => b.questions.map((q) => `${q.id}@${q.revision}`)).sort();
+    const ids = (live: ReturnType<typeof course>) => live.banks.flatMap((b) => b.questions.filter((q) => q.id !== ID).map((q) => `${q.id}@${q.revision}`)).sort();
     expect(ids(course({ revisions: [rev(1)], approvals: ok(1) }, { drafts: true }))).toEqual(ids(seedCourse(KEY)));
   });
 });
