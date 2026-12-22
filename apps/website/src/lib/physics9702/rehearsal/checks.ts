@@ -50,7 +50,7 @@ export type Facts = {
     countedTwice: string[];
   };
   /** "Report an issue" reports held in this database, and whether the site would store a new one. */
-  reports: { open: number; closed: number; mode: "on" | "receipts" | "off" };
+  reports: { open: number; closed: number };
   /** Saved answers that name a revision of a question older than the one now served. */
   olderRevisions: { answers: number; questions: string[] };
   /** Items staff have changed, so the database copy is served in place of the code. */
@@ -176,15 +176,14 @@ export function evaluate(f: Facts): CheckResult[] {
         ? `All ${p.total}: each part was checked by an account that didn’t write it, nothing is being changed and no report is open. That shows two accounts were involved, not that either belongs to a Physics teacher.`
         : `${p.pilotReady} of ${p.total} ready for a pilot. ${p.reviewed} checked by someone who didn’t write them, ${p.approved} approved, ${p.written} written.${gaps.length ? ` ${gaps.join(" ")}` : ""} Fine for internal QA. Not for students.`,
     );
-    const { open, closed, mode } = f.reports;
-    const taking = mode === "off" ? "The site stores no new report in this rehearsal." : mode === "receipts" ? "The site is storing reports, with a receipt kept in each sender’s browser." : "The site is storing reports.";
+    const { open, closed } = f.reports;
     add(
       "reports",
       "Reports from “Report an issue”",
       open ? "warn" : "pass",
       open
-        ? `${open} open${closed ? ` and ${closed} closed` : ""}. Each holds what someone typed, and an open one blocks its syllabus point on the staff page and here alike. Read them on the staff reports page. ${taking}`
-        : `None open${closed ? `, ${closed} closed and still held` : ", and none held"}. ${taking}`,
+        ? `${open} open${closed ? ` and ${closed} closed` : ""}. Each holds what someone typed, and an open one blocks its syllabus point on the staff page and here alike. Read them on the staff reports page.`
+        : `None open${closed ? `, ${closed} closed and still held` : ", and none held"}.`,
     );
     const old = f.olderRevisions;
     add(

@@ -2,8 +2,10 @@ import "server-only";
 
 import { analyticsPolicy } from "@/lib/analytics/policy";
 import { currentQuestions, practiceCourse, practiceEntries } from "@/lib/course/practice/bank";
+import { reportMode } from "@/lib/course/report-policy";
 import { COURSE } from "./accounts";
 import { PILOT_TOPIC } from "./content";
+import { accountsClosed } from "./session";
 import { isRehearsalUri } from "./target";
 import type { ServerView } from "./view-types";
 
@@ -30,6 +32,8 @@ export async function rehearsalView(): Promise<ServerView | null> {
     rehearsal: isRehearsalUri(process.env.MONGODB_URI),
     analytics: { live: reporting, reason },
     redis: process.env.REDIS_ENABLED !== "false",
+    reports: reportMode(),
+    accountsClosed: accountsClosed(),
     years: live?.edition.years ?? "",
     sections: (lesson?.sections ?? []).map((s) => ({ id: s.id, revision: s.revision ?? 1 })),
     questions: bank ? currentQuestions(bank).length : 0,

@@ -36,7 +36,7 @@ const ready = (): Facts => ({
     notWritten: ["2.1.2 (Quick revision statement: missing)"],
     countedTwice: ["2.1.3 (p21-drone looks like p21-robot.)"],
   },
-  reports: { open: 0, closed: 0, mode: "off" },
+  reports: { open: 0, closed: 0 },
   olderRevisions: { answers: 0, questions: [] },
   fixture: { version: 2, differing: [] },
 });
@@ -192,12 +192,12 @@ describe("what is served", () => {
   });
 
   it("reports open student reports, which the audit found it could not see", () => {
-    expect(run(() => {}).find("reports")).toMatchObject({ status: "pass", detail: expect.stringContaining("stores no new report") });
-    const open = run((f) => (f.reports = { open: 1, closed: 2, mode: "receipts" })).find("reports");
+    expect(run(() => {}).find("reports")).toMatchObject({ status: "pass", detail: "None open, and none held." });
+    const open = run((f) => (f.reports = { open: 1, closed: 2 })).find("reports");
     expect(open).toMatchObject({ status: "warn" });
     expect(open.detail).toContain("1 open and 2 closed");
     expect(open.detail).toContain("blocks its syllabus point on the staff page and here alike");
-    expect(run((f) => (f.reports = { open: 0, closed: 2, mode: "on" })).find("reports").detail).toContain("2 closed and still held");
+    expect(run((f) => (f.reports = { open: 0, closed: 2 })).find("reports").detail).toContain("2 closed and still held");
   });
 
   it("names saved answers marked against a version that has been replaced", () => {

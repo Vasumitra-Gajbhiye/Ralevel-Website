@@ -20,7 +20,9 @@ export type BrowserFacts = {
   clockDays: number;
   /** Whether this page's own build would report, and whether a reporting client started. */
   reporting: { live: boolean; reason: string; started: boolean };
-  server: Pick<ServerView, "database" | "rehearsal" | "analytics" | "redis">;
+  server: Pick<ServerView, "database" | "rehearsal" | "analytics" | "redis" | "reports" | "accountsClosed">;
+  /** Reports this browser sent and can still withdraw. */
+  receipts: number;
   /** Made up at random in this browser and never sent anywhere. */
   profile: string;
 };
@@ -80,13 +82,32 @@ export function browserChecks(f: BrowserFacts): CheckResult[] {
       : "The test clock is not moved.",
   );
 
+  const closed = f.server.accountsClosed;
   add(
     "account",
     "Who is signed in",
-    f.signedIn ? "warn" : "pass",
+    f.signedIn ? (closed ? "fail" : "warn") : closed ? "pass" : "warn",
     f.signedIn
-      ? `An account is signed in${f.waiting ? `, with ${plural(f.waiting, "change")} still to send` : ""}. A guest session should start signed out.`
-      : "Nobody. Work stays in this browser.",
+      ? closed
+        ? `An account is signed in, in a session that is for guests only${f.waiting ? `, with ${plural(f.waiting, "change")} still to send` : ""}. Stop: sign out, or use a browser profile that never signed in.`
+        : `An account is signed in${f.waiting ? `, with ${plural(f.waiting, "change")} still to send` : ""}. A guest session should start signed out.`
+      : closed
+        ? "Nobody, and the sign-in pages are closed for this session. Work stays in this browser."
+        : "Nobody, but sign-in is open: the site was started with --accounts. Right for staff trying an account. For a participant, start it without --accounts.",
+  );
+
+  const mode = f.server.reports;
+  add(
+    "reports",
+    "“Report an issue”",
+    f.receipts || mode !== "off" ? "warn" : "pass",
+    f.receipts
+      ? `This browser sent ${plural(f.receipts, "report")} that the rehearsal database still holds, with any words typed in ${f.receipts === 1 ? "it" : "them"}. “Remove this browser’s study data” withdraws ${f.receipts === 1 ? "it" : "them"} first.`
+      : mode === "off"
+        ? "Stores nothing in this session. A participant who spots a problem tells the person running it."
+        : mode === "receipts"
+          ? "Switched on (--reports). A report can hold words the participant typed, kept in the rehearsal database until it is withdrawn here. Use this only if that was agreed."
+          : "Stores reports with no receipt kept here, so they can’t be withdrawn later. Start the site with pnpm pilot:dev.",
   );
 
   const { answers, sets, read, saved } = f.guest;
@@ -107,4 +128,35 @@ export function browserChecks(f: BrowserFacts): CheckResult[] {
     `${f.profile}. Write it on the session sheet. Two participants must never show the same code: that would mean they share a browser profile and would see each other's work.`,
   );
   return out;
+}
+
+/* ------------------------------- Removal --------------------------------- */
+
+export type Withdrawal = { gone: string[]; failed: string[] };
+
+/**
+ * Asks the site to delete each report, one at a time. A report counts as gone
+ * only when `send` says the site read its database back and found nothing: a
+ * dropped connection, an error or a vague answer is a failure, never a guess.
+ */
+export async function withdrawReports(ids: readonly string[], send: (id: string) => Promise<boolean>): Promise<Withdrawal> {
+  const out: Withdrawal = { gone: [], failed: [] };
+  for (const id of ids) {
+    let gone = false;
+    try {
+      gone = (await send(id)) === true;
+    } catch {
+      gone = false;
+    }
+    (gone ? out.gone : out.failed).push(id);
+  }
+  return out;
+}
+
+/** The one request that withdraws a report. True only for the site's own "gone". */
+export async function sendWithdrawal(id: string, request: typeof fetch = fetch): Promise<boolean> {
+  const res = await request("/api/learn/reports", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+  if (!res.ok) return false;
+  const body = (await res.json().catch(() => null)) as { gone?: unknown } | null;
+  return body?.gone === true;
 }

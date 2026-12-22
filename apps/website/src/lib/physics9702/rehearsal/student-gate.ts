@@ -49,7 +49,7 @@ export function studentGate(f: Facts, qa: readonly CheckResult[], manifest: Pick
     "Every syllabus point is ready, by the staff page's own count",
     p.total > 0 && p.pilotReady === p.total,
     `All ${p.total}: approved, checked by an account that didn’t write it, nothing being changed, no open report.`,
-    `${p.pilotReady} of ${p.total}. ${p.blocked.join(" ")}`.trim(),
+    `${p.pilotReady} of ${p.total}. Not ready: ${p.blocked.map((line) => line.split(" ")[0]).join(", ") || "none listed"}. The staff coverage page says why for each.`,
   );
   need(
     "reports",
@@ -77,6 +77,10 @@ export function studentGate(f: Facts, qa: readonly CheckResult[], manifest: Pick
   } else {
     need("accounts", "No account besides the fixture's", true, "Only the two synthetic students.", "");
   }
+
+  const session = qa.find((r) => r.id === "site-session");
+  if (session?.status === "pass") need("session", "The running site is guest-only and stores no report", true, session.detail, "");
+  else pending("session", "The running site is guest-only and stores no report", session ? `${session.detail} Only the owner's written decision makes this right for participants.` : "No running site was checked. Add --url with the site's address on this computer.");
 
   const about = `the ${manifest.items.length} versions with digest ${manifest.digest}`;
   pending("teacher", "A named, qualified Physics teacher has reviewed exactly these versions", `Cannot be read from the site. Needed: their name, qualification, date and this digest in the teacher review record, for ${about}. An admin or head account approving in the site is not this.`);

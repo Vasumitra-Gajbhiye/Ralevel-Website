@@ -91,7 +91,6 @@ export async function collectFacts(target: RehearsalTarget): Promise<Facts> {
   const pointList = readiness.points.filter((p) => p.id.startsWith(`${PILOT_TOPIC}.`));
   const reportRows = (await db.collection("lessonreports").find({ course: COURSE }).project({ status: 1 }).toArray()) as unknown as { status?: string }[];
   const closedReports = reportRows.filter((r) => r.status === "fixed" || r.status === "dismissed").length;
-  const { reportMode } = await import("@/lib/course/report-policy");
 
   /* Saved answers and sets that name a revision older than the one now served. */
   const newest = new Map(current.map((q) => [q.id, q.revision]));
@@ -193,7 +192,7 @@ export async function collectFacts(target: RehearsalTarget): Promise<Facts> {
         .map((p) => `${p.id} (${p.parts.filter((part) => part.key !== "cards" && part.state === "missing").map((part) => `${PART_NAMES[part.key]}: missing`).join(", ")})`),
       countedTwice: pointList.flatMap((p) => p.parts.filter((part) => part.state === "repeated").map((part) => `${p.id} (${part.why ?? part.key})`)),
     },
-    reports: { open: readiness.openReports, closed: closedReports, mode: reportMode() },
+    reports: { open: readiness.openReports, closed: closedReports },
     olderRevisions: { answers: olderAnswers.length, questions: [...new Set(olderAnswers.map((a) => a.question))].sort() },
     overrides: stored.map((item) => ({
       id: String(item._id),
@@ -257,6 +256,15 @@ export async function siteChecks(url: string, facts: Facts, expectOff: boolean):
     return out;
   }
   need("site-database", "The site uses this database", server.database === facts.database, `${server.database}.`, `The site is using ${server.database}, not ${facts.database}. Stop it and start it with pnpm pilot:dev.`);
+  const guestOnly = server.reports === "off" && server.accountsClosed === true;
+  out.push({
+    id: "site-session",
+    title: "The site is guest-only and stores no report",
+    status: guestOnly ? "pass" : "warn",
+    detail: guestOnly
+      ? "“Report an issue” stores nothing and the sign-in pages are closed."
+      : `${server.reports === "off" ? "“Report an issue” stores nothing." : server.reports === "receipts" ? "“Report an issue” is storing what people type (--reports), with a receipt kept in each sender’s browser." : "“Report an issue” is storing what people type, with no receipt. Start the site with pnpm pilot:dev."} ${server.accountsClosed === true ? "Sign-in is closed." : "Sign-in is open (--accounts): for staff’s own test accounts only."} A session with participants runs with neither, unless the owner decided otherwise.`,
+  });
   need("site-analytics", "The site reports nothing", !server.analytics.live && !server.redis, `Off (${server.analytics.reason}), and no shared cache.`, `Reporting live: ${server.analytics.live}. Shared cache: ${server.redis}.`);
   const mine = facts.lesson?.served.map((s) => `${s.id}@${s.revision}`).join() ?? "";
   const theirs = server.sections.map((s) => `${s.id}@${s.revision}`).join();
@@ -311,7 +319,8 @@ export function compareManifest(text: string, now: Manifest): CheckResult {
   const title = "The same versions as the version list";
   let then: Partial<Manifest> | null = null;
   try {
-    then = JSON.parse(text) as Partial<Manifest>;
+    // A list saved from the command's output may have the package manager's own lines around it.
+    then = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as Partial<Manifest>;
   } catch {
     then = null;
   }

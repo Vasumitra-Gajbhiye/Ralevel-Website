@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browserChecks, isProfileCode, profileCode, type BrowserFacts } from "../browser";
+import { browserChecks, isProfileCode, profileCode, sendWithdrawal, withdrawReports, type BrowserFacts } from "../browser";
 
 const clean = (): BrowserFacts => ({
   storage: true,
@@ -9,7 +9,8 @@ const clean = (): BrowserFacts => ({
   waiting: 0,
   clockDays: 0,
   reporting: { live: false, reason: "pilot-rehearsal", started: false },
-  server: { database: "ralevel_pilot", rehearsal: true, analytics: { live: false, reason: "pilot-rehearsal" }, redis: false },
+  server: { database: "ralevel_pilot", rehearsal: true, analytics: { live: false, reason: "pilot-rehearsal" }, redis: false, reports: "off", accountsClosed: true },
+  receipts: 0,
   profile: "ABCD-2345",
 });
 
@@ -54,7 +55,26 @@ describe("a participant's browser", () => {
       f.signedIn = true;
       f.waiting = 2;
     });
-    expect(find("account")).toMatchObject({ status: "warn", detail: expect.stringContaining("2 changes still to send") });
+    // A guest-only session, which is how pilot:dev starts unless told otherwise.
+    expect(find("account")).toMatchObject({ status: "fail", detail: expect.stringContaining("2 changes still to send") });
+    expect(find("account").detail).toContain("for guests only");
+  });
+
+  it("treats sign-in being open as something to check, signed in or not", () => {
+    const open = (f: BrowserFacts) => (f.server.accountsClosed = false);
+    expect(run(open).find("account")).toMatchObject({ status: "warn", detail: expect.stringContaining("started with --accounts") });
+    expect(run((f) => (open(f), (f.signedIn = true))).find("account")).toMatchObject({ status: "warn", detail: expect.stringContaining("should start signed out") });
+    expect(run().find("account")).toMatchObject({ status: "pass", detail: expect.stringContaining("sign-in pages are closed") });
+  });
+
+  it("says whether a report can be stored, and counts the ones this browser sent", () => {
+    expect(run().find("reports")).toMatchObject({ status: "pass", detail: expect.stringContaining("Stores nothing in this session") });
+    expect(run((f) => (f.server.reports = "receipts")).find("reports")).toMatchObject({ status: "warn", detail: expect.stringContaining("only if that was agreed") });
+    expect(run((f) => (f.server.reports = "on")).find("reports")).toMatchObject({ status: "warn", detail: expect.stringContaining("can’t be withdrawn later") });
+    // Reports sent before the switch was turned off still count.
+    const sent = run((f) => (f.receipts = 2)).find("reports");
+    expect(sent).toMatchObject({ status: "warn", detail: expect.stringContaining("2 reports that the rehearsal database still holds") });
+    expect(sent.detail).toContain("withdraws them first");
   });
 
   it("says what an earlier session left behind", () => {
@@ -79,5 +99,43 @@ describe("the profile code", () => {
   it("is recognised when kept, and anything else is replaced", () => {
     expect(isProfileCode("ABCD-EFGH")).toBe(true);
     for (const other of [null, "", "abcd-efgh", "ABCD-EFG", "ABCD-EFGI", "ABCD-EFG0", "<script>"]) expect(isProfileCode(other), String(other)).toBe(false);
+  });
+});
+
+describe("withdrawing this browser's reports", () => {
+  const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+
+  it("counts a report as gone only when the site says it read back nothing", async () => {
+    expect(await sendWithdrawal("a", answer(200, { ok: true, removed: 1, gone: true }))).toBe(true);
+    expect(await sendWithdrawal("a", answer(200, { ok: true, removed: 0, gone: true }))).toBe(true);
+    // The answer the route gave before this change, an error, and anything unclear.
+    expect(await sendWithdrawal("a", answer(200, { ok: true }))).toBe(false);
+    expect(await sendWithdrawal("a", answer(200, { gone: "true" }))).toBe(false);
+    expect(await sendWithdrawal("a", answer(500, { gone: false }))).toBe(false);
+    expect(await sendWithdrawal("a", answer(429, {}))).toBe(false);
+    expect(await sendWithdrawal("a", (async () => new Response("<html>", { status: 200 })) as unknown as typeof fetch)).toBe(false);
+  });
+
+  it("sends one delete for each report, by its ID and nothing else", async () => {
+    const calls: [string, RequestInit][] = [];
+    const request = (async (url: string, init: RequestInit) => (calls.push([url, init]), new Response('{"gone":true}'))) as unknown as typeof fetch;
+    await withdrawReports(["a", "b"], (id) => sendWithdrawal(id, request));
+    expect(calls.map(([url, init]) => [url, init.method, init.body])).toEqual([
+      ["/api/learn/reports", "DELETE", '{"id":"a"}'],
+      ["/api/learn/reports", "DELETE", '{"id":"b"}'],
+    ]);
+  });
+
+  it("keeps apart what went and what didn't when the connection drops part-way", async () => {
+    let online = true;
+    const send = async (id: string) => {
+      if (id === "b") online = false;
+      if (!online) throw new TypeError("Failed to fetch");
+      return true;
+    };
+    expect(await withdrawReports(["a", "b", "c"], send)).toEqual({ gone: ["a"], failed: ["b", "c"] });
+    // Trying again once the site is back finishes the job.
+    expect(await withdrawReports(["b", "c"], async () => true)).toEqual({ gone: ["b", "c"], failed: [] });
+    expect(await withdrawReports([], send)).toEqual({ gone: [], failed: [] });
   });
 });

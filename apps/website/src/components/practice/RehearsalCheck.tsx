@@ -4,7 +4,8 @@ import { useStudy } from "@/components/study/StudyAccount";
 import { analyticsPolicy } from "@/lib/analytics/policy";
 import { readJournal } from "@/lib/course/track";
 import { loadSessions } from "@/lib/course/practice/session";
-import { browserChecks, isProfileCode, profileCode, type BrowserFacts } from "@/lib/physics9702/rehearsal/browser";
+import { dropReceipt, readReceipts } from "@/lib/course/report-policy";
+import { browserChecks, isProfileCode, profileCode, sendWithdrawal, withdrawReports, type BrowserFacts } from "@/lib/physics9702/rehearsal/browser";
 import type { ServerView } from "@/lib/physics9702/rehearsal/view-types";
 import { readTestClock } from "@/lib/study/clock";
 import { guestWork } from "@/lib/study/guest-work";
@@ -63,15 +64,27 @@ function collect(server: BrowserFacts["server"], owner: string | null): BrowserF
     clockDays: readTestClock(),
     reporting: { live: policy.live, reason: policy.reason, started: !!(posthog as { __loaded?: boolean }).__loaded },
     server,
+    receipts: readReceipts().length,
     profile: profile(),
   };
 }
 
 /** The checks only a participant's own browser can answer, and a way to empty it afterwards. */
-export default function RehearsalCheck({ server }: { server: Pick<ServerView, "database" | "rehearsal" | "analytics" | "redis"> }) {
+/**
+ * What the last removal did. "kept" means nothing in this browser was touched,
+ * because a report could not be withdrawn from the database.
+ */
+type Outcome =
+  | { kind: "removed"; withdrawn: number }
+  | { kind: "kept"; withdrawn: number; left: string[] }
+  | { kind: "local"; left: string[] };
+
+export default function RehearsalCheck({ server }: { server: Pick<ServerView, "database" | "rehearsal" | "analytics" | "redis" | "reports" | "accountsClosed"> }) {
   const { owner, ready } = useStudy();
   const [facts, setFacts] = useState<BrowserFacts | null>(null);
   const [asking, setAsking] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const look = useCallback(() => setFacts(collect(server, owner)), [server, owner]);
   useEffect(() => {
     if (ready) look();
@@ -96,11 +109,37 @@ export default function RehearsalCheck({ server }: { server: Pick<ServerView, "d
   };
   const events = readJournal().length;
 
-  const empty = () => {
+  const clearBrowser = () => {
     for (const key of storedKeys()) localStorage.removeItem(key);
+  };
+
+  // Reports first, because they are the one thing held outside this browser.
+  // If any can't be withdrawn, nothing here is removed: the receipts are the
+  // only way to find those reports again.
+  const empty = async () => {
+    if (removing) return;
+    setRemoving(true);
+    const { gone, failed } = await withdrawReports(readReceipts().map((r) => r.id), sendWithdrawal);
+    for (const id of gone) dropReceipt(id);
+    if (failed.length) {
+      setOutcome({ kind: "kept", withdrawn: gone.length, left: failed });
+    } else {
+      clearBrowser();
+      setOutcome({ kind: "removed", withdrawn: gone.length });
+    }
     setAsking(false);
+    setRemoving(false);
     look();
   };
+
+  /** Chosen on purpose after a failed withdrawal: this browser is emptied and the reports stay in the database. */
+  const emptyBrowserOnly = () => {
+    const left = readReceipts().map((r) => r.id);
+    clearBrowser();
+    setOutcome({ kind: "local", left });
+    look();
+  };
+  const reports = (n: number) => `${n} ${n === 1 ? "report" : "reports"}`;
 
   return (
     <>
@@ -126,7 +165,14 @@ export default function RehearsalCheck({ server }: { server: Pick<ServerView, "d
           Check again
         </button>
         {facts.entries > 0 && !asking && (
-          <button type="button" onClick={() => setAsking(true)} className={secondary}>
+          <button
+            type="button"
+            onClick={() => {
+              setOutcome(null);
+              setAsking(true);
+            }}
+            className={secondary}
+          >
             Remove this browser’s study data
           </button>
         )}
@@ -148,18 +194,61 @@ export default function RehearsalCheck({ server }: { server: Pick<ServerView, "d
             Remove everything the site has stored in this browser?
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            Answers, practice sets, reading places, saved sections and the session record kept here are deleted and can’t be brought back. The
-            profile code stays. Anything
-            saved to an account in the rehearsal database is not touched.
+            Answers, practice sets, reading places, saved sections and the session record kept here are deleted and can’t be brought back.
+            {facts.receipts > 0 && ` First, the ${reports(facts.receipts)} sent from this browser ${facts.receipts === 1 ? "is" : "are"} withdrawn from the rehearsal database.`} The
+            profile code stays. Anything saved to an account, a session record already downloaded and anything on paper are not touched.
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" onClick={empty} className={primary}>
-              Remove it
+            <button type="button" onClick={() => void empty()} aria-disabled={removing} className={`${primary} aria-disabled:opacity-60`}>
+              {removing ? "Removing…" : "Remove it"}
             </button>
             <button type="button" onClick={() => setAsking(false)} className={secondary}>
               Keep it
             </button>
           </div>
+        </div>
+      )}
+      {outcome && (
+        <div role="status" data-check="removal" data-outcome={outcome.kind} className="mt-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-700">
+          {outcome.kind === "removed" && (
+            <>
+              <p className="font-medium text-slate-900">Removed.</p>
+              <p className="mt-1">
+                Everything the site stored in this browser is gone.
+                {outcome.withdrawn > 0 && ` ${reports(outcome.withdrawn)} sent from it ${outcome.withdrawn === 1 ? "was" : "were"} deleted from the rehearsal database, and the site confirmed each is gone.`}
+              </p>
+              <p className="mt-1 text-slate-600">Not removed by this button: anything saved to an account, a session record already downloaded, and notes on paper.</p>
+            </>
+          )}
+          {outcome.kind === "kept" && (
+            <>
+              <p className="font-medium text-red-700">Nothing in this browser was removed.</p>
+              <p className="mt-1">
+                {reports(outcome.left.length)} couldn’t be withdrawn from the rehearsal database
+                {outcome.withdrawn > 0 && `, and ${outcome.withdrawn} ${outcome.withdrawn === 1 ? "was" : "were"}`}. This browser’s data is kept, because it is the only
+                record of which reports they are. Check that the site is running, then try again.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <button type="button" onClick={() => void empty()} aria-disabled={removing} className={`${primary} aria-disabled:opacity-60`}>
+                  {removing ? "Trying…" : "Try again"}
+                </button>
+                <button type="button" onClick={emptyBrowserOnly} className={secondary}>
+                  Empty this browser only
+                </button>
+              </div>
+            </>
+          )}
+          {outcome.kind === "local" && (
+            <>
+              <p className="font-medium text-slate-900">This browser was emptied. {reports(outcome.left.length)} still in the rehearsal database.</p>
+              <p className="mt-1">Write these down now. They are the only way to find the reports, and this page won’t show them again:</p>
+              <ul className="mt-1 font-mono text-xs">
+                {outcome.left.map((id) => (
+                  <li key={id}>{id}</li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
       )}
     </>

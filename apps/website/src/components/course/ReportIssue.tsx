@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { dropReceipt, keepReceipt, pageReportMode } from "@/lib/course/report-policy";
 import { reportCategories, REPORT_LABELS, REPORT_NOTE_MAX, type ReportCategory } from "@/lib/course/reports";
 import { Flag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -16,7 +17,8 @@ type Props = {
   view: "full" | "quick";
 };
 
-type Receipt = { id: string; withdrawn: boolean };
+/** `kept` is whether this browser holds the receipt, so the report can still be withdrawn after this box closes. */
+type Receipt = { id: string; withdrawn: boolean; kept: boolean };
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2";
 
@@ -31,6 +33,8 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
   // State is a render behind, so a quick second tap checks this instead.
   const busy = useRef(false);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  // Off for the session, by how the page was built or by the site's own refusal.
+  const [off, setOff] = useState(() => pageReportMode() === "off");
   const firstRadio = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -66,9 +70,12 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
         body: JSON.stringify({ course, topicId, section, question, revision, view, category, note: note.trim() }),
       });
       if (res.status === 429) return setFailed("limit");
+      if (res.status === 403 && ((await res.json().catch(() => null)) as { code?: string } | null)?.code === "reports-off") return setOff(true);
       if (res.status !== 201) throw new Error(String(res.status));
       const { id } = (await res.json()) as { id: string };
-      setReceipt({ id, withdrawn: false });
+      // In a rehearsal a guest has no account to find the report by, so this browser keeps its ID. Never the note.
+      const kept = pageReportMode() === "receipts" && keepReceipt({ id, section, question, at: Date.now() });
+      setReceipt({ id, withdrawn: false, kept });
     } catch {
       setFailed("error");
     } finally {
@@ -89,6 +96,9 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
         body: JSON.stringify({ id: receipt.id }),
       });
       if (!res.ok) throw new Error(String(res.status));
+      // Gone only if the site read its database back and says so.
+      if (((await res.json().catch(() => null)) as { gone?: unknown } | null)?.gone !== true) throw new Error("not confirmed");
+      dropReceipt(receipt.id);
       setReceipt({ ...receipt, withdrawn: true });
     } catch {
       setFailed("error");
@@ -110,14 +120,26 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
         <span className="sr-only">: {question ? "this question" : sectionTitle}</span>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl p-5 tracking-normal sm:rounded-2xl">
-        {receipt ? (
+        {off && !receipt ? (
+          <div className="space-y-4" data-report="off">
+            <div className="space-y-1.5 pr-6">
+              <DialogTitle className="text-base leading-snug tracking-normal">Tell the person running this session</DialogTitle>
+              <DialogDescription>Reports aren’t being stored today, so nothing you type here would be kept. Say what’s wrong and they’ll note it.</DialogDescription>
+            </div>
+            <button type="button" onClick={() => onOpenChange(false)} className={`${button} w-full bg-sky-700 text-white hover:bg-sky-800`}>
+              OK
+            </button>
+          </div>
+        ) : receipt ? (
           <div className="space-y-4">
             <div className="space-y-1.5 pr-6">
               <DialogTitle ref={title} tabIndex={-1} className="text-base leading-snug tracking-normal outline-none">
                 {receipt.withdrawn ? "Report withdrawn." : "Thanks. Your report was sent."}
               </DialogTitle>
               <DialogDescription>
-                {receipt.withdrawn ? "We deleted it." : `Reference ${receipt.id.slice(0, 8)}`}
+                {receipt.withdrawn
+                  ? "We deleted it."
+                  : `Reference ${receipt.id.slice(0, 8)}.${pageReportMode() === "receipts" ? (receipt.kept ? " You can withdraw it now, or later by asking the person running this session." : " This browser couldn’t keep a note of it, so withdraw it now if you want it deleted.") : ""}`}
               </DialogDescription>
             </div>
             {failed && (
