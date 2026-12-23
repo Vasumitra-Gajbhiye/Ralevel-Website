@@ -241,7 +241,7 @@ describe.skipIf(!enabled)("staff routes (test database)", () => {
     const section = { course: KEY, kind: "section", topicId: "2.1", ref: "motion-graphs" };
     const reason = "Its first step finds the gradient and its third finds each area.";
     // The version students get: the newest one written in code.
-    const revision = 3;
+    const revision = 4;
     as("admin");
     expect((await send("items", { ...section, version: 0, action: "approve", revision, checked: true })).status).toBe(200);
     as("owner");

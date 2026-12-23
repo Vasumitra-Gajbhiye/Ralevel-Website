@@ -1,8 +1,9 @@
 import "server-only";
 
 import { analyticsPolicy } from "@/lib/analytics/policy";
-import { currentQuestions, practiceCourse, practiceEntries } from "@/lib/course/practice/bank";
+import { currentQuestions, practiceCourse } from "@/lib/course/practice/bank";
 import { reportMode } from "@/lib/course/report-policy";
+import { localPilotTools } from "@/lib/physics9702/pilot";
 import { COURSE } from "./accounts";
 import { PILOT_TOPIC } from "./content";
 import { accountsClosed } from "./session";
@@ -21,7 +22,7 @@ export function databaseName(uri: string | undefined): string {
  * the live site there is nothing to ask.
  */
 export async function rehearsalView(): Promise<ServerView | null> {
-  if (!practiceEntries().length) return null;
+  if (!localPilotTools()) return null;
   const live = await practiceCourse(COURSE);
   const lesson = live?.lessons.find((l) => l.topicId === PILOT_TOPIC);
   const bank = live?.banks.find((b) => b.topicId === PILOT_TOPIC);

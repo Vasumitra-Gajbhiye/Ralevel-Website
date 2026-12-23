@@ -50,23 +50,23 @@ describe("the third draft of the 2.1 lesson", () => {
     expect(createHash("sha256").update(JSON.stringify(second)).digest("hex").slice(0, 16)).toBe(SECOND_HASH);
   });
 
-  it("is the newest, is still a draft, and says what it changed in every section", () => {
-    expect(lessonRevisions(KEY).map((l) => l.revision)).toEqual([3]);
+  it("is still a draft, and says what it changed in every section", () => {
     expect(third.review).toEqual({ status: "unverified", note: "Draft. Awaiting a Physics reviewer." });
     expect(third.sections.map((s) => s.id)).toEqual(SECTIONS);
     expect(third.opening).toBe(second.opening);
     expect(Object.keys(third.changes ?? {}).sort()).toEqual([...SECTIONS].sort());
     for (const ref of SECTIONS) {
       const { revisions, review, approvals } = item(ref);
-      const last = revisions.at(-1)!;
+      // Lesson revision 4 changed one sentence of motion graphs and is checked in lesson-revision-4.test.ts.
+      const last = revisions.at(ref === "motion-graphs" ? -2 : -1)!;
       expect(last.origin, ref).toBe("code");
       expect(last.note, ref).toBe(third.changes![ref]);
       expect(last.note.length, ref).toBeGreaterThan(80);
-      expect(review, ref).toEqual({ revision: last.revision, status: "waiting" });
+      expect(review, ref).toEqual({ revision: revisions.length, status: "waiting" });
       expect(approvals, ref).toEqual([]);
     }
     // Each section counts its own drafts. The last one skipped lesson revision 2.
-    expect(SECTIONS.map((ref) => item(ref).revisions.length)).toEqual([3, 3, 3, 3, 2]);
+    expect(SECTIONS.map((ref) => item(ref).revisions.length)).toEqual([3, 4, 3, 3, 2]);
     expect(seedCourse(KEY, { drafts: false }).lessons).toEqual([]);
   });
 
