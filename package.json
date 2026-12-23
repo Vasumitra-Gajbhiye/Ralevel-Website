@@ -15,6 +15,7 @@
     "pilot:manifest": "pnpm --filter @ralevel/website exec tsx --import ./scripts/physics9702/allow-server-only.mjs scripts/physics9702/rehearsal.ts manifest",
     "pilot:reports": "pnpm --filter @ralevel/website exec tsx --import ./scripts/physics9702/allow-server-only.mjs scripts/physics9702/rehearsal.ts reports",
     "pilot:dev": "pnpm --filter @ralevel/website exec tsx --import ./scripts/physics9702/allow-server-only.mjs scripts/physics9702/rehearsal.ts dev",
+    "pilot:release": "pnpm --filter @ralevel/website exec tsx --import ./scripts/physics9702/allow-server-only.mjs --import ./scripts/physics9702/allow-next-cache.mjs scripts/physics9702/release.ts",
     "pilot:report": "pnpm --filter @ralevel/website exec tsx scripts/physics9702/report.ts",
     "dev:bot": "pnpm --filter @ralevel/applications-bot dev",
     "build": "turbo run build",
