@@ -1,5 +1,6 @@
 "use client";
 
+import { pageAccountsClosed } from "@/lib/physics9702/rehearsal/session";
 import { recordStudyDay } from "@/lib/study-days";
 import EndScreen, { PRIMARY, SECONDARY } from "@/components/flashcards/EndScreen";
 import CardText, { cardSides } from "@/components/flashcards/CardText";
@@ -103,7 +104,7 @@ function Finished({
           </Link>
         )
       )}
-      {!signedIn && (
+      {!signedIn && !pageAccountsClosed() && (
         <p className="text-sm text-slate-500">
           <Link
             href={`/sign-in?redirect_url=${encodeURIComponent(pathname)}`}

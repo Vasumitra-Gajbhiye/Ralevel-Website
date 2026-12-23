@@ -22,6 +22,7 @@ import { useSavedSections } from "@/components/course/useSavedSections";
 import { useNotebook } from "@/components/practice/useNotebook";
 import { SubjectIcon, useSaved } from "@/components/study/SubjectGrid";
 import { StudyFilter } from "@/components/study/Library";
+import { deckHint, SaveWorkPrompt } from "@/components/study/GuestNote";
 import KeepGuestWork from "@/components/study/KeepGuestWork";
 import SubjectEvidence from "@/components/study/SubjectEvidence";
 import type { Notebook } from "@/lib/course/practice/notebook-types";
@@ -182,9 +183,9 @@ export default function Dashboard({
             Profile settings
           </Link>
         ) : (
-          <Link className={textLink} href="/sign-in?redirect_url=/dashboard">
-            {practice ? "Sign in to save future work" : "Sign in to track flashcard progress"} <ArrowRight size={16} />
-          </Link>
+          <SaveWorkPrompt practice={!!practice} className={textLink}>
+            <ArrowRight size={16} />
+          </SaveWorkPrompt>
         )}
       </div>
       <KeepGuestWork className="mb-5" />
@@ -391,9 +392,7 @@ export default function Dashboard({
                   Start your first deck
                 </h3>
                 <p className="my-2 text-sm leading-relaxed text-slate-600">
-                  {account
-                    ? "See how many cards you’ve learned and when they’re due for review."
-                    : "Bookmark a deck to keep it here. Sign in to save your ratings and review schedule."}
+                  {deckHint(!!account)}
                 </p>
                 <Link className={textLink} href="/flashcards">
                   Explore flashcards <ArrowRight size={16} />

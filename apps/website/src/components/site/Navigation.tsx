@@ -14,7 +14,7 @@ import { ChevronDown, Menu, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { isNavItemActive, moreItemsFor, navListItems } from "./navigation-data";
+import { isNavItemActive, mobileMenuItems, moreItemsFor, navListItems } from "./navigation-data";
 import { pageAccountsClosed } from "@/lib/physics9702/rehearsal/session";
 
 function MenuLinks({
@@ -153,11 +153,7 @@ export default function Navigation({ practice = false }: { practice?: boolean })
           )}
           <MenuLinks
             mobile
-            items={[
-              ...navListItems,
-              ...extra,
-              ...(!isSignedIn ? [{ title: "Sign up", href: "/sign-up" }] : []),
-            ]}
+            items={mobileMenuItems(extra, { signedIn: !!isSignedIn, accountsClosed: pageAccountsClosed() })}
           />
         </div>
       </nav>
