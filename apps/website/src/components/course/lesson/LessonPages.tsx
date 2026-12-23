@@ -71,7 +71,7 @@ export default function LessonPages({
       </div>
       <div className="mt-14 max-w-[42rem] space-y-12">
         {sections.map((section) => (
-          <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} className="group/section !scroll-mt-40 lg:!scroll-mt-36">
+          <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} className="group/section !scroll-mt-40 lg:!scroll-mt-28">
             <h2 id={`${section.id}-heading`} className="mb-3 text-lg font-semibold tracking-tight text-slate-900 group-target/section:text-sky-800">
               {section.title}
             </h2>
@@ -91,7 +91,6 @@ export default function LessonPages({
           </section>
         ))}
       </div>
-      {to && practice && <div className="mt-12">{practice}</div>}
     </>
   );
 }

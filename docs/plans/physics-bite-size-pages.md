@@ -13,7 +13,8 @@ A student who opened 2.1 met one very long page. Now each part of a lesson is a 
 
 ## How it works
 
-- **Addresses.** The topic's own address is now a list of its pages with one Start or Continue button. A page is `<topic>/<part>`, such as `/kinematics/equations-of-motion/area-and-direction`. Quick revision is still one page.
+- **Addresses.** The topic's own address is now a list of its pages with one Start or Continue button. A page is `<topic>/<part>`, such as `/kinematics/equations-of-motion/area-and-direction`. 
+- **Quick revision and practice** are pages of their own, opened by buttons under the title instead of tabs. Quick revision keeps the whole topic on one page.
 - **Pages come from the lesson.** A `goal` block starts a part, and its ID is the page's address. A section with no parts is one page. Staff can't publish a part whose ID clashes with another section, block or address.
 - **Old links still work.** A link to an explanation, such as `equations-of-motion#area-with-signs`, goes on to the page that holds it. Saved links, search and "Read the explanation" lead straight there.
 - **Ticks.** They are kept on the device (`ralevel.pagesDone`) and, for an account, in `LessonState.pages`. The field is new and optional, so there is no migration. The last page ticks the topic. Unticking a page unticks the topic.

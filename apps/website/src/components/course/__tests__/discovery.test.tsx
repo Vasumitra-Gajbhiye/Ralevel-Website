@@ -15,6 +15,7 @@ import CourseOutline, { KIND } from "../CourseOutline";
 import LessonFooter from "../LessonFooter";
 import StartCard from "../StartCard";
 import LessonBar from "../lesson/LessonBar";
+import LessonLinks from "../lesson/LessonLinks";
 
 const LESSON = "/learn/cambridge/as-level/physics/9702/kinematics/equations-of-motion";
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -85,33 +86,36 @@ describe("the reader's toolbar", () => {
     lessons: [{ id: "2.1", title: "Equations of motion", href: LESSON }],
     sections: [{ id: "equations", title: "Equations for uniform acceleration", pages: [{ id: "which-equation", title: "Choosing an equation", href: `${LESSON}/which-equation` }] }],
   };
-  const html = renderToStaticMarkup(
-    createElement(LessonBar, { view: "full", hrefs: { full: LESSON, quick: `${LESSON}?view=quick` }, rail, practiceHref: "/practice" }),
-  );
+  const html = renderToStaticMarkup(createElement(LessonBar, { rail }));
 
-  it("names its four controls in full: Pages, Notes, Quick, Practice", () => {
+  it("is one control, for small screens only: the list of pages and how many are done", () => {
     const controls = [...html.matchAll(/<(button|a)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => text(m[2]).trim());
+    expect(controls).toHaveLength(1);
     expect(controls[0]).toMatch(/^Pages/);
-    expect(controls.slice(1)).toEqual(["Notes", "Quick Quick revision", "Practice"]);
+    expect(html).toContain("lg:hidden");
   });
 
-  it("never cuts the Pages button short, and never puts a section's title inside it", () => {
+  it("never cuts the Pages button short, and gives it a target at least 44px high", () => {
     const button = /<button\b[^>]*>[\s\S]*?<\/button>/.exec(html)![0];
     expect(button).not.toContain("truncate");
     expect(button).toContain("shrink-0");
+    expect(button).toContain("min-h-11");
     expect(text(button)).not.toContain("Equations for uniform acceleration");
   });
+});
 
-  it("gives every control a target at least 44px each way", () => {
-    expect(/<button\b[^>]*class="([^"]*)"/.exec(html)![1]).toContain("min-h-11");
-    for (const [, classes] of html.matchAll(/<a\b[^>]*class="([^"]*)"/g)) {
-      expect(classes).toContain("min-h-[52px]");
-      expect(classes).toContain("min-w-11");
-    }
+describe("the other pages for a topic", () => {
+  const draw = (practice?: string) => renderToStaticMarkup(createElement(LessonLinks, { links: [{ label: "Quick revision", href: `${LESSON}?view=quick` }, { label: "Practice", href: practice }] }));
+
+  it("are links to their own pages, each with the arrow that says so", () => {
+    const html = draw("/practice");
+    expect(hrefs(html)).toEqual([`${LESSON}?view=quick`, "/practice"]);
+    expect(html.match(/<svg/g)).toHaveLength(2);
+    for (const [, classes] of html.matchAll(/<a\b[^>]*class="([^"]*)"/g)) expect(classes).toContain("min-h-11");
   });
 
-  it("wraps instead of squeezing when the row is too narrow", () => {
-    expect(html).toContain("flex-wrap");
+  it("leaves practice out when the lesson has no questions", () => {
+    expect(text(draw())).not.toContain("Practice");
   });
 });
 

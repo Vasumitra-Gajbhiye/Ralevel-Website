@@ -12,7 +12,7 @@ const text = "max-w-[42rem]";
 type Heading = "h2" | "h3" | "h4";
 // A linked block lands clear of the bars above it. They are measured, because the line under them comes and goes.
 // Until they are measured, the guess is the phone's taller stack below the widest layout, and the bar alone above it.
-const under = "!scroll-mt-[calc(var(--lesson-top,156px)+12px)] lg:!scroll-mt-[calc(var(--lesson-top,125px)+12px)]";
+const under = "!scroll-mt-[calc(var(--lesson-top,156px)+12px)] lg:!scroll-mt-[calc(var(--lesson-top,73px)+12px)]";
 // Maths is written to fit 320px. With larger text it scrolls by itself, not the page.
 const wideMaths = "[&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1 [&_.katex-display]:relative";
 

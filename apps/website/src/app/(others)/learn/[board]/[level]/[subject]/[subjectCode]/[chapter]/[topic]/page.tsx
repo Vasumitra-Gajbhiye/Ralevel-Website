@@ -30,12 +30,15 @@ type Props = { params: Promise<TopicParams>; searchParams: TopicSearch };
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const route = await params;
   const { board, level, subject, subjectCode, chapter, topic } = route;
-  const found = (await readCourse(route, searchParams))?.kind === "course";
+  const read = await readCourse(route, searchParams);
+  const found = read?.kind === "course";
   const { topicDoc } = await getTopicPageData(board, level, subject, subjectCode, chapter, topic);
   if (!found || !topicDoc) return { title: "Lesson not found | r/alevel", robots: { index: false } };
   const course = `${formatSubjectLabel(subject)} ${subjectCode}`;
+  // Read only for a course with exam years, so every other lesson stays static.
+  const quick = found && read.entry && (await searchParams).view === "quick";
   return {
-    title: `${topicDoc.topicId} ${topicDoc.title} · ${course} notes | r/alevel`,
+    title: `${quick ? "Quick revision · " : ""}${topicDoc.topicId} ${topicDoc.title} · ${course} notes | r/alevel`,
     description: `${topicDoc.title}: ${formatBoardLabel(board)} ${formatLevelLabel(level)} ${course} revision notes for topic ${topicDoc.topicId}.`,
     alternates: { canonical: topicPath(board, level, subject, subjectCode, chapter, topic) },
   };
@@ -68,7 +71,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
             hrefs={hrefs}
             rail={written.rail}
             glossary={await written.glossary()}
-            breadcrumb={breadcrumb()}
+            breadcrumb={breadcrumb("Quick revision")}
             footer={start}
             pool={Object.fromEntries(revision.sections.map(({ id }) => [id, questions.filter((q) => q.section === id).map((q) => q.id)]))}
             practiceHref={practiceHref}

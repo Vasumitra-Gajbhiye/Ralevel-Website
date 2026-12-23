@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import RememberLesson from "../RememberLesson";
 import LessonBar from "./LessonBar";
 import LessonFrame, { DraftNote } from "./LessonFrame";
+import LessonLinks from "./LessonLinks";
 import LessonPages from "./LessonPages";
 import type { RailProps } from "./LessonRail";
 import MovedLinks from "./MovedLinks";
@@ -48,9 +49,15 @@ export default function LessonOverview({
           <strong className="font-semibold text-slate-900">By the end you can answer this.</strong> {opening}
         </p>
       )}
+      <LessonLinks
+        links={[
+          { label: "Quick revision", href: hrefs.quick },
+          { label: "Practice", href: practiceHref },
+        ]}
+      />
       <MovedLinks moved={moved} />
       <div className="contents">
-        <LessonBar hrefs={hrefs} rail={rail} practiceHref={practiceHref} />
+        <LessonBar rail={rail} />
       </div>
       <LessonPages {...rail} sections={rail.sections ?? []} practice={practice} next={next} />
     </LessonFrame>

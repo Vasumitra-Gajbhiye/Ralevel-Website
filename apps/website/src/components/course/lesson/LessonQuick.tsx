@@ -11,6 +11,7 @@ import LessonBar from "./LessonBar";
 import { QuickSectionBody } from "./LessonBlocks";
 import LessonFrame, { DraftNote } from "./LessonFrame";
 import type { Glossary } from "./LessonMarkdown";
+import LessonLinks from "./LessonLinks";
 import LessonNotice from "./LessonNotice";
 import LessonPosition from "./LessonPosition";
 import type { RailProps } from "./LessonRail";
@@ -49,11 +50,18 @@ export default function LessonQuick({
     <LessonPosition courseId={rail.courseId} topicId={lesson.topicId} title={lesson.title} sections={shown.map(({ plan }) => plan)}>
       <LessonFrame rail={{ ...rail, quick: true }}>
         {breadcrumb}
-        <h1 className="study-title">{lesson.title}</h1>
+        <p className="text-sm text-slate-600">{lessonTitle}</p>
+        <h1 className="study-title pt-1.5">Quick revision</h1>
         {shown.some(({ section }) => (section.review ?? revision.review).status !== "approved") && <DraftNote />}
+        <LessonLinks
+          links={[
+            { label: "Notes", href: hrefs.full },
+            { label: "Practice", href: practiceHref },
+          ]}
+        />
         <LessonNotice />
         <div className="contents">
-          <LessonBar view="quick" hrefs={hrefs} rail={{ ...rail, quick: true }} practiceHref={practiceHref} />
+          <LessonBar rail={{ ...rail, quick: true }} />
         </div>
         {shown.map(({ section, plan }, number) => {
           const place = { course: lesson.course, topicId: lesson.topicId, revision: section.revision ?? revision.revision };
@@ -62,7 +70,7 @@ export default function LessonQuick({
               key={section.id}
               id={section.id}
               aria-labelledby={`${section.id}-heading`}
-              className="!scroll-mt-40 border-b border-slate-100 py-10 last-of-type:border-0 lg:!scroll-mt-32"
+              className="!scroll-mt-40 border-b border-slate-100 py-10 last-of-type:border-0 lg:!scroll-mt-28"
             >
               <div className="mb-5 flex max-w-[42rem] items-start justify-between gap-3">
                 <div className="min-w-0">

@@ -16,6 +16,7 @@ import SaveSection from "../SaveSection";
 import LessonBar from "./LessonBar";
 import { PageBody } from "./LessonBlocks";
 import LessonFrame, { DraftNote } from "./LessonFrame";
+import LessonLinks from "./LessonLinks";
 import type { Glossary } from "./LessonMarkdown";
 import type { RailProps } from "./LessonRail";
 
@@ -90,9 +91,15 @@ export default function LessonPageView({
       </div>
       {page.scope && <p className="mt-2 text-base text-slate-600">{page.scope}</p>}
       {draft && <DraftNote />}
+      <LessonLinks
+        links={[
+          { label: "Quick revision", href: `${hrefs.quick}#${page.section}` },
+          { label: "Practice", href: practiceHref },
+        ]}
+      />
       <ReturnToQuestion />
       <div className="contents">
-        <LessonBar hrefs={hrefs} rail={{ ...rail, page: page.id }} practiceHref={practiceHref} section={page.section} />
+        <LessonBar rail={{ ...rail, page: page.id }} />
       </div>
       <div className="pt-10">
         <PageBody section={section.id} page={body} glossary={glossary} after={after} next={onward} />
