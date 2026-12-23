@@ -84,23 +84,23 @@ export default function LessonPageView({
             {page.id !== page.section && `${page.sectionTitle} · `}
             Page {pages.findIndex((p) => p.id === page.id) + 1} of {pages.length}
           </p>
-          <h1 className="study-title pt-0.5 !text-2xl sm:!text-3xl">{page.title}</h1>
+          <h1 className="study-title pt-1.5 !text-2xl sm:!text-3xl">{page.title}</h1>
         </div>
         <SaveSection {...place} section={page.id} sectionTitle={page.title} lessonTitle={`${lesson.topicId} ${lesson.title}`} />
       </div>
-      {page.scope && <p className="mt-1 text-base text-slate-600">{page.scope}</p>}
+      {page.scope && <p className="mt-2 text-base text-slate-600">{page.scope}</p>}
       {draft && <DraftNote />}
       <ReturnToQuestion />
-      <div className="mt-4 contents">
+      <div className="contents">
         <LessonBar hrefs={hrefs} rail={{ ...rail, page: page.id }} practiceHref={practiceHref} section={page.section} />
       </div>
-      <div className="pt-8">
+      <div className="pt-10">
         <PageBody section={section.id} page={body} glossary={glossary} after={after} next={onward} />
       </div>
-      {last.length > 0 && <div className="mt-8 space-y-6">{last.map(({ check }) => card(check, false))}</div>}
-      <footer className="mt-10 border-t border-slate-200 pt-6">
+      {last.length > 0 && <div className="mt-12 space-y-8">{last.map(({ check }) => card(check, false))}</div>}
+      <footer className="mt-14 border-t border-slate-200 pt-8">
         <DoneNext courseId={rail.courseId} topicId={lesson.topicId} page={{ id: page.id, all: pages.map((p) => p.id) }} previous={previous} next={next} />
-        <div className="mt-6 flex max-w-[42rem] flex-wrap items-start justify-between gap-x-6">
+        <div className="mt-8 flex max-w-[42rem] flex-wrap items-start justify-between gap-x-6">
           <details className="group/points text-sm">
             <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-slate-600 hover:text-sky-700 [&::-webkit-details-marker]:hidden">
               Syllabus points

@@ -23,7 +23,7 @@ export default function LessonFooter({
   next?: Lesson;
 }) {
   return (
-    <footer className="mt-12 border-t border-slate-200 pt-6">
+    <footer className="mt-14 border-t border-slate-200 pt-8">
       <DoneNext courseId={courseId} topicId={topicId} previous={named(previous)} next={named(next)} />
       {flashcards && (
         <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline" href={"/flashcards/" + subject}>

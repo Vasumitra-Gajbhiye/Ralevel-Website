@@ -77,14 +77,14 @@ export default function DoneNext({
           </span>
         )}
       </div>
-      {next && !next.last && <p className="mt-2 text-sm text-slate-600">Next: {next.title}</p>}
+      {next && !next.last && <p className="mt-3 text-sm text-slate-600">Next: {next.title}</p>}
       {failed && (
         <p role="status" className="mt-2 text-sm text-slate-600">
           Your browser is blocking this, so the tick wasn’t kept.
         </p>
       )}
       {previous && (
-        <p className="mt-4">
+        <p className="mt-6">
           <Link href={previous.href} className={quiet}>
             <ArrowLeft aria-hidden size={15} className="shrink-0" />
             <span>

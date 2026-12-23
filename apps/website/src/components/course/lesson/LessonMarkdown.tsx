@@ -21,7 +21,7 @@ const squares = (children: ReactNode) =>
 const TERM = "glossary:";
 
 const components = (glossary: Glossary): Components => ({
-  p: ({ children }) => <p className="my-4 first:mt-0 last:mb-0">{children}</p>,
+  p: ({ children }) => <p className="my-5 first:mt-0 last:mb-0">{children}</p>,
   ul: ({ children }) => (
     <ul className="my-4 list-disc space-y-2 pl-5 marker:text-cyan-600 first:mt-0 last:mb-0">{children}</ul>
   ),

@@ -112,7 +112,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
       {breadcrumb()}
       <h1 className="study-title">{topicDoc.title}</h1>
       {rail && (
-        <div className="mt-4 contents">
+        <div className="contents">
           <LessonBar rail={rail} />
         </div>
       )}

@@ -70,7 +70,7 @@ export default function LessonBar({
     };
   }, [current?.id]);
   return (
-    <div ref={bar} className={"relative z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur [@media(min-height:480px)]:sticky [@media(min-height:480px)]:top-[73px] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 " + (hrefs ? "" : "lg:hidden")}>
+    <div ref={bar} className={"relative z-20 -mx-4 mt-6 border-b border-slate-200 bg-white/95 px-4 backdrop-blur [@media(min-height:480px)]:sticky [@media(min-height:480px)]:top-[73px] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 " + (hrefs ? "" : "lg:hidden")}>
       {/* Wraps instead of squeezing, so every name stays whole at 320px and when zoomed. */}
       <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-3">
         <Sheet open={open} onOpenChange={setOpen}>

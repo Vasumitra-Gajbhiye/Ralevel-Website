@@ -52,7 +52,7 @@ export default function LessonQuick({
         <h1 className="study-title">{lesson.title}</h1>
         {shown.some(({ section }) => (section.review ?? revision.review).status !== "approved") && <DraftNote />}
         <LessonNotice />
-        <div className="mt-4 contents">
+        <div className="contents">
           <LessonBar view="quick" hrefs={hrefs} rail={{ ...rail, quick: true }} practiceHref={practiceHref} />
         </div>
         {shown.map(({ section, plan }, number) => {

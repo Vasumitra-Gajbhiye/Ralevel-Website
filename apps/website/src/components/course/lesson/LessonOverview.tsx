@@ -44,12 +44,12 @@ export default function LessonOverview({
       <h1 className="study-title">{title}</h1>
       {draft && <DraftNote />}
       {opening && (
-        <p className="mt-4 max-w-[42rem]">
+        <p className="mt-6 max-w-[42rem]">
           <strong className="font-semibold text-slate-900">By the end you can answer this.</strong> {opening}
         </p>
       )}
       <MovedLinks moved={moved} />
-      <div className="mt-4 contents">
+      <div className="contents">
         <LessonBar hrefs={hrefs} rail={rail} practiceHref={practiceHref} />
       </div>
       <LessonPages {...rail} sections={rail.sections ?? []} practice={practice} next={next} />

@@ -34,7 +34,7 @@ export default function LessonPages({
 
   return (
     <>
-      <div className="mt-8 max-w-[42rem]">
+      <div className="mt-10 max-w-[42rem]">
         <div className="flex items-center gap-4">
           <p className="shrink-0 text-sm font-medium tabular-nums text-slate-700">
             {done} of {total} pages done
@@ -42,7 +42,7 @@ export default function LessonPages({
           <ProgressLine done={done} total={total} className="h-1.5 min-w-0 flex-1 rounded-full" />
         </div>
         {to ? (
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link href={to.href} className={button}>
               {started ? "Continue" : "Start"}
               <ArrowRight aria-hidden size={17} />
@@ -50,7 +50,7 @@ export default function LessonPages({
             <span className="min-w-0 text-base text-slate-600">{to.title}</span>
           </div>
         ) : (
-          <div className="mt-5 rounded-2xl bg-emerald-50 p-5">
+          <div className="mt-6 rounded-2xl bg-emerald-50 p-6">
             <p className="flex items-center gap-3 text-lg font-semibold text-emerald-950">
               <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
                 <Check size={19} strokeWidth={3.5} />
@@ -69,20 +69,20 @@ export default function LessonPages({
           </div>
         )}
       </div>
-      <div className="mt-10 max-w-[42rem] space-y-8">
+      <div className="mt-14 max-w-[42rem] space-y-12">
         {sections.map((section) => (
           <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} className="group/section !scroll-mt-40 lg:!scroll-mt-36">
-            <h2 id={`${section.id}-heading`} className="mb-2 text-lg font-semibold tracking-tight text-slate-900 group-target/section:text-sky-800">
+            <h2 id={`${section.id}-heading`} className="mb-3 text-lg font-semibold tracking-tight text-slate-900 group-target/section:text-sky-800">
               {section.title}
             </h2>
             <ol className="rounded-2xl border border-slate-200 p-1.5 group-target/section:border-sky-300">
               {section.pages.map((page) => (
                 <li key={page.id}>
-                  <Link href={page.href} className="group flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 leading-snug hover:bg-sky-50">
+                  <Link href={page.href} className="group flex min-h-16 items-center gap-4 rounded-xl px-4 py-3 leading-snug hover:bg-sky-50">
                     <Tick done={isDone(page)} />
                     <span className="min-w-0 text-base font-medium text-slate-800 group-hover:text-sky-700">
                       {page.title}
-                      {page.scope && <span className="block text-sm font-normal text-slate-600">{page.scope}</span>}
+                      {page.scope && <span className="mt-0.5 block text-sm font-normal text-slate-600">{page.scope}</span>}
                     </span>
                   </Link>
                 </li>
@@ -91,7 +91,7 @@ export default function LessonPages({
           </section>
         ))}
       </div>
-      {to && practice && <div className="mt-8">{practice}</div>}
+      {to && practice && <div className="mt-12">{practice}</div>}
     </>
   );
 }

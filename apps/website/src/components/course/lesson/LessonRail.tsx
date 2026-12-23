@@ -46,9 +46,7 @@ export function ProgressLine({ done, total, className = "" }: { done: number; to
   );
 }
 
-// The line that joins one circle to the next, behind both.
-const joined = "relative [&:not(:last-child)]:after:absolute [&:not(:last-child)]:after:left-[17px] [&:not(:last-child)]:after:top-1/2 [&:not(:last-child)]:after:h-full [&:not(:last-child)]:after:w-0.5 [&:not(:last-child)]:after:bg-slate-200";
-const row = "relative flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 leading-snug text-slate-600 hover:bg-slate-50 hover:text-sky-700 aria-[current=page]:bg-sky-50 aria-[current=page]:font-medium aria-[current=page]:text-sky-900";
+const row = "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 leading-snug text-slate-600 hover:bg-slate-50 hover:text-sky-700 aria-[current=page]:bg-sky-50 aria-[current=page]:font-medium aria-[current=page]:text-sky-900";
 
 /** The chapter's lessons, with this lesson's pages opened out and what is done ticked off. */
 export default function LessonRail({
@@ -70,7 +68,7 @@ export default function LessonRail({
   const anySaved = !!saved?.some((s) => s.course === savedIn && s.topicId === topicId);
 
   const places = (
-    <ul className="mb-2 border-l border-slate-200">
+    <ul className="mb-2 ml-3 mt-1 border-l border-slate-200">
       {sections.map((section) => (
         <li key={section.id}>
           <a
@@ -97,26 +95,29 @@ export default function LessonRail({
     const count = section.pages.filter(isDone).length;
     const whole = count === section.pages.length;
     return (
-      <details key={section.id} open={here} className="group/section border-t border-slate-100">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1.5 font-medium leading-snug text-slate-800 hover:text-sky-700 [&::-webkit-details-marker]:hidden">
+      <details key={section.id} open={here} className="group/section">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-2 font-medium leading-snug text-slate-800 hover:bg-slate-50 hover:text-sky-700 [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 flex-1">{section.title}</span>
           {whole ? (
             <Tick done />
           ) : (
-            <span className="text-xs font-normal tabular-nums text-slate-500">
-              <span aria-hidden>
-                {count}/{section.pages.length}
-              </span>
+            <>
+              {/* Only for a closed section that has been started. An open one shows its own ticks. */}
+              {count > 0 && (
+                <span aria-hidden className="text-xs font-normal tabular-nums text-slate-500 group-open/section:hidden">
+                  {count}/{section.pages.length}
+                </span>
+              )}
               <span className="sr-only">
                 , {count} of {section.pages.length} done
               </span>
-            </span>
+            </>
           )}
           <ChevronDown aria-hidden size={15} className="shrink-0 text-slate-400 group-open/section:rotate-180 motion-safe:transition-transform" />
         </summary>
-        <ol className="pb-2">
+        <ol className="space-y-0.5 pb-4 pt-1">
           {section.pages.map((p) => (
-            <li key={p.id} className={joined}>
+            <li key={p.id}>
               <Link href={p.href} aria-current={p.id === page ? "page" : undefined} onClick={onChoose && (() => onChoose())} className={row}>
                 <Tick done={isDone(p)} current={p.id === page} />
                 <span className="min-w-0">{p.title}</span>
@@ -130,8 +131,8 @@ export default function LessonRail({
 
   return (
     <nav aria-label="Chapter" className="text-sm">
-      <p className="mb-2 px-2 font-semibold text-slate-900">{chapter}</p>
-      <ul>
+      <p className="mb-3 px-3 text-slate-600">{chapter}</p>
+      <ul className="space-y-1">
         {lessons.map((lesson) => {
           const open = lesson.id === topicId;
           const name = (
@@ -141,7 +142,7 @@ export default function LessonRail({
           );
           if (!open || !sections.length) {
             return (
-              <li key={lesson.id} className={joined}>
+              <li key={lesson.id}>
                 <Link href={lesson.href} aria-current={open ? "page" : undefined} onClick={onChoose && (() => onChoose())} className={row}>
                   <Tick done={lessonDone(lesson.id)} current={open} />
                   {name}
@@ -155,7 +156,7 @@ export default function LessonRail({
                 href={lesson.href}
                 aria-current={!page && !quick ? "page" : undefined}
                 onClick={onChoose && (() => onChoose())}
-                className="flex min-h-11 items-center rounded-lg px-2 py-1.5 font-semibold leading-snug text-sky-800 hover:text-sky-700 hover:underline"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-base font-semibold leading-snug text-slate-900 hover:text-sky-700 aria-[current=page]:text-sky-800"
               >
                 {name}
               </Link>
@@ -163,18 +164,20 @@ export default function LessonRail({
                 places
               ) : (
                 <>
-                  <p className="px-2 pb-1 text-xs tabular-nums text-slate-600">
-                    {done} of {total} done
-                  </p>
-                  <ProgressLine done={done} total={total} className="mx-2 mb-3 h-1.5 rounded-full" />
-                  {parts}
+                  <div className="mb-5 mt-1 flex items-center gap-3 px-3">
+                    <ProgressLine done={done} total={total} className="h-1.5 flex-1 rounded-full" />
+                    <p className="shrink-0 text-xs tabular-nums text-slate-600">
+                      {done} of {total} done
+                    </p>
+                  </div>
+                  <div className="space-y-1">{parts}</div>
                 </>
               )}
             </li>
           );
         })}
       </ul>
-      <div className="mt-3 border-t border-slate-200 px-2 pt-2">
+      <div className="mt-6 px-3">
         {anySaved && (
           <Link href="/dashboard#saved" className="flex min-h-11 items-center gap-2 font-medium text-sky-700 hover:underline">
             <Bookmark aria-hidden size={14} fill="currentColor" className="shrink-0" />

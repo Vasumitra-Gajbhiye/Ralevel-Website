@@ -244,7 +244,7 @@ function Blocks({ section, blocks, glossary, H, after = {}, next = {} }: { secti
 /** What a page covered. It never says the student has learnt it. */
 function InShort({ done, glossary }: { done: string; glossary: Glossary }) {
   return (
-    <div className={`${text} border-t border-slate-200 pt-4 text-base`}>
+    <div className={`${text} border-t border-slate-200 pt-6 text-base`}>
       <LessonMarkdown glossary={glossary}>{`**In short.** ${done}`}</LessonMarkdown>
     </div>
   );
@@ -253,7 +253,7 @@ function InShort({ done, glossary }: { done: string; glossary: Glossary }) {
 /** One page of a lesson, under the page's own title. */
 export function PageBody({ section, page, glossary, ...extras }: { section: string; page: { done?: string; blocks: readonly Placed[] }; glossary: Glossary } & Extras) {
   return (
-    <div className={`space-y-8 ${wideMaths}`}>
+    <div className={`space-y-12 ${wideMaths}`}>
       <Blocks section={section} blocks={page.blocks} glossary={glossary} H="h2" {...extras} />
       {page.done && <InShort done={page.done} glossary={glossary} />}
     </div>
