@@ -75,8 +75,9 @@ export default async function TopicPage({ params, searchParams }: Props) {
   const current = chapterInView(course.view, chapter)?.chapter;
   const id = courseId({ board, subject, code: subjectCode });
 
+  const questions = live ? summaries(live, [topicId]) : [];
   const practice =
-    live && summaries(live, [topicId]).length
+    live && questions.length
       ? { course: live.edition.key, topics: [topicId], explicitEdition }
       : null;
 
@@ -138,6 +139,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
         breadcrumb={breadcrumb}
         footer={footer}
         checks={Object.fromEntries(revision.sections.map(({ id }) => [id, sectionChecks(live, topicId, id)]))}
+        pool={Object.fromEntries(revision.sections.map(({ id }) => [id, questions.filter((q) => q.section === id).map((q) => q.id)]))}
         practiceHref={practice ? setupHref(practice) : undefined}
         explicitEdition={explicitEdition || undefined}
       />

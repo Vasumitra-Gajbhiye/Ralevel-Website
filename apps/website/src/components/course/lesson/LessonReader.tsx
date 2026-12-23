@@ -6,6 +6,7 @@ import ActiveTime from "@/components/study/ActiveTime";
 import TrackLesson from "@/components/course/TrackLesson";
 import CheckTally from "@/components/practice/CheckTally";
 import LessonCheck from "@/components/practice/LessonCheck";
+import QuickPractice from "@/components/practice/QuickPractice";
 import ReturnToQuestion from "@/components/practice/ReturnToQuestion";
 import type { PlacedCheck } from "@/lib/course/practice/types";
 import { ArrowRight, ChevronDown } from "lucide-react";
@@ -35,6 +36,7 @@ export default function LessonReader({
   breadcrumb,
   footer,
   checks = {},
+  pool = {},
   practiceHref,
   explicitEdition,
 }: {
@@ -49,6 +51,8 @@ export default function LessonReader({
   footer: ReactNode;
   /** Questions placed in each section, by section ID. */
   checks?: Record<string, PlacedCheck[]>;
+  /** The questions an ordinary set on each section can use, by section ID. Only their IDs. */
+  pool?: Record<string, string[]>;
   practiceHref?: string;
   explicitEdition?: boolean;
 }) {
@@ -131,14 +135,24 @@ export default function LessonReader({
                     <h2 id={`${section.id}-heading`} tabIndex={-1} className="study-section pt-0.5 focus:!outline-none">
                       {plan.title}
                     </h2>
-                    {view === "full" && own.length > 0 && <CheckTally
+                    {view === "full" && own.length > 0 && (
+                      <CheckTally
                         checks={own.map(({ check: { question } }) => ({ place: checkPlace(lesson.course, question), id: question.id, revision: question.revision }))}
-                      />}
+                      />
+                    )}
                   </div>
                   <SaveSection {...place} section={section.id} sectionTitle={plan.title} lessonTitle={lessonTitle} />
                 </div>
                 {view === "quick" ? (
-                  <QuickSectionBody quick={section.quick} glossary={glossary} />
+                  <>
+                    <QuickSectionBody quick={section.quick} glossary={glossary} />
+                    <QuickPractice
+                      scope={{ course: lesson.course, topic: lesson.topicId, section: section.id, explicitEdition }}
+                      questions={pool[section.id] ?? []}
+                      title={plan.title}
+                      topicTitle={lessonTitle}
+                    />
+                  </>
                 ) : (
                   <FullSection
                     id={section.id}
