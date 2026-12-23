@@ -445,9 +445,10 @@ describe("a new set", () => {
     expect(set.items).toHaveLength(set.questions.length);
     for (const item of set.items) {
       // The newest revision: number questions have a second one, marked by the marking contract.
+      // One choice question has a second too: its prompt now states its assumption (EDU-02).
       const q = real.questions.filter((x) => x.id === item.ref.id).sort((a, b) => b.revision - a.revision)[0];
       expect(item.ref.revision).toBe(q.revision);
-      expect(item.ref.revision).toBe(q.format === "number" ? 2 : 1);
+      expect(item.ref.revision).toBe(q.format === "number" || q.id === "p21-train-sign" ? 2 : 1);
       if (q.format === "number") expect(item.ref).not.toHaveProperty("order");
       else if (q.ordered) expect(item.ref.order).toEqual(q.choices.map((c) => c.id));
       else expect([...item.ref.order!].sort()).toEqual(["a", "b", "c", "d"]);

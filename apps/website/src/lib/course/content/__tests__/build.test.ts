@@ -77,12 +77,13 @@ describe("a course with nothing reviewed", () => {
     const live = seedCourse(KEY);
     const all = live.banks.flatMap((b) => b.questions);
     // Every revision written in the code: one for each choice question, and two for each
-    // number question, so a set started on the first is still marked by it.
+    // number question, so a set started on the first is still marked by it. One choice
+    // question has a second as well, with its assumption stated (EDU-02).
     const written = questionBanks(KEY).flatMap((b) => b.questions);
     expect(all.map((q) => `${q.id}@${q.revision}`).sort()).toEqual(written.map((q) => `${q.id}@${q.revision}`).sort());
     expect(new Set(all.map((q) => q.id)).size).toBe(written.filter((q) => q.revision === 1).length);
     expect(all.every((q) => q.review.status !== "approved")).toBe(true);
-    expect(all.filter((q) => q.revision > 1).every((q) => q.format === "number" && q.revision === 2)).toBe(true);
+    expect(all.filter((q) => q.revision > 1).every((q) => (q.format === "number" || q.id === "p21-train-sign") && q.revision === 2)).toBe(true);
     expect(live.lessons.map((l) => l.topicId)).toEqual(["2.1"]);
     expect(live.lessons[0].review.status).not.toBe("approved");
   });

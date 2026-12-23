@@ -145,4 +145,6 @@ export type QuestionBank = {
   reserves: Readonly<Record<string, string>>;
   /** Every revision still needed by a saved session. The highest is the current one. */
   questions: readonly Question[];
+  /** What a later revision changed, by "id@revision", for the reviewer. */
+  notes?: Readonly<Record<string, string>>;
 };
