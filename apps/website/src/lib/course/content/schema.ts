@@ -23,6 +23,8 @@ const step = z.object({ title: text(200), md: text(4000) }).strict();
 const steps = z.array(step).min(1).max(12);
 const write = z.object({ prompt: text(2000), check: z.array(text(400)).min(1).max(8) }).strict();
 
+const figure = z.enum(["journey", "three-graphs", "secant-tangent", "free-fall-apparatus", "projectile", "area-split", "launch"]);
+
 const block = z.discriminatedUnion("kind", [
   z.object({ id: id.optional(), kind: z.literal("text"), md: text(8000) }).strict(),
   z.object({ id: id.optional(), kind: z.literal("formula"), tex: text(2000), condition: text(2000) }).strict(),
@@ -35,7 +37,7 @@ const block = z.discriminatedUnion("kind", [
     .object({
       id: id.optional(),
       kind: z.literal("figure"),
-      figure: z.enum(["journey", "three-graphs", "secant-tangent", "free-fall-apparatus", "projectile", "area-split", "launch"]),
+      figure,
       caption: text(1000),
     })
     .strict(),
@@ -51,10 +53,13 @@ const block = z.discriminatedUnion("kind", [
           answer: finite,
           choices: z.array(z.object({ value: finite, reply: text(1000) }).strict()).min(2).max(6),
           next: z.object({ end: finite, prompt: text(1000), done: text(1000) }).strict(),
+          working: text(200).optional(),
         })
         .strict(),
     })
     .strict(),
+  z.object({ id: id.optional(), kind: z.literal("goal"), title: text(120), scope: text(200).optional(), done: text(400).optional() }).strict(),
+  z.object({ id: id.optional(), kind: z.literal("ask"), prompt: text(2000), answer: text(4000) }).strict(),
 ]);
 
 export const sectionSchema: z.ZodType<SectionBody> = z
@@ -66,6 +71,7 @@ export const sectionSchema: z.ZodType<SectionBody> = z
         points: z.array(text(1000)).min(1).max(12),
         trap: text(1000),
         recall: z.object({ prompt: text(1000), answer: text(2000) }).strict(),
+        figure: z.object({ figure, caption: text(1000) }).strict().optional(),
       })
       .strict(),
   })

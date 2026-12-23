@@ -587,8 +587,21 @@ function checkBlock(findings: Finding[], i: number, block: LessonBlock, context:
       });
       checkMarkdown(findings, `${prefix}.prediction.next.prompt`, prediction.next.prompt, context);
       checkMarkdown(findings, `${prefix}.prediction.next.done`, prediction.next.done, context);
+      if (prediction.working !== undefined) checkMarkdown(findings, `${prefix}.prediction.working`, prediction.working, context);
       break;
     }
+    case "goal":
+      if (!block.id) {
+        findings.push({ level: "problem", field: `${prefix}.id`, message: "A part of the section needs an ID, so the list of parts can link to it." });
+      }
+      checkMarkdown(findings, `${prefix}.title`, block.title, context);
+      if (block.scope !== undefined) checkMarkdown(findings, `${prefix}.scope`, block.scope, context);
+      if (block.done !== undefined) checkMarkdown(findings, `${prefix}.done`, block.done, context);
+      break;
+    case "ask":
+      checkMarkdown(findings, `${prefix}.prompt`, block.prompt, context);
+      checkMarkdown(findings, `${prefix}.answer`, block.answer, context);
+      break;
   }
 }
 
@@ -605,7 +618,16 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
       }
     }
     checkBlock(findings, i, b, context);
+    // A part with nothing in it would be a heading followed straight away by “a good place to stop”.
+    const following = body.blocks[i + 1];
+    if (b.kind === "goal" && (!following || following.kind === "goal")) {
+      findings.push({ level: "problem", field: `blocks.${i}`, message: `The part “${b.title}” has nothing in it.` });
+    }
   });
+  const firstGoal = body.blocks.findIndex((b) => b.kind === "goal");
+  if (firstGoal > 0) {
+    findings.push({ level: "problem", field: `blocks.${firstGoal}`, message: "A section divided into parts must start with one, so nothing is left outside them." });
+  }
 
   for (const link of context.linked) {
     if (link.section === ref && !seenIds.has(link.block)) {
@@ -635,6 +657,7 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
   checkMarkdown(findings, "quick.trap", body.quick.trap, context);
   checkMarkdown(findings, "quick.recall.prompt", body.quick.recall.prompt, context);
   checkMarkdown(findings, "quick.recall.answer", body.quick.recall.answer, context);
+  if (body.quick.figure) checkMarkdown(findings, "quick.figure.caption", body.quick.figure.caption, context);
 
   return findings;
 }

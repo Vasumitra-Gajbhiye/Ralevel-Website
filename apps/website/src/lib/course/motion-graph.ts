@@ -134,3 +134,44 @@ export function spokenResults(graph: MotionGraph, after = "") {
   const m = motion(graph);
   return `Acceleration ${formatExact(m.acceleration)} metres per second squared. Displacement ${formatExact(m.displacement)} metres. Distance ${formatExact(m.distance)} metres.${after ? ` ${after}` : ""}`;
 }
+
+/**
+ * Where a straight line's areas come from, as sums a student could write on
+ * paper: one line for each area, then how they combine. Signs are kept inside
+ * each sum, so a backwards area is negative before anything is added.
+ */
+export function areaWorking(graph: MotionGraph): { areas: string[]; totals: string[] } {
+  const { start, end, duration } = graph;
+  const m = motion(graph);
+  const speed = (v: number) => (v < 0 ? `(${formatValue(v)} m s⁻¹)` : `${formatValue(v)} m s⁻¹`);
+  const equals = (v: number) => `${isRounded(v) ? "≈" : "="} ${formatValue(v)} m`;
+  const time = (t: number) => `${formatValue(t)} s`;
+  if (m.zeroAt === null) {
+    const sum =
+      start === end
+        ? `${time(duration)} × ${speed(start)}`
+        : start === 0 || end === 0
+          ? `½ × ${time(duration)} × ${speed(start || end)}`
+          : `½ × (${formatValue(start)} ${end < 0 ? "−" : "+"} ${formatValue(Math.abs(end))}) m s⁻¹ × ${time(duration)}`;
+    return {
+      areas: [`0 to ${time(duration)}: ${sum} ${equals(m.displacement)}`],
+      totals: [
+        m.displacement < 0
+          ? `All of it is below the axis. Displacement ${equals(m.displacement)}. Distance ${equals(m.distance)}.`
+          : `None of it is below the axis. Displacement and distance are both ${formatExact(m.distance)} m.`,
+      ],
+    };
+  }
+  const [a, b] = start > 0 ? [m.forwards, m.backwards] : [m.backwards, m.forwards];
+  const size = (v: number) => formatValue(Math.abs(v));
+  return {
+    areas: [
+      `0 to ${time(m.zeroAt)}: ½ × ${time(m.zeroAt)} × ${speed(start)} ${equals(a)}`,
+      `${formatValue(m.zeroAt)} to ${time(duration)}: ½ × ${time(duration - m.zeroAt)} × ${speed(end)} ${equals(b)}`,
+    ],
+    totals: [
+      `Displacement adds them with their signs: ${formatValue(a)} ${b < 0 ? "−" : "+"} ${size(b)} ${equals(m.displacement)}`,
+      `Distance adds their sizes: ${size(a)} + ${size(b)} ${equals(m.distance)}`,
+    ],
+  };
+}

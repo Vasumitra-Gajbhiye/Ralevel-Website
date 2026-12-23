@@ -6,6 +6,7 @@ import { loadLog, LOG_KEY } from "@/lib/course/practice/log";
 import { CHECKS_KEY, loadSessions, SEEN_KEY, SESSIONS_KEY } from "@/lib/course/practice/session";
 import { loadMarks, READ_KEY } from "@/lib/course/read-marks";
 import { loadReadings, READING_KEY } from "@/lib/course/reading";
+import { PART_KEY } from "@/lib/course/reading-part";
 import { loadSaved, SAVED_KEY } from "@/lib/course/saved";
 import { keyFor } from "./owner";
 import { type SyncOp, toSetState } from "./sync-types";
@@ -45,7 +46,7 @@ export function guestWork(): GuestWork | null {
 
 /** Once an account has it. */
 export function forgetGuestWork() {
-  for (const key of [LOG_KEY, SESSIONS_KEY, CHECKS_KEY, SEEN_KEY, READ_KEY, READING_KEY, SAVED_KEY]) {
+  for (const key of [LOG_KEY, SESSIONS_KEY, CHECKS_KEY, SEEN_KEY, READ_KEY, READING_KEY, PART_KEY, SAVED_KEY]) {
     try {
       localStorage.removeItem(key);
     } catch {

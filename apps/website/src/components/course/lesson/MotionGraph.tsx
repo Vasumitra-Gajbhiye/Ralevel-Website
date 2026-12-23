@@ -24,7 +24,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-export default function MotionGraph(props: { graph: Graph; prediction: GraphPrediction } & Pick<ComponentProps<typeof Explorer>, "next" | "working">) {
+export default function MotionGraph(props: { graph: Graph; prediction: GraphPrediction } & Pick<ComponentProps<typeof Explorer>, "next">) {
   return (
     <Boundary>
       <Explorer {...props} />

@@ -1,7 +1,7 @@
 "use client";
 
 import type { SectionBody } from "@/lib/course/content/types";
-import type { LessonBlock } from "@/lib/course/lessons/types";
+import type { FigureId, LessonBlock } from "@/lib/course/lessons/types";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import {
@@ -184,6 +184,31 @@ export default function EditorSection({
           value={body.quick.recall.answer}
           onChange={(answer) => onChange({ ...body, quick: { ...body.quick, recall: { ...body.quick.recall, answer } } })}
         />
+        <CheckField
+          checked={!!body.quick.figure}
+          label="Show one figure in quick revision"
+          onChange={(on) => {
+            const { figure: _gone, ...quick } = body.quick;
+            onChange({ ...body, quick: on ? { ...quick, figure: { figure: "journey", caption: "" } } : quick });
+          }}
+        />
+        {body.quick.figure && (
+          <Fieldset legend="Figure" hint="One picture to revise from. It mustn’t show the answer to the recall question.">
+            <SelectField
+              label="Figure"
+              value={body.quick.figure.figure}
+              onChange={(figure) => onChange({ ...body, quick: { ...body.quick, figure: { ...body.quick.figure!, figure: figure as FigureId } } })}
+              options={FIGURES.map((f) => ({ value: f.id, label: f.name }))}
+            />
+            <TextField
+              label="Caption"
+              hint="Says what to notice in the figure."
+              rows={2}
+              value={body.quick.figure.caption}
+              onChange={(caption) => onChange({ ...body, quick: { ...body.quick, figure: { ...body.quick.figure!, caption } } })}
+            />
+          </Fieldset>
+        )}
       </Group>
 
       <Confirm
@@ -339,9 +364,46 @@ function BlockFields({ block, onChange, base, focusKey }: { block: LessonBlock; 
             <TextField label="Prompt" rows={2} value={p.next.prompt} onChange={(prompt) => setP({ next: { ...p.next, prompt } })} />
             <TextField label="What students see when they get there" rows={2} value={p.next.done} onChange={(done) => setP({ next: { ...p.next, done } })} />
           </Fieldset>
+          <TextField
+            label="Offer the calculation (optional)"
+            hint="The words that open it, such as “Where did 9 and 1 come from?”. The sums are worked out from the graph. Leave empty to offer none."
+            value={p.working ?? ""}
+            onChange={(working) => {
+              const { working: _gone, ...rest } = p;
+              patch({ prediction: working ? { ...rest, working } : rest });
+            }}
+          />
         </>
       );
     }
+    case "goal": {
+      const optional = (key: "scope" | "done", value: string) => {
+        const { [key]: _gone, ...rest } = block;
+        onChange(value ? { ...rest, [key]: value } : rest);
+      };
+      return (
+        <>
+          <Note>Starts one part of the section. Every block up to the next part belongs to it. Give it an ID, so the list of parts can link to it.</Note>
+          <TextField label="Title" hint="What the student does here, in a few words." value={block.title} onChange={(title) => patch({ title })} focusKey={focusKey} />
+          <TextField label="How big it is (optional)" hint="Plain words, such as “One graph and one question”. Never minutes." value={block.scope ?? ""} onChange={(scope) => optional("scope", scope)} />
+          <TextField
+            label="Where it ends (optional)"
+            hint="What this part covered. Shown at a place to stop. It must not say the student has understood it."
+            rows={2}
+            value={block.done ?? ""}
+            onChange={(done) => optional("done", done)}
+          />
+        </>
+      );
+    }
+    case "ask":
+      return (
+        <>
+          <Note>Students think about this before opening the answer. Nothing is typed, marked or saved.</Note>
+          <TextField label="Question" hint={MATHS} rows={3} value={block.prompt} onChange={(prompt) => patch({ prompt })} focusKey={focusKey} />
+          <TextField label="Answer" hint={MATHS} rows={4} value={block.answer} onChange={(answer) => patch({ answer })} />
+        </>
+      );
   }
 }
 

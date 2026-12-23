@@ -27,6 +27,8 @@ const BLOCK_NAMES: Record<LessonBlock["kind"], string> = {
   example: "Worked example",
   figure: "Figure",
   "motion-graph": "Interactive graph",
+  goal: "Part of the section",
+  ask: "Think first",
 };
 
 function blockFields(block: LessonBlock, key: string): Field[] {
@@ -62,8 +64,16 @@ function blockFields(block: LessonBlock, key: string): Field[] {
         ...at("prediction", `${name}, prediction`, `${p.intro}\n\n${p.question}\n\nAnswer: ${p.answer} m`),
         ...p.choices.flatMap((c, i) => at(`choice-${i}`, `${name}, reply to ${c.value} m`, c.reply)),
         ...at("next", `${name}, what to try next`, `${p.next.prompt}\n\nAt ${p.next.end} m/s: ${p.next.done}`),
+        ...at("working", `${name}, calculation offered`, p.working),
       ];
     }
+    case "goal":
+      return [
+        ...at("title", `${name}: ${block.title}`, `**${block.title}**${block.scope ? `\n\n${block.scope}` : ""}`),
+        ...at("done", `${block.title}, where it ends`, block.done),
+      ];
+    case "ask":
+      return [...at("prompt", name, block.prompt), ...at("answer", `${name}, answer`, block.answer)];
   }
 }
 
@@ -80,6 +90,7 @@ function sectionFields({ opening, blocks, quick }: SectionBody): Field[] {
     ...quick.points.map((md, i) => ({ key: `quick.${i}`, label: `Quick revision, point ${i + 1}`, md })),
     { key: "quick.trap", label: "Quick revision, watch out", md: quick.trap },
     { key: "quick.recall", label: "Quick revision, recall", md: `${quick.recall.prompt}\n\n${quick.recall.answer}` },
+    ...(quick.figure ? [{ key: "quick.figure", label: "Quick revision, figure", md: `Figure “${quick.figure.figure}”. ${quick.figure.caption}` }] : []),
   ];
 }
 

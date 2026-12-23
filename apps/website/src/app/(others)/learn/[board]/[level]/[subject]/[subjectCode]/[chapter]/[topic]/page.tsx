@@ -9,6 +9,7 @@ import MarkdownRenderer from "@/components/MarkdownRenderer";
 import { sectionAnchors } from "@/lib/course/adapter";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
 import { liveCourse } from "@/lib/course/content/live";
+import { sectionGoals } from "@/lib/course/lessons/types";
 import { sectionChecks, summaries } from "@/lib/course/practice/bank";
 import { setupHref } from "@/lib/course/practice/urls";
 import { getLesson } from "@/lib/course/server";
@@ -128,7 +129,11 @@ export default async function TopicPage({ params, searchParams }: Props) {
           courseTitle: course.view.title,
           courseHref: course.view.href,
           lessons: publishedLessons(current.topics),
-          sections: lesson.sections.filter((s) => revision.sections.some((r) => r.id === s.id)).map(({ id, title }) => ({ id, title })),
+          sections: lesson.sections.flatMap(({ id, title }) => {
+            const written = revision.sections.find((r) => r.id === id);
+            // Quick revision has no parts, so its list of sections has none either.
+            return written ? [{ id, title, goals: view === "full" ? sectionGoals(written.blocks) : [] }] : [];
+          }),
         }}
         breadcrumb={breadcrumb}
         footer={footer}

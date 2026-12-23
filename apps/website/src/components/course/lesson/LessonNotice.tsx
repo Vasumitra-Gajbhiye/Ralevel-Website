@@ -18,10 +18,10 @@ export default function LessonNotice() {
       {!missing && resume && !active && (
         <p className="mt-2 text-base">
           <a
-            href={`#${resume.id}`}
+            href={`#${resume.part?.id ?? resume.id}`}
             className="inline-flex min-h-11 items-center font-medium text-sky-700 hover:underline"
           >
-            Continue from {resume.title}
+            Continue from {resume.part ? `${resume.part.title} · ${resume.title}` : resume.title}
           </a>
         </p>
       )}

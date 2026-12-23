@@ -12,7 +12,7 @@ export type RailProps = {
   courseTitle: string;
   courseHref: string;
   lessons: { id: string; title: string; href: string }[];
-  sections: { id: string; title: string }[];
+  sections: { id: string; title: string; /** The parts it is divided into, when it has any. */ goals?: { id: string; title: string }[] }[];
 };
 
 /** The chapter's lessons, with this lesson's sections opened out. */
@@ -26,7 +26,13 @@ export default function LessonRail({
   sections,
   onChoose,
 }: RailProps & { /** Takes over section links, to close a sheet first. */ onChoose?: (section: string) => void }) {
-  const { active } = useLessonPosition();
+  const { active, part } = useLessonPosition();
+  const choose = (id: string) =>
+    onChoose &&
+    ((event: { preventDefault: () => void }) => {
+      event.preventDefault();
+      onChoose(id);
+    });
   const { saved } = useSavedSections();
   const isSaved = (id: string) => saved?.some((s) => s.course === course && s.topicId === topicId && s.section === id);
   const count = sections.filter((section) => isSaved(section.id)).length;
@@ -48,13 +54,7 @@ export default function LessonRail({
                         <a
                           href={`#${section.id}`}
                           aria-current={active === section.id ? "location" : undefined}
-                          onClick={
-                            onChoose &&
-                            ((event) => {
-                              event.preventDefault();
-                              onChoose(section.id);
-                            })
-                          }
+                          onClick={choose(section.id)}
                           className="-ml-px flex min-h-11 items-center justify-between gap-2 border-l-[3px] border-transparent py-1.5 pl-4 pr-1 leading-snug text-slate-600 hover:text-sky-700 aria-[current=location]:border-cyan-500 aria-[current=location]:font-medium aria-[current=location]:text-sky-800"
                         >
                           {section.title}
@@ -65,6 +65,23 @@ export default function LessonRail({
                             </>
                           )}
                         </a>
+                        {/* Only the section being read opens out, so the list stays short. */}
+                        {active === section.id && !!section.goals?.length && (
+                          <ul aria-label={`Parts of ${section.title}`} className="mb-1 ml-4">
+                            {section.goals.map((goal) => (
+                              <li key={goal.id}>
+                                <a
+                                  href={`#${goal.id}`}
+                                  aria-current={part === goal.id ? "step" : undefined}
+                                  onClick={choose(goal.id)}
+                                  className="flex min-h-11 items-center py-1 pl-3 pr-1 text-[13px] leading-snug text-slate-600 hover:text-sky-700 aria-[current=step]:font-medium aria-[current=step]:text-sky-800"
+                                >
+                                  {goal.title}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     ))}
                   </ul>

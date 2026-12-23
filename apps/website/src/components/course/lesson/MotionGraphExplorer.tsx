@@ -115,18 +115,15 @@ function Working({ graph, show }: { graph: MotionGraph; show: Shown }) {
  * Predict, then see how the signed area and the gradient of one line differ.
  *
  * `next` is what follows the graph in the lesson, offered once the task is done.
- * `working` shows where the first graph's two areas came from.
  */
 export default function MotionGraphExplorer({
   graph: first,
   prediction,
   next,
-  working,
 }: {
   graph: MotionGraph;
   prediction: GraphPrediction;
   next?: ReactNode;
-  working?: ReactNode;
 }) {
   const id = "motion" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const [graph, setGraph] = useState(first);
@@ -138,6 +135,7 @@ export default function MotionGraphExplorer({
   // The reply's height when the graph first changed. Kept, so the control under it doesn't jump away from a second tap.
   const [held, setHeld] = useState<number | undefined>(undefined);
   const feedback = useRef<HTMLDivElement>(null);
+  const holder = useRef<HTMLDivElement>(null);
   const figure = useRef<HTMLElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const moved = useRef(false);
@@ -175,7 +173,7 @@ export default function MotionGraphExplorer({
 
   /** Every change to the line goes through here. */
   function change(next: MotionGraph | ((g: MotionGraph) => MotionGraph)) {
-    if (held === undefined && feedback.current) setHeld(feedback.current.offsetHeight);
+    if (held === undefined && holder.current) setHeld(holder.current.offsetHeight);
     setGraph(next);
   }
   const restore = () => {
@@ -256,10 +254,12 @@ export default function MotionGraphExplorer({
           </div>
         ) : (
           <div className="min-w-0 space-y-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            {/* The space the reply first took is kept, so the control below never moves under a finger. A shorter
+                reply sits at the bottom of it, next to the control and the values it has just changed. */}
+            <div ref={holder} style={{ minHeight: held }} className="flex flex-col justify-end">
             <div
               ref={feedback}
               tabIndex={-1}
-              style={{ minHeight: held }}
               className="space-y-3 rounded-xl bg-sky-50 p-4 text-sm leading-relaxed text-slate-700 focus:!outline-none"
             >
               <MotionFeedback
@@ -267,12 +267,12 @@ export default function MotionGraphExplorer({
                 graph={graph}
                 prediction={prediction}
                 answer={answer}
-                working={working}
                 onRestore={restore}
                 onGoal={() => change({ ...first, end: prediction.next.end })}
               />
               {/* What follows the graph in the lesson, offered once the task is done. */}
               {stage === "done" && next}
+            </div>
             </div>
             {/* The one control the task asks for. What it changes is straight above it, so both are read together
                 even where the graph can't stay in view, and a longer description below moves nothing. */}

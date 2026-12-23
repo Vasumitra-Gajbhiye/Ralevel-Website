@@ -31,10 +31,11 @@ export default function LessonBar({
   /** Left out when the lesson has no questions. */
   practiceHref?: string;
 }) {
-  const { active } = useLessonPosition();
+  const { active, part } = useLessonPosition();
   const [open, setOpen] = useState(false);
   const chosen = useRef<string | null>(null);
   const current = rail.sections.find((section) => section.id === active);
+  const reading = current?.goals?.find((goal) => goal.id === part);
   const bar = useRef<HTMLDivElement>(null);
   const place = useRef<HTMLParagraphElement>(null);
   // How far down the page the bars reach, for anything that stays in view under them (the graph in a lesson).
@@ -56,7 +57,7 @@ export default function LessonBar({
       window.removeEventListener("resize", measure);
       root.style.removeProperty("--lesson-top");
     };
-  }, [current?.id]);
+  }, [current?.id, reading?.id]);
   return (
     <div ref={bar} className="relative z-20 -mx-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur [@media(min-height:480px)]:sticky [@media(min-height:480px)]:top-[73px] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
       {/* Wraps instead of squeezing, so every name stays whole at 320px and when zoomed. */}
@@ -126,8 +127,9 @@ export default function LessonBar({
       */}
       {current && (
         <p ref={place} className="absolute inset-x-0 top-full border-b border-slate-200 bg-white/95 px-4 py-1.5 text-xs leading-snug text-slate-600 backdrop-blur sm:px-6 lg:hidden">
-          <span className="sr-only">Now reading: </span>
-          {rail.topicId} · {current.title}
+          <span className="sr-only">Now reading: section </span>
+          {rail.sections.indexOf(current) + 1} of {rail.sections.length} · {current.title}
+          {reading && ` · ${reading.title}`}
         </p>
       )}
     </div>
