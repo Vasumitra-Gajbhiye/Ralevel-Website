@@ -6,12 +6,12 @@ import { keyFor, type Owner } from "@/lib/study/owner";
 import { enqueue } from "@/lib/study/outbox";
 
 export type Reading = {
-  /** Lesson path with any `?syllabus=` and `#section`. */
+  /** Lesson path, down to the page open in it, with any `?syllabus=` and `#section`. */
   path: string;
   /** "2.1 Equations of motion" */
   title: string;
   topicId: string;
-  /** Title of the section last opened, when known. */
+  /** Title of the page or section last opened, when known. */
   section?: string;
   at: number;
 };
@@ -19,7 +19,7 @@ export type Reading = {
 export const READING_KEY = "ralevel.courseReading";
 const PATHWAY_KEY = "ralevel.coursePathway";
 
-const LESSON_PATH = /^\/learn(?:\/[a-z0-9-]+){6}(?:\?[\w%&=+.-]+)?(?:#[a-z0-9-]+)?$/;
+const LESSON_PATH = /^\/learn(?:\/[a-z0-9-]+){6,7}(?:\?[\w%&=+.-]+)?(?:#[a-z0-9-]+)?$/;
 
 export function isReading(value: unknown): value is Reading {
   const r = value as Reading | null;
@@ -47,6 +47,23 @@ export function parseReadings(raw: string | null): Record<string, Reading> {
 
 export function latestReading(readings: Record<string, Reading>): Reading | null {
   return Object.values(readings).sort((a, b) => b.at - a.at)[0] ?? null;
+}
+
+/** The lesson an address belongs to, without its page, view or section. */
+export const lessonPathOf = (path: string) => path.split(/[?#]/)[0].split("/").slice(0, 8).join("/");
+
+/** The page of a lesson that was open, or null when it was the lesson itself. */
+export const pageOf = (path: string) => path.split(/[?#]/)[0].split("/")[8] ?? null;
+
+/**
+ * Where to carry on, from the lesson's link on the page being shown, which
+ * keeps its own exam years. The saved place adds the page, view and section.
+ */
+export function resumeHref(lessonHref: string, place: string): string {
+  const [path, query] = lessonHref.split("?");
+  const page = pageOf(place);
+  const params = [query, /[?&]view=quick\b/.test(place) && "view=quick"].filter(Boolean).join("&");
+  return path + (page ? `/${page}` : "") + (params && `?${params}`) + (/#.*$/.exec(place)?.[0] ?? "");
 }
 
 export const readingLabel = (reading: Pick<Reading, "title" | "section">) =>

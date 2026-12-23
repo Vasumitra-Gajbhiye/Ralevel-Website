@@ -5,6 +5,7 @@ import "server-only";
 
 import { isApproved } from "../adapter";
 import { liveCourse, type LiveCourse } from "../content/live";
+import { explanationUrl } from "../lessons/pages";
 import { pilotEntry } from "../pilot";
 import { COURSE_ENTRIES, findEntry, type CourseEntry } from "../registry";
 import { questionBanks } from "../questions";
@@ -115,13 +116,12 @@ export function skillInfo(
     const source = bank.questions.find((q) => q.id === bank.reserves[id]) ?? bank.questions.find((q) => q.skill === id);
     const plan = entry.associations.lessons.find((l) => l.topicId === bank.topicId)?.sections.find((s) => s.id === skill.section);
     const { title, block } = source?.explain ?? { title: plan?.title ?? skill.title, block: skill.section };
-    const lesson = lessonUrl(entry, bank.topicId, { explicitEdition })!;
     return {
       id,
       title: skill.title,
       topicId: bank.topicId,
       section: skill.section,
-      explain: { title, href: `${lesson}#${block}` },
+      explain: { title, href: explanationUrl(entry, bank.topicId, block, explicitEdition) },
       mixUp: (key?: string) => bank.misconceptions.find((m) => m.id === key)?.said,
     };
   }
@@ -282,7 +282,6 @@ export function respondTo(
   if (!result.valid) return result;
   const skill = skillOf(bank, q.skill);
   const misconception = bank.misconceptions.find((m) => m.id === result.misconception);
-  const lesson = lessonUrl(entry, q.topicId, { explicitEdition })!;
   const pool = summariesOf(banks);
   const similar = pickSimilar(pool, id, { seen, current }, () => 0);
   const smaller = result.correct ? undefined : bank.smaller?.[q.skill];
@@ -297,7 +296,7 @@ export function respondTo(
       answer: toHtml(q.format === "choice" ? q.choices.find((c) => c.id === q.answer)!.md : q.answer.md),
       ...(q.format === "choice" && { answerChoice: q.answer }),
       solution: q.solution.map(({ title, md }) => ({ title, html: toHtml(md) })),
-      explain: { title: q.explain.title, href: `${lesson}#${q.explain.block}` },
+      explain: { title: q.explain.title, href: explanationUrl(entry, q.topicId, q.explain.block, explicitEdition) },
       skill: { id: skill.id, title: skill.title },
       ...(q.reveal && { reveal: q.reveal }),
       similar: similar?.seen ?? null,

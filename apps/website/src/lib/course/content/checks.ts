@@ -1,5 +1,6 @@
 import katex from "katex";
 import { chartProblems, gradientAt, regions, type MotionChart } from "../chart";
+import { TAKEN_ADDRESSES } from "../lessons/pages";
 import type { LessonBlock, MotionGraph } from "../lessons/types";
 import { motion, T_MAX, V_MAX } from "../motion-graph";
 import { evaluate } from "../practice/calculator";
@@ -622,6 +623,12 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
     const following = body.blocks[i + 1];
     if (b.kind === "goal" && (!following || following.kind === "goal")) {
       findings.push({ level: "problem", field: `blocks.${i}`, message: `The part “${b.title}” has nothing in it.` });
+    }
+    // Each part is a page, and its ID is the page's address. Two pages can't share one.
+    if (b.kind === "goal" && b.id) {
+      const { id } = b;
+      const taken = TAKEN_ADDRESSES.includes(id) || context.sections.some((s) => s.id === id || (s.id !== ref && s.blocks.includes(id)));
+      if (taken) findings.push({ level: "problem", field: `blocks.${i}.id`, message: `“${id}” is already used in this lesson or its address. Give the part “${b.title}” another ID.` });
     }
   });
   const firstGoal = body.blocks.findIndex((b) => b.kind === "goal");

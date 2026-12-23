@@ -425,6 +425,16 @@ describe("checkSection", () => {
     expect(messages([unnamed as (typeof body.blocks)[number], ...body.blocks.slice(1)])).toContain("A part of the section needs an ID, so the list of parts can link to it.");
   });
 
+  it("keeps each part's ID free to be the address of its page", () => {
+    const { ref, body } = sectionByRef("quantities");
+    const now = { ...baseContext, sections: sectionItems.map((s) => ({ id: s.ref, blocks: (s.revisions.at(-1)!.body as SectionBody).blocks.flatMap((b) => (b.id ? [b.id] : [])) })) };
+    expect(sectionItems.flatMap((s) => problems(checkSection(s.ref, s.revisions.at(-1)!.body as SectionBody, now)))).toEqual([]);
+    const renamed = (id: string) => problems(checkSection(ref, { ...body, blocks: [{ ...body.blocks[0], id } as (typeof body.blocks)[number], ...body.blocks.slice(1)] }, now)).map((f) => f.message).join(" ");
+    expect(renamed("a-new-name")).not.toContain("already used");
+    // The section itself, a part of another section, and an address the site already has.
+    for (const id of ["quantities", "area-and-direction", "flashcards"]) expect(renamed(id), id).toContain(`“${id}” is already used`);
+  });
+
   it("checks the text of a part and of a question to think about like any other", () => {
     const { ref, body } = sectionByRef("quantities");
     const fields = (blocks: typeof body.blocks) => problems(checkSection(ref, { ...body, blocks }, baseContext)).map((f) => f.field);
