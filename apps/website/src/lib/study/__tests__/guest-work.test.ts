@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/mongodb", () => ({ default: vi.fn() }));
 import { logAnswer } from "@/lib/course/practice/log";
 import { loadSessions, newSession, recordAttempt, storeSession } from "@/lib/course/practice/session";
-import { loadMarks, toggleMark } from "@/lib/course/read-marks";
+import { loadMarks, setPageDone, toggleMark } from "@/lib/course/read-marks";
 import { saveReading } from "@/lib/course/reading";
 import { loadSaved, toggleSaved } from "@/lib/course/saved";
 import { forgetGuestWork, guestWork, leaveWork, wasLeft } from "../guest-work";
@@ -49,6 +49,14 @@ it("counts each kind and sends only what the server accepts", () => {
   expect(work.ops.map((op) => op.type).sort()).toEqual(["attempt", "place", "read", "save", "set"]);
   const parsed = syncSchema.safeParse({ account: "u1", ops: work.ops, pull: true });
   expect(parsed.error?.issues).toBeUndefined();
+});
+
+it("counts a ticked page even before the lesson is done, and the server accepts it", () => {
+  setPageDone(null, COURSE_ID, "2.1", "area-and-direction", true, ["area-and-direction", "tangents"]);
+  const work = guestWork()!;
+  expect(work).toMatchObject({ pages: 1, read: 0, answers: 0 });
+  expect(work.ops.map((op) => op.type)).toEqual(["page"]);
+  expect(syncSchema.safeParse({ account: "u1", ops: work.ops, pull: true }).error?.issues).toBeUndefined();
 });
 
 it("never offers another account's work", () => {

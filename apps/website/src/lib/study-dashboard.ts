@@ -1,3 +1,4 @@
+import { lessonPathOf } from "./course/reading";
 import type { StudyProgress } from "./flashcards/stats";
 import { nextCheck, type Notebook, type NotebookItem } from "./course/practice/notebook-types";
 import { MAX_REVIEW } from "./course/practice/pick";
@@ -51,13 +52,13 @@ export type SuggestionInput = {
   set?: { href: string; topic: string; answered: number; total: number; question?: number } | null;
   /** Missed ideas whose check is due, most overdue first. */
   mistakes?: { due: readonly NotebookItem[]; today: string; href: string } | null;
-  /** The last lesson opened, unless the student has marked it read. */
+  /** The last lesson opened, unless the student has done it. */
   lesson?: { title: string; path: string; section?: string } | null;
   /** The last other page opened. */
   recent?: { title: string; path: string } | null;
   savedSection?: { title: string; lesson: string; href: string };
   savedDeck?: { title: string; href: string };
-  /** The next lesson not marked read, in one of the student's subjects. */
+  /** The next lesson not done, in one of the student's subjects. */
   next?: { title: string; href: string; subject: string };
   subject?: DashboardSubject;
   /** Due cards were already followed on this visit, so other work gets a turn. */
@@ -122,7 +123,8 @@ export function suggestions(input: SuggestionInput): Suggestion[] {
 
   if (lesson) {
     list.push({
-      id: "lesson:" + lesson.path.split(/[?#]/)[0],
+      // The lesson, not the page, so moving on a page never brings a skipped one back.
+      id: "lesson:" + lessonPathOf(lesson.path),
       kind: "lesson",
       title: lesson.title,
       detail: lesson.section ? `Pick up at “${lesson.section}”.` : "Pick up where you left off.",
@@ -173,12 +175,12 @@ export function suggestions(input: SuggestionInput): Suggestion[] {
       action: "Study cards",
     });
   }
-  if (next && next.href.split(/[?#]/)[0] !== lesson?.path.split(/[?#]/)[0]) {
+  if (next && (!lesson || lessonPathOf(next.href) !== lessonPathOf(lesson.path))) {
     list.push({
       id: "next:" + next.href,
       kind: "next",
       title: next.title,
-      detail: `The next ${next.subject} lesson you haven’t marked as read.`,
+      detail: `The next ${next.subject} lesson you haven’t done.`,
       href: next.href,
       action: "Open lesson",
     });

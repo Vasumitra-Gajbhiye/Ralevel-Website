@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 // One student's reading of one lesson: where they were, whether they marked it
-// read, and the sections they saved. None of it counts as practice. Each part
+// read, the pages they ticked off, and the ones they saved. None of it counts as practice. Each part
 // keeps its own time, so the latest change wins. Written only by
 // lib/study/sync-server.
 
@@ -16,7 +16,9 @@ const lessonStateSchema = new mongoose.Schema(
     placeAt: Number,
     read: Boolean,
     readAt: Number,
-    /** By section ID. Removed ones stay, marked, so an older device can't bring them back. */
+    /** Pages ticked off, by page ID. A tick taken off stays, marked, for the same reason as below. */
+    pages: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    /** By section or page ID. Removed ones stay, marked, so an older device can't bring them back. */
     saved: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { versionKey: false },

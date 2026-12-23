@@ -24,6 +24,8 @@ export type StudyEvents = {
   lesson_view_switched: Common & { topic: string; view: "full" | "quick" };
   /** A student marked a lesson read, or took the mark off. Says nothing about what they can do. */
   lesson_read_changed: Common & { topic: string; read: boolean };
+  /** One page of a lesson ticked off, or the tick taken off. */
+  lesson_page_changed: Common & { topic: string; page: string; done: boolean };
   practice_set_started: Common & {
     id: string;
     source: "topic" | "review";

@@ -331,7 +331,7 @@ export function inWords(r: Report): string[] {
     ...(left.length ? [`Left out: ${left.join(", ")}.`] : []),
     `People: ${r.people} (${r.guests} without an account, ${r.accounts} signed in). Visits with something done: ${r.sessions}. Events: ${r.events}${r.unattributed ? `, and ${r.unattributed} more with no participant code, counted nowhere` : ""}.`,
     `Time in use: ${r.activeSeconds} seconds in all, on lesson and question pages only.`,
-    `Lesson marked read: ${of(r.topicCompletion)} who opened it.`,
+    `Lesson done: ${of(r.topicCompletion)} who opened it.`,
     `Went from the lesson to a set in the same visit: ${of(r.notesToPractice)} who opened it.`,
     `Answered a question inside the lesson: ${of(r.inlineChecks)} who opened it.`,
     `Sets finished: ${of(r.practiceCompletion)} started (${r.practiceCompletion.partial} with a question skipped, ${r.practiceCompletion.withWithdrawn} with a question withdrawn).`,

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readOp, placeOp, reading, saved, saveOp, fakeBrowser } from "./helpers";
+import { pageOp, readOp, placeOp, reading, saved, saveOp, fakeBrowser } from "./helpers";
 import { opKey, type SyncOp } from "../sync-types";
 
 type Outbox = typeof import("../outbox");
@@ -37,6 +37,8 @@ describe("opKey", () => {
   it("is the same for a change and the opposite change, and differs between things", () => {
     expect(opKey(readOp("2.1", true, 1))).toBe(opKey(readOp("2.1", false, 9)));
     expect(opKey(readOp("2.1", true, 1))).not.toBe(opKey(readOp("2.2", true, 1)));
+    expect(opKey(pageOp("one", true, 1))).toBe(opKey(pageOp("one", false, 9)));
+    expect(opKey(pageOp("one", true, 1))).not.toBe(opKey(pageOp("two", true, 1)));
     expect(opKey(saveOp(saved(), true, 1))).not.toBe(opKey(saveOp(saved({ section: "free-fall" }), true, 1)));
     expect(opKey(saveOp(saved(), true, 1))).not.toBe(opKey(saveOp(saved({ course: "cambridge/physics/9702/2028-2030" }), true, 1)));
     expect(opKey(attempt("a"))).not.toBe(opKey(attempt("b")));

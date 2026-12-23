@@ -3,7 +3,7 @@
 
 import type { AttemptInput } from "@/lib/course/practice/record";
 import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
-import type { ReadMarks } from "@/lib/course/read-marks";
+import type { PagesDone, ReadMarks } from "@/lib/course/read-marks";
 import type { Reading } from "@/lib/course/reading";
 import type { SavedSection } from "@/lib/course/saved";
 
@@ -18,6 +18,8 @@ export type SyncOp =
   | ({ type: "attempt"; course: string; at: number } & AttemptInput)
   | { type: "set"; set: SetState }
   | { type: "read"; course: string; topicId: string; read: boolean; at: number }
+  /** One page of a lesson, ticked or not. */
+  | { type: "page"; course: string; topicId: string; page: string; done: boolean; at: number }
   /** Null clears the course's place. */
   | { type: "place"; course: string; reading: Reading | null; at: number }
   | { type: "save"; item: SavedSection; saved: boolean; at: number };
@@ -31,6 +33,8 @@ export function opKey(op: SyncOp): string {
       return `set:${op.set.id}`;
     case "read":
       return `read:${op.course}/${op.topicId}`;
+    case "page":
+      return `page:${op.course}/${op.topicId}/${op.page}`;
     case "place":
       return `place:${op.course}`;
     case "save":
@@ -47,6 +51,7 @@ export type Snapshot = {
   /** When each question was last answered. */
   seen: Record<string, number>;
   marks: ReadMarks;
+  pages: PagesDone;
   readings: Record<string, Reading>;
   saved: SavedSection[];
 };
