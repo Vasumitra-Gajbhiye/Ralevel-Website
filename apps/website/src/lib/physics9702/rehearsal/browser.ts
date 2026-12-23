@@ -11,7 +11,7 @@ export type BrowserFacts = {
   /** Known only once the sign-in service has answered or been given up on. */
   signedIn: boolean;
   /** Study the site has stored in this browser, by whose it is. */
-  guest: { answers: number; sets: number; read: number; saved: number };
+  guest: { answers: number; sets: number; read: number; pages: number; saved: number };
   /** Stored entries of any kind, guest or account, apart from the profile code. */
   entries: number;
   /** Changes of a signed-in student still waiting to reach their account. */
@@ -119,8 +119,8 @@ export function browserChecks(f: BrowserFacts): CheckResult[] {
             : "Stores reports with no receipt kept here, so they can’t be withdrawn later. Start the site with pnpm pilot:dev.",
   );
 
-  const { answers, sets, read, saved } = f.guest;
-  const held = [answers && plural(answers, "answer"), sets && plural(sets, "practice set"), read && plural(read, "lesson marked read", "lessons marked read"), saved && plural(saved, "saved section")].filter(Boolean);
+  const { answers, sets, read, pages, saved } = f.guest;
+  const held = [answers && plural(answers, "answer"), sets && plural(sets, "practice set"), read && plural(read, "lesson done", "lessons done"), pages && plural(pages, "page ticked off", "pages ticked off"), saved && plural(saved, "saved section")].filter(Boolean);
   add(
     "earlier-work",
     "No earlier work",
