@@ -1,5 +1,6 @@
 "use client";
 
+import { lessonReturn, rememberReturn } from "@/lib/course/practice/return-to";
 import { type PracticeSession, results, type Results, type SessionItem } from "@/lib/course/practice/session";
 import type { Feedback, LessonRef } from "@/lib/course/practice/types";
 import GuestNote from "@/components/study/GuestNote";
@@ -176,7 +177,11 @@ export default function PracticeResults({
               {read ? (
                 <>
                   Start with <strong className="font-semibold text-slate-900">{read.skill.title}</strong>: read{" "}
-                  <Link href={read.explain.href} className="font-medium text-sky-800 underline underline-offset-4">
+                  <Link
+                    href={read.explain.href}
+                    onClick={() => firstMissed && rememberReturn(owner, { session: session.id, question: firstMissed.ref.id, href: read.explain.href }, Date.now())}
+                    className="font-medium text-sky-800 underline underline-offset-4"
+                  >
                     {read.explain.title}
                   </Link>
                   , then try a new question on it.
@@ -304,8 +309,9 @@ export default function PracticeResults({
       </ol>
       <div className="mt-8 flex flex-wrap items-center gap-3">
         {lesson && (
-          <Link href={lesson.href} className={secondary}>
-            Back to the lesson
+          // Named, and for a set on one section it opens that section, not the top of the lesson.
+          <Link href={lessonReturn(lesson, session.section).href} className={secondary}>
+            {lessonReturn(lesson, session.section).label}
           </Link>
         )}
         {(r.missed.length > 0 || skipped) && (

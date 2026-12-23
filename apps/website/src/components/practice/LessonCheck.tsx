@@ -142,6 +142,7 @@ function Check({
           practice={practice}
           item={item}
           question={current}
+          inLesson
           after={(feedback) => (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {!feedback.correct && (

@@ -4,6 +4,7 @@ import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart
 import MotionReadings from "@/components/course/lesson/MotionReadings";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import { describeMotion } from "@/lib/course/motion-graph";
+import { rememberReturn } from "@/lib/course/practice/return-to";
 import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
 import { track } from "@/lib/course/track";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
@@ -32,7 +33,7 @@ const FAILED = {
 /** What a question needs from whoever is marking it: a practice set, a lesson or a staff preview. */
 export type Marking = Pick<Practice, "feedback" | "invalid" | "failed" | "busy" | "elsewhere" | "draft" | "submit" | "explain"> & {
   hint: (id: string) => unknown;
-  session: Pick<PracticeSession, "course"> | null;
+  session: Pick<PracticeSession, "course" | "id"> | null;
 };
 
 /** One question, from the first look to the feedback. Shared by lessons, sets and results. */
@@ -43,6 +44,7 @@ export default function Question({
   actions,
   after,
   review = false,
+  inLesson = false,
   onLeave,
   showSteps = false,
   onStepsShown,
@@ -56,6 +58,8 @@ export default function Question({
   after?: (feedback: Feedback) => ReactNode;
   /** In results the answer is already marked, so nothing takes focus. */
   review?: boolean;
+  /** Asked inside the notes, so its explanation is on the same page. */
+  inLesson?: boolean;
   /** Runs before following a link out of a set. */
   onLeave?: (event: React.MouseEvent) => void;
   /** The student asked for this answer's worked steps by name, so they open as soon as they are here. */
@@ -257,6 +261,9 @@ export default function Question({
               onClick={(event) => {
                 opened("explanation");
                 onLeave?.(event);
+                // From a set, so the notes can offer the way back to this question. A lesson's own check is already in the notes.
+                const set = practice.session?.id;
+                if (!event.defaultPrevented && set && !inLesson) rememberReturn(owner, { session: set, question: id, href: feedback.explain.href }, Date.now());
               }}
               className={`${quiet} mt-1`}
             >

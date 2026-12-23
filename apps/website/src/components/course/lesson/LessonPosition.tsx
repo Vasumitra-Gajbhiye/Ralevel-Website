@@ -5,6 +5,8 @@ import { replaceAddressQuietly } from "@/lib/course/quiet-address";
 import type { SectionGoal } from "@/lib/course/lessons/types";
 import { loadReadings, saveReading } from "@/lib/course/reading";
 import { loadParts, resumePart, savePart } from "@/lib/course/reading-part";
+import { peekReturn, returnOffer } from "@/lib/course/practice/return-to";
+import { loadSessions } from "@/lib/course/practice/session";
 import { isSectionId, type LessonView } from "@/lib/course/urls";
 import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
@@ -64,6 +66,11 @@ export default function LessonPosition({
     const reached = last && resumePart(loadParts(owner)[courseId], { topicId, section: last.id }, last.goals ?? []);
     const hash = window.location.hash.slice(1);
     const named = list.find((s) => s.id === hash) ?? null;
+    // An address that names one explanation inside a section. It is left as it is until the reader moves to another section.
+    const target = hash && !named ? document.getElementById(hash) : null;
+    const around = (target && list.find((s) => document.getElementById(s.id)?.contains(target))) ?? null;
+    // Sent here from a question to read one explanation. That isn't where they were reading, so it doesn't replace it.
+    let detour = !!returnOffer(peekReturn(owner, Date.now()), loadSessions(owner), path);
 
     function remember(section: Section | null) {
       const syllabus = new URLSearchParams(window.location.search).get("syllabus");
@@ -80,7 +87,7 @@ export default function LessonPosition({
       });
     }
 
-    active.current = named?.id ?? null;
+    active.current = (named ?? around)?.id ?? null;
     part.current = null;
     setPosition({
       active: active.current,
@@ -89,7 +96,7 @@ export default function LessonPosition({
       missing: isSectionId(hash) && !named && !document.getElementById(hash),
     });
     // Opening the lesson at the top doesn't lose the place reached before.
-    remember(named ?? last);
+    if (!detour) remember(named ?? around ?? last);
 
     // Back and Forward between views restore a scroll position measured on the
     // other view, which can land in the wrong section.
@@ -116,9 +123,11 @@ export default function LessonPosition({
       if ((goal?.id ?? null) !== part.current) {
         part.current = goal?.id ?? null;
         setPosition((p) => ({ ...p, part: part.current }));
-        if (current) savePart(owner, courseId, goal && { topicId, section: current.id, part: goal.id, at: Date.now() });
+        if (current && !detour) savePart(owner, courseId, goal && { topicId, section: current.id, part: goal.id, at: Date.now() });
       }
       if ((current?.id ?? null) === active.current) return;
+      // Reading on into another section is reading, not a detour.
+      detour = false;
       active.current = current?.id ?? null;
       setPosition((p) => ({ ...p, active: active.current }));
       const { pathname, search } = window.location;

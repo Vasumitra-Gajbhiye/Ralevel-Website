@@ -8,6 +8,9 @@ import MotionGraph from "./MotionGraph";
 import VelocityTimeChart from "./VelocityTimeChart";
 
 const text = "max-w-[42rem]";
+// A linked block lands clear of the bars above it. They are measured, because the line under them comes and goes.
+// Until they are measured, the guess is the phone's taller stack below the widest layout, and the bar alone above it.
+const under = "!scroll-mt-[calc(var(--lesson-top,156px)+12px)] lg:!scroll-mt-[calc(var(--lesson-top,125px)+12px)]";
 // Maths is written to fit 320px. With larger text it scrolls by itself, not the page.
 const wideMaths = "[&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1 [&_.katex-display]:relative";
 
@@ -268,7 +271,7 @@ export function FullSection({
   const groups = goalGroups(blocks);
   const draw = ({ block, index }: { block: LessonBlock; index: number }, deep: boolean) => (
     <Fragment key={index}>
-      <div id={block.id} className={block.id && "!scroll-mt-36"}>
+      <div id={block.id} className={block.id && under}>
         <Block block={block} id={`${id}-${index}`} glossary={glossary} deep={deep} next={block.id ? next[block.id] : undefined} />
       </div>
       {block.id && after[block.id]}
@@ -284,7 +287,7 @@ export function FullSection({
         if (!goal) return <div key="before" className="space-y-8">{own.map((b) => draw(b, false))}</div>;
         const following = groups[n + 1]?.goal;
         return (
-          <div key={goal.id} id={goal.id} role="group" aria-labelledby={partHeading(goal.id)} className="!scroll-mt-36 space-y-8">
+          <div key={goal.id} id={goal.id} role="group" aria-labelledby={partHeading(goal.id)} className={`${under} space-y-8`}>
             <div className={text}>
               <h3 id={partHeading(goal.id)} tabIndex={-1} className="text-xl font-semibold tracking-tight text-slate-900 focus:!outline-none">
                 {goal.title}

@@ -6,6 +6,7 @@ import ActiveTime from "@/components/study/ActiveTime";
 import TrackLesson from "@/components/course/TrackLesson";
 import CheckTally from "@/components/practice/CheckTally";
 import LessonCheck from "@/components/practice/LessonCheck";
+import ReturnToQuestion from "@/components/practice/ReturnToQuestion";
 import type { PlacedCheck } from "@/lib/course/practice/types";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
@@ -78,6 +79,7 @@ export default function LessonReader({
             </p>
           )}
           <LessonNotice />
+          <ReturnToQuestion />
           <div className="mt-4 contents">
             <LessonBar view={view} hrefs={hrefs} rail={rail} practiceHref={practiceHref} />
           </div>
