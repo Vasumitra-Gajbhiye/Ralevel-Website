@@ -172,6 +172,7 @@ export default function UpNext({
               >
                 {due.title}
               </Link>
+              {due.scope && <span className="text-slate-600"> · {due.scope}</span>}
             </p>
           )}
         </>

@@ -1,6 +1,6 @@
 "use client";
 
-import { finished, loadSessions, type PracticeSession, setItems, unfinished } from "@/lib/course/practice/session";
+import { finished, loadSessions, type PracticeSession, questionNumber, setItems, unfinished } from "@/lib/course/practice/session";
 import { sessionHref, startHref } from "@/lib/course/practice/urls";
 import { ArrowRight } from "lucide-react";
 import { useStudy } from "@/components/study/StudyAccount";
@@ -12,10 +12,8 @@ import { primary } from "./Question";
 /** "question 3 of 5", or what is left after the last one. */
 export function placeIn(session: PracticeSession) {
   if (finished(session)) return "results";
-  const item = session.items[session.index];
-  const own = setItems(session);
-  const number = own.findIndex((i) => i.ref.id === (item.retryOf ?? item.ref.id)) + 1;
-  return number ? `question ${number} of ${own.length}` : "in progress";
+  const number = questionNumber(session);
+  return number ? `question ${number} of ${setItems(session).length}` : "in progress";
 }
 
 /** Starts a short set on one lesson, or returns to the one in progress. */

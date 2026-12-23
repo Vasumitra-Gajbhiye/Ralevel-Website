@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { NotebookItem } from "../course/practice/notebook-types";
-import { currentSuggestion, matchCourse, nextLesson, studyWeek, suggestions, type DashboardSubject } from "../study-dashboard";
+import {
+  currentSuggestion,
+  dueChecks,
+  homeTasks,
+  matchCourse,
+  nextLesson,
+  NO_TASK,
+  studyWeek,
+  suggestions,
+  type DashboardSubject,
+} from "../study-dashboard";
 
 /** The top suggestion, as the Dashboard used to choose a single next step. */
 const nextAction = (
@@ -109,6 +119,52 @@ describe("suggestions", () => {
     expect(many.title).toBe("Review areas on velocity–time graphs");
     expect(many.action).toBe("Check 2 ideas");
     expect(many.detail).toBe("You missed a question on areas on velocity–time graphs yesterday. 1 other idea due. One new question on each of the 2.");
+  });
+
+  // Student-experience audit FLOW-04.
+  it("says which question a set opens on, out of its own questions", () => {
+    const set = { href: "/practice/session?id=a", topic: "2.1 Equations of motion", answered: 2, total: 5 };
+    expect(suggestions({ progress: [], set: { ...set, question: 3 } })[0]).toMatchObject({
+      title: "Resume question 3 of 5",
+      detail: "Your practice set on 2.1 Equations of motion. You’ve answered 2 of 5.",
+      action: "Resume",
+      href: "/practice/session?id=a",
+    });
+    // An older caller that doesn't know the place still gets a true title.
+    expect(suggestions({ progress: [], set })[0].title).toBe("Finish your practice set");
+  });
+
+  it("builds the due check once, for the dashboard and for Home", () => {
+    const items = [idea(), idea({ skill: "tangent", title: "tangents" }), idea({ skill: "later", status: "later" })];
+    const notebook = { today: "2026-12-22", items, evidence: { answered: 3, right: 0 } };
+    const dash = dueChecks("cambridge/physics/9702/2025-2027", notebook, "dashboard")!;
+    const home = dueChecks("cambridge/physics/9702/2025-2027", notebook, "home")!;
+    expect(dash.due.map((item) => item.skill)).toEqual(["signed-area", "tangent"]);
+    const opened = (href: string) => new URL(href, "http://x").searchParams;
+    expect(opened(dash.href).get("review")).toBe("signed-area,tangent");
+    expect(opened(home.href).get("review")).toBe("signed-area,tangent");
+    expect([opened(dash.href).get("from"), opened(home.href).get("from")]).toEqual(["dashboard", "home"]);
+    // The count beside the link is the count of what it opens.
+    const [check] = suggestions({ progress: [], mistakes: dash });
+    expect(check.scope).toBe("1 other idea due. One new question on each of the 2.");
+    expect(suggestions({ progress: [], mistakes: dueChecks("c", { ...notebook, items: [idea()] }, "home") })[0].scope).toBe("One new question on this idea.");
+    expect(dueChecks(undefined, notebook, "home")).toBeNull();
+    expect(dueChecks("c", null, "home")).toBeNull();
+  });
+
+  it("gives Home the dashboard's first task, and puts the other beside it", () => {
+    const set = { href: "/practice/session?id=a", topic: "2.1", answered: 2, total: 5, question: 3 };
+    const input = { set, mistakes: mistakes([idea()]) };
+    const top = suggestions({ progress: [], ...input, lesson });
+    const { main, also } = homeTasks(input);
+    expect(main).toEqual(top[0]);
+    expect(also).toEqual([top[1]]);
+    // The first thing shown keeps its place. A check that arrives late is named beside it.
+    expect(homeTasks({ mistakes: input.mistakes }, top[1].id)).toMatchObject({ main: { kind: "mistakes" }, also: [] });
+    expect(homeTasks(input, top[1].id)).toMatchObject({ main: { kind: "mistakes" }, also: [{ kind: "set" }] });
+    expect(homeTasks(input, NO_TASK)).toMatchObject({ main: null, also: [{ kind: "set" }, { kind: "mistakes" }] });
+    // Neither a lesson nor a deck is a task here: Home has its own reading link.
+    expect(homeTasks({})).toEqual({ main: null, also: [] });
   });
 
   it("offers a check only for ideas with a new question ready", () => {

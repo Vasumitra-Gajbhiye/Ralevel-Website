@@ -25,7 +25,8 @@ import SubjectEvidence from "@/components/study/SubjectEvidence";
 import type { Notebook, NotebookItem } from "@/lib/course/practice/notebook-types";
 import { newSession, recordAttempt, type PracticeSession } from "@/lib/course/practice/session";
 import type { Feedback } from "@/lib/course/practice/types";
-import DueToday from "../DueToday";
+import HomeNext, { HomeLines, homeLines, setTopic } from "@/components/study/HomeNext";
+import { dueChecks, homeTasks, NO_TASK } from "@/lib/study-dashboard";
 import Mistakes from "../Mistakes";
 import PracticeResults from "../PracticeResults";
 import Question from "../Question";
@@ -189,10 +190,12 @@ describe("an idea with no new question left", () => {
 });
 
 describe("the line on the home page", () => {
-  const render = (items: NotebookItem[]) => {
-    env.notebook = notebook(items);
-    return renderToStaticMarkup(createElement(DueToday, { course: COURSE }));
-  };
+  type Set = NonNullable<Parameters<typeof homeTasks>[0]["set"]>;
+  const lines = (items: NotebookItem[], set?: Set | null, first?: string) =>
+    homeLines(homeTasks({ set, mistakes: dueChecks(COURSE, notebook(items), "home") }, first), first);
+  const render = (items: NotebookItem[], set?: Set | null, first?: string) =>
+    renderToStaticMarkup(createElement(HomeLines, lines(items, set, first)));
+  const half: Set = { href: "/practice/session?id=set1", topic: "2.1 Equations of motion", answered: 2, total: 5, question: 3 };
 
   it("says the same as the notebook, and opens what it says", () => {
     const html = render([sign, ...three]);
@@ -202,6 +205,51 @@ describe("the line on the home page", () => {
     const one = render([sign]);
     expect(text(one)).toContain("Yesterday, you took a negative acceleration to mean slowing down.");
     expect(new URL(hrefs(one)[0], "http://x").searchParams.get("review")).toBe("acceleration-sign");
+  });
+
+  // Student-experience audit FLOW-04: Home left the set out, so a student who went there lost it.
+  it("puts a set left part way first, with the question it opens on and the main count", () => {
+    const html = render([], half);
+    expect(text(html)).toBe("Resume question 3 of 5 Your practice set on 2.1 Equations of motion. You’ve answered 2 of 5.");
+    expect(hrefs(html)).toEqual(["/practice/session?id=set1"]);
+    expect(setTopic(["2.1"], { "2.1": "2.1 Equations of motion" })).toBe("2.1 Equations of motion");
+    expect(setTopic(["2.1", "2.2"], {})).toBe("2 topics");
+  });
+
+  it("names and counts the check that is due beside the set, and opens exactly that", () => {
+    const html = render([sign, ...three], half);
+    expect(text(html)).toContain("Resume question 3 of 5");
+    expect(text(html)).toContain("Also ready today: Review the sign of an acceleration · 3 other ideas due. One new question on each of the 4.");
+    expect(hrefs(html)[0]).toBe("/practice/session?id=set1");
+    expect(new URL(hrefs(html)[1], "http://x").searchParams.get("review")).toBe("acceleration-sign,convert-units,tangent,measure-g");
+    expect(hrefs(html)).toHaveLength(2);
+  });
+
+  it("keeps what was shown first in its place when work arrives late", () => {
+    // The check was on the screen, then a set arrived from another device.
+    const shown = lines([sign]).main!;
+    const late = lines([sign], half, shown.id);
+    expect(late.main?.id).toBe(shown.id);
+    expect(late.also.map((task) => task.kind)).toEqual(["set"]);
+    expect(text(render([sign], half, shown.id))).toContain("Also waiting: Resume question 3 of 5");
+    // Only the reading link was shown, so a check that arrives late goes under it.
+    const under = lines([sign, ...three], null, NO_TASK);
+    expect(under).toMatchObject({ main: null, recent: "first" });
+    expect(under.also.map((task) => task.kind)).toEqual(["mistakes"]);
+    // What was shown is gone, such as a set finished in another tab: the next task takes its place.
+    expect(lines([sign], null, "set:/practice/session?id=set1").main?.kind).toBe("mistakes");
+  });
+
+  it("hides the reading link behind a set, and keeps it under a check", () => {
+    expect(lines([], half).recent).toBeNull();
+    expect(lines([sign]).recent).toBe("last");
+    expect(lines([]).recent).toBe("last");
+  });
+
+  it("offers nothing until what could come first is known", () => {
+    // Nothing has been read from the browser on the first render, so no line can move later.
+    env.notebook = notebook([sign]);
+    expect(renderToStaticMarkup(createElement(HomeNext, { course: COURSE }))).toBe("");
   });
 
   it("is empty when nothing has a new question ready", () => {

@@ -26,16 +26,14 @@ import { deckHint, SaveWorkPrompt } from "@/components/study/GuestNote";
 import KeepGuestWork from "@/components/study/KeepGuestWork";
 import SubjectEvidence from "@/components/study/SubjectEvidence";
 import type { Notebook } from "@/lib/course/practice/notebook-types";
-import { MAX_REVIEW } from "@/lib/course/practice/pick";
-import { reviewHref } from "@/lib/course/practice/urls";
 import type { CourseLesson } from "@/lib/course/catalogue";
 import { resolveSaved, type SavedLesson } from "@/lib/course/saved";
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import { plural } from "@/lib/flashcards/browse";
 import type { StudyProgress } from "@/lib/flashcards/stats";
-import { nextLesson, suggestions, type DashboardSubject } from "@/lib/study-dashboard";
+import { dueChecks, nextLesson, suggestions, type DashboardSubject } from "@/lib/study-dashboard";
 import UpNext, { useSuggestionState } from "./UpNext";
-import { useNewDay, useStudyPlan } from "./useStudyPlan";
+import { useNewDay, useStudyPlan, useWaited } from "./useStudyPlan";
 import WeeklyGoal from "./WeeklyGoal";
 
 type Props = {
@@ -54,9 +52,6 @@ type Props = {
   /** The course with practice, and what the account has missed in it. */
   practice?: { course: string; subject: string; notebook: Notebook | null };
 };
-
-/** Waits this long for what a student missed before suggesting something else. */
-const PATIENCE = 2500;
 
 const textLink =
   "inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline";
@@ -89,12 +84,8 @@ export default function Dashboard({
   const plan = useStudyPlan(practice?.course);
   const { notebook, failed: notebookFailed } = useNotebook(practice?.course, { initial: practice?.notebook });
   const { state: choices, skip, follow } = useSuggestionState(account);
-  const [waited, setWaited] = useState(false);
+  const waited = useWaited();
   useNewDay();
-  useEffect(() => {
-    const timer = window.setTimeout(() => setWaited(true), PATIENCE);
-    return () => window.clearTimeout(timer);
-  }, []);
   const [picker, setPicker] = useState(false);
   const [query, setQuery] = useState("");
   const selected = [
@@ -123,24 +114,11 @@ export default function Dashboard({
   // Someone who has practised a subject is studying it, whether or not it's in their list.
   const studying = selected.length ? selected.map((s) => s.slug) : practice && notebook?.evidence.answered ? [practice.subject] : [];
   const next = studying.flatMap((slug) => nextLesson(lessons.filter((l) => l.subject === slug), readIn) ?? [])[0];
-  const allDue = (notebook?.items ?? []).filter((item) => item.status === "due");
-  // What the button opens: one sitting. The suggestion is told about every idea due, so it can count them.
-  const due = allDue.slice(0, MAX_REVIEW);
   const list = suggestions({
     progress: progress ?? [],
     cardsDone: choices?.cardsDone,
     set: plan?.set && { ...plan.set, topic: topicTitle(lessons, practice?.course, plan.set.topics) },
-    mistakes: practice &&
-      notebook && {
-        due: allDue,
-        today: notebook.today,
-        href: reviewHref({
-          course: practice.course,
-          topics: [...new Set(due.map((item) => item.topicId))],
-          review: due.map((item) => item.skill),
-          from: "dashboard",
-        }),
-      },
+    mistakes: dueChecks(practice?.course, notebook, "dashboard"),
     lesson: plan?.lesson,
     recent: plan?.recent,
     savedSection: sections.find((s) => !s.removed),

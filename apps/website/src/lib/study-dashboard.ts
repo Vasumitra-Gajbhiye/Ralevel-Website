@@ -1,5 +1,7 @@
 import type { StudyProgress } from "./flashcards/stats";
-import { nextCheck, type NotebookItem } from "./course/practice/notebook-types";
+import { nextCheck, type Notebook, type NotebookItem } from "./course/practice/notebook-types";
+import { MAX_REVIEW } from "./course/practice/pick";
+import { type Origin, reviewHref } from "./course/practice/urls";
 import { plural } from "./flashcards/browse";
 import { normalizeStudyQuery, type StudySubject } from "./study-catalogue";
 
@@ -39,12 +41,14 @@ export type Suggestion = {
   detail: string;
   href: string;
   action: string;
+  /** For a check that is due: how many ideas, and what opens. Said beside it when something else leads. */
+  scope?: string;
 };
 
 export type SuggestionInput = {
   progress: readonly StudyProgress[];
   /** A practice set left part way through. */
-  set?: { href: string; topic: string; answered: number; total: number } | null;
+  set?: { href: string; topic: string; answered: number; total: number; question?: number } | null;
   /** Missed ideas whose check is due, most overdue first. */
   mistakes?: { due: readonly NotebookItem[]; today: string; href: string } | null;
   /** The last lesson opened, unless the student has marked it read. */
@@ -72,8 +76,9 @@ export function suggestions(input: SuggestionInput): Suggestion[] {
     list.push({
       id: "set:" + set.href,
       kind: "set",
-      title: "Finish your practice set",
-      detail: `${set.topic}. You’ve answered ${set.answered} of ${set.total}.`,
+      // The question it opens on, so the same set reads the same wherever it is offered.
+      title: set.question ? `Resume question ${set.question} of ${set.total}` : "Finish your practice set",
+      detail: `Your practice set on ${set.topic}. You’ve answered ${set.answered} of ${set.total}.`,
       href: set.href,
       action: "Resume",
     });
@@ -104,6 +109,7 @@ export function suggestions(input: SuggestionInput): Suggestion[] {
             detail: [check.why, check.scope && `${check.scope}.`, check.opens].filter(Boolean).join(" "),
             href: mistakes.href,
             action: check.action,
+            scope: [check.scope && `${check.scope}.`, check.opens].filter(Boolean).join(" "),
           },
         ]
       : [];
@@ -232,6 +238,41 @@ function subjectSuggestion(subject: DashboardSubject): Suggestion {
     action: "Open resources",
   };
 }
+
+/**
+ * The checks that are due, as a suggestion needs them. The address opens one
+ * sitting. Every idea due is passed on, so the suggestion can count them.
+ */
+export function dueChecks(course: string | undefined, notebook: Notebook | null, from: Origin): SuggestionInput["mistakes"] {
+  if (!course || !notebook) return null;
+  const due = notebook.items.filter((item) => item.status === "due");
+  const sitting = due.slice(0, MAX_REVIEW);
+  return {
+    due,
+    today: notebook.today,
+    href: reviewHref({
+      course,
+      topics: [...new Set(sitting.map((item) => item.topicId))],
+      review: sitting.map((item) => item.skill),
+      from,
+    }),
+  };
+}
+
+/**
+ * The one task the home page offers, from the same ranking as the dashboard:
+ * a set left part way, then a check that is due. `shown` is what is already
+ * on the screen. It stays where it is, and anything that arrives later goes
+ * beside it as `also`.
+ */
+export function homeTasks(input: Pick<SuggestionInput, "set" | "mistakes">, shown?: string) {
+  const list = suggestions({ progress: [], ...input }).filter((s) => s.kind === "set" || s.kind === "mistakes");
+  const main = shown === NO_TASK ? null : (list.find((s) => s.id === shown) ?? list[0] ?? null);
+  return { main, also: list.filter((s) => s !== main) };
+}
+
+/** What `homeTasks` is told was shown when there was no task to offer. */
+export const NO_TASK = "none";
 
 /** The first unread lesson after the last one marked read, or the first left unread before it. */
 export function nextLesson<T>(lessons: readonly T[], isRead: (lesson: T) => boolean): T | undefined {
