@@ -37,7 +37,7 @@ For each engineering PR run `pnpm lint`, `pnpm typecheck` and `pnpm test`. Recor
 
 ## 00 · Separate rehearsal from clearance
 
-**SAFE-01/02 · Human decision · no dependencies · owner review required.** A browser can be ready while no teaching is independently verified. Prevent that from becoming an invitation.
+**SAFE-01, SAFE-02 · Human decision · no dependencies · owner review required.** A browser can be ready while no teaching is independently verified. Prevent that from becoming an invitation.
 
 - Use [teacher pack](../audits/physics-phase-7-5-teacher-review.md), [rehearsal guide](physics-phase-7-5-rehearsal.md), [beta protocol](../audits/physics-phase-7-5-beta-protocol.md), `lib/physics9702/rehearsal` and website `scripts/physics9702`. Reconcile the served version list to the draft baseline of five sections and 51 questions. Teacher solves independently before comparing keys, resolves seven marking questions, shared examples, experiment wording, written rubrics and the conditional acceleration issue in 04. Keep reviewer time and revision evidence. Re-open review when a later slice changes material.
 - Owner names the operator, decides participant/guardian consent, disclosure of third-party requests, withdrawal, deletion drill, retention dates, storage of codes and observer sheets, supervision and device access. Use persistent isolated profiles, guest-only and reports off. Preserve direct route blocks, staff separation and all existing preflight checks.
@@ -73,7 +73,7 @@ For each engineering PR run `pnpm lint`, `pnpm typecheck` and `pnpm test`. Recor
 
 ## 04 · Correct the two explanations that lose their assumptions
 
-**EDU-01/02 · M · independent internal work, 00 for review · owner review yes for the interaction.** Split 04a and 04b into separate PRs.
+**EDU-01, EDU-02 · M · independent internal work, 00 for review · owner review yes for the interaction.** Split 04a and 04b into separate PRs.
 
 **04a · Explorer.** Reader `MotionGraphExplorer`, `MotionPrediction`, `MotionReadings` and Course `motion-graph.ts`. Separate prediction snapshot, live tuple and optional comparison. Show original verdict only while that graph is current, otherwise label the original briefly. Key the experiment to the validated start and duration. If they change, switch to free exploration and offer restore. Re-enter the correct explanation on a full reset. Keep signed area versus magnitude, tables, keyboard, focus and one settled live announcement. Predictions stay unrecorded.
 
@@ -134,7 +134,7 @@ For each engineering PR run `pnpm lint`, `pnpm typecheck` and `pnpm test`. Recor
 
 ## 10 · Find a concept in ordinary words and revise it quickly
 
-**FLOW-05/06 · two S/M slices · discovery independent, focused revision after 07 · owner review yes for quick layout and terminology.**
+**FLOW-05, FLOW-06 · two S/M slices · discovery independent, focused revision after 07 · owner review yes for quick layout and terminology.**
 
 - **10a.** Course `editions/physics-9702-2025-2027.ts`, `catalogue.ts`, `lib/study-catalogue.ts` and Study UI `StudySearch`. Add reviewed phrases for changing direction and reversal to the correct section. Show distinguishing purpose beside similar hits. Keep qualification, course, edition, subject and published availability filters. Avoid app-wide fuzzy expansion or recording raw queries.
 - **10b.** Reader `LessonBlocks.QuickSectionBody`, `LessonBar`, `LessonReader`, Course `lessons/types.ts`, Practice UI `PracticeLink`, `PracticeSetup` and Course `practice/urls.ts`. Keep the two current reading views. One reviewed visual reference beside the relevant Quick relationship, visible applicability conditions, one recall prompt. Use an existing accessible figure or static graph renderer, unique SVG ids and a textual alternative. Avoid rendering answers to a recall task in its figure. Add a section-specific CTA backed by actual eligible count and `startHref`. If availability is unknown, label it “Choose practice” and preselect focus. Preserve ordinary Practice setup. Never auto-start by prefetch.
