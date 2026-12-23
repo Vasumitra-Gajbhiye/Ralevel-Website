@@ -28,6 +28,7 @@ import {
   publishedLessons,
   publishedView,
   viewChapters,
+  yearsLabel,
   type AnchoredSections,
   type CourseSummary,
   type CourseView,
@@ -252,6 +253,42 @@ export async function getCourseLessons(): Promise<CourseLesson[]> {
     }),
   );
   return lists.flat();
+}
+
+export type RevisionCourse = {
+  id: string;
+  title: string;
+  detail: string;
+  /** Only chapters with something to revise from, in syllabus order. */
+  chapters: { id: string; title: string; topics: { id: string; title: string; href: string; sections: string[] }[] }[];
+};
+
+/** Every topic with revision notes, by course. Only a lesson written for its course has them. Pilot editions only. */
+export async function getRevisionNotes(): Promise<RevisionCourse[]> {
+  const courses = await Promise.all(
+    COURSE_ENTRIES.filter((entry) => entry.isDefault && pilotEntry(entry.edition) === entry).map(async (entry) => {
+      const { key, board, subject, code, years } = entry.edition;
+      const [tree, live] = await Promise.all([getCourseTree(key, "as"), liveCourse(entry)]);
+      const chapters = viewChapters(editionView(entry, tree)).flatMap(({ id, title, topics }) => {
+        const own = publishedLessons(topics).flatMap((topic) => {
+          const lesson = live.lessons.find((l) => l.topicId === topic.id);
+          const plan = entry.associations.lessons.find((l) => l.topicId === topic.id);
+          const href = lessonUrl(entry, topic.id, { view: "quick" });
+          if (!lesson || !plan || !href) return [];
+          const sections = plan.sections.filter((s) => lesson.sections.some((x) => x.id === s.id)).map((s) => s.title);
+          return [{ id: topic.id, title: topic.title, href, sections }];
+        });
+        return own.length ? [{ id, title, topics: own }] : [];
+      });
+      return {
+        id: courseId({ board, subject, code }),
+        title: `${formatSubjectLabel(subject)} ${code}`,
+        detail: [formatBoardLabel(board), "AS Level", `Exams in ${yearsLabel(years)}`].join(" · "),
+        chapters,
+      };
+    }),
+  );
+  return courses.filter((course) => course.chapters.length);
 }
 
 export type ChapterGuide = {

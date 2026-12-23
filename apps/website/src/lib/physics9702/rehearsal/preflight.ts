@@ -284,7 +284,7 @@ export async function siteChecks(url: string, facts: Facts, expectOff: boolean):
   const page = await get(`${url}${LESSON_PATH}/area-and-direction`);
   need("site-page", "One page of the lesson opens", page.status === 200 && /id="area-with-signs"/.test(page.text), "With its own notes.", `Status ${page.status}. ${page.status === 200 ? "The page's notes are missing." : "Its address doesn't open."}`);
   const quick = await get(`${url}${LESSON_PATH}?view=quick`);
-  need("site-quick", "Quick revision opens", quick.status === 200 && /id="motion-graphs"/.test(quick.text), "With the same sections.", `Status ${quick.status}.`);
+  need("site-quick", "The topic's revision notes open", quick.status === 200 && /id="motion-graphs"/.test(quick.text), "With the same sections.", `Status ${quick.status}.`);
   const home = await get(`${url}/`);
   need("site-search", "Search knows the lesson's sections", home.text.includes("equations-of-motion#motion-graphs"), "Home's search list has Motion graphs.", "Home's search list has no Motion graphs section. Search would miss the lesson.");
 

@@ -1,4 +1,5 @@
 import NotesDirectory from "@/components/study/NotesDirectory";
+import LessonLinks from "@/components/course/lesson/LessonLinks";
 import { getCourseLinks, getCourses } from "@/lib/course/catalogue";
 import { matchCourses, type StudentSubject } from "@/lib/course/view";
 import { getStudySubjects } from "@/lib/data/study";
@@ -36,10 +37,13 @@ export default async function Notes() {
   const own = new Map(unmatched.flatMap((s) => (library(s) ? [[library(s)!.slug, library(s)!]] : [])));
   return (
     <div className="study-wrap pb-20 pt-10 text-slate-900 sm:pt-12">
-      <h1 className="study-title">Revision notes</h1>
-      <p className="mb-8 mt-3 text-slate-600">
-        Follow a course in syllabus order, or browse community notes by subject.
-      </p>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+        <div>
+          <h1 className="study-title">Notes</h1>
+          <p className="mt-3 text-slate-600">Follow a course in syllabus order, or browse community notes by subject.</p>
+        </div>
+        <LessonLinks name="More notes" className="" links={[{ label: "Revision notes", href: "/revision-notes" }]} />
+      </div>
       <NotesDirectory
         courses={courses}
         matched={matched}

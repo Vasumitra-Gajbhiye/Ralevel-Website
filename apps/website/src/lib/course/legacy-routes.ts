@@ -188,6 +188,14 @@ export const LEGACY_ROUTES: readonly LegacyRoute[] = [
     phase: 2,
   },
   {
+    pattern: "/revision-notes",
+    file: "(others)/revision-notes/page.tsx",
+    data: "Topics with revision notes, by course and chapter; says so when there are none",
+    issues: [],
+    decision: "keep",
+    phase: 7,
+  },
+  {
     pattern: "/practice",
     file: "(others)/practice/page.tsx",
     data: "Question banks in the repository; redirects to /mcq-practice while no course has one",

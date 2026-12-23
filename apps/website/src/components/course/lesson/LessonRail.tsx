@@ -184,6 +184,11 @@ export default function LessonRail({
             Saved sections
           </Link>
         )}
+        {quick && (
+          <Link href="/revision-notes" className="flex min-h-11 items-center font-medium text-sky-700 hover:underline">
+            All revision notes
+          </Link>
+        )}
         <Link href={courseHref} className="flex min-h-11 items-center font-medium text-sky-700 hover:underline">
           All of {courseTitle}
         </Link>
