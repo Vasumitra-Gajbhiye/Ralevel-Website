@@ -203,6 +203,12 @@ export default function Question({
             {actions}
           </div>
         )}
+        {!locked && item.review && !item.hint && (
+          // Said before the hint is opened, so its cost is a choice and never a surprise on the results page.
+          <p className="mt-2 text-sm text-slate-600">
+            A hint is fine to use. A right answer without it is what clears this idea, so with the hint open it stays on your list for another day.
+          </p>
+        )}
       </form>
 
       {locked && !feedback && (
@@ -252,6 +258,11 @@ export default function Question({
                 <span className="font-semibold">Answer:</span>
                 <Html html={feedback.answer} />
               </div>
+            )}
+            {item.review && feedback.correct && attempt?.hint && (
+              <p className="mt-3 text-base text-slate-700">
+                You had the hint open, so this idea stays on your list. A new question on another day, right without the hint, clears it.
+              </p>
             )}
             {!review && !feedback.correct && feedback.later && (
               <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow{owner ? "" : ", in this browser"}.</p>
