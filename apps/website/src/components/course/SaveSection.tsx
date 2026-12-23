@@ -7,7 +7,7 @@ import { useStudy } from "@/components/study/StudyAccount";
 import { rememberTarget } from "@/lib/course/saved";
 import { useSavedSections } from "./useSavedSections";
 
-/** Saves a lesson section. Tapping again removes it. */
+/** Saves a lesson page, or a section of quick revision. Tapping again removes it. */
 export default function SaveSection({
   course,
   topicId,
@@ -35,7 +35,7 @@ export default function SaveSection({
         type="button"
         aria-pressed={saved}
         aria-label={label}
-        title={saved ? "Remove from saved sections" : owner ? "Save this section" : "Save in this browser"}
+        title={saved ? "Remove from saved sections" : owner ? "Save this" : "Save in this browser"}
         onClick={() => {
           const ok = toggle({ course, topicId, section, revision, title: sectionTitle, lesson: lessonTitle });
           if (!ok) return;

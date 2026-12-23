@@ -21,7 +21,7 @@ import { usePracticeSession } from "./usePracticeSession";
 /**
  * One question inside a lesson, straight after the part it checks. It is part
  * of the page, so it can be read without scripts. `folded` keeps one in the
- * middle of a section to a single line until it's wanted.
+ * middle of a page to a single line until it's wanted.
  */
 export default function LessonCheck(props: Props) {
   const { owner } = useStudy();
@@ -35,8 +35,6 @@ type Props = {
   /** What it checks, in a few words. */
   title: string;
   folded?: boolean;
-  /** Inside a part of the section, which has the heading above this one. */
-  deep?: boolean;
   explicitEdition?: boolean;
 };
 
@@ -46,13 +44,11 @@ function Check({
   sectionTitle,
   title,
   folded = false,
-  deep = false,
   explicitEdition,
 }: Props) {
   const { owner, ready } = useStudy();
   const place = checkPlace(course, question);
   const anchor = checkAnchor(question.id);
-  const H = deep ? "h4" : "h3";
   const fold = useRef<HTMLDetailsElement>(null);
   const { id, revision, order } = question;
   const [first] = useState<PracticeSession>(() =>
@@ -128,14 +124,14 @@ function Check({
   const answered = session.items[0].attempt;
   const body = (
     <>
-      <H
+      <h2
         ref={heading}
         id={`${anchor}-heading`}
         tabIndex={-1}
         className={folded && !extra ? "sr-only" : "mb-3 scroll-mt-36 text-sm font-medium text-sky-700 focus:!outline-none"}
       >
         {extra ?? `Check yourself: ${title}`}
-      </H>
+      </h2>
       {current ? (
         <Question
           key={item.ref.id}

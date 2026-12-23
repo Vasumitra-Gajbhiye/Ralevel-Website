@@ -1,26 +1,23 @@
 import LessonFooter from "@/components/course/LessonFooter";
-import LessonReader from "@/components/course/lesson/LessonReader";
-import PracticeLink from "@/components/practice/PracticeLink";
+import LessonBar from "@/components/course/lesson/LessonBar";
+import LessonFrame from "@/components/course/lesson/LessonFrame";
+import LessonOverview from "@/components/course/lesson/LessonOverview";
+import LessonQuick from "@/components/course/lesson/LessonQuick";
 import RememberLesson from "@/components/course/RememberLesson";
 import TrackLesson from "@/components/course/TrackLesson";
 import UnknownEdition from "@/components/course/UnknownEdition";
-import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
+import PracticeLink from "@/components/practice/PracticeLink";
+import ActiveTime from "@/components/study/ActiveTime";
 import { sectionAnchors } from "@/lib/course/adapter";
-import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
-import { liveCourse } from "@/lib/course/content/live";
-import { sectionGoals } from "@/lib/course/lessons/types";
-import { sectionChecks, summaries } from "@/lib/course/practice/bank";
-import { setupHref } from "@/lib/course/practice/urls";
-import { getLesson } from "@/lib/course/server";
-import { FULL_COURSE_LEVEL, lessonUrl } from "@/lib/course/urls";
-import { chapterInView, courseId, lessonNeighbours, publishedLessons } from "@/lib/course/view";
+import { readCourse } from "@/lib/course/catalogue";
+import { movedAnchors } from "@/lib/course/lessons/pages";
 import { formatBoardLabel, formatLevelLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
-import { subjectPath, topicPath } from "@/lib/curriculum-routes";
-import { getGlossaryTerms, getTopicPageData, getTopicPathsForStaticParams } from "@/lib/data/curriculum";
+import { topicPath } from "@/lib/curriculum-routes";
+import { getTopicPageData, getTopicPathsForStaticParams } from "@/lib/data/curriculum";
 import { hasFlashcards } from "@/lib/flashcards/public";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { readTopic, type TopicParams, type TopicSearch } from "./read";
 
 export const revalidate = 86400;
 
@@ -28,10 +25,7 @@ export async function generateStaticParams() {
   return getTopicPathsForStaticParams();
 }
 
-type Props = {
-  params: Promise<CourseRoute & { chapter: string; topic: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
+type Props = { params: Promise<TopicParams>; searchParams: TopicSearch };
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const route = await params;
@@ -47,122 +41,86 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
+/** A topic: the list of its lesson's pages, that lesson in brief, or older notes. */
 export default async function TopicPage({ params, searchParams }: Props) {
   const route = await params;
-  const { board, level, subject, subjectCode, chapter, topic } = route;
-  const course = await readCourse(route, searchParams);
-  if (!course) notFound();
-  if (course.kind === "unknown-edition") return <UnknownEdition {...course} />;
-  if (course.kind === "redirect") notFound();
+  const { subject } = route;
+  const read = await readTopic(route, searchParams);
+  if (read.unknown) return <UnknownEdition {...read.unknown} />;
+  const { topicDoc, topicId, courseId, lesson, breadcrumb, rail, previous, next, written } = read;
 
-  const { entry, explicitEdition } = course;
-  // Read only for a course with exam years, so every other lesson stays static.
-  const view = entry && (await searchParams).view === "quick" ? "quick" : "full";
-  if (entry && level === FULL_COURSE_LEVEL) {
-    // Each lesson has one address, at the level that teaches it.
-    const match = entry.associations.routes.find((r) => r.chapterSlug === chapter && r.slug === topic);
-    if (!match) notFound();
-    redirect(lessonUrl(entry, match.topicId, { explicitEdition, view })!);
-  }
-
-  const { topicDoc, chapterTopics } = await getTopicPageData(board, level, subject, subjectCode, chapter, topic);
-  if (!topicDoc) notFound();
-
-  const { topicId } = topicDoc;
-  const lesson = entry && (await getLesson(entry.edition.key, topicId))?.lesson;
-  const live = entry && (await liveCourse(entry));
-  const revision = live?.lessons.find((l) => l.topicId === topicId);
-  const current = chapterInView(course.view, chapter)?.chapter;
-  const id = courseId({ board, subject, code: subjectCode });
-
-  const questions = live ? summaries(live, [topicId]) : [];
-  const practice =
-    live && questions.length
-      ? { course: live.edition.key, topics: [topicId], explicitEdition }
-      : null;
-
-  const breadcrumb = (
-    <SubjectBreadcrumb
-      className="mb-5"
-      board={board}
-      level={level}
-      subject={subject}
-      subjectCode={subjectCode}
-      subjectHref={course.view.href}
-      chapter={{
-        slug: chapter,
-        title: current?.title ?? chapterTopics[0]?.chapterTitle,
-        href: current?.href ?? undefined,
-      }}
-      currentPage={topicId}
-    />
-  );
-  const footer = (
-    <LessonFooter
-      courseId={id}
-      topicId={topicId}
-      subject={subject}
-      flashcards={!revision && (await hasFlashcards(subject))}
-      practice={practice && <PracticeLink {...practice} />}
-      {...lessonNeighbours(course.view, topicId)}
-    />
-  );
-
-  if (live && lesson && revision && current) {
-    const href = (view: "full" | "quick") => lessonUrl(live, topicId, { explicitEdition, view })!;
-    const terms = await getGlossaryTerms(board, level, subject, subjectCode);
+  if (written) {
+    const { revision, view, checks, questions, practice, pages, href, hrefs, practiceHref, explicitEdition } = written;
+    const start = practice && <PracticeLink {...practice} />;
+    const counted = (
+      <>
+        <TrackLesson course={courseId} topic={topicId} view={view} paged />
+        <ActiveTime place="lesson" course={courseId} topic={topicId} />
+      </>
+    );
+    if (view === "quick") {
+      return (
+        <>
+          {counted}
+          <LessonQuick
+            lesson={written.lesson}
+            revision={revision}
+            hrefs={hrefs}
+            rail={written.rail}
+            glossary={await written.glossary()}
+            breadcrumb={breadcrumb()}
+            footer={start}
+            pool={Object.fromEntries(revision.sections.map(({ id }) => [id, questions.filter((q) => q.section === id).map((q) => q.id)]))}
+            practiceHref={practiceHref}
+            explicitEdition={explicitEdition || undefined}
+          />
+        </>
+      );
+    }
     return (
-      <LessonReader
-        courseId={id}
-        lesson={lesson}
-        revision={revision}
-        view={view}
-        hrefs={{ full: href("full"), quick: href("quick") }}
-        glossary={{
-          href: subjectPath(board, level, subject, subjectCode) + "/glossary",
-          terms: Object.fromEntries(terms.map(({ slug, term, definition }) => [slug, { term, definition }])),
-        }}
-        rail={{
-          course: live.edition.key,
-          topicId,
-          chapter: `${current.id} ${current.title}`,
-          courseTitle: course.view.title,
-          courseHref: course.view.href,
-          lessons: publishedLessons(current.topics),
-          sections: lesson.sections.flatMap(({ id, title }) => {
-            const written = revision.sections.find((r) => r.id === id);
-            // Quick revision has no parts, so its list of sections has none either.
-            return written ? [{ id, title, goals: view === "full" ? sectionGoals(written.blocks) : [] }] : [];
-          }),
-        }}
-        breadcrumb={breadcrumb}
-        footer={footer}
-        checks={Object.fromEntries(revision.sections.map(({ id }) => [id, sectionChecks(live, topicId, id)]))}
-        pool={Object.fromEntries(revision.sections.map(({ id }) => [id, questions.filter((q) => q.section === id).map((q) => q.id)]))}
-        practiceHref={practice ? setupHref(practice) : undefined}
-        explicitEdition={explicitEdition || undefined}
-      />
+      <>
+        {counted}
+        <LessonOverview
+          title={written.lesson.title}
+          opening={revision.opening}
+          draft={revision.review.status !== "approved" || checks.some(({ check }) => !check.question.approved)}
+          hrefs={hrefs}
+          rail={written.rail}
+          moved={movedAnchors(
+            revision,
+            Object.fromEntries(checks.map(({ check, page }) => [check.question.id, page])),
+            (id) => href(pages.find((p) => p.id === id)),
+          )}
+          breadcrumb={breadcrumb()}
+          practice={start}
+          practiceHref={practiceHref}
+          next={next}
+        />
+      </>
     );
   }
 
-  return (
-    <div className="mx-auto mt-8 max-w-3xl px-5 pb-16 sm:px-6">
+  const notes = (
+    <>
       <RememberLesson
-        courseId={id}
+        courseId={courseId}
         topicId={topicId}
         title={topicDoc.title}
         sections={Object.fromEntries((lesson?.sections ?? []).map((s) => [s.id, s.title]))}
       />
-      <TrackLesson course={id} topic={topicId} view="full" />
-      {breadcrumb}
+      <TrackLesson course={courseId} topic={topicId} view="full" />
+      {breadcrumb()}
       <h1 className="study-title">{topicDoc.title}</h1>
-      <div className="mt-8">
-        <MarkdownRenderer
-          content={topicDoc.detailedNotesMarkdown}
-          anchors={lesson ? sectionAnchors(lesson) : undefined}
-        />
+      {rail && (
+        <div className="mt-4 contents">
+          <LessonBar rail={rail} />
+        </div>
+      )}
+      <div className="mt-8 max-w-3xl">
+        <MarkdownRenderer content={topicDoc.detailedNotesMarkdown} anchors={lesson ? sectionAnchors(lesson) : undefined} />
       </div>
-      {footer}
-    </div>
+      <LessonFooter courseId={courseId} topicId={topicId} subject={subject} flashcards={await hasFlashcards(subject)} previous={previous} next={next} />
+    </>
   );
+  return rail ? <LessonFrame rail={rail}>{notes}</LessonFrame> : <div className="mx-auto mt-8 max-w-3xl px-5 pb-16 sm:px-6">{notes}</div>;
 }

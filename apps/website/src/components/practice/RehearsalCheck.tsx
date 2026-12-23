@@ -58,7 +58,7 @@ function collect(server: BrowserFacts["server"], current: ServerView["current"],
   return {
     storage: storageWorks(),
     signedIn: !!owner,
-    guest: { answers: work?.answers ?? 0, sets: loadSessions(null).length, read: work?.read ?? 0, saved: work?.saved ?? 0 },
+    guest: { answers: work?.answers ?? 0, sets: loadSessions(null).length, read: work?.read ?? 0, pages: work?.pages ?? 0, saved: work?.saved ?? 0 },
     entries: storedKeys().length,
     waiting: owner ? waiting(owner).length : 0,
     clockDays: readTestClock(),

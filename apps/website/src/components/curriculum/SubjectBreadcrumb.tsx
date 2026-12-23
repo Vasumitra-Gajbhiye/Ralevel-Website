@@ -24,6 +24,8 @@ type SubjectBreadcrumbProps = {
   /** The course page, when it carries exam years in its address. */
   subjectHref?: string;
   chapter?: { slug: string; title?: string; href?: string };
+  /** The topic a page belongs to, when the page is one of several. */
+  topic?: { label: string; href: string };
   currentPage: string;
   className?: string;
 };
@@ -35,6 +37,7 @@ export function getSubjectBreadcrumbSegments({
   subjectCode,
   subjectHref = subjectPath(board, level, subject, subjectCode),
   chapter,
+  topic,
   currentPage,
 }: Omit<SubjectBreadcrumbProps, "className">): BreadcrumbSegment[] {
   const subjectLabel = `${formatSubjectLabel(subject)} ${subjectCode}`;
@@ -52,6 +55,7 @@ export function getSubjectBreadcrumbSegments({
     segments.push({ label: subjectLabel, href: subjectHref });
   }
 
+  if (topic) segments.push(topic);
   segments.push({ label: currentPage });
 
   return segments;

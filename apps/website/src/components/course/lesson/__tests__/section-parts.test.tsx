@@ -1,6 +1,6 @@
 // FLOW-02 and EDU-03 in the student experience audit: a section divided into
-// parts, each with a heading, a place to stop and a way on, and a question to
-// think about before the notes answer it. Drawn as plain markup, so what a
+// parts, each a short page of its own, and a question to think about before the
+// notes answer it. Drawn as plain markup, so what a
 // student without scripts gets is what is checked here.
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,8 +10,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("../MotionGraph", () => ({ default: ({ next }: { next?: ReactNode }) => createElement("div", { "data-graph": "" }, next) }));
 
 import { lessonHistory } from "@/lib/course/lessons";
+import { sectionPages } from "@/lib/course/lessons/pages";
 import type { LessonBlock } from "@/lib/course/lessons/types";
-import { FullSection, QuickSectionBody } from "../LessonBlocks";
+import { FullSection, PageBody, QuickSectionBody } from "../LessonBlocks";
 
 const [, second, third] = lessonHistory("cambridge/physics/9702/2025-2027");
 const glossary = { href: "/glossary", terms: {} };
@@ -19,64 +20,62 @@ const blocks = (lesson: typeof third, id: string) => lesson.sections.find((s) =>
 const draw = (list: readonly LessonBlock[], props: Record<string, unknown> = {}) => renderToStaticMarkup(createElement(FullSection, { id: "s", blocks: list, glossary, ...props }));
 const text = (html: string) => html.replace(/<annotation[^>]*>[\s\S]*?<\/annotation>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-describe("a section divided into parts", () => {
-  const html = draw(blocks(third, "motion-graphs"), { nextSection: { id: "equations", title: "Equations for uniform acceleration" } });
+const page = (id: string, props: Record<string, unknown> = {}) => {
+  const section = third.sections.find((s) => sectionPages(s, "").some((p) => p.id === id))!;
+  return renderToStaticMarkup(createElement(PageBody, { section: section.id, page: sectionPages(section, "").find((p) => p.id === id)!, glossary, ...props }));
+};
 
-  it("gives each part a heading that can be linked to and focused, with its size in plain words", () => {
-    const parts = [...html.matchAll(/<div id="([a-z-]+)" role="group" aria-labelledby="([a-z-]+)"/g)].map((m) => [m[1], m[2]]);
-    expect(parts).toEqual([
-      ["area-and-direction", "area-and-direction-heading"],
-      ["velocity-and-position", "velocity-and-position-heading"],
-      ["gradient-and-acceleration", "gradient-and-acceleration-heading"],
-      ["one-journey-three-graphs", "one-journey-three-graphs-heading"],
-      ["curves-and-tangents", "curves-and-tangents-heading"],
-    ]);
-    expect(html).toMatch(/<h3 id="area-and-direction-heading" tabindex="-1"[^>]*>Area when the direction changes<\/h3>/);
-    expect(text(html)).toContain("One graph and one question");
+describe("one page of a lesson", () => {
+  it("puts every heading one level below the page's own", () => {
+    const html = page("area-and-direction");
+    expect(html).not.toMatch(/<h[1345]/);
+    expect(html).toMatch(/<h2[^>]*><span[^>]*>Worked example<\/span>Starting backwards<\/h2>/);
   });
 
-  it("puts every heading inside a part one level below the part’s own", () => {
-    expect(html.match(/<h3/g)).toHaveLength(5);
-    expect(html).toMatch(/<h4[^>]*>(<svg[^>]*>.*?<\/svg>)?Distance or displacement\?<\/h4>/);
-    expect(html).toMatch(/<h4[^>]*><span[^>]*>Worked example<\/span>Starting backwards<\/h4>/);
-    // Written before parts: the same blocks keep their old level.
-    const old = draw(blocks(second, "motion-graphs"));
-    expect(old).not.toContain("<h4");
-    expect(old).not.toContain('role="group"');
+  it("holds its own blocks and nothing from the page before or after", () => {
+    const html = page("area-and-direction");
+    for (const id of ["turning-graph", "area-with-signs", "starting-backwards"]) expect(html, id).toContain(`<div id="${id}"`);
+    for (const id of ["gradient-and-area", "tangents", "velocity-and-position"]) expect(html, id).not.toContain(`id="${id}"`);
   });
 
-  it("ends each part by saying what it covered, with the next part and leave to stop", () => {
-    const ends = text(html).match(/This part covered\./g);
-    expect(ends).toHaveLength(5);
-    expect(html).toContain('href="#velocity-and-position"');
-    expect(text(html)).toContain("Next part: Moving backwards isn’t being behind");
-    expect(text(html)).toContain("Or stop here. Sections brings you back to this part.");
-    // The last part hands on to the next section.
-    expect(html).toContain('href="#equations"');
-    expect(text(html)).toContain("Next section: Equations for uniform acceleration");
-  });
-
-  it("never says the student has learnt, finished or been marked on a part", () => {
-    for (const s of third.sections) {
-      const words = text(draw(s.blocks));
-      expect(words, s.id).not.toMatch(/well done|you(’ve| have) (learnt|finished|completed|mastered)|\d+\s*%/i);
+  it("ends by saying what it covered, and never that the student has learnt it", () => {
+    for (const section of third.sections) {
+      for (const { id, done } of sectionPages(section, "")) {
+        const words = text(page(id));
+        expect(words.match(/In short\./g) ?? [], id).toHaveLength(done ? 1 : 0);
+        expect(words, id).not.toMatch(/well done|you(’ve| have) (learnt|finished|completed|mastered)|\d+\s*%/i);
+      }
     }
   });
 
-  it("keeps every old link target, and draws what follows a block straight after it", () => {
-    for (const id of ["gradient-and-area", "area-with-signs", "starting-backwards", "reading-velocity-graphs", "tangents"]) expect(html, id).toContain(`<div id="${id}"`);
-    const withCheck = draw(blocks(third, "motion-graphs"), { after: { "turning-graph": createElement("p", { "data-check": "robot" }, "robot check") } });
-    const graph = withCheck.indexOf('id="turning-graph"');
-    const check = withCheck.indexOf("data-check");
-    expect(graph).toBeGreaterThan(-1);
-    expect(check).toBeGreaterThan(graph);
-    for (const later of ['id="area-with-signs"', 'id="starting-backwards"', 'id="velocity-and-position"']) expect(withCheck.indexOf(later), later).toBeGreaterThan(check);
-    expect(withCheck.match(/data-check/g)).toHaveLength(1);
+  it("draws a check straight after the block it follows", () => {
+    const html = page("area-and-direction", { after: { "turning-graph": createElement("p", { "data-check": "robot" }, "robot check") } });
+    const check = html.indexOf("data-check");
+    expect(check).toBeGreaterThan(html.indexOf('id="turning-graph"'));
+    for (const later of ['id="area-with-signs"', 'id="starting-backwards"']) expect(html.indexOf(later), later).toBeGreaterThan(check);
+    expect(html.match(/data-check/g)).toHaveLength(1);
   });
 
   it("hands the graph what it sends a student on to", () => {
-    const withNext = draw(blocks(third, "motion-graphs"), { next: { "turning-graph": createElement("a", { href: "#check-p21-robot" }, "Try the robot graph") } });
-    expect(withNext).toMatch(/<div data-graph=""><a href="#check-p21-robot">Try the robot graph<\/a><\/div>/);
+    const html = page("area-and-direction", { next: { "turning-graph": createElement("a", { href: "#check-p21-robot" }, "Try the robot graph") } });
+    expect(html).toMatch(/<div data-graph=""><a href="#check-p21-robot">Try the robot graph<\/a><\/div>/);
+  });
+});
+
+describe("a whole section, as staff review it", () => {
+  const html = draw(blocks(third, "motion-graphs"));
+
+  it("shows every page in order, each under its own heading", () => {
+    const parts = [...html.matchAll(/<div id="([a-z-]+)" role="group" aria-labelledby="([a-z-]+)"/g)].map((m) => [m[1], m[2]]);
+    expect(parts).toEqual(sectionPages(third.sections.find((s) => s.id === "motion-graphs")!, "").map(({ id }) => [id, `${id}-heading`]));
+    expect(html.match(/<h3/g)).toHaveLength(parts.length);
+    expect(text(html)).toContain("One graph and one question");
+  });
+
+  it("leaves a section written before parts at its old heading level", () => {
+    const old = draw(blocks(second, "motion-graphs"));
+    expect(old).not.toContain("<h4");
+    expect(old).not.toContain('role="group"');
   });
 
   it("leaves a goal that has no ID out, without losing its blocks", () => {

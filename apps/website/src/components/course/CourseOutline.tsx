@@ -1,10 +1,11 @@
 "use client";
 
 import type { ViewChapter, ViewStage, ViewTopic } from "@/lib/course/view";
-import { Check, ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { useReadMarks } from "./useReadMarks";
+import Tick from "./Tick";
+import { useDone } from "./useDone";
 import { useReading } from "./useReading";
 
 // Restores open chapters before the browser puts the scroll position back.
@@ -15,7 +16,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** Said in words, so nobody has to tell the two kinds of lesson apart by colour. */
 export const KIND = { interactive: "Interactive lesson", older: "Older notes" };
 
-function TopicRow({ topic, last, read, kinds }: { topic: ViewTopic; last: boolean; read: boolean; kinds: boolean }) {
+function TopicRow({ topic, last, done, kinds }: { topic: ViewTopic; last: boolean; done: boolean; kinds: boolean }) {
   if (!topic.href) return null;
   return (
     <Link
@@ -30,18 +31,13 @@ function TopicRow({ topic, last, read, kinds }: { topic: ViewTopic; last: boolea
             Last opened
           </span>
         )}
-        {read && (
-          <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap text-xs font-normal text-slate-600">
-            <Check aria-hidden size={13} />
-            Read
-          </span>
-        )}
         {kinds && (
           <span className={"block text-xs font-normal " + (topic.interactive ? "text-sky-800" : "text-slate-600")}>
             {topic.interactive ? KIND.interactive : KIND.older}
           </span>
         )}
       </span>
+      {done && <Tick done />}
       <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
     </Link>
   );
@@ -74,7 +70,7 @@ function Chapter({
           <span className={number}>{chapter.id}</span>
           <span className={title}>{chapter.title}</span>
         </p>
-        <TopicRow topic={lessons[0]} last={lessons[0].id === last} read={!!marks && Object.hasOwn(marks, lessons[0].id)} kinds={kinds} />
+        <TopicRow topic={lessons[0]} last={lessons[0].id === last} done={!!marks && Object.hasOwn(marks, lessons[0].id)} kinds={kinds} />
       </li>
     );
   }
@@ -94,7 +90,7 @@ function Chapter({
         <ul className="mt-1">
           {lessons.map((topic) => (
             <li key={topic.id}>
-              <TopicRow topic={topic} last={topic.id === last} read={!!marks && Object.hasOwn(marks, topic.id)} kinds={kinds} />
+              <TopicRow topic={topic} last={topic.id === last} done={!!marks && Object.hasOwn(marks, topic.id)} kinds={kinds} />
             </li>
           ))}
           {chapter.href && (
@@ -117,7 +113,7 @@ function Chapter({
 /** The ordered syllabus. Chapters without any lesson are listed by the page. */
 export default function CourseOutline({ courseId, stages }: { courseId: string; stages: ViewStage[] }) {
   const reading = useReading(courseId);
-  const { marks } = useReadMarks(courseId);
+  const { marks } = useDone(courseId);
   const available = stages.map((stage) => ({
     ...stage,
     chapters: stage.chapters.filter((c) => c.topics.some((t) => t.href)),
