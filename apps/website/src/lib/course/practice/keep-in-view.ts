@@ -20,7 +20,8 @@ export const SETTLE_AT_MS = [350, 900, 2000];
 export const SETTLE_AFTER_GLIDE_MS = [900, 1500, 2400];
 /** Closer than this is where it was sent. */
 const NEAR_PX = 8;
-const TOUCHES = ["wheel", "touchstart", "pointerdown", "keydown"];
+/** What counts as the person using the page themselves. */
+export const TOUCHES = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /** Returns a way to stop early. */
 export function keepInView(row: Pinned, target: Listener, clock: Clock = globalThis as unknown as Clock, checks: readonly number[] = SETTLE_AT_MS): () => void {
@@ -45,3 +46,23 @@ export function keepInView(row: Pinned, target: Listener, clock: Clock = globalT
   );
   return stop;
 }
+
+/* ------------------------------- Worked steps ------------------------------- */
+
+/**
+ * The worked steps of one answer, asked for by name. It names the set and the
+ * exact revision that was marked, so it can never open another set's answer or
+ * a later version of the question.
+ */
+export type StepsRequest = { session: string; id: string; revision: number };
+
+export const isRequested = (request: StepsRequest | null, session: string, ref: { id: string; revision: number }) =>
+  !!request && request.session === session && request.id === ref.id && request.revision === ref.revision;
+
+/**
+ * What to do once the steps are on the page. They always open, because they
+ * were asked for. The page and the focus move there only if the person has
+ * left the page alone since asking: someone who has scrolled on, tapped
+ * another row or started typing is not pulled back.
+ */
+export const stepsArrival = (touchedSince: boolean): { open: true; move: boolean } => ({ open: true, move: !touchedSince });

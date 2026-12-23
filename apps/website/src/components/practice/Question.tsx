@@ -44,6 +44,8 @@ export default function Question({
   after,
   review = false,
   onLeave,
+  showSteps = false,
+  onStepsShown,
 }: {
   practice: Marking;
   item: SessionItem;
@@ -56,6 +58,10 @@ export default function Question({
   review?: boolean;
   /** Runs before following a link out of a set. */
   onLeave?: (event: React.MouseEvent) => void;
+  /** The student asked for this answer's worked steps by name, so they open as soon as they are here. */
+  showSteps?: boolean;
+  /** Told once the steps are open, with the box that holds them. */
+  onStepsShown?: (steps: HTMLDetailsElement) => void;
 }) {
   const uid = useId();
   const { owner } = useStudy();
@@ -70,6 +76,18 @@ export default function Question({
   const result = useRef<HTMLHeadingElement>(null);
   const verdict = useRef<HTMLDivElement>(null);
   const checking = useRef(false);
+  const solution = useRef<HTMLDetailsElement>(null);
+  const stepsShown = useRef(onStepsShown);
+  useEffect(() => {
+    stepsShown.current = onStepsShown;
+  });
+  // Asked for by name: the steps themselves open, not only the answer around them.
+  useEffect(() => {
+    const steps = solution.current;
+    if (!showSteps || !feedback || !steps) return;
+    steps.open = true;
+    stepsShown.current?.(steps);
+  }, [showSteps, feedback]);
 
   // Only after checking, so opening a page never moves focus.
   useEffect(() => {
@@ -188,8 +206,13 @@ export default function Question({
           <p className="text-slate-700">
             {attempt.correct ? "You got this right." : "You didn’t get this right first time."}
           </p>
+          {showSteps && (
+            <p role={practice.failed ? "alert" : "status"} className="mt-1 text-sm text-slate-700">
+              {practice.failed ? "Couldn’t load the worked solution. Your answer is still here." : "Getting the worked solution…"}
+            </p>
+          )}
           <button type="button" className={quiet} onClick={() => void practice.explain(id)}>
-            Show feedback
+            {showSteps && practice.failed ? "Try again" : "Show feedback"}
           </button>
         </div>
       )}
@@ -241,7 +264,11 @@ export default function Question({
               <ArrowUpRight aria-hidden size={16} />
             </Link>
           </div>
-          <details className="group/solution mt-2" onToggle={(event) => event.currentTarget.open && opened("solution")}>
+          <details
+            ref={solution}
+            className="group/solution mt-2 scroll-mt-24"
+            onToggle={(event) => event.currentTarget.open && opened("solution")}
+          >
             <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
               Worked solution
               <ChevronDown aria-hidden size={17} className="group-open/solution:rotate-180 motion-safe:transition-transform" />

@@ -28,6 +28,7 @@ import type { Feedback } from "@/lib/course/practice/types";
 import DueToday from "../DueToday";
 import Mistakes from "../Mistakes";
 import PracticeResults from "../PracticeResults";
+import Question from "../Question";
 
 const COURSE = "cambridge/physics/9702/2025-2027";
 const SENTENCE = "These answers stay in this browser. Sign in to save future work across devices.";
@@ -278,6 +279,64 @@ describe("the next step after a set", () => {
     const mine = text(render([["q1", "tangent", "tangents", false]]).html);
     expect(mine).toContain("Saved to your account.");
     expect(mine).not.toContain(GUEST_NOTE.stays);
+  });
+});
+
+// BUG-01: “See the worked solution first” must end with the steps open, and say so while they load or fail.
+describe("worked steps asked for from the results", () => {
+  const question = { id: "q1", revision: 1, format: "choice", prompt: "<p>Which?</p>", hint: "", choices: [{ id: "a", html: "A" }, { id: "b", html: "B" }], units: [] };
+  const item = {
+    ref: { id: "q1", revision: 1 },
+    section: "quantities",
+    skill: "acceleration-sign",
+    seen: "new" as const,
+    attempt: { answer: { choice: "a" }, submission: "s-q1", correct: false, at: 2000 },
+  };
+  const feedback: Feedback = {
+    correct: false,
+    reply: "<p>Compare the signs.</p>",
+    answer: "",
+    solution: [{ title: "Compare the signs", html: "<p>Both are negative.</p>" }],
+    explain: { title: "A negative acceleration", href: "/learn/x#negative-acceleration" },
+    skill: { id: "acceleration-sign", title: "the sign of an acceleration" },
+    similar: "new",
+    later: true,
+  };
+  const render = (over: { feedback?: Record<string, Feedback>; failed?: string | null; showSteps?: boolean }) =>
+    renderToStaticMarkup(
+      createElement(Question, {
+        practice: { feedback: over.feedback ?? {}, invalid: null, failed: over.failed ?? null, busy: null, elsewhere: {}, draft: () => {}, submit: async () => {}, explain: async () => {}, hint: () => {}, session: { course: COURSE } } as never,
+        item: item as never,
+        question: question as never,
+        review: true,
+        showSteps: over.showSteps,
+      }),
+    );
+
+  it("says the steps are on their way while the feedback loads", () => {
+    const html = render({ showSteps: true });
+    expect(text(html)).toContain("Getting the worked solution…");
+    expect(html).toContain('role="status"');
+  });
+
+  it("keeps a way to try again when the feedback can't be fetched", () => {
+    const html = render({ showSteps: true, failed: "check" });
+    expect(text(html)).toContain("Couldn’t load the worked solution. Your answer is still here.");
+    expect(html).toContain('role="alert"');
+    expect(buttons(html)).toContain("Try again");
+  });
+
+  it("says none of that for a row opened by hand", () => {
+    const html = render({ failed: "check" });
+    expect(text(html)).not.toContain("worked solution");
+    expect(buttons(html)).toEqual(["Show feedback"]);
+  });
+
+  it("has the steps in their own labelled box, ready to open, once the feedback is here", () => {
+    const html = render({ showSteps: true, feedback: { q1: feedback } });
+    expect(html).toMatch(/<details[^>]*group\/solution[^>]*>\s*<summary[^>]*>Worked solution/);
+    expect(text(html)).toContain("Compare the signs Both are negative.");
+    expect(text(html)).not.toContain("Getting the worked solution");
   });
 });
 

@@ -7,8 +7,8 @@ import { useStudy } from "@/components/study/StudyAccount";
 import { setupHref } from "@/lib/course/practice/urls";
 import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
 import Link from "next/link";
-import { type RefObject, useEffect, useRef } from "react";
-import { keepInView, SETTLE_AFTER_GLIDE_MS, SETTLE_AT_MS } from "@/lib/course/practice/keep-in-view";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { isRequested, keepInView, SETTLE_AFTER_GLIDE_MS, SETTLE_AT_MS, stepsArrival, type StepsRequest, TOUCHES } from "@/lib/course/practice/keep-in-view";
 import Outcome from "./Outcome";
 import Question, { primary, quiet, secondary } from "./Question";
 import type { Practice } from "./usePracticeSession";
@@ -103,27 +103,61 @@ export default function PracticeResults({
   const firstMissed = r.missed.find((item) => item.skill === firstIdea) ?? r.missed[0];
   const settling = useRef<(() => void) | null>(null);
   useEffect(() => () => settling.current?.(), []);
-  const showSolution = (id: string) => {
-    const row = document.getElementById(rowId(id));
-    const box = row?.querySelector("details");
-    if (!row || !box) return;
-    // Opening the row asks for its feedback, as pressing it would.
-    box.open = true;
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    row.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
-    box.querySelector("summary")?.focus({ preventScroll: true });
-    // The panels above may still be loading. If they push the row down, it is put back, until the person touches the page.
+  const calm = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  /** Sends one part of the page under the header and holds it there while the panels above finish loading. */
+  const send = (target: HTMLElement) => {
+    target.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
     settling.current?.();
     settling.current = keepInView(
       {
-        top: () => row.getBoundingClientRect().top,
-        want: () => parseFloat(getComputedStyle(row).scrollMarginTop) || 0,
-        scroll: () => row.scrollIntoView({ block: "start", behavior: "auto" }),
+        top: () => target.getBoundingClientRect().top,
+        want: () => parseFloat(getComputedStyle(target).scrollMarginTop) || 0,
+        scroll: () => target.scrollIntoView({ block: "start", behavior: "auto" }),
       },
       window,
       undefined,
-      calm ? SETTLE_AT_MS : SETTLE_AFTER_GLIDE_MS,
+      calm() ? SETTLE_AT_MS : SETTLE_AFTER_GLIDE_MS,
     );
+  };
+
+  // The worked steps a student asked for by name. Opening the answer around them isn't enough (BUG-01):
+  // the steps were still folded inside it, a second tap away. The request waits for the feedback to
+  // arrive, opens the steps, and is then finished.
+  const [steps, setSteps] = useState<StepsRequest | null>(null);
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!steps) return;
+    touched.current = false;
+    const touch = () => {
+      touched.current = true;
+    };
+    for (const type of TOUCHES) window.addEventListener(type, touch, { passive: true });
+    return () => {
+      for (const type of TOUCHES) window.removeEventListener(type, touch);
+    };
+  }, [steps]);
+  const stepsShown = useCallback((box: HTMLDetailsElement) => {
+    // Someone who has scrolled on or tapped elsewhere while it loaded is not pulled back.
+    if (stepsArrival(touched.current).move) {
+      send(box);
+      box.querySelector("summary")?.focus({ preventScroll: true });
+    }
+    setSteps(null);
+    // `send` only reads refs and the window.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const showSolution = (id: string) => {
+    const row = document.getElementById(rowId(id));
+    const box = row?.querySelector<HTMLDetailsElement>(":scope > details");
+    const item = session.items.find((i) => i.ref.id === id);
+    if (!row || !box || !item) return;
+    // Opening the row asks for its feedback, as pressing it would.
+    box.open = true;
+    setSteps({ session: session.id, id, revision: item.ref.revision });
+    // With the feedback already here the steps open at once, and the page goes straight to them.
+    if (feedback[id]) return;
+    send(row);
+    box.querySelector("summary")?.focus({ preventScroll: true });
   };
 
   return (
@@ -245,6 +279,8 @@ export default function PracticeResults({
                 className="group/row"
                 onToggle={(event) => {
                   if (event.currentTarget.open && !feedback[id]) void explain(id);
+                  // Closing the answer says the steps are no longer wanted.
+                  if (!event.currentTarget.open && isRequested(steps, session.id, item.ref)) setSteps(null);
                 }}
               >
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 hover:bg-slate-50 sm:px-5 [&::-webkit-details-marker]:hidden">
@@ -252,7 +288,14 @@ export default function PracticeResults({
                   <ChevronDown aria-hidden size={18} className="shrink-0 text-slate-400 group-open/row:rotate-180 motion-safe:transition-transform" />
                 </summary>
                 <div className="px-4 pb-5 pt-2 sm:px-5">
-                  <Question practice={practice} item={item} question={question} review />
+                  <Question
+                    practice={practice}
+                    item={item}
+                    question={question}
+                    review
+                    showSteps={isRequested(steps, session.id, item.ref)}
+                    onStepsShown={stepsShown}
+                  />
                 </div>
               </details>
             </li>
