@@ -86,7 +86,12 @@ export function chapterUrl(entry: CourseEntry, chapterId: string, options: UrlOp
 export function lessonUrl(
   entry: CourseEntry,
   topicId: string,
-  { view = "full", section = null, ...options }: UrlOptions & { view?: LessonView; section?: string | null } = {},
+  {
+    view = "full",
+    section = null,
+    page,
+    ...options
+  }: UrlOptions & { view?: LessonView; section?: string | null; /** One of the lesson's pages. See lessons/pages. */ page?: string } = {},
 ): string | null {
   const route = routeFor(entry, topicId);
   if (!route) return null;
@@ -96,7 +101,7 @@ export function lessonUrl(
   }
   const { board, subject, code } = entry.edition;
   return withQuery(
-    topicPath(board, route.level, subject, code, route.chapterSlug, route.slug),
+    topicPath(board, route.level, subject, code, route.chapterSlug, route.slug) + (page ? `/${page}` : ""),
     [syllabusParam(entry, options), ["view", view === "quick" ? "quick" : null]],
     section,
   );
@@ -109,6 +114,8 @@ export type ParsedLessonUrl = {
   code: string;
   chapterSlug: string;
   slug: string;
+  /** One page of the lesson, or null for the lesson itself. */
+  page: string | null;
   /** Null when absent. Invalid values are reported, never coerced. */
   syllabus: Years | null;
   view: LessonView;
@@ -128,9 +135,9 @@ export function parseLessonUrl(href: string): ParsedLessonUrl | { error: "syllab
   }
   if (url.origin !== "https://internal.invalid") return null;
   const parts = url.pathname.split("/").filter(Boolean);
-  if (parts.length !== 7 || parts[0] !== "learn") return null;
+  if (parts.length < 7 || parts.length > 8 || parts[0] !== "learn") return null;
   if (parts.some((part) => !/^[a-z0-9-]+$/.test(part))) return null;
-  const [, board, level, subject, code, chapterSlug, slug] = parts;
+  const [, board, level, subject, code, chapterSlug, slug, page = null] = parts;
   const rawSyllabus = url.searchParams.get("syllabus");
   if (rawSyllabus !== null && !isYears(rawSyllabus)) return { error: "syllabus" };
   const fragment = url.hash.slice(1);
@@ -141,6 +148,7 @@ export function parseLessonUrl(href: string): ParsedLessonUrl | { error: "syllab
     code,
     chapterSlug,
     slug,
+    page,
     syllabus: rawSyllabus,
     view: url.searchParams.get("view") === "quick" ? "quick" : "full",
     section: isSectionId(fragment) ? fragment : null,

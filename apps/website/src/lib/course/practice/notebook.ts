@@ -9,6 +9,7 @@ import PracticeAttempt from "@/models/practiceAttempt";
 import PracticeFollowUp from "@/models/practiceFollowUp";
 import mongoose from "mongoose";
 import type { LiveCourse } from "../content/build";
+import { explanationUrl } from "../lessons/pages";
 import { allSummaries, find, isWithdrawn, skillInfo } from "./bank";
 import { followUp, isEvidence } from "./follow-up";
 import { grade } from "./grade";
@@ -84,7 +85,6 @@ function describe(entry: LiveCourse, a: StoredAttempt, explicitEdition: boolean)
   if (!result.valid) return [];
   const { choice, text = "", unit } = a.answer;
   const typedUnit = isUnitId(unit) ? ` ${UNITS[unit].label}` : "";
-  const lesson = lessonUrl(entry, question.topicId, { explicitEdition })!;
   return [
     {
       question: a.question,
@@ -100,7 +100,7 @@ function describe(entry: LiveCourse, a: StoredAttempt, explicitEdition: boolean)
       kind: a.kind,
       day: a.day,
       reply: toHtml(result.reply),
-      explain: { title: question.explain.title, href: `${lesson}#${question.explain.block}` },
+      explain: { title: question.explain.title, href: explanationUrl(entry, question.topicId, question.explain.block, explicitEdition) },
     },
   ];
 }

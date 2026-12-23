@@ -4,7 +4,7 @@ import { browserChecks, isProfileCode, profileCode, olderAnswers, removeStudyDat
 const clean = (): BrowserFacts => ({
   storage: true,
   signedIn: false,
-  guest: { answers: 0, sets: 0, read: 0, saved: 0 },
+  guest: { answers: 0, sets: 0, read: 0, pages: 0, saved: 0 },
   entries: 0,
   waiting: 0,
   clockDays: 0,
@@ -89,10 +89,10 @@ describe("a participant's browser", () => {
 
   it("says what an earlier session left behind", () => {
     const { find } = run((f) => {
-      f.guest = { answers: 5, sets: 1, read: 1, saved: 0 };
+      f.guest = { answers: 5, sets: 1, read: 1, pages: 2, saved: 0 };
       f.entries = 4;
     });
-    expect(find("earlier-work")).toMatchObject({ status: "warn", detail: expect.stringContaining("5 answers, 1 practice set, 1 lesson marked read") });
+    expect(find("earlier-work")).toMatchObject({ status: "warn", detail: expect.stringContaining("5 answers, 1 practice set, 1 lesson done, 2 pages ticked off") });
   });
 
   it("counts stored entries even when none is an answer, such as an account's copy", () => {

@@ -1,16 +1,18 @@
 import LessonFigure from "@/components/course/figures/LessonFigure";
+import { sectionPages } from "@/lib/course/lessons/pages";
 import { goalGroups, type LessonBlock, type MotionGraph as Graph, type QuickSection, type Step } from "@/lib/course/lessons/types";
 import { describeMotion } from "@/lib/course/motion-graph";
-import { ArrowDown, ChevronDown, Lightbulb, PencilLine, TriangleAlert } from "lucide-react";
+import { ChevronDown, Lightbulb, PencilLine, TriangleAlert } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import LessonMarkdown, { type Glossary } from "./LessonMarkdown";
 import MotionGraph from "./MotionGraph";
 import VelocityTimeChart from "./VelocityTimeChart";
 
 const text = "max-w-[42rem]";
+type Heading = "h2" | "h3" | "h4";
 // A linked block lands clear of the bars above it. They are measured, because the line under them comes and goes.
 // Until they are measured, the guess is the phone's taller stack below the widest layout, and the bar alone above it.
-const under = "!scroll-mt-[calc(var(--lesson-top,156px)+12px)] lg:!scroll-mt-[calc(var(--lesson-top,125px)+12px)]";
+const under = "!scroll-mt-[calc(var(--lesson-top,156px)+12px)] lg:!scroll-mt-[calc(var(--lesson-top,73px)+12px)]";
 // Maths is written to fit 320px. With larger text it scrolls by itself, not the page.
 const wideMaths = "[&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1 [&_.katex-display]:relative";
 
@@ -51,7 +53,7 @@ function Steps({ steps, glossary }: { steps: readonly Step[]; glossary: Glossary
  * A task done on paper before the steps are shown. There is nothing to type
  * and nothing is sent: it is never marked and never counts for anything.
  */
-function WriteFirstBlock({ block, glossary, H }: { block: Extract<LessonBlock, { kind: "steps" }>; glossary: Glossary; H: "h3" | "h4" }) {
+function WriteFirstBlock({ block, glossary, H }: { block: Extract<LessonBlock, { kind: "steps" }>; glossary: Glossary; H: Heading }) {
   const { write } = block;
   if (!write) return null;
   return (
@@ -100,18 +102,17 @@ function Block({
   block,
   id,
   glossary,
-  deep = false,
+  H,
   next,
 }: {
   block: LessonBlock;
   id: string;
   glossary: Glossary;
-  /** Inside a part of the section, which has the heading above this one. */
-  deep?: boolean;
+  /** One level below whatever the block is under. */
+  H: Heading;
   /** What an activity sends a student on to. */
   next?: ReactNode;
 }) {
-  const H = deep ? "h4" : "h3";
   switch (block.kind) {
     case "text":
       return (
@@ -221,89 +222,69 @@ function Block({
   }
 }
 
-type Place = { id: string; title: string };
-
-/**
- * Where a part ends: what it covered, the next part, and that stopping is
- * fine. It never says the student has learnt it. Scrolling here shows nothing.
- */
-function GoalEnd({ done, next, nextIs, glossary }: { done?: string; next?: Place; nextIs: "part" | "section"; glossary: Glossary }) {
-  if (!done && !next) return null;
-  return (
-    <div className={`${text} border-t border-slate-200 pt-4 text-base`}>
-      {done && <LessonMarkdown glossary={glossary}>{`**This part covered.** ${done}`}</LessonMarkdown>}
-      <p className="mt-1 flex flex-wrap items-center gap-x-5 text-slate-600">
-        {next && (
-          <a href={`#${next.id}`} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-sky-700 hover:underline">
-            <span>
-              {nextIs === "part" ? "Next part" : "Next section"}: {next.title}
-            </span>
-            <ArrowDown aria-hidden size={16} className="shrink-0" />
-          </a>
-        )}
-        <span className="py-2">{next ? "Or stop here. Sections brings you back to this part." : "A good place to stop."}</span>
-      </p>
-    </div>
-  );
-}
-
-// The same shape as a section’s heading ID, so the list of sections can move the keyboard to either.
-const partHeading = (goal: string) => `${goal}-heading`;
-
-export function FullSection({
-  id,
-  blocks,
-  glossary,
-  after = {},
-  next = {},
-  nextSection,
-}: {
-  id: string;
-  blocks: readonly LessonBlock[];
-  glossary: Glossary;
+type Placed = { block: LessonBlock; index: number };
+type Extras = {
   /** What follows a block, by block ID. */
   after?: Record<string, ReactNode>;
   /** What an activity sends a student on to, by the activity's block ID. */
   next?: Record<string, ReactNode>;
-  /** The section after this one, for the end of its last part. */
-  nextSection?: Place;
-}) {
-  const groups = goalGroups(blocks);
-  const draw = ({ block, index }: { block: LessonBlock; index: number }, deep: boolean) => (
+};
+
+function Blocks({ section, blocks, glossary, H, after = {}, next = {} }: { section: string; blocks: readonly Placed[]; glossary: Glossary; H: Heading } & Extras) {
+  return blocks.map(({ block, index }) => (
     <Fragment key={index}>
       <div id={block.id} className={block.id && under}>
-        <Block block={block} id={`${id}-${index}`} glossary={glossary} deep={deep} next={block.id ? next[block.id] : undefined} />
+        <Block block={block} id={`${section}-${index}`} glossary={glossary} H={H} next={block.id ? next[block.id] : undefined} />
       </div>
       {block.id && after[block.id]}
     </Fragment>
+  ));
+}
+
+/** What a page covered. It never says the student has learnt it. */
+function InShort({ done, glossary }: { done: string; glossary: Glossary }) {
+  return (
+    <div className={`${text} border-t border-slate-200 pt-6 text-base`}>
+      <LessonMarkdown glossary={glossary}>{`**In short.** ${done}`}</LessonMarkdown>
+    </div>
   );
-  // Written before sections had parts: exactly the reader it always was.
-  if (!groups.some((group) => group.goal)) {
-    return <div className={`space-y-8 ${wideMaths}`}>{groups.flatMap((group) => group.blocks.map((b) => draw(b, false)))}</div>;
+}
+
+/** One page of a lesson, under the page's own title. */
+export function PageBody({ section, page, glossary, ...extras }: { section: string; page: { done?: string; blocks: readonly Placed[] }; glossary: Glossary } & Extras) {
+  return (
+    <div className={`space-y-12 ${wideMaths}`}>
+      <Blocks section={section} blocks={page.blocks} glossary={glossary} H="h2" {...extras} />
+      {page.done && <InShort done={page.done} glossary={glossary} />}
+    </div>
+  );
+}
+
+/** A whole section in one piece, for staff who are reviewing it. Students get its pages one at a time. */
+export function FullSection({ id, blocks, glossary }: { id: string; blocks: readonly LessonBlock[]; glossary: Glossary }) {
+  // Written before sections had parts: one page, with no heading but the section's.
+  if (!goalGroups(blocks).some((group) => group.goal)) {
+    const [{ blocks: own }] = sectionPages({ id, blocks }, "");
+    return (
+      <div className={`space-y-8 ${wideMaths}`}>
+        <Blocks section={id} blocks={own} glossary={glossary} H="h3" />
+      </div>
+    );
   }
   return (
     <div className={`space-y-14 ${wideMaths}`}>
-      {groups.map(({ goal, blocks: own }, n) => {
-        if (!goal) return <div key="before" className="space-y-8">{own.map((b) => draw(b, false))}</div>;
-        const following = groups[n + 1]?.goal;
-        return (
-          <div key={goal.id} id={goal.id} role="group" aria-labelledby={partHeading(goal.id)} className={`${under} space-y-8`}>
-            <div className={text}>
-              <h3 id={partHeading(goal.id)} tabIndex={-1} className="text-xl font-semibold tracking-tight text-slate-900 focus:!outline-none">
-                {goal.title}
-              </h3>
-              {goal.scope && <p className="mt-1 text-sm text-slate-600">{goal.scope}</p>}
-            </div>
-            {own.map((b) => draw(b, true))}
-            <GoalEnd
-              done={goal.done}
-              next={following ? { id: following.id, title: following.title } : nextSection}
-              nextIs={following ? "part" : "section"}
-              glossary={glossary}
-            />
+      {sectionPages({ id, blocks }, "").map((page) => (
+        <div key={page.id} id={page.id} role="group" aria-labelledby={`${page.id}-heading`} className={`${under} space-y-8`}>
+          <div className={text}>
+            <h3 id={`${page.id}-heading`} className="text-xl font-semibold tracking-tight text-slate-900">
+              {page.title}
+            </h3>
+            {page.scope && <p className="mt-1 text-sm text-slate-600">{page.scope}</p>}
           </div>
-        );
-      })}
+          <Blocks section={id} blocks={page.blocks} glossary={glossary} H="h4" />
+          {page.done && <InShort done={page.done} glossary={glossary} />}
+        </div>
+      ))}
     </div>
   );
 }

@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   forgetReading,
   latestReading,
+  lessonPathOf,
   loadPathway,
   loadReadings,
+  pageOf,
   parseReadings,
   READING_KEY,
+  resumeHref,
   readingLabel,
   saveReading,
   savePathway,
@@ -25,7 +28,7 @@ describe("parseReadings", () => {
   const parse = (value: unknown) => parseReadings(JSON.stringify(value));
 
   it("keeps a lesson path with its edition and section", () => {
-    const kept = [LESSON, `${LESSON}?view=quick#motion-graphs`, `${LESSON}?syllabus=2025-2027&view=quick`, `${LESSON}?syllabus=2025-2027`, `${LESSON}#motion-graphs`, `${LESSON}?syllabus=2025-2027#motion-graphs`];
+    const kept = [LESSON, `${LESSON}?view=quick#motion-graphs`, `${LESSON}?syllabus=2025-2027&view=quick`, `${LESSON}?syllabus=2025-2027`, `${LESSON}#motion-graphs`, `${LESSON}?syllabus=2025-2027#motion-graphs`, `${LESSON}/area-and-direction`, `${LESSON}/area-and-direction?syllabus=2025-2027#area-with-signs`];
     for (const path of kept) expect(parse({ a: reading({ path }) }), path).toEqual({ a: reading({ path }) });
   });
 
@@ -36,7 +39,7 @@ describe("parseReadings", () => {
       "/admin",
       "/learn/cambridge/as-level/physics/9702", // a course, not a lesson
       "/learn/cambridge/as-level/physics/9702/kinematics", // a chapter
-      `${LESSON}/extra`,
+      `${LESSON}/a-page/extra`,
       `${LESSON}?x=<script>`,
       `${LESSON}#Bad Anchor`,
       "javascript:alert(1)",
@@ -136,5 +139,22 @@ describe("local storage", () => {
     vi.unstubAllGlobals();
     expect(loadReadings(null)).toEqual({});
     expect(() => saveReading(null, "a", reading())).not.toThrow();
+  });
+});
+
+describe("the page of a lesson", () => {
+  it("is read from the address, apart from the lesson it belongs to", () => {
+    const at = `${LESSON}/area-and-direction?syllabus=2025-2027#area-with-signs`;
+    expect(pageOf(at)).toBe("area-and-direction");
+    expect(lessonPathOf(at)).toBe(LESSON);
+    expect(pageOf(`${LESSON}?view=quick`)).toBeNull();
+    expect(lessonPathOf(LESSON)).toBe(LESSON);
+  });
+
+  it("is where a student carries on, with the exam years of the link they followed", () => {
+    expect(resumeHref(LESSON, `${LESSON}/area-and-direction`)).toBe(`${LESSON}/area-and-direction`);
+    expect(resumeHref(`${LESSON}?syllabus=2025-2027`, `${LESSON}/area-and-direction#area-with-signs`)).toBe(`${LESSON}/area-and-direction?syllabus=2025-2027#area-with-signs`);
+    expect(resumeHref(LESSON, `${LESSON}?view=quick#motion-graphs`)).toBe(`${LESSON}?view=quick#motion-graphs`);
+    expect(resumeHref(LESSON, LESSON)).toBe(LESSON);
   });
 });

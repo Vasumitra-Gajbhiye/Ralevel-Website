@@ -1,4 +1,4 @@
-// Lesson sections a student saved. The device keeps a working copy, one for
+// Lesson pages and sections a student saved. The device keeps a working copy, one for
 // guests and one for each account. A section is found by its ID, so renaming a
 // heading never loses a bookmark.
 
@@ -10,6 +10,7 @@ export type SavedSection = {
   /** Course key with exam years, e.g. "cambridge/physics/9702/2025-2027". */
   course: string;
   topicId: string;
+  /** A section's ID, or a page's. No lesson uses one for both. */
   section: string;
   /** Lesson revision when saved. */
   revision: number;
@@ -27,7 +28,7 @@ export type SavedLesson = {
   title: string;
   subject: string;
   href: string;
-  /** Section ID to its current title and address. */
+  /** Section or page ID to its current title and address. */
   sections: Record<string, { title: string; href: string }>;
 };
 

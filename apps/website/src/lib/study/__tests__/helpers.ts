@@ -47,5 +47,6 @@ export const saved = (over: Partial<SavedSection> = {}): SavedSection => ({
 });
 
 export const readOp = (topicId: string, read: boolean, at: number, course = COURSE_ID): SyncOp => ({ type: "read", course, topicId, read, at });
+export const pageOp = (page: string, done: boolean, at: number, course = COURSE_ID): SyncOp => ({ type: "page", course, topicId: "2.1", page, done, at });
 export const placeOp = (reading: Reading | null, at: number, course = COURSE_ID): SyncOp => ({ type: "place", course, reading, at });
 export const saveOp = (item: SavedSection, on: boolean, at: number): SyncOp => ({ type: "save", item, saved: on, at });

@@ -14,6 +14,7 @@ import Topic from "@/models/Topic";
 import { COURSE_REVALIDATE, LEGACY_TAG } from "./cache";
 import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
 import { liveCourse, type LiveCourse } from "./content/live";
+import { lessonPages } from "./lessons/pages";
 import { pilotEntry } from "./pilot";
 import { summaries } from "./practice/bank";
 import { setupHref } from "./practice/urls";
@@ -190,12 +191,14 @@ export async function getSavedLessons(): Promise<SavedLesson[]> {
   }
   const lessons = await Promise.all(
     [...entries.values()].map(async (entry) => {
-      const anchored = await anchoredSections(entry);
+      const [anchored, live] = await Promise.all([anchoredSections(entry), liveCourse(entry)]);
       const found = await Promise.all(
         Object.entries(anchored).map(async ([topicId, sections]): Promise<SavedLesson[]> => {
           const href = lessonUrl(entry, topicId);
           const title = (await getLesson(entry.edition.key, topicId))?.lesson.title;
           if (!href || !title || !sections.length) return [];
+          const revision = live.lessons.find((l) => l.topicId === topicId);
+          const pages = revision ? lessonPages(revision, sections) : [];
           return [
             {
               course: entry.edition.key,
@@ -203,12 +206,15 @@ export async function getSavedLessons(): Promise<SavedLesson[]> {
               title: `${topicId} ${title}`,
               subject: entry.edition.subject,
               href,
-              sections: Object.fromEntries(
-                sections.flatMap(({ id, title }) => {
-                  const sectionHref = lessonUrl(entry, topicId, { section: id });
-                  return sectionHref ? [[id, { title, href: sectionHref }]] : [];
-                }),
-              ),
+              sections: {
+                ...Object.fromEntries(pages.map(({ id, title }) => [id, { title, href: lessonUrl(entry, topicId, { page: id })! }])),
+                ...Object.fromEntries(
+                  sections.flatMap(({ id, title }) => {
+                    const sectionHref = lessonUrl(entry, topicId, { section: id });
+                    return sectionHref ? [[id, { title, href: sectionHref }]] : [];
+                  }),
+                ),
+              },
             },
           ];
         }),

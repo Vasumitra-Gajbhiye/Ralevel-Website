@@ -15,6 +15,7 @@ import CourseOutline, { KIND } from "../CourseOutline";
 import LessonFooter from "../LessonFooter";
 import StartCard from "../StartCard";
 import LessonBar from "../lesson/LessonBar";
+import LessonLinks from "../lesson/LessonLinks";
 
 const LESSON = "/learn/cambridge/as-level/physics/9702/kinematics/equations-of-motion";
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -76,41 +77,45 @@ describe("the syllabus list", () => {
 
 describe("the reader's toolbar", () => {
   const rail = {
-    course: "cambridge/physics/9702/2025-2027",
+    courseId: "cambridge/physics/9702",
+    savedIn: "cambridge/physics/9702/2025-2027",
     topicId: "2.1",
     chapter: "2 Kinematics",
     courseTitle: "Physics 9702",
     courseHref: "/learn/cambridge/as-level/physics/9702",
     lessons: [{ id: "2.1", title: "Equations of motion", href: LESSON }],
-    sections: [{ id: "equations", title: "Equations for uniform acceleration" }],
+    sections: [{ id: "equations", title: "Equations for uniform acceleration", pages: [{ id: "which-equation", title: "Choosing an equation", href: `${LESSON}/which-equation` }] }],
   };
-  const html = renderToStaticMarkup(
-    createElement(LessonBar, { view: "full", hrefs: { full: LESSON, quick: `${LESSON}?view=quick` }, rail, practiceHref: "/practice" }),
-  );
+  const html = renderToStaticMarkup(createElement(LessonBar, { rail }));
 
-  it("names its four controls in full: Sections, Notes, Quick, Practice", () => {
+  it("is one control, for small screens only: the list of pages and how many are done", () => {
     const controls = [...html.matchAll(/<(button|a)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => text(m[2]).trim());
-    expect(controls[0]).toMatch(/^Sections/);
-    expect(controls.slice(1)).toEqual(["Notes", "Quick Quick revision", "Practice"]);
+    expect(controls).toHaveLength(1);
+    expect(controls[0]).toMatch(/^Pages/);
+    expect(html).toContain("lg:hidden");
   });
 
-  it("never cuts the Sections button short, and never puts a section's title inside it", () => {
+  it("never cuts the Pages button short, and gives it a target at least 44px high", () => {
     const button = /<button\b[^>]*>[\s\S]*?<\/button>/.exec(html)![0];
     expect(button).not.toContain("truncate");
     expect(button).toContain("shrink-0");
+    expect(button).toContain("min-h-11");
     expect(text(button)).not.toContain("Equations for uniform acceleration");
   });
+});
 
-  it("gives every control a target at least 44px each way", () => {
-    expect(/<button\b[^>]*class="([^"]*)"/.exec(html)![1]).toContain("min-h-11");
-    for (const [, classes] of html.matchAll(/<a\b[^>]*class="([^"]*)"/g)) {
-      expect(classes).toContain("min-h-[52px]");
-      expect(classes).toContain("min-w-11");
-    }
+describe("the other pages for a topic", () => {
+  const draw = (practice?: string) => renderToStaticMarkup(createElement(LessonLinks, { links: [{ label: "Quick revision", href: `${LESSON}?view=quick` }, { label: "Practice", href: practice }] }));
+
+  it("are links to their own pages, each with the arrow that says so", () => {
+    const html = draw("/practice");
+    expect(hrefs(html)).toEqual([`${LESSON}?view=quick`, "/practice"]);
+    expect(html.match(/<svg/g)).toHaveLength(2);
+    for (const [, classes] of html.matchAll(/<a\b[^>]*class="([^"]*)"/g)) expect(classes).toContain("min-h-11");
   });
 
-  it("wraps instead of squeezing when the row is too narrow", () => {
-    expect(html).toContain("flex-wrap");
+  it("leaves practice out when the lesson has no questions", () => {
+    expect(text(draw())).not.toContain("Practice");
   });
 });
 
@@ -173,8 +178,8 @@ describe("flashcards from a lesson", () => {
   it("is only on older notes: a lesson written for the course doesn't ask for it", () => {
     const html = renderToStaticMarkup(createElement(LessonFooter, props));
     expect(hrefs(html)).toContain("/flashcards/physics");
-    const page = readFileSync(join(process.cwd(), "src/app/(others)/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/[topic]/page.tsx"), "utf8");
-    expect(page).toContain("flashcards={!revision && (await hasFlashcards(subject))}");
+    const page = readFileSync(join(process.cwd(), "src/components/course/lesson/LessonPageView.tsx"), "utf8");
+    expect(page).not.toMatch(/LessonFooter|flashcards/);
   });
 
   it("offers no flashcards at all when the subject has no deck", () => {

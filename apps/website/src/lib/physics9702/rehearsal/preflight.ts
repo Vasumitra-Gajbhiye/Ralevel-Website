@@ -281,6 +281,8 @@ export async function siteChecks(url: string, facts: Facts, expectOff: boolean):
   const course = await get(url + COURSE_PATH);
   need("site-course", "The course page lists 2.1", course.status === 200 && course.text.includes(`href="${LESSON_PATH}`), "It links to the lesson.", `Status ${course.status}, and no link to the lesson. If the fixture was seeded after the site started, the site is showing what it remembered: restart it with pnpm pilot:dev.`);
   need("site-lesson", "The lesson opens as the reviewed reader", lesson.status === 200 && reader && !placeholder, "With its sections, and none of the older placeholder text.", `Status ${lesson.status}. ${placeholder ? "The older placeholder is showing instead." : "The Motion graphs section is missing."}`);
+  const page = await get(`${url}${LESSON_PATH}/area-and-direction`);
+  need("site-page", "One page of the lesson opens", page.status === 200 && /id="area-with-signs"/.test(page.text), "With its own notes.", `Status ${page.status}. ${page.status === 200 ? "The page's notes are missing." : "Its address doesn't open."}`);
   const quick = await get(`${url}${LESSON_PATH}?view=quick`);
   need("site-quick", "Quick revision opens", quick.status === 200 && /id="motion-graphs"/.test(quick.text), "With the same sections.", `Status ${quick.status}.`);
   const home = await get(`${url}/`);

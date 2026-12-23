@@ -258,7 +258,7 @@ describe.skipIf(!enabled)("study sync (test database)", () => {
       const full = await sync([], { pull: true });
       expect(full.status).toBe(200);
       expect(full.headers.get("cache-control")).toBe("no-store");
-      expect(full.body).toEqual({ snapshot: { sets: [], checks: {}, seen: {}, marks: {}, readings: {}, saved: [] } });
+      expect(full.body).toEqual({ snapshot: { sets: [], checks: {}, seen: {}, marks: {}, pages: {}, readings: {}, saved: [] } });
       const quiet = await sync([read_("2.1", true, NOW - HOUR)], { pull: false });
       expect(quiet.body).toEqual({ ok: true });
       expect((await snapshot()).marks).toEqual({ [COURSE_ID]: { "2.1": NOW - HOUR } });
@@ -284,6 +284,16 @@ describe.skipIf(!enabled)("study sync (test database)", () => {
       expect(snap.saved).toEqual([{ course: COURSE, topicId: "2.1", section: "motion-graphs", revision: 1, title: "Motion graphs", lesson: "2.1 Equations of motion", at: NOW - HOUR }]);
       // Reading never counts as study.
       expect(await counts()).toMatchObject({ attempts: 0, activity: 0 });
+    });
+
+    it("keeps each page's tick on the lesson's one row, latest wins, and only pages the lesson has", async () => {
+      const page = (id: string, done: boolean, at: number): SyncOp => ({ type: "page", course: COURSE_ID, topicId: "2.1", page: id, done, at });
+      await sync([page("area-and-direction", true, NOW - 3 * HOUR), page("curves-and-tangents", true, NOW - 3 * HOUR), page("not-a-page", true, NOW - 3 * HOUR)]);
+      expect((await snapshot()).pages).toEqual({ [COURSE_ID]: { "2.1": { "area-and-direction": NOW - 3 * HOUR, "curves-and-tangents": NOW - 3 * HOUR } } });
+      await sync([page("curves-and-tangents", false, NOW - HOUR)]);
+      await sync([page("curves-and-tangents", true, NOW - 2 * HOUR)]);
+      expect((await snapshot()).pages).toEqual({ [COURSE_ID]: { "2.1": { "area-and-direction": NOW - 3 * HOUR } } });
+      expect(await lessons()).toHaveLength(1);
     });
 
     it("takes one row for a lesson, whichever of the three parts arrives first", async () => {
@@ -406,7 +416,7 @@ describe.skipIf(!enabled)("study sync (test database)", () => {
       ]);
       expect((await sync()).status).toBe(200);
       expect(await counts()).toEqual(EMPTY);
-      expect(await snapshot()).toEqual({ sets: [], checks: {}, seen: {}, marks: {}, readings: {}, saved: [] });
+      expect(await snapshot()).toEqual({ sets: [], checks: {}, seen: {}, marks: {}, pages: {}, readings: {}, saved: [] });
     });
 
     it("ignores a place whose address is not the lesson it names", async () => {
@@ -550,7 +560,7 @@ describe.skipIf(!enabled)("study sync (test database)", () => {
     it("are never visible to another account's snapshot", async () => {
       await sync([...guest(), read_("2.1", true, NOW - HOUR), place(NOW - HOUR), save(NOW - HOUR), setOp()]);
       const other = newSignedIn();
-      expect(await snapshot(other)).toEqual({ sets: [], checks: {}, seen: {}, marks: {}, readings: {}, saved: [] });
+      expect(await snapshot(other)).toEqual({ sets: [], checks: {}, seen: {}, marks: {}, pages: {}, readings: {}, saved: [] });
       expect(await counts(other)).toEqual(EMPTY);
     });
 

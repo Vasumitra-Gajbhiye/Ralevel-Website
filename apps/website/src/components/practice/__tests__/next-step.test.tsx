@@ -488,8 +488,8 @@ describe("what the dashboard says a student has read", () => {
 
   // The pilot has one lesson written for it. Until 7.5.5 the count was out of every published topic.
   it("counts the lessons it was given, in words that fit one", () => {
-    expect(said(1, 1)).toBe("1 of 1 lesson marked read");
-    expect(said(2, 5)).toBe("2 of 5 lessons marked read");
+    expect(said(1, 1)).toBe("1 of 1 lesson done");
+    expect(said(2, 5)).toBe("2 of 5 lessons done");
     expect(said(0, 1)).toBe("");
   });
 });

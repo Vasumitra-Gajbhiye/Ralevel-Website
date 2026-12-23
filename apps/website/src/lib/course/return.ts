@@ -2,7 +2,7 @@
 // link, so it is checked before it is ever shown as one.
 
 const OPTION = "(view=quick|syllabus=\\d{4}-\\d{4})";
-const PLACE = new RegExp(`^/learn(/[a-z0-9-]+){4,6}(\\?${OPTION}(&${OPTION})?)?(#[a-z0-9-]+)?$`);
+const PLACE = new RegExp(`^/learn(/[a-z0-9-]+){4,7}(\\?${OPTION}(&${OPTION})?)?(#[a-z0-9-]+)?$`);
 
 /** A course, chapter or lesson address on this site. Anything else gives null. */
 export function returnPath(value: string | null | undefined): string | null {

@@ -93,9 +93,9 @@ describe.skipIf(!enabled)("AI drafting jobs (test database)", () => {
     await rehearse();
     expect((await job(_id)).tasks[0].state).toBe("done");
     const item = (await store.getItem({ course: KEY, kind: "section", topicId: "2.1", ref: "quantities" }))!;
-    // The code has two revisions of this section. The newest was approved, and the draft comes after it.
-    expect(item.review).toEqual({ revision: 3, status: "waiting" });
-    expect(item.approvals.map((a) => a.revision)).toEqual([2]);
+    // The code has three revisions of this section. The newest was approved, and the draft comes after it.
+    expect(item.review).toEqual({ revision: 4, status: "waiting" });
+    expect(item.approvals.map((a) => a.revision)).toEqual([3]);
   });
 
   it("never lets a run check its own draft, or shows the checker an answer", async () => {

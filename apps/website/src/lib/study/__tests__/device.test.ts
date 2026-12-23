@@ -18,7 +18,7 @@ import { SAVED_EVENT, loadSaved } from "@/lib/course/saved";
 import { SYNCED_EVENT, applySnapshot, mergeSet, overlay } from "../device";
 import { enqueue } from "../outbox";
 import { MAX_SETS, type Snapshot } from "../sync-types";
-import { COURSE_ID, COURSE_KEY, fakeBrowser, placeOp, readOp, reading, saveOp, saved } from "./helpers";
+import { COURSE_ID, COURSE_KEY, fakeBrowser, pageOp, placeOp, readOp, reading, saveOp, saved } from "./helpers";
 
 const item = (id: string) => ({ ref: { id, revision: 1 }, section: "quantities", skill: `skill-${id}`, seen: "new" as const });
 const make = (ids = ["a", "b", "c"], id = "set1", at = 1000, extra: Partial<PracticeSession> = {}): PracticeSession => ({
@@ -29,7 +29,7 @@ const mark = (s: PracticeSession, id: string, correct: boolean, submission = `su
   recordAttempt(s, id, { answer: { choice: correct ? "b" : "a" }, submission, feedback: { correct } }, at);
 const get = (s: PracticeSession, id: string) => s.items.find((i) => i.ref.id === id)!;
 
-const snapshot = (over: Partial<Snapshot> = {}): Snapshot => ({ sets: [], checks: {}, seen: {}, marks: {}, readings: {}, saved: [], ...over });
+const snapshot = (over: Partial<Snapshot> = {}): Snapshot => ({ sets: [], checks: {}, seen: {}, marks: {}, pages: {}, readings: {}, saved: [], ...over });
 
 describe("mergeSet", () => {
   it("is whichever one exists when the other doesn't", () => {
@@ -132,6 +132,14 @@ describe("overlay", () => {
   it("lets the last unsent change about a lesson decide", () => {
     expect(overlay(snapshot({ marks }), [readOp("2.1", false, 30), readOp("2.1", true, 40)]).marks[COURSE_ID]["2.1"]).toBe(40);
     expect(overlay(snapshot({ marks }), [readOp("2.1", true, 30), readOp("2.1", false, 40)]).marks[COURSE_ID]).toEqual({ "2.2": 20 });
+  });
+
+  it("ticks and unticks one page, leaving the account's others and its own copy alone", () => {
+    const base = snapshot({ pages: { [COURSE_ID]: { "2.1": { one: 10, two: 20 } } } });
+    expect(overlay(base, [pageOp("three", true, 30)]).pages[COURSE_ID]["2.1"]).toEqual({ one: 10, two: 20, three: 30 });
+    expect(overlay(base, [pageOp("one", false, 30)]).pages[COURSE_ID]["2.1"]).toEqual({ two: 20 });
+    expect(overlay(snapshot(), [pageOp("one", true, 30)]).pages).toEqual({ [COURSE_ID]: { "2.1": { one: 30 } } });
+    expect(base.pages[COURSE_ID]["2.1"]).toEqual({ one: 10, two: 20 });
   });
 
   it("lets an unsent place replace the account's, or clear it", () => {

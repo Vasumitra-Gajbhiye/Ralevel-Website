@@ -2,7 +2,7 @@
 // Client-safe. Pure merging first, storage at the end.
 
 import { loadSessions, loadChecks, loadSeenTimes, PRACTICE_EVENT, storeAll, type PracticeSession } from "@/lib/course/practice/session";
-import { READ_EVENT, READ_KEY } from "@/lib/course/read-marks";
+import { PAGES_KEY, READ_EVENT, READ_KEY } from "@/lib/course/read-marks";
 import { READING_EVENT, READING_KEY } from "@/lib/course/reading";
 import { SAVED_EVENT, SAVED_KEY, sameSection } from "@/lib/course/saved";
 import { waiting } from "./outbox";
@@ -36,11 +36,14 @@ export function mergeSet(theirs: PracticeSession | undefined, mine: PracticeSess
 
 /** The account's copy with this device's unsent changes on top. */
 export function overlay(snapshot: Snapshot, ops: readonly SyncOp[]): Snapshot {
-  const next: Snapshot = { ...snapshot, marks: { ...snapshot.marks }, readings: { ...snapshot.readings }, saved: [...snapshot.saved] };
+  const next: Snapshot = { ...snapshot, marks: { ...snapshot.marks }, pages: { ...snapshot.pages }, readings: { ...snapshot.readings }, saved: [...snapshot.saved] };
   for (const op of ops) {
     if (op.type === "read") {
       const { [op.topicId]: _, ...topics } = next.marks[op.course] ?? {};
       next.marks[op.course] = op.read ? { ...topics, [op.topicId]: op.at } : topics;
+    } else if (op.type === "page") {
+      const { [op.page]: _, ...pages } = next.pages[op.course]?.[op.topicId] ?? {};
+      next.pages[op.course] = { ...next.pages[op.course], [op.topicId]: op.done ? { ...pages, [op.page]: op.at } : pages };
     } else if (op.type === "place") {
       if (op.reading) next.readings[op.course] = op.reading;
       else delete next.readings[op.course];
@@ -82,6 +85,7 @@ export function applySnapshot(owner: string, snapshot: Snapshot) {
 
   storeAll(owner, { sets, checks, seen });
   put(keyFor(READ_KEY, owner), next.marks);
+  put(keyFor(PAGES_KEY, owner), next.pages);
   put(keyFor(READING_KEY, owner), next.readings);
   put(keyFor(SAVED_KEY, owner), next.saved);
   for (const name of [READ_EVENT, READING_EVENT, SAVED_EVENT, PRACTICE_EVENT, SYNCED_EVENT]) window.dispatchEvent(new Event(name));

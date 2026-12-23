@@ -6,6 +6,8 @@ import "server-only";
 // order they arrive in.
 
 import { getPublishedTopics } from "@/lib/course/catalogue";
+import { liveCourse } from "@/lib/course/content/live";
+import { anchorPages } from "@/lib/course/lessons/pages";
 import { practiceCourse, practiceEntry } from "@/lib/course/practice/bank";
 import { recordAttempts, type StoredAttempt } from "@/lib/course/practice/record";
 import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
@@ -80,6 +82,7 @@ const op: z.ZodType<SyncOp> = z.discriminatedUnion("type", [
   z.object({ type: z.literal("attempt"), course, ...attemptFields }).strict(),
   z.object({ type: z.literal("set"), set }).strict(),
   z.object({ type: z.literal("read"), course, topicId, read: z.boolean(), at: time }).strict(),
+  z.object({ type: z.literal("page"), course, topicId, page: section, done: z.boolean(), at: time }).strict(),
   z.object({ type: z.literal("place"), course, reading: z.custom<Reading>(isReading).nullable(), at: time }).strict(),
   z.object({ type: z.literal("save"), item: z.custom<SavedSection>(isSaved), saved: z.boolean(), at: time }).strict(),
 ]);
@@ -112,10 +115,19 @@ async function knownTopic(key: string, topic: string) {
 async function topicAt(key: string, parsed: ParsedLessonUrl) {
   const entry = findEntry(key);
   if (entry) return topicForParsedUrl(entry, parsed) ?? undefined;
+  // Only a lesson written for its course has pages.
+  if (parsed.page) return undefined;
   return (await getPublishedTopics()).find(
     (t) =>
       courseId(t) === courseId(parsed) && t.level === parsed.level && t.chapterSlug === parsed.chapterSlug && t.slug === parsed.slug,
   )?.topicId;
+}
+
+/** Whether a lesson has this page now. */
+async function knownPage(key: string, topic: string, page: string) {
+  const entry = findEntry(key);
+  const lesson = entry && (await liveCourse(entry)).lessons.find((l) => l.topicId === topic);
+  return !!lesson && Object.values(anchorPages(lesson)).includes(page);
 }
 
 /** Stands for a course in place of a topic, to remember when its place was cleared. */
@@ -166,6 +178,11 @@ export async function applyOps(userId: string, ops: readonly SyncOp[], timeZone:
       const key = withYears(op.course);
       if (!(await knownTopic(key, op.topicId))) continue;
       await setIfNewer({ userId, course: key, topicId: op.topicId }, "readAt", stamp(op.at), { read: op.read });
+    } else if (op.type === "page") {
+      const key = withYears(op.course);
+      if (!(await knownPage(key, op.topicId, op.page))) continue;
+      const path = `pages.${op.page}`;
+      await setIfNewer({ userId, course: key, topicId: op.topicId }, `${path}.changedAt`, stamp(op.at), { [`${path}.done`]: op.done });
     } else if (op.type === "place") {
       const at = stamp(op.at);
       if (!op.reading) {
@@ -188,7 +205,8 @@ export async function applyOps(userId: string, ops: readonly SyncOp[], timeZone:
       const { item } = op;
       const at = stamp(op.at);
       const plan = findEntry(item.course)?.associations.lessons.find((l) => l.topicId === item.topicId);
-      if (!plan?.sections.some((s) => s.id === item.section)) continue;
+      if (!plan) continue;
+      if (!plan.sections.some((s) => s.id === item.section) && !(await knownPage(item.course, item.topicId, item.section))) continue;
       const { revision, title, lesson } = item;
       const path = `saved.${item.section}`;
       await setIfNewer({ userId, course: item.course, topicId: item.topicId }, `${path}.changedAt`, at, {
@@ -212,6 +230,7 @@ type LessonRow = {
   place?: { path: string; title: string; section?: string; at: number };
   read?: boolean;
   readAt?: number;
+  pages?: Record<string, { done: boolean; changedAt: number }>;
   saved?: Record<string, { saved: boolean; revision: number; title: string; lesson: string; at: number }>;
 };
 
@@ -239,11 +258,14 @@ export async function readSnapshot(userId: string): Promise<Snapshot> {
   const answers = await findAttempts({ userId, set: { $in: states.map((s) => s.id) } });
 
   const marks: Snapshot["marks"] = {};
+  const pages: Snapshot["pages"] = {};
   const readings: Snapshot["readings"] = {};
   const saved: SavedSection[] = [];
   for (const row of lessons) {
     const id = withoutYears(row.course);
     if (row.read && row.readAt) (marks[id] ??= {})[row.topicId] = row.readAt;
+    const ticked = Object.entries(row.pages ?? {}).filter(([, page]) => page.done);
+    if (ticked.length) (pages[id] ??= {})[row.topicId] = Object.fromEntries(ticked.map(([page, { changedAt }]) => [page, changedAt]));
     if (row.place && row.place.at > (readings[id]?.at ?? 0)) readings[id] = { ...row.place, topicId: row.topicId };
     for (const [section, s] of Object.entries(row.saved ?? {})) {
       const { saved: on, revision, title, lesson, at } = s;
@@ -264,6 +286,7 @@ export async function readSnapshot(userId: string): Promise<Snapshot> {
     ),
     seen: Object.fromEntries(seenRows.map((row) => [row._id, row.at.getTime()])),
     marks,
+    pages,
     readings,
     saved: saved.sort((a, b) => b.at - a.at),
   };

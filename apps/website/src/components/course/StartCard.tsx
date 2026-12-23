@@ -1,6 +1,6 @@
 "use client";
 
-import { readingLabel } from "@/lib/course/reading";
+import { readingLabel, resumeHref } from "@/lib/course/reading";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useReading } from "./useReading";
@@ -23,10 +23,8 @@ export default function StartCard({
   const reading = useReading(courseId);
   const first = lessons[0];
   const last = reading && lessons.find((lesson) => lesson.id === reading.topicId);
-  // The page's own link keeps its exam years. The reading adds the view and section.
-  const quick = reading && /[?&]view=quick\b/.test(reading.path) ? (last?.href.includes("?") ? "&" : "?") + "view=quick" : "";
   const resume = last && {
-    href: last.href + quick + (/#.*$/.exec(reading.path)?.[0] ?? ""),
+    href: resumeHref(last.href, reading.path),
     label: readingLabel(reading),
   };
   if (!first) return null;

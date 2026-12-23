@@ -86,6 +86,14 @@ export const LEGACY_ROUTES: readonly LegacyRoute[] = [
     decision: "keep",
     phase: 3,
   },
+  {
+    pattern: "/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/[topic]/[page]",
+    file: `${LEARN}/[chapter]/[topic]/[page]/page.tsx`,
+    data: "One page of a lesson written for its course; 404 for older notes, which are a single page",
+    issues: [],
+    decision: "keep",
+    phase: 7,
+  },
   ...(
     [
       ["mcq-practice", "Published Topic, honest 'not published yet' state; opens /practice when the topic has questions"],

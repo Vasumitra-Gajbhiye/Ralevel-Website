@@ -8,11 +8,12 @@ import { useStudy } from "./StudyAccount";
 const names = new Intl.ListFormat("en-GB", { type: "conjunction" });
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-const describe = ({ answers, read, saved }: GuestWork) =>
+const describe = ({ answers, read, pages, saved }: GuestWork) =>
   names.format(
     [
       answers && plural(answers, "practice answer"),
-      read && `${plural(read, "lesson")} marked read`,
+      read && `${plural(read, "lesson")} done`,
+      pages && `${plural(pages, "page")} ticked off`,
       saved && plural(saved, "saved section"),
     ].filter((part): part is string => !!part),
   );
