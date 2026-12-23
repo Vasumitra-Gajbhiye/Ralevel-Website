@@ -44,7 +44,7 @@ export default async function AdminLayout({
     if (badge > 0 && index >= 0) nav[index] = { ...nav[index], badge };
   };
 
-  // The Physics pilot runs on local copies only, so its link does too.
+  // The link is there only while the Physics course is switched on.
   const course = sections.includes("courses") && physicsPilotEnabled(PHYSICS_9702);
   if (course) {
     const after = nav.findIndex((link) => link.href === "/admin/flashcards");

@@ -38,8 +38,10 @@ describe("which editions have practice", () => {
     expect(practiceEntry(KEY)).toBeNull();
     expect(practiceEntries()).toEqual([]);
     vi.stubEnv("PHYSICS_9702_PILOT", "local");
+    vi.stubEnv("PHYSICS_9702_PILOT", "off");
     vi.stubEnv("NODE_ENV", "production");
     expect(practiceEntry(KEY)).toBeNull();
+    vi.stubEnv("PHYSICS_9702_PILOT", "local");
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("VERCEL", "1");
     expect(practiceEntry(KEY)).toBeNull();

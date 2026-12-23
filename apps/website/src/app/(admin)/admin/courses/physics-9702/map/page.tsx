@@ -74,7 +74,7 @@ export default async function Physics9702CoursePage({
       <div className="mx-auto max-w-4xl space-y-2 tracking-normal">
         <h1 className="text-xl font-semibold text-slate-900">Course map is off here</h1>
         <p className="text-sm text-slate-500">
-          The Physics 9702 pilot runs locally only. Start the dev server with PHYSICS_9702_PILOT=local to see it.
+          Physics 9702 is switched off on this copy of the site. On a development copy, start it with PHYSICS_9702_PILOT=local.
         </p>
       </div>
     );

@@ -66,8 +66,8 @@ describe("pilot off", () => {
     expect(limited.enforceRateLimit).not.toHaveBeenCalled();
   });
 
-  it("is a 404 in production too", async () => {
-    vi.stubEnv("NODE_ENV", "production");
+  it("is a 404 on the live site once it is switched off", async () => {
+    vi.stubEnv("NODE_ENV", "production").stubEnv("PHYSICS_9702_PILOT", "off");
     expect((await call(setRoute, set())).status).toBe(404);
   });
 });

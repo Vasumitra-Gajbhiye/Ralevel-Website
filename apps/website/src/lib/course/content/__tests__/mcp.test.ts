@@ -13,13 +13,13 @@ const engine = vi.hoisted(() => ({
   handInSolution: vi.fn(),
   draftControl: vi.fn(),
 }));
-const pilot = vi.hoisted(() => ({ pilotEntry: vi.fn() }));
+const pilot = vi.hoisted(() => ({ localPilotTools: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
 vi.mock("@/lib/mongodb", () => ({ default: async () => {} }));
 vi.mock("@/lib/data-cache", () => ({ expireDataTags: vi.fn(), revalidateDataTags: vi.fn() }));
-vi.mock("@/lib/course/pilot", () => pilot);
+vi.mock("@/lib/physics9702/pilot", async () => ({ ...(await vi.importActual<object>("@/lib/physics9702/pilot")), ...pilot }));
 vi.mock("../drafts", async () => {
   // Keep the real schemas, which are what the tools take their fields from.
   const real = await vi.importActual<typeof import("../drafts")>("../drafts");
@@ -68,7 +68,7 @@ describe("course drafting MCP route", () => {
   beforeEach(() => {
     resetFailuresForTests();
     vi.stubEnv("FLASHCARDS_AGENT_KEY", KEY);
-    pilot.pilotEntry.mockReset().mockReturnValue({ edition: {} });
+    pilot.localPilotTools.mockReset().mockReturnValue(true);
     Object.values(engine).forEach((fn) => fn.mockReset());
     engine.draftControl.mockResolvedValue({ paused: false, pausedBy: "", reason: "" });
   });
@@ -80,14 +80,14 @@ describe("course drafting MCP route", () => {
 
   describe("pilot off", () => {
     it.each(["POST", "GET", "DELETE"])("answers 404 to %s, even with the right key", async (method) => {
-      pilot.pilotEntry.mockReturnValue(null);
+      pilot.localPilotTools.mockReturnValue(false);
       const handlers = await route();
       const res = await handlers[method as "POST" | "GET" | "DELETE"](raw(method, `Bearer ${KEY}`));
       expect(res.status).toBe(404);
     });
 
     it("answers 404 before the key, so a missing or wrong key learns nothing", async () => {
-      pilot.pilotEntry.mockReturnValue(null);
+      pilot.localPilotTools.mockReturnValue(false);
       const { POST } = await route();
       expect((await POST(raw("POST"))).status).toBe(404);
       expect((await POST(raw("POST", "Bearer nope"))).status).toBe(404);

@@ -152,10 +152,10 @@ describe.skipIf(!enabled)("study sync (test database)", () => {
       expect(await counts()).toEqual(EMPTY);
     });
 
-    it("is a 404 in production and on a deployment", async () => {
-      vi.stubEnv("NODE_ENV", "production");
+    it("is a 404 once the live site is switched off, and on a deployment", async () => {
+      vi.stubEnv("NODE_ENV", "production").stubEnv("PHYSICS_9702_PILOT", "off");
       expect((await sync([read_("2.1", true, NOW - HOUR)])).status).toBe(404);
-      vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("NODE_ENV", "development").stubEnv("PHYSICS_9702_PILOT", "local");
       vi.stubEnv("VERCEL", "1");
       expect((await sync()).status).toBe(404);
       expect(await counts()).toEqual(EMPTY);

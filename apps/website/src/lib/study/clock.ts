@@ -17,6 +17,8 @@ let days = 0;
 
 /** Called once by StudyAccount, which only the pilot renders. */
 export function readTestClock(): number {
+  // The live site has only the real time, whatever a cookie says.
+  if (process.env.NODE_ENV === "production") return (days = 0);
   const found = document.cookie.split("; ").find((c) => c.startsWith(`${CLOCK_COOKIE}=`));
   days = parseDays(found?.split("=")[1]);
   return days;
