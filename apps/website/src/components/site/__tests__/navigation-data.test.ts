@@ -19,13 +19,13 @@ describe("study navigation", () => {
   it("follows the planned order and keeps every secondary page in More", () => {
     expect(navListItems.map((item) => item.title)).toEqual([
       "Home",
-      "Revision notes",
-      "Past papers",
+      "Notes",
+      "Resources",
       "Flashcards",
       "Dashboard",
     ]);
     const more = moreItems.map((item) => item.href);
-    for (const href of ["/resources", "/mcq-practice", "/scholarships", "/blogs", "/certificates", "/apply", "/about"]) {
+    for (const href of ["/revision-notes", "/past-papers", "/mcq-practice", "/scholarships", "/blogs", "/certificates", "/apply", "/about"]) {
       expect(more).toContain(href);
     }
     expect([...navListItems, ...moreItems].some((item) => item.href === "/learn")).toBe(false);
@@ -42,9 +42,12 @@ describe("study navigation", () => {
     expect(isNavItemActive("/practice", "/mcq-practice")).toBe(false);
   });
 
-  it("marks Revision notes as current inside a course", () => {
+  it("marks Notes as current inside a course", () => {
     expect(isNavItemActive("/learn/cambridge/as-level/physics/9702", "/notes")).toBe(true);
     expect(isNavItemActive("/notes", "/notes")).toBe(true);
+    // The revision notes have their own link, so only one is ever current.
+    expect(isNavItemActive("/revision-notes", "/notes")).toBe(false);
+    expect(isNavItemActive("/revision-notes", "/revision-notes")).toBe(true);
     expect(isNavItemActive("/resources/physics", "/notes")).toBe(false);
   });
 });

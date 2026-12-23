@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const groups = {
   Study: [
-    ["Revision notes", "/notes"],
+    ["Notes", "/notes"],
     ["Resources", "/resources"],
     ["Past papers", "/past-papers"],
     ["Flashcards", "/flashcards"],

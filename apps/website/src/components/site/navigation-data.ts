@@ -1,7 +1,7 @@
 export const navListItems = [
   { title: "Home", href: "/" },
-  { title: "Revision notes", href: "/notes" },
-  { title: "Past papers", href: "/past-papers" },
+  { title: "Notes", href: "/notes" },
+  { title: "Resources", href: "/resources" },
   { title: "Flashcards", href: "/flashcards" },
   { title: "Dashboard", href: "/dashboard" },
 ];
@@ -10,7 +10,8 @@ export const navListItems = [
 export const QUIZZES = "/mcq-practice";
 
 export const moreItems = [
-  { title: "Resources", href: "/resources" },
+  { title: "Revision notes", href: "/revision-notes" },
+  { title: "Past papers", href: "/past-papers" },
   { title: "Practice", href: QUIZZES },
   { title: "Scholarships", href: "/scholarships" },
   { title: "Blogs", href: "/blogs" },

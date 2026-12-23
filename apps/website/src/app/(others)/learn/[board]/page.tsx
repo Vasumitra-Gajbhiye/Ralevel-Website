@@ -24,7 +24,7 @@ export default async function BoardPage({ params }: Props) {
   return (
     <div className="study-wrap py-10">
       <Link href="/notes" className="inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline">
-        ← Revision notes
+        ← Notes
       </Link>
       <h1 className="study-title mt-2">{board.name}</h1>
       <div className="mt-7 max-w-3xl">

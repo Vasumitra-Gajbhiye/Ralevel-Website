@@ -43,7 +43,7 @@ export function getSubjectBreadcrumbSegments({
   const subjectLabel = `${formatSubjectLabel(subject)} ${subjectCode}`;
 
   // The course already names its board and level, so nobody picks them twice.
-  const segments: BreadcrumbSegment[] = [{ label: "Revision notes", href: "/notes" }];
+  const segments: BreadcrumbSegment[] = [{ label: "Notes", href: "/notes" }];
 
   if (chapter) {
     segments.push({ label: subjectLabel, href: subjectHref });
