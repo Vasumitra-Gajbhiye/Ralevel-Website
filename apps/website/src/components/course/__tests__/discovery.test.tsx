@@ -1,5 +1,7 @@
 // Phase 7.5.4, audit A06, A11, A16 and A19: what a student is offered first,
 // what the lists say about each lesson, and the reader's toolbar on a phone.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -166,22 +168,17 @@ describe("a subject with a course on Home", () => {
 describe("flashcards from a lesson", () => {
   const props = { courseId: "c", topicId: "2.1", subject: "physics", flashcards: true };
 
-  it("says the decks aren't sorted by topic, and carries the way back", () => {
-    const html = renderToStaticMarkup(createElement(LessonFooter, { ...props, from: LESSON }));
-    expect(text(html)).toContain("All Physics flashcards (not sorted by topic)");
-    expect(hrefs(html)).toContain(`/flashcards/physics?from=${encodeURIComponent(LESSON)}`);
-    // There is no matched deck, so nothing claims to be for this topic.
-    expect(text(html)).not.toMatch(/2\.1 flashcards|flashcards for 2\.1/i);
-  });
-
-  it("is the plain link on older notes", () => {
+  // Student-experience audit VIS-02: at the end of 2.1 the whole Physics library, a Waves
+  // deck, stood beside "Practise this topic". It stays on the course page and in the library.
+  it("is only on older notes: a lesson written for the course doesn't ask for it", () => {
     const html = renderToStaticMarkup(createElement(LessonFooter, props));
     expect(hrefs(html)).toContain("/flashcards/physics");
-    expect(text(html)).not.toContain("not sorted by topic");
+    const page = readFileSync(join(process.cwd(), "src/app/(others)/learn/[board]/[level]/[subject]/[subjectCode]/[chapter]/[topic]/page.tsx"), "utf8");
+    expect(page).toContain("flashcards={!revision && (await hasFlashcards(subject))}");
   });
 
   it("offers no flashcards at all when the subject has no deck", () => {
-    const html = renderToStaticMarkup(createElement(LessonFooter, { ...props, flashcards: false, from: LESSON }));
+    const html = renderToStaticMarkup(createElement(LessonFooter, { ...props, flashcards: false }));
     expect(html).not.toContain("/flashcards/");
   });
 });

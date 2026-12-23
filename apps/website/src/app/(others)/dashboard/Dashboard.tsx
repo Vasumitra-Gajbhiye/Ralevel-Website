@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   Layers,
+  Pin,
   Plus,
   Settings2,
 } from "lucide-react";
@@ -31,7 +32,7 @@ import { resolveSaved, type SavedLesson } from "@/lib/course/saved";
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import { plural } from "@/lib/flashcards/browse";
 import type { StudyProgress } from "@/lib/flashcards/stats";
-import { dueChecks, nextLesson, suggestions, type DashboardSubject } from "@/lib/study-dashboard";
+import { dueChecks, nextLesson, studiedUnpinned, suggestions, type DashboardSubject } from "@/lib/study-dashboard";
 import UpNext, { useSuggestionState } from "./UpNext";
 import { useNewDay, useStudyPlan, useWaited } from "./useStudyPlan";
 import WeeklyGoal from "./WeeklyGoal";
@@ -133,10 +134,29 @@ export default function Dashboard({
     return <SubjectEvidence read={course.filter(readIn).length} lessons={course.length} notebook={own ? notebook : null} title={title} />;
   };
   // Work in a subject that isn't in the student's list. Before they have a list, it comes first.
+  // Subjects studied here that aren't pinned. Shown once, as studied, and never again as one to add.
+  const unpinned = studiedUnpinned({
+    pinned: selected.map((s) => s.slug),
+    practised: settled && practice && (notebook?.evidence.answered || lessons.some((l) => l.subject === practice.subject && readIn(l))) ? practice.subject : undefined,
+    saved: unlisted.flatMap((r) => (r.subject ? [r.subject] : [])),
+  }).flatMap((slug) => subjects.filter((s) => s.slug === slug));
   const strayEvidence = practice && !selected.some((s) => s.slug === practice.subject) ? evidence(practice.subject, nameOf(practice.subject)) : null;
-  const outsideList = (strayEvidence || unlisted.length > 0) && (
+  const outsideList = (unpinned.length > 0 || unlisted.length > 0) && (
     <div className={`space-y-4 ${selected.length ? "mt-4" : "mb-5"}`}>
       {strayEvidence}
+      {unpinned.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {unpinned.map((s) => (
+            <button key={s.slug} type="button" className={textLink} onClick={() => toggle(s.slug)}>
+              <Pin aria-hidden size={16} />
+              Pin {s.subject} to My subjects
+            </button>
+          ))}
+          <p className="basis-full text-sm text-slate-600">
+            You’ve studied {unpinned.length === 1 ? "this" : "these"} here. Pinning keeps {unpinned.length === 1 ? "its" : "their"} notes, papers and flashcards in your list.
+          </p>
+        </div>
+      )}
       {unlisted.length > 0 && (
         <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} reveal={revealSaved(selected.length)} />
       )}
@@ -274,7 +294,7 @@ export default function Dashboard({
             ) : (
               <>
                 {outsideList}
-                {outsideList && <h3 className="mb-3 mt-8 text-sm font-semibold text-slate-700">Add a subject</h3>}
+                {outsideList && <h3 className="mb-3 mt-8 text-sm font-semibold text-slate-700">Add another subject</h3>}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {[
                     "mathematics",
@@ -284,6 +304,7 @@ export default function Dashboard({
                     "computer-science",
                     "economics",
                   ]
+                    .filter((slug) => !unpinned.some((s) => s.slug === slug))
                     .map((slug) => subjects.find((s) => s.slug === slug))
                     .map(
                       (s) =>

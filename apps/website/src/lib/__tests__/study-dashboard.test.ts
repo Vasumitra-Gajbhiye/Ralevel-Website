@@ -7,6 +7,7 @@ import {
   matchCourse,
   nextLesson,
   NO_TASK,
+  studiedUnpinned,
   studyWeek,
   suggestions,
   type DashboardSubject,
@@ -252,5 +253,17 @@ describe("nextLesson", () => {
     expect(after("1.2")).toBe("1.3");
     expect(after("1.2", "2.1")).toBe("1.1");
     expect(after(...lessons)).toBeUndefined();
+  });
+});
+
+// Student-experience audit VIS-02: Physics stood under "studying" and again under "Add a subject".
+describe("a subject studied but not pinned", () => {
+  it("is named once, whether it was practised or saved from, until it is pinned", () => {
+    expect(studiedUnpinned({ pinned: [], practised: "physics", saved: ["physics", "history", "history"] })).toEqual(["physics", "history"]);
+    expect(studiedUnpinned({ pinned: ["physics"], practised: "physics", saved: ["history"] })).toEqual(["history"]);
+  });
+
+  it("is nothing for someone who hasn't studied anything here", () => {
+    expect(studiedUnpinned({ pinned: ["biology"], saved: [] })).toEqual([]);
   });
 });

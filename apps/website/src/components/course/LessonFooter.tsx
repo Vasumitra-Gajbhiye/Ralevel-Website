@@ -1,5 +1,4 @@
 import MarkAsRead from "@/components/course/MarkAsRead";
-import { withReturn } from "@/lib/course/return";
 import { formatSubjectLabel } from "@/lib/curriculum-labels";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -13,7 +12,6 @@ export default function LessonFooter({
   topicId,
   subject,
   flashcards,
-  from,
   practice,
   previous,
   next,
@@ -21,9 +19,13 @@ export default function LessonFooter({
   courseId: string;
   topicId: string;
   subject: string;
+  /**
+   * Links the subject's whole library. Only for older notes. A lesson written
+   * for its course leaves it out: no deck is matched to a topic, and the end
+   * of a lesson is where a student chooses what to do about that topic. The
+   * course page still has it.
+   */
   flashcards: boolean;
-  /** This lesson's address, so the library can link back. Only for a course with written lessons. */
-  from?: string;
   /** The lesson's own questions, when there are any. */
   practice?: ReactNode;
   previous?: Lesson;
@@ -37,11 +39,9 @@ export default function LessonFooter({
         {flashcards && (
           <Link
             className="inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline"
-            href={withReturn("/flashcards/" + subject, from)}
+            href={"/flashcards/" + subject}
           >
             All {formatSubjectLabel(subject)} flashcards
-            {/* No deck is matched to this topic, and the link says so. */}
-            {from && <span className="ml-1 font-normal text-slate-600">(not sorted by topic)</span>}
           </Link>
         )}
       </div>

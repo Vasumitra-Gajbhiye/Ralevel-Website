@@ -274,6 +274,11 @@ export function homeTasks(input: Pick<SuggestionInput, "set" | "mistakes">, show
 /** What `homeTasks` is told was shown when there was no task to offer. */
 export const NO_TASK = "none";
 
+/** Subjects a student has practised, read or saved from here without pinning them. Each once, practised first. */
+export function studiedUnpinned({ pinned, practised, saved }: { pinned: readonly string[]; practised?: string; saved: readonly string[] }) {
+  return [...new Set([...(practised ? [practised] : []), ...saved])].filter((slug) => !pinned.includes(slug));
+}
+
 /** The first unread lesson after the last one marked read, or the first left unread before it. */
 export function nextLesson<T>(lessons: readonly T[], isRead: (lesson: T) => boolean): T | undefined {
   const last = lessons.findLastIndex(isRead);
