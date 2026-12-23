@@ -361,30 +361,34 @@ export const PHYSICS_9702_2025_2027_ASSOCIATIONS: EditionAssociations = {
       topicId: "2.1",
       review: proposed,
       sections: [
-        { id: "quantities", title: "Describing motion", points: ["2.1.1"], searchTerms: ["scalar vector"] },
+        { id: "quantities", title: "Describing motion", points: ["2.1.1"], searchTerms: ["scalar vector"], purpose: "What distance, displacement, velocity and acceleration mean" },
         {
           id: "motion-graphs",
           title: "Motion graphs",
           points: ["2.1.2", "2.1.3", "2.1.4", "2.1.5"],
-          searchTerms: ["speed–time distance–time v-t s-t slope"],
+          searchTerms: ["speed–time distance–time v-t s-t slope", "changing direction change of direction reversal reversing turning point turns around going backwards"],
+          purpose: "Read areas, gradients and changes of direction from a graph",
         },
         {
           id: "equations",
           title: "Equations for uniform acceleration",
           points: ["2.1.6", "2.1.7"],
           searchTerms: ["suvat constant acceleration formula"],
+          purpose: "Choose the equation that fits, and derive all four",
         },
         {
           id: "free-fall",
           title: "Free fall and measuring g",
           points: ["2.1.8", "2.1.7"],
-          searchTerms: ["gravity practical"],
+          searchTerms: ["gravity practical", "thrown upwards highest point top of the flight dropped"],
+          purpose: "Objects thrown up or dropped, and the experiment for g",
         },
         {
           id: "projectiles",
           title: "Motion in two directions",
           points: ["2.1.9"],
           searchTerms: ["projectile projectiles perpendicular horizontal vertical"],
+          purpose: "Split a launch into sideways and vertical motion",
         },
       ],
       // Proposed. A reviewer confirms that each block really covers its point.
