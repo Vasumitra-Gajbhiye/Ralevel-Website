@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import SavedSections from "@/components/course/SavedSections";
-import { useSavedSections } from "@/components/course/useSavedSections";
+import { useSavedReveal, useSavedSections } from "@/components/course/useSavedSections";
 import { useNotebook } from "@/components/practice/useNotebook";
 import { SubjectIcon, useSaved } from "@/components/study/SubjectGrid";
 import { StudyFilter } from "@/components/study/Library";
@@ -107,6 +107,9 @@ export default function Dashboard({
   const sectionsFor = (slug: string) => sections.filter((r) => r.subject === slug);
   const unlisted = sections.filter((r) => !selected.some((s) => s.slug === r.subject));
   const firstSaved = selected.find((s) => sectionsFor(s.slug).length)?.slug;
+  // The saved lists in the order they are drawn: one for each subject, then sections of other subjects.
+  const savedGroups = [...selected.map((s) => sectionsFor(s.slug)), unlisted];
+  const revealSaved = useSavedReveal(savedSections ? savedGroups : null);
   const bookmarked = savedDecks.flatMap((href) =>
     decks.filter(
       (d) => d.href === href && !progress?.some((p) => p.href === href),
@@ -156,7 +159,9 @@ export default function Dashboard({
   const outsideList = (strayEvidence || unlisted.length > 0) && (
     <div className={`space-y-4 ${selected.length ? "mt-4" : "mb-5"}`}>
       {strayEvidence}
-      {unlisted.length > 0 && <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} />}
+      {unlisted.length > 0 && (
+        <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} reveal={revealSaved(selected.length)} />
+      )}
     </div>
   );
   const options = subjects.filter((s) => matchesStudyQuery(s.subject, query));
@@ -226,7 +231,7 @@ export default function Dashboard({
             {failed && <p role="status">Your browser is blocking bookmarks.</p>}
             {selected.length ? (
               <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
-                {selected.map((s) => {
+                {selected.map((s, index) => {
                   const href = "/resources/" + s.slug;
                   return (
                     <li
@@ -281,6 +286,7 @@ export default function Dashboard({
                           id={s.slug === firstSaved ? "saved" : undefined}
                           items={sectionsFor(s.slug)}
                           onRemove={toggleSection}
+                          reveal={revealSaved(index)}
                         />
                       )}
                     </li>
