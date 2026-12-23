@@ -3,10 +3,11 @@ import "server-only";
 import type { CourseKey } from "../ids";
 import { EQUATIONS_OF_MOTION } from "./physics-9702-2-1";
 import { EQUATIONS_OF_MOTION_2 } from "./physics-9702-2-1.r2";
+import { EQUATIONS_OF_MOTION_3 } from "./physics-9702-2-1.r3";
 import type { LessonRevision } from "./types";
 
 /** Every revision written in code, oldest first for each topic. An old one is never edited or removed. */
-const REVISIONS: readonly LessonRevision[] = [EQUATIONS_OF_MOTION, EQUATIONS_OF_MOTION_2];
+const REVISIONS: readonly LessonRevision[] = [EQUATIONS_OF_MOTION, EQUATIONS_OF_MOTION_2, EQUATIONS_OF_MOTION_3];
 
 /** Every revision of an edition's lessons, oldest first, so each section's history can be rebuilt. */
 export const lessonHistory = (course: CourseKey) => REVISIONS.filter((lesson) => lesson.course === course);

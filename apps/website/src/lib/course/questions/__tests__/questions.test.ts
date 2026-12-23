@@ -11,7 +11,8 @@ import { motion } from "../../motion-graph";
 import { isSectionId } from "../../urls";
 import { findEntry } from "../../registry";
 import { questionBanks } from "..";
-import { checkRefs } from "../placed";
+import { checkRefs, placeOf } from "../placed";
+import { seedCourse } from "../../content/__tests__/helpers";
 import type { ChoiceQuestion, NumberQuestion, Question } from "../types";
 
 vi.mock("server-only", () => ({}));
@@ -362,13 +363,21 @@ describe("lesson checks", () => {
     expect(new Set(checkRefs(bank)).size).toBe(checkRefs(bank).length);
   });
 
-  it("come straight after a real part of the lesson, at most one of them at the end", () => {
+  it("come straight after a real part of the lesson as it is served, at most one of them at the end", () => {
+    const served = seedCourse(KEY).lessons.find((l) => l.topicId === "2.1")!;
     for (const [section, list] of Object.entries(bank.checks)) {
-      const ids = lesson.sections.find((s) => s.id === section)!.blocks.map((b) => b.id);
-      for (const { after, question } of list) if (after) expect(ids, `${question} after ${after}`).toContain(after);
-      expect(list.filter((c) => !c.after).length, section).toBeLessThanOrEqual(1);
-      const places = list.map((c) => (c.after ? ids.indexOf(c.after) : ids.length));
-      expect(places, section).toEqual([...places].sort((a, b) => a - b));
+      const { blocks, revision } = served.sections.find((s) => s.id === section)!;
+      const ids = blocks.map((b) => b.id);
+      const at = list.map((c) => placeOf(c, revision!, ids));
+      // A place that is named is a block of the section on screen.
+      list.forEach((c, i) => {
+        if (c.from && revision! >= c.from.revision) expect(at[i], `${c.question} from revision ${c.from.revision}`).toBe(c.from.after);
+        else if (c.after) expect(at[i], `${c.question} after ${c.after}`).toBe(c.after);
+      });
+      expect(at.filter((place) => !place).length, section).toBeLessThanOrEqual(1);
+      // In the bank's order they also read down the page, and no two share a place.
+      const places = at.map((place) => (place ? ids.indexOf(place) : ids.length));
+      expect(new Set(places).size, section).toBe(places.length);
     }
   });
 });

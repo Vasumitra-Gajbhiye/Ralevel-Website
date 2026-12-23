@@ -106,3 +106,33 @@ describe("the task the lesson sets", () => {
     expect(said({ ...first, end: prediction.next.end }, null)).toContain("Now both are");
   });
 });
+
+describe("the calculation behind the reply (FLOW-01)", () => {
+  const withWorking: GraphPrediction = { ...prediction, working: "Where did 9 and 1 come from?" };
+  const draw = (p: GraphPrediction, graph: MotionGraph, answer: number | null) =>
+    renderToStaticMarkup(createElement(MotionFeedback, { first, graph, prediction: p, answer }));
+
+  it("is offered folded, under the reply to the first graph, with one sum to a line", () => {
+    const html = draw(withWorking, first, 10);
+    expect(html).toMatch(/<details[^>]*>(?![^<]*open)/);
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+    const words = text(html);
+    expect(words).toContain("Where did 9 and 1 come from?");
+    // A power in a unit is drawn as a superscript, so it is its own piece of text here.
+    for (const line of ["0 to 3 s: ½ × 3 s × 6 m s", "= 9 m", "3 to 4 s: ½ × 1 s × (−2 m s", "= −1 m", "9 − 1 = 8 m", "9 + 1 = 10 m"]) expect(words, line).toContain(line);
+    expect(words.indexOf("Where did 9 and 1 come from?")).toBeLessThan(words.indexOf("Try this."));
+  });
+
+  it("is offered after a skipped prediction too, and never once the graph has changed", () => {
+    expect(text(draw(withWorking, first, null))).toContain("Where did 9 and 1 come from?");
+    for (const graph of [{ ...first, end: -1 }, { ...first, end: 0 }, { ...first, start: -2, end: 0 }]) {
+      expect(text(draw(withWorking, graph, 10)), JSON.stringify(graph)).not.toContain("Where did 9 and 1");
+    }
+  });
+
+  it("is left out of a graph whose notes don’t ask for it, as in revisions 1 and 2", () => {
+    expect(prediction.working).toBe("Where did 9 and 1 come from?");
+    const { working: _gone, ...older } = prediction;
+    expect(draw(older, first, 10)).not.toContain("<details");
+  });
+});

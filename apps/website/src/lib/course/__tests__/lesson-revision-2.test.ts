@@ -44,8 +44,9 @@ describe("the history of the 2.1 lesson in code", () => {
     expect(createHash("sha256").update(JSON.stringify(first)).digest("hex").slice(0, 16)).toBe("9adeb89cedd1d88e");
   });
 
-  it("serves the newest revision, and still calls it a draft", () => {
-    expect(lessonRevisions(KEY).map((l) => l.revision)).toEqual([2]);
+  it("is still a draft, and is no longer the newest: revision 3 is served in its place", () => {
+    expect(lessonRevisions(KEY).map((l) => l.revision)).toEqual([3]);
+    expect(second.revision).toBe(2);
     expect(second.review.status).toBe("unverified");
     expect(second.sections.map((s) => s.id)).toEqual(first.sections.map((s) => s.id));
   });
@@ -71,24 +72,27 @@ describe("the history of the 2.1 lesson in code", () => {
   it("gives each changed section a second revision that waits for a reviewer, with a note saying what changed", () => {
     for (const ref of ["quantities", "motion-graphs", "equations", "free-fall"]) {
       const { revisions, review, approvals } = item(ref);
-      expect(revisions.map((r) => r.revision), ref).toEqual([1, 2]);
+      // Revision 3 came later and is checked in lesson-revision-3.test.ts. These two are as they were.
+      expect(revisions.slice(0, 2).map((r) => r.revision), ref).toEqual([1, 2]);
       expect(revisions.every((r) => r.origin === "code"), ref).toBe(true);
       expect(revisions[0].note, ref).toBe("");
       expect(revisions[1].note.length, ref).toBeGreaterThan(40);
-      expect(review, ref).toEqual({ revision: 2, status: "waiting" });
+      expect(review?.status, ref).toBe("waiting");
       expect(approvals, ref).toEqual([]);
     }
-    expect(item("projectiles").revisions.map((r) => r.revision)).toEqual([1]);
+    // Lesson revision 2 left the last section alone, so it added nothing to that section's history.
+    expect(item("projectiles").revisions[0].body).toEqual({ blocks: section(first, "projectiles").blocks, quick: section(first, "projectiles").quick });
   });
 
-  it("is what the pilot shows, and nothing is shown once drafts are off", () => {
+  it("has been followed by a later draft in the pilot, and nothing is shown once drafts are off", () => {
     const shown = seedCourse(KEY).lessons[0];
+    // Each section counts its own revisions. The last one skipped lesson revision 2.
     expect(shown.sections.map((s) => [s.id, s.revision])).toEqual([
-      ["quantities", 2],
-      ["motion-graphs", 2],
-      ["equations", 2],
-      ["free-fall", 2],
-      ["projectiles", 1],
+      ["quantities", 3],
+      ["motion-graphs", 3],
+      ["equations", 3],
+      ["free-fall", 3],
+      ["projectiles", 2],
     ]);
     expect(shown.review.status).toBe("unverified");
     expect(shown.opening).toBe(second.opening);

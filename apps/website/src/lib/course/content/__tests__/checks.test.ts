@@ -408,25 +408,53 @@ describe("checkSection", () => {
     expect(predProblems.filter((f) => f.field === `blocks.${mgIdx}.prediction.answer`)).toHaveLength(2);
   });
 
+  it("holds a section divided into parts to three rules", () => {
+    const { ref, body } = sectionByRef("quantities");
+    expect(problems(checkSection(ref, body, baseContext))).toEqual([]);
+    const messages = (blocks: typeof body.blocks) => problems(checkSection(ref, { ...body, blocks }, baseContext)).map((f) => f.message);
+    const goalAt = body.blocks.findIndex((b, i) => i > 0 && b.kind === "goal");
+
+    // Nothing may be left outside a part.
+    expect(messages([body.blocks[1], ...body.blocks])).toContain("A section divided into parts must start with one, so nothing is left outside them.");
+    // A part needs something in it.
+    const empty = [...body.blocks.slice(0, goalAt), { kind: "goal" as const, id: "empty-part", title: "Empty" }, ...body.blocks.slice(goalAt)];
+    expect(messages(empty)).toContain("The part “Empty” has nothing in it.");
+    expect(messages([...body.blocks, { kind: "goal" as const, id: "last-part", title: "Last" }])).toContain("The part “Last” has nothing in it.");
+    // A part needs an ID, so the list of parts can link to it.
+    const { id: _gone, ...unnamed } = body.blocks[0];
+    expect(messages([unnamed as (typeof body.blocks)[number], ...body.blocks.slice(1)])).toContain("A part of the section needs an ID, so the list of parts can link to it.");
+  });
+
+  it("checks the text of a part and of a question to think about like any other", () => {
+    const { ref, body } = sectionByRef("quantities");
+    const fields = (blocks: typeof body.blocks) => problems(checkSection(ref, { ...body, blocks }, baseContext)).map((f) => f.field);
+    const withAsk = [...body.blocks, { kind: "ask" as const, prompt: "Unmatched $ sign", answer: "<b>No HTML</b>" }];
+    expect(fields(withAsk)).toEqual(expect.arrayContaining([`blocks.${body.blocks.length}.prompt`, `blocks.${body.blocks.length}.answer`]));
+    const withGoal = [{ ...body.blocks[0], done: "See [this](#here)." } as (typeof body.blocks)[number], ...body.blocks.slice(1)];
+    expect(fields(withGoal)).toContain("blocks.0.done");
+  });
+
   it("checks maths, HTML, links, and glossary slugs", () => {
     const { ref, body } = sectionByRef("quantities");
     const formulaIdx = body.blocks.findIndex((b) => b.kind === "formula");
     if (body.blocks[formulaIdx].kind === "formula") {
       body.blocks[formulaIdx].tex = "\\badcommand";
     }
-    body.blocks[0] = {
+    // The section's first text block. A section divided into parts starts with a part, not with text.
+    const textIdx = body.blocks.findIndex((b) => b.kind === "text");
+    body.blocks[textIdx] = {
       kind: "text",
       md: "See [term](glossary:missing-term), [ok](glossary:distance), [web](https://example.com) and [site](http://example.com) and <div>x</div> and $a",
     };
     const found = problems(checkSection(ref, body, { ...baseContext, glossary: ["distance", "displacement"] }));
     const fields = found.map((f) => f.field);
     expect(fields).toContain(`blocks.${formulaIdx}.tex`);
-    expect(fields).toContain("blocks.0.md");
+    expect(fields).toContain(`blocks.${textIdx}.md`);
     expect(found.some((f) => f.message.includes("missing-term"))).toBe(true);
     expect(found.every((f) => !/katex/i.test(f.message))).toBe(true);
 
     const validLinks = sectionByRef("quantities");
-    validLinks.body.blocks[0] = { kind: "text", md: "See [distance](glossary:distance) and [syllabus](https://example.com)." };
+    validLinks.body.blocks[textIdx] = { kind: "text", md: "See [distance](glossary:distance) and [syllabus](https://example.com)." };
     expect(problems(checkSection(validLinks.ref, validLinks.body, { ...baseContext, glossary: ["distance", "scalar", "vector"] }))).toEqual([]);
   });
 
