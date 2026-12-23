@@ -87,7 +87,7 @@ export function searchIndex({
     if (s.notes)
       items.push({
         title: s.subject + " notes",
-        detail: "Revision notes",
+        detail: "Community notes",
         href: href + "#notes",
         keywords,
       });
@@ -117,7 +117,7 @@ export function searchIndex({
       detail: "Browse by board and year",
       href: "/past-papers",
     },
-    { title: "Revision notes", detail: "Browse subjects", href: "/notes" },
+    { title: "Notes", detail: "Browse subjects", href: "/notes", keywords: "Revision notes" },
     { title: "Flashcards", detail: "Browse decks", href: "/flashcards" },
     {
       title: "Quick practice",

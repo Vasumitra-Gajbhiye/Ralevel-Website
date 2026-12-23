@@ -8,7 +8,7 @@ describe("getSubjectBreadcrumbSegments", () => {
     expect(
       getSubjectBreadcrumbSegments({ ...course, chapter: { slug: "kinematics", title: "Kinematics" }, currentPage: "Equations of motion" }),
     ).toEqual([
-      { label: "Revision notes", href: "/notes" },
+      { label: "Notes", href: "/notes" },
       { label: "Physics 9702", href: "/learn/cambridge/as-level/physics/9702" },
       { label: "Kinematics", href: "/learn/cambridge/as-level/physics/9702/kinematics" },
       { label: "Equations of motion" },
@@ -35,7 +35,7 @@ describe("getSubjectBreadcrumbSegments", () => {
       getSubjectBreadcrumbSegments({ ...course, subjectHref: "/custom", currentPage: "Kinematics" }).map((s) => s.href),
     ).toEqual(["/notes", "/custom", undefined]);
     expect(getSubjectBreadcrumbSegments({ ...course, subjectHref: "/custom", currentPage: "Physics 9702" })).toEqual([
-      { label: "Revision notes", href: "/notes" },
+      { label: "Notes", href: "/notes" },
       { label: "Physics 9702" },
     ]);
   });

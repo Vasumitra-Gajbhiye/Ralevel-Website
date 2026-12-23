@@ -93,7 +93,7 @@ export default function LessonPageView({
       {draft && <DraftNote />}
       <LessonLinks
         links={[
-          { label: "Quick revision", href: `${hrefs.quick}#${page.section}` },
+          { label: "Revision notes", href: `${hrefs.quick}#${page.section}` },
           { label: "Practice", href: practiceHref },
         ]}
       />

@@ -9,7 +9,7 @@ import Link from "next/link";
 
 const tools = [
   {
-    title: "Revision notes",
+    title: "Notes",
     href: "/notes",
     icon: BookOpenText,
     color: "bg-cyan-100 text-cyan-800",

@@ -21,7 +21,7 @@ const subject = (over: Partial<DashboardSubject> = {}): DashboardSubject => ({
 describe("nextAction for a chosen subject", () => {
   it("opens the course page when the site has one, ahead of the notes list", () => {
     const action = nextAction([], null, undefined, subject({ notes: true, courseHref: "/learn/cambridge/as-level/physics/9702" }));
-    expect(action).toMatchObject({ title: "Physics revision notes", href: "/learn/cambridge/as-level/physics/9702", action: "Open notes" });
+    expect(action).toMatchObject({ title: "Physics notes", href: "/learn/cambridge/as-level/physics/9702", action: "Open notes" });
   });
 
   it("falls back to notes, then papers, then the subject library", () => {

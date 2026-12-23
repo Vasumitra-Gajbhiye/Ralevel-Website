@@ -51,7 +51,7 @@ export default function LessonOverview({
       )}
       <LessonLinks
         links={[
-          { label: "Quick revision", href: hrefs.quick },
+          { label: "Revision notes", href: hrefs.quick },
           { label: "Practice", href: practiceHref },
         ]}
       />

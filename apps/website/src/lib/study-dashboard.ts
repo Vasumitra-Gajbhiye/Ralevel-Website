@@ -217,7 +217,7 @@ function subjectSuggestion(subject: DashboardSubject): Suggestion {
   if (subject.courseHref || subject.notes) {
     return {
       ...shared,
-      title: subject.subject + " revision notes",
+      title: subject.subject + " notes",
       detail: "Choose a topic and recall the key ideas before you read.",
       href: subject.courseHref ?? path + "#notes",
       action: "Open notes",

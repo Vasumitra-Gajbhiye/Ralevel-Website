@@ -38,7 +38,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // Read only for a course with exam years, so every other lesson stays static.
   const quick = found && read.entry && (await searchParams).view === "quick";
   return {
-    title: `${quick ? "Quick revision · " : ""}${topicDoc.topicId} ${topicDoc.title} · ${course} notes | r/alevel`,
+    title: `${quick ? "Revision notes · " : ""}${topicDoc.topicId} ${topicDoc.title} · ${course}${quick ? "" : " notes"} | r/alevel`,
     description: `${topicDoc.title}: ${formatBoardLabel(board)} ${formatLevelLabel(level)} ${course} revision notes for topic ${topicDoc.topicId}.`,
     alternates: { canonical: topicPath(board, level, subject, subjectCode, chapter, topic) },
   };
@@ -71,7 +71,7 @@ export default async function TopicPage({ params, searchParams }: Props) {
             hrefs={hrefs}
             rail={written.rail}
             glossary={await written.glossary()}
-            breadcrumb={breadcrumb("Quick revision")}
+            breadcrumb={breadcrumb("Revision notes")}
             footer={start}
             pool={Object.fromEntries(revision.sections.map(({ id }) => [id, questions.filter((q) => q.section === id).map((q) => q.id)]))}
             practiceHref={practiceHref}

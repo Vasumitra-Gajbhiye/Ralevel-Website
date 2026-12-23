@@ -105,7 +105,7 @@ describe("the reader's toolbar", () => {
 });
 
 describe("the other pages for a topic", () => {
-  const draw = (practice?: string) => renderToStaticMarkup(createElement(LessonLinks, { links: [{ label: "Quick revision", href: `${LESSON}?view=quick` }, { label: "Practice", href: practice }] }));
+  const draw = (practice?: string) => renderToStaticMarkup(createElement(LessonLinks, { links: [{ label: "Revision notes", href: `${LESSON}?view=quick` }, { label: "Practice", href: practice }] }));
 
   it("are links to their own pages, each with the arrow that says so", () => {
     const html = draw("/practice");

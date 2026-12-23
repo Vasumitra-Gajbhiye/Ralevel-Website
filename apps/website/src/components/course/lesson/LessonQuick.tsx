@@ -16,7 +16,7 @@ import LessonNotice from "./LessonNotice";
 import LessonPosition from "./LessonPosition";
 import type { RailProps } from "./LessonRail";
 
-/** The whole lesson in brief, on one page, for revising from. */
+/** A topic's revision notes: the whole lesson in brief, on one page. */
 export default function LessonQuick({
   lesson,
   revision,
@@ -51,7 +51,7 @@ export default function LessonQuick({
       <LessonFrame rail={{ ...rail, quick: true }}>
         {breadcrumb}
         <p className="text-sm text-slate-600">{lessonTitle}</p>
-        <h1 className="study-title pt-1.5">Quick revision</h1>
+        <h1 className="study-title pt-1.5">Revision notes</h1>
         {shown.some(({ section }) => (section.review ?? revision.review).status !== "approved") && <DraftNote />}
         <LessonLinks
           links={[

@@ -49,7 +49,7 @@ export function groupResources(resource: Resource, slug = ""): ResourceGroup[] {
   const groups: ResourceGroup[] = [
     {
       id: "notes",
-      label: "Revision notes",
+      label: "Notes",
       items: (resource.notes ?? []).map((n) => ({
         title: n.title,
         href: n.link,
