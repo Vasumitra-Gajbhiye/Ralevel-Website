@@ -16,7 +16,7 @@ const eligible = (): Facts => ({
   route: { expected: "as-level/kinematics/equations-of-motion", found: true },
   lessons: ["1.1", "2.1"],
   lesson: { planned: SECTIONS, served: SECTIONS.map((id) => ({ id, revision: 2, approved: true })) },
-  questions: { current: 50, approved: 50, withdrawn: 0, skills: 14, skillsWithoutOrdinary: [], skillsWithoutReserve: [], lessonChecksMissing: [], numeric: 22, oldMarking: [] },
+  questions: { current: 50, approved: 50, withdrawn: 0, skills: 14, skillsWithoutOrdinary: [], skillsWithoutReserve: [], lessonChecksMissing: [], numeric: 22, oldMarking: [], smaller: 2, smallerDrafts: [] },
   overrides: [],
   glossary: { needed: ["displacement"], missing: [] },
   library: { physicsPapers: 2, physicsSyllabus: true, history: true },
@@ -89,6 +89,8 @@ describe("the student gate", () => {
     ["a section that is not served", (f) => (f.lesson = { planned: SECTIONS, served: f.lesson!.served.slice(1) }), "sections"],
     ["no lesson at all", (f) => (f.lesson = null), "sections"],
     ["no questions", (f) => (f.questions = null), "questions"],
+    // A smaller step is not a question, so no other row would notice it.
+    ["an unreviewed smaller step", (f) => (f.questions = { ...f.questions!, smallerDrafts: ["acceleration-sign"] }), "smaller"],
     ["an old marking rule", (f) => (f.questions = { ...f.questions!, oldMarking: ["p21-bench"] }), "marking"],
     ["an answer marked against a replaced version", (f) => (f.olderRevisions = { answers: 2, questions: ["p21-bench"] }), "older-revisions"],
     ["no syllabus points", (f) => (f.points = { ...f.points, total: 0, pilotReady: 0 }), "points"],
@@ -137,6 +139,8 @@ describe("the version list", () => {
     const word = manifestOf("2025-2027", [{ ...sections[0], body: { blocks: ["a."] } }, sections[1]], questions);
     const mark = manifestOf("2025-2027", sections, [{ ...questions[0], body: { answer: 4, marking: { rule: "sf", figures: 2 } } }]);
     const version = manifestOf("2025-2027", sections, [{ ...questions[0], revision: 3 }]);
+    const step = (reply: string) => manifestOf("2025-2027", sections, questions, [{ id: "acceleration-sign", revision: 1, body: { choices: [{ reply }] } }]);
+    expect(new Set([now.digest, step("a").digest, step("b").digest]).size).toBe(3);
     expect(new Set([now.digest, word.digest, mark.digest, version.digest]).size).toBe(4);
   });
 

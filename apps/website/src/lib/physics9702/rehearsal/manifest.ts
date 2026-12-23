@@ -15,7 +15,7 @@ import { FIXTURE_VERSION, PILOT_TOPIC } from "./content";
 import { connectRehearsal } from "./seed";
 import type { RehearsalTarget } from "./target";
 
-export type ManifestItem = { id: string; kind: "section" | "question"; revision: number; hash: string };
+export type ManifestItem = { id: string; kind: "section" | "question" | "smaller"; revision: number; hash: string };
 
 export type Manifest = {
   what: string;
@@ -33,11 +33,14 @@ export const MANIFEST_WHAT =
 
 const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 
-/** Pure: the list for these served sections and questions. Order never matters. */
-export function manifestOf(years: string, sections: readonly { id: string; revision: number; body: unknown }[], questions: readonly { id: string; revision: number; body: unknown }[]): Manifest {
+type Served = readonly { id: string; revision: number; body: unknown }[];
+
+/** Pure: the list for these served sections, questions and smaller steps. Order never matters. */
+export function manifestOf(years: string, sections: Served, questions: Served, smaller: Served = []): Manifest {
   const items: ManifestItem[] = [
     ...sections.map((s) => ({ id: `section:${s.id}`, kind: "section" as const, revision: s.revision, hash: sha(s.body) })),
     ...questions.map((q) => ({ id: `question:${q.id}`, kind: "question" as const, revision: q.revision, hash: sha(q.body) })),
+    ...smaller.map((s) => ({ id: `smaller:${s.id}`, kind: "smaller" as const, revision: s.revision, hash: sha(s.body) })),
   ].sort((a, b) => a.id.localeCompare(b.id));
   return {
     what: MANIFEST_WHAT,
@@ -62,5 +65,6 @@ export async function buildManifest(target: RehearsalTarget): Promise<Manifest> 
     live.edition.years,
     (lesson?.sections ?? []).map((s, i) => ({ id: s.id, revision: s.revision ?? 1, body: { ...(i === 0 && { opening: lesson!.opening }), blocks: s.blocks, quick: s.quick } })),
     (bank ? currentQuestions(bank) : []).map(({ id, revision, review: _review, withdrawn: _withdrawn, ...body }) => ({ id, revision, body })),
+    Object.entries(bank?.smaller ?? {}).map(([id, { revision, review: _review, ...body }]) => ({ id, revision, body })),
   );
 }

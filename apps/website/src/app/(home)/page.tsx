@@ -1,5 +1,4 @@
-import DueToday from "@/components/practice/DueToday";
-import ResumeStudy from "@/components/study/ResumeStudy";
+import HomeNext from "@/components/study/HomeNext";
 import StudyModeCards from "@/components/learn/StudyModeCards";
 import SubjectGrid from "@/components/study/SubjectGrid";
 import { getCourses } from "@/lib/course/catalogue";
@@ -27,8 +26,12 @@ export default async function Home() {
       <div className="mt-5">
         <StudyModeCards />
       </div>
-      {practice && <DueToday course={practice.edition.key} />}
-      <ResumeStudy />
+      <HomeNext
+        course={practice?.edition.key}
+        topics={Object.fromEntries(
+          (practice?.edition.chapters ?? []).flatMap((chapter) => chapter.topics.map((topic) => [topic.id, `${topic.id} ${topic.title}`])),
+        )}
+      />
       <section className="mt-10">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 className="study-section">Subjects</h2>

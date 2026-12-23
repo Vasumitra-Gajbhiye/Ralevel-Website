@@ -148,6 +148,16 @@ export function goTo(session: PracticeSession, id: string): PracticeSession {
 export const finished = (session: PracticeSession) => session.index >= session.items.length;
 
 /**
+ * Which of its own questions a set is on, counting from 1. An extra question
+ * counts as the one it follows. 0 once the set is finished.
+ */
+export function questionNumber(session: PracticeSession) {
+  const item = session.items[session.index];
+  if (!item) return 0;
+  return setItems(session).findIndex((i) => i.ref.id === (item.retryOf ?? item.ref.id)) + 1;
+}
+
+/**
  * What another tab saved, seen from the question showing here. Two tabs share
  * answers without moving each other's place.
  */

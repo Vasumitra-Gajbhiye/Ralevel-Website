@@ -20,6 +20,28 @@ All 22 numerical answers and all 29 keys were worked again by hand from each que
 
 The pilot now shows **revision 2** of four lesson sections, and one new question. Both were written in phase 7.5.3 to answer the audit, by the same process as the first drafts. They are drafts too. Revision 1 is kept and can be restored.
 
+## Additions of 23 December 2026
+
+After the [student experience audit](physics-student-experience-audit.md). Engineering additions only. **No reviewer has read any of this**, and the versions below replace the ones named above as what the pilot shows.
+
+| What | Version now served | What changed |
+|---|---|---|
+| Describing motion, Motion graphs, Equations, Free fall | Revision 3 | Divided into parts. Asks before it tells. Each question sits beside the idea it checks |
+| Motion in two directions | Revision 2 (its own second version) | The same |
+| Question p21-train-sign | Revision 2 | The prompt now says the acceleration is constant for 2 s. The replies reasoned about later velocities without that being given |
+| Smaller steps, two of them | Revision 1, new | One easy choice, offered after two misses on the sign of an acceleration or on signed areas. Never marked or saved |
+
+A smaller step is not a question or a section, so it has no review page. Its approval is recorded in the code, beside its text, by whoever records this review. The student gate stays blocked until then.
+
+Questions for the reviewer:
+
+1. **Order.** Revision 3 puts the area under a velocity–time graph before the gradient. Is that the right order for a first reading?
+2. **"Think first" prompts.** They are not marked, and the answer is one tap away. Is each answer correct and complete enough to compare with?
+3. **The train question.** Is "for the next 2 s its acceleration is constant" the right repair, and are replies a and b now correct?
+4. **Smaller step on signs.** "The arrows point opposite ways, so it slows down. That is true whichever direction you call positive." Is that right and clear for motion in a straight line?
+5. **Smaller step on areas.** "That area takes away from the displacement, but still adds to the distance." Is that right, and is each wrong choice a mistake a student would really make?
+6. **One table of equations.** The four equations now appear once, as a table of what each leaves out. Is anything lost by removing the separate list?
+
 ## Rules for this record
 
 - An entry counts as reviewed only when a named, qualified person has made it themselves, with the date and the exact revision they looked at.

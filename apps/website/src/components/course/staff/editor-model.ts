@@ -23,6 +23,8 @@ export const BLOCK_KINDS: { kind: BlockKind; name: string; hint: string }[] = [
   { kind: "example", name: "Worked example", hint: "A question with its working." },
   { kind: "figure", name: "Figure", hint: "One of our drawn figures." },
   { kind: "motion-graph", name: "Interactive graph", hint: "A graph students can change." },
+  { kind: "goal", name: "Part of the section", hint: "A heading that starts something a student can do, then stop." },
+  { kind: "ask", name: "Think first", hint: "A question to think about before the notes answer it. Never marked." },
 ];
 
 export const blockName = (kind: BlockKind) => BLOCK_KINDS.find((b) => b.kind === kind)?.name ?? kind;
@@ -175,6 +177,10 @@ export function blankBlock(kind: BlockKind, id?: string): LessonBlock {
           next: { end: undefined as unknown as number, prompt: "", done: "" },
         },
       };
+    case "goal":
+      return { ...at, kind, title: "" };
+    case "ask":
+      return { ...at, kind, prompt: "", answer: "" };
   }
 }
 
@@ -271,9 +277,20 @@ function blockOf(v: unknown): LessonBlock | null {
           answer: finite(p.answer),
           choices: choices.length ? choices : [blankPredictionChoice(), blankPredictionChoice()],
           next: { end: finite(next.end), prompt: str(next.prompt), done: str(next.done) },
+          ...(typeof p.working === "string" && p.working && { working: p.working }),
         },
       } as LessonBlock;
     }
+    case "goal":
+      return {
+        ...id,
+        kind: "goal",
+        title: str(v.title),
+        ...(typeof v.scope === "string" && v.scope && { scope: v.scope }),
+        ...(typeof v.done === "string" && v.done && { done: v.done }),
+      };
+    case "ask":
+      return { ...id, kind: "ask", prompt: str(v.prompt), answer: str(v.answer) };
     default:
       return null;
   }
@@ -284,10 +301,16 @@ function sectionOf(raw: unknown): SectionBody {
   const quick = isRecord(o.quick) ? o.quick : {};
   const recall = isRecord(quick.recall) ? quick.recall : {};
   const points = Array.isArray(quick.points) ? quick.points.map(str) : [];
+  const shown = isRecord(quick.figure) && FIGURES.some((f) => f.id === (quick.figure as Record<string, unknown>).figure) ? quick.figure : null;
   return {
     ...(typeof o.opening === "string" && { opening: o.opening }),
     blocks: (Array.isArray(o.blocks) ? o.blocks : []).flatMap((b) => blockOf(b) ?? []),
-    quick: { points: points.length ? points : [""], trap: str(quick.trap), recall: { prompt: str(recall.prompt), answer: str(recall.answer) } },
+    quick: {
+      points: points.length ? points : [""],
+      trap: str(quick.trap),
+      recall: { prompt: str(recall.prompt), answer: str(recall.answer) },
+      ...(shown && { figure: { figure: shown.figure as FigureId, caption: str(shown.caption) } }),
+    },
   };
 }
 
@@ -455,7 +478,10 @@ export function blockTitle(block: LessonBlock): string {
     case "trap":
     case "steps":
     case "example":
+    case "goal":
       return firstWords(block.title);
+    case "ask":
+      return firstWords(block.prompt);
     case "figure":
       return FIGURES.find((f) => f.id === block.figure)?.name ?? "";
     case "motion-graph":

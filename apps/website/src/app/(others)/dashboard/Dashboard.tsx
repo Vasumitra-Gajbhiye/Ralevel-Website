@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   Layers,
+  Pin,
   Plus,
   Settings2,
 } from "lucide-react";
@@ -18,23 +19,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import SavedSections from "@/components/course/SavedSections";
-import { useSavedSections } from "@/components/course/useSavedSections";
+import { useSavedReveal, useSavedSections } from "@/components/course/useSavedSections";
 import { useNotebook } from "@/components/practice/useNotebook";
 import { SubjectIcon, useSaved } from "@/components/study/SubjectGrid";
 import { StudyFilter } from "@/components/study/Library";
+import { deckHint, SaveWorkPrompt } from "@/components/study/GuestNote";
 import KeepGuestWork from "@/components/study/KeepGuestWork";
 import SubjectEvidence from "@/components/study/SubjectEvidence";
 import type { Notebook } from "@/lib/course/practice/notebook-types";
-import { MAX_REVIEW } from "@/lib/course/practice/pick";
-import { reviewHref } from "@/lib/course/practice/urls";
 import type { CourseLesson } from "@/lib/course/catalogue";
 import { resolveSaved, type SavedLesson } from "@/lib/course/saved";
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import { plural } from "@/lib/flashcards/browse";
 import type { StudyProgress } from "@/lib/flashcards/stats";
-import { nextLesson, suggestions, type DashboardSubject } from "@/lib/study-dashboard";
+import { dueChecks, nextLesson, studiedUnpinned, suggestions, type DashboardSubject } from "@/lib/study-dashboard";
 import UpNext, { useSuggestionState } from "./UpNext";
-import { useNewDay, useStudyPlan } from "./useStudyPlan";
+import { useNewDay, useStudyPlan, useWaited } from "./useStudyPlan";
 import WeeklyGoal from "./WeeklyGoal";
 
 type Props = {
@@ -53,9 +53,6 @@ type Props = {
   /** The course with practice, and what the account has missed in it. */
   practice?: { course: string; subject: string; notebook: Notebook | null };
 };
-
-/** Waits this long for what a student missed before suggesting something else. */
-const PATIENCE = 2500;
 
 const textLink =
   "inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline";
@@ -88,12 +85,8 @@ export default function Dashboard({
   const plan = useStudyPlan(practice?.course);
   const { notebook, failed: notebookFailed } = useNotebook(practice?.course, { initial: practice?.notebook });
   const { state: choices, skip, follow } = useSuggestionState(account);
-  const [waited, setWaited] = useState(false);
+  const waited = useWaited();
   useNewDay();
-  useEffect(() => {
-    const timer = window.setTimeout(() => setWaited(true), PATIENCE);
-    return () => window.clearTimeout(timer);
-  }, []);
   const [picker, setPicker] = useState(false);
   const [query, setQuery] = useState("");
   const selected = [
@@ -106,6 +99,9 @@ export default function Dashboard({
   const sectionsFor = (slug: string) => sections.filter((r) => r.subject === slug);
   const unlisted = sections.filter((r) => !selected.some((s) => s.slug === r.subject));
   const firstSaved = selected.find((s) => sectionsFor(s.slug).length)?.slug;
+  // The saved lists in the order they are drawn: one for each subject, then sections of other subjects.
+  const savedGroups = [...selected.map((s) => sectionsFor(s.slug)), unlisted];
+  const revealSaved = useSavedReveal(savedSections ? savedGroups : null);
   const bookmarked = savedDecks.flatMap((href) =>
     decks.filter(
       (d) => d.href === href && !progress?.some((p) => p.href === href),
@@ -119,24 +115,11 @@ export default function Dashboard({
   // Someone who has practised a subject is studying it, whether or not it's in their list.
   const studying = selected.length ? selected.map((s) => s.slug) : practice && notebook?.evidence.answered ? [practice.subject] : [];
   const next = studying.flatMap((slug) => nextLesson(lessons.filter((l) => l.subject === slug), readIn) ?? [])[0];
-  const allDue = (notebook?.items ?? []).filter((item) => item.status === "due");
-  // What the button opens: one sitting. The suggestion is told about every idea due, so it can count them.
-  const due = allDue.slice(0, MAX_REVIEW);
   const list = suggestions({
     progress: progress ?? [],
     cardsDone: choices?.cardsDone,
     set: plan?.set && { ...plan.set, topic: topicTitle(lessons, practice?.course, plan.set.topics) },
-    mistakes: practice &&
-      notebook && {
-        due: allDue,
-        today: notebook.today,
-        href: reviewHref({
-          course: practice.course,
-          topics: [...new Set(due.map((item) => item.topicId))],
-          review: due.map((item) => item.skill),
-          from: "dashboard",
-        }),
-      },
+    mistakes: dueChecks(practice?.course, notebook, "dashboard"),
     lesson: plan?.lesson,
     recent: plan?.recent,
     savedSection: sections.find((s) => !s.removed),
@@ -151,11 +134,32 @@ export default function Dashboard({
     return <SubjectEvidence read={course.filter(readIn).length} lessons={course.length} notebook={own ? notebook : null} title={title} />;
   };
   // Work in a subject that isn't in the student's list. Before they have a list, it comes first.
+  // Subjects studied here that aren't pinned. Shown once, as studied, and never again as one to add.
+  const unpinned = studiedUnpinned({
+    pinned: selected.map((s) => s.slug),
+    practised: settled && practice && (notebook?.evidence.answered || lessons.some((l) => l.subject === practice.subject && readIn(l))) ? practice.subject : undefined,
+    saved: unlisted.flatMap((r) => (r.subject ? [r.subject] : [])),
+  }).flatMap((slug) => subjects.filter((s) => s.slug === slug));
   const strayEvidence = practice && !selected.some((s) => s.slug === practice.subject) ? evidence(practice.subject, nameOf(practice.subject)) : null;
-  const outsideList = (strayEvidence || unlisted.length > 0) && (
+  const outsideList = (unpinned.length > 0 || unlisted.length > 0) && (
     <div className={`space-y-4 ${selected.length ? "mt-4" : "mb-5"}`}>
       {strayEvidence}
-      {unlisted.length > 0 && <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} />}
+      {unpinned.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {unpinned.map((s) => (
+            <button key={s.slug} type="button" className={textLink} onClick={() => toggle(s.slug)}>
+              <Pin aria-hidden size={16} />
+              Pin {s.subject} to My subjects
+            </button>
+          ))}
+          <p className="basis-full text-sm text-slate-600">
+            You’ve studied {unpinned.length === 1 ? "this" : "these"} here. Pinning keeps {unpinned.length === 1 ? "its" : "their"} notes, papers and flashcards in your list.
+          </p>
+        </div>
+      )}
+      {unlisted.length > 0 && (
+        <SavedSections id={firstSaved ? undefined : "saved"} items={unlisted} onRemove={toggleSection} reveal={revealSaved(selected.length)} />
+      )}
     </div>
   );
   const options = subjects.filter((s) => matchesStudyQuery(s.subject, query));
@@ -182,9 +186,9 @@ export default function Dashboard({
             Profile settings
           </Link>
         ) : (
-          <Link className={textLink} href="/sign-in?redirect_url=/dashboard">
-            {practice ? "Sign in to save future work" : "Sign in to track flashcard progress"} <ArrowRight size={16} />
-          </Link>
+          <SaveWorkPrompt practice={!!practice} className={textLink}>
+            <ArrowRight size={16} />
+          </SaveWorkPrompt>
         )}
       </div>
       <KeepGuestWork className="mb-5" />
@@ -225,7 +229,7 @@ export default function Dashboard({
             {failed && <p role="status">Your browser is blocking bookmarks.</p>}
             {selected.length ? (
               <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
-                {selected.map((s) => {
+                {selected.map((s, index) => {
                   const href = "/resources/" + s.slug;
                   return (
                     <li
@@ -280,6 +284,7 @@ export default function Dashboard({
                           id={s.slug === firstSaved ? "saved" : undefined}
                           items={sectionsFor(s.slug)}
                           onRemove={toggleSection}
+                          reveal={revealSaved(index)}
                         />
                       )}
                     </li>
@@ -289,7 +294,7 @@ export default function Dashboard({
             ) : (
               <>
                 {outsideList}
-                {outsideList && <h3 className="mb-3 mt-8 text-sm font-semibold text-slate-700">Add a subject</h3>}
+                {outsideList && <h3 className="mb-3 mt-8 text-sm font-semibold text-slate-700">Add another subject</h3>}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {[
                     "mathematics",
@@ -299,6 +304,7 @@ export default function Dashboard({
                     "computer-science",
                     "economics",
                   ]
+                    .filter((slug) => !unpinned.some((s) => s.slug === slug))
                     .map((slug) => subjects.find((s) => s.slug === slug))
                     .map(
                       (s) =>
@@ -391,9 +397,7 @@ export default function Dashboard({
                   Start your first deck
                 </h3>
                 <p className="my-2 text-sm leading-relaxed text-slate-600">
-                  {account
-                    ? "See how many cards you’ve learned and when they’re due for review."
-                    : "Bookmark a deck to keep it here. Sign in to save your ratings and review schedule."}
+                  {deckHint(!!account)}
                 </p>
                 <Link className={textLink} href="/flashcards">
                   Explore flashcards <ArrowRight size={16} />

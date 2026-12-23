@@ -32,6 +32,9 @@ export type Facts = {
     /** Typed-number questions, and those still marked by the old "within a range" rule. */
     numeric: number;
     oldMarking: string[];
+    /** Smaller steps served after two misses, and those no reviewer has approved. They aren't questions, so nothing else counts them. */
+    smaller: number;
+    smallerDrafts: string[];
   } | null;
   /** Syllabus points at each level, as the staff coverage page counts them. */
   points: {
@@ -161,6 +164,16 @@ export function evaluate(f: Facts): CheckResult[] {
       "Questions approved by a Physics reviewer",
       q.approved < q.current ? "warn" : "pass",
       q.approved < q.current ? `${q.current - q.approved} of ${q.current} are unreviewed drafts. Fine for internal QA. Not for students.` : "All approved.",
+    );
+    add(
+      "smaller-review",
+      "Smaller steps approved by a Physics reviewer",
+      q.smallerDrafts.length ? "warn" : "pass",
+      q.smallerDrafts.length
+        ? `${q.smallerDrafts.length} of ${q.smaller} are unreviewed drafts: ${list(q.smallerDrafts)}. Fine for internal QA. Not for students.`
+        : q.smaller
+          ? "All approved."
+          : "None served.",
     );
   }
 

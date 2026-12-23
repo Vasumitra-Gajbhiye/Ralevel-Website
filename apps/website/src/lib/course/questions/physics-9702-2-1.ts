@@ -2126,6 +2126,57 @@ function remarked(q: Question): Question[] {
   return [{ ...q, revision: 2, answer: { ...answer, marking: { rule: "exact" } } }];
 }
 
+/* ------------------------- Later revisions, one by one ------------------------- */
+
+const firstOf = <F extends Question["format"]>(id: string, format: F) => {
+  const question = first.find((q) => q.id === id);
+  if (question?.format !== format) throw new Error(`No ${format} question "${id}" to revise`);
+  return question as Extract<Question, { format: F }>;
+};
+
+/**
+ * p21-train-sign, revision 2 (student experience audit, EDU-02). Revision 1
+ * gave the velocity and the acceleration “at one moment” and then reasoned
+ * about the velocity one and two seconds later, which only follows if the
+ * acceleration stays the same. The prompt now says it does, for two seconds,
+ * and every reply and step names that. The right answer, the choices and the
+ * marking are unchanged. A draft like the rest: for the Physics reviewer.
+ */
+const TRAIN_SIGN_2: ChoiceQuestion = (() => {
+  const q = firstOf("p21-train-sign", "choice");
+  const [a, b, c, d] = q.choices;
+  return {
+    ...q,
+    revision: 2,
+    prompt: md`Forwards is positive. A train has a velocity of $-12\ \text{m s}^{-1}$. For the next 2 s its acceleration is constant at $-0.5\ \text{m s}^{-2}$.
+
+What is the train doing during those 2 s?`,
+    choices: [
+      {
+        ...a,
+        reply: md`The direction is right. But a negative acceleration slows a train only when its velocity is **positive**. Here both are negative and the acceleration is constant, so the velocity is $-12.5\ \text{m s}^{-1}$ after 1 s and $-13\ \text{m s}^{-1}$ after 2 s: faster backwards.`,
+      },
+      {
+        ...b,
+        reply: md`Forwards is positive, so a velocity of $-12\ \text{m s}^{-1}$ means the train is moving **backwards**. The acceleration points the same way for the whole 2 s, so it speeds up.`,
+      },
+      c,
+      d,
+    ],
+    hint: md`The acceleration is constant for these 2 s. Work out the velocity after 1 s.`,
+    right: "Velocity and acceleration are both negative for the whole 2 s. They point the same way, so the train gets faster while moving backwards.",
+    solution: [
+      q.solution[0],
+      {
+        title: "Compare the two signs",
+        md: md`The acceleration stays at $-0.5\ \text{m s}^{-2}$ for these 2 s, so each second the velocity changes by $-0.5\ \text{m s}^{-1}$. It goes from $-12$ to $-12.5$ to $-13\ \text{m s}^{-1}$, so the speed increases. Matching signs mean speeding up.`,
+      },
+    ],
+  };
+})();
+
+const revised: Question[] = [TRAIN_SIGN_2];
+
 export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
   course: COURSE,
   topicId: "2.1",
@@ -2179,24 +2230,38 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
   ],
   // One for each syllabus point, straight after the part it checks.
   checks: {
-    quantities: [{ question: "p21-swimmer", title: "Average velocity" }],
+    // `from` moves a check once its section reaches that revision. Older revisions keep `after`. The number is
+    // the section's own: the last section was unchanged in lesson revision 2, so its third draft is its revision 2.
+    quantities: [{ question: "p21-swimmer", from: { revision: 3, after: "average-velocity" }, title: "Average velocity" }],
     "motion-graphs": [
-      { question: "p21-scooter-parts", after: "reading-velocity-graphs", title: "Which part has the greatest acceleration?" },
+      {
+        question: "p21-scooter-parts",
+        after: "reading-velocity-graphs",
+        from: { revision: 3, after: "shapes-on-graphs" },
+        title: "Which part has the greatest acceleration?",
+      },
       { question: "p21-robot-route", after: "distance-and-speed-graphs", title: "Match a journey to its graph" },
-      { question: "p21-robot", after: "starting-backwards", title: "Displacement when a robot turns back" },
+      {
+        question: "p21-robot",
+        after: "starting-backwards",
+        // Straight after the graph it transfers from (FLOW-01).
+        from: { revision: 3, after: "turning-graph" },
+        title: "Displacement when a robot turns back",
+        invite: "Try the robot graph",
+      },
       { question: "p21-tangent-cyclist", after: "tangents", title: "Velocity at one instant" },
     ],
     equations: [
       { question: "p21-overtake", after: "converting-units", title: "Choose an equation" },
-      { question: "p21-derive-final", title: "Derive one yourself" },
+      { question: "p21-derive-final", from: { revision: 3, after: "constant-acceleration" }, title: "Derive one yourself" },
     ],
     "free-fall": [
-      { question: "p21-highest-point", after: "top-of-the-flight", title: "The highest point" },
-      { question: "p21-g-axes", title: "Plot a graph to find g" },
+      { question: "p21-highest-point", after: "top-of-the-flight", from: { revision: 3, after: "up-and-down" }, title: "The highest point" },
+      { question: "p21-g-axes", from: { revision: 3, after: "late-release" }, title: "Plot a graph to find g" },
     ],
     projectiles: [
       { question: "p21-two-marbles", after: "time-to-fall", title: "Two marbles, one table" },
-      { question: "p21-kicked-ball", title: "Speed at the highest point" },
+      { question: "p21-kicked-ball", from: { revision: 2, after: "kicked-at-an-angle" }, title: "Speed at the highest point" },
     ],
   },
   // Kept out of ordinary sets, so each is new when a later check needs it.
@@ -2216,5 +2281,32 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
     "independent-motion": "p21-cliff",
     components: "p21-football",
   },
-  questions: [...first, ...first.flatMap(remarked)],
+  // Offered, never set, after two misses on the skill. A trial: see TRY-01 in the student experience audit.
+  smaller: {
+    "acceleration-sign": {
+      revision: 1,
+      review,
+      prompt: "Leave the signs out for now and picture two arrows. A bike is moving to the left (←). Its acceleration points to the right (→).\n\nWhat happens to its speed?",
+      choices: [
+        { md: "It slows down", reply: "Yes. The arrows point opposite ways, so it slows down. That is true whichever direction you call positive. Now give each arrow its own sign.", right: true },
+        { md: "It speeds up", reply: "That would need both arrows to point the same way. Here the acceleration points against the motion, so it slows down." },
+        { md: "It depends which way is positive", reply: "The signs depend on that, but what the bike does can’t. The arrows point opposite ways, so it slows down." },
+      ],
+    },
+    "signed-area": {
+      revision: 1,
+      review,
+      prompt: "Leave the numbers out for now. For part of a journey, a velocity–time graph is **below** the time axis.\n\nWhich way is the object moving during that part?",
+      choices: [
+        { md: "Backwards", reply: "Yes. The velocity is negative there, so it is moving in the negative direction. That area takes away from the displacement, but still adds to the distance.", right: true },
+        { md: "Forwards, but more slowly", reply: "Moving forwards slowly is a small **positive** velocity, just above the axis. Below the axis the velocity is negative, so it is moving backwards." },
+        { md: "It is standing still", reply: "Standing still is a velocity of zero, on the axis itself. Below the axis the velocity is negative, so it is moving backwards." },
+      ],
+    },
+  },
+  questions: [...first, ...first.flatMap(remarked), ...revised],
+  notes: {
+    "p21-train-sign@2":
+      "The prompt gave the velocity and acceleration at one moment, and the replies then reasoned about the velocity one and two seconds later (student experience audit, EDU-02). It now states that the acceleration is constant for 2 s, and replies a and b, the hint, the reason and the second step say so. The right answer, the four choices and the marking are unchanged.",
+  },
 };

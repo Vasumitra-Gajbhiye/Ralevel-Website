@@ -4,6 +4,7 @@ import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart
 import MotionReadings from "@/components/course/lesson/MotionReadings";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
 import { describeMotion } from "@/lib/course/motion-graph";
+import { rememberReturn } from "@/lib/course/practice/return-to";
 import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
 import { track } from "@/lib/course/track";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
@@ -32,7 +33,7 @@ const FAILED = {
 /** What a question needs from whoever is marking it: a practice set, a lesson or a staff preview. */
 export type Marking = Pick<Practice, "feedback" | "invalid" | "failed" | "busy" | "elsewhere" | "draft" | "submit" | "explain"> & {
   hint: (id: string) => unknown;
-  session: Pick<PracticeSession, "course"> | null;
+  session: Pick<PracticeSession, "course" | "id"> | null;
 };
 
 /** One question, from the first look to the feedback. Shared by lessons, sets and results. */
@@ -43,7 +44,10 @@ export default function Question({
   actions,
   after,
   review = false,
+  inLesson = false,
   onLeave,
+  showSteps = false,
+  onStepsShown,
 }: {
   practice: Marking;
   item: SessionItem;
@@ -54,8 +58,14 @@ export default function Question({
   after?: (feedback: Feedback) => ReactNode;
   /** In results the answer is already marked, so nothing takes focus. */
   review?: boolean;
+  /** Asked inside the notes, so its explanation is on the same page. */
+  inLesson?: boolean;
   /** Runs before following a link out of a set. */
   onLeave?: (event: React.MouseEvent) => void;
+  /** The student asked for this answer's worked steps by name, so they open as soon as they are here. */
+  showSteps?: boolean;
+  /** Told once the steps are open, with the box that holds them. */
+  onStepsShown?: (steps: HTMLDetailsElement) => void;
 }) {
   const uid = useId();
   const { owner } = useStudy();
@@ -70,6 +80,18 @@ export default function Question({
   const result = useRef<HTMLHeadingElement>(null);
   const verdict = useRef<HTMLDivElement>(null);
   const checking = useRef(false);
+  const solution = useRef<HTMLDetailsElement>(null);
+  const stepsShown = useRef(onStepsShown);
+  useEffect(() => {
+    stepsShown.current = onStepsShown;
+  });
+  // Asked for by name: the steps themselves open, not only the answer around them.
+  useEffect(() => {
+    const steps = solution.current;
+    if (!showSteps || !feedback || !steps) return;
+    steps.open = true;
+    stepsShown.current?.(steps);
+  }, [showSteps, feedback]);
 
   // Only after checking, so opening a page never moves focus.
   useEffect(() => {
@@ -181,6 +203,12 @@ export default function Question({
             {actions}
           </div>
         )}
+        {!locked && item.review && !item.hint && (
+          // Said before the hint is opened, so its cost is a choice and never a surprise on the results page.
+          <p className="mt-2 text-sm text-slate-600">
+            A hint is fine to use. A right answer without it is what clears this idea, so with the hint open it stays on your list for another day.
+          </p>
+        )}
       </form>
 
       {locked && !feedback && (
@@ -188,8 +216,13 @@ export default function Question({
           <p className="text-slate-700">
             {attempt.correct ? "You got this right." : "You didn’t get this right first time."}
           </p>
+          {showSteps && (
+            <p role={practice.failed ? "alert" : "status"} className="mt-1 text-sm text-slate-700">
+              {practice.failed ? "Couldn’t load the worked solution. Your answer is still here." : "Getting the worked solution…"}
+            </p>
+          )}
           <button type="button" className={quiet} onClick={() => void practice.explain(id)}>
-            Show feedback
+            {showSteps && practice.failed ? "Try again" : "Show feedback"}
           </button>
         </div>
       )}
@@ -226,6 +259,11 @@ export default function Question({
                 <Html html={feedback.answer} />
               </div>
             )}
+            {item.review && feedback.correct && attempt?.hint && (
+              <p className="mt-3 text-base text-slate-700">
+                You had the hint open, so this idea stays on your list. A new question on another day, right without the hint, clears it.
+              </p>
+            )}
             {!review && !feedback.correct && feedback.later && (
               <p className="mt-3 text-base text-slate-700">We’ll ask you a new question on this tomorrow{owner ? "" : ", in this browser"}.</p>
             )}
@@ -234,6 +272,9 @@ export default function Question({
               onClick={(event) => {
                 opened("explanation");
                 onLeave?.(event);
+                // From a set, so the notes can offer the way back to this question. A lesson's own check is already in the notes.
+                const set = practice.session?.id;
+                if (!event.defaultPrevented && set && !inLesson) rememberReturn(owner, { session: set, question: id, href: feedback.explain.href }, Date.now());
               }}
               className={`${quiet} mt-1`}
             >
@@ -241,7 +282,11 @@ export default function Question({
               <ArrowUpRight aria-hidden size={16} />
             </Link>
           </div>
-          <details className="group/solution mt-2" onToggle={(event) => event.currentTarget.open && opened("solution")}>
+          <details
+            ref={solution}
+            className="group/solution mt-2 scroll-mt-24"
+            onToggle={(event) => event.currentTarget.open && opened("solution")}
+          >
             <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
               Worked solution
               <ChevronDown aria-hidden size={17} className="group-open/solution:rotate-180 motion-safe:transition-transform" />

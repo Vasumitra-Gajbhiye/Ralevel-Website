@@ -25,9 +25,11 @@ import SubjectEvidence from "@/components/study/SubjectEvidence";
 import type { Notebook, NotebookItem } from "@/lib/course/practice/notebook-types";
 import { newSession, recordAttempt, type PracticeSession } from "@/lib/course/practice/session";
 import type { Feedback } from "@/lib/course/practice/types";
-import DueToday from "../DueToday";
+import HomeNext, { HomeLines, homeLines, setTopic } from "@/components/study/HomeNext";
+import { dueChecks, homeTasks, NO_TASK } from "@/lib/study-dashboard";
 import Mistakes from "../Mistakes";
 import PracticeResults from "../PracticeResults";
+import Question from "../Question";
 
 const COURSE = "cambridge/physics/9702/2025-2027";
 const SENTENCE = "These answers stay in this browser. Sign in to save future work across devices.";
@@ -188,10 +190,12 @@ describe("an idea with no new question left", () => {
 });
 
 describe("the line on the home page", () => {
-  const render = (items: NotebookItem[]) => {
-    env.notebook = notebook(items);
-    return renderToStaticMarkup(createElement(DueToday, { course: COURSE }));
-  };
+  type Set = NonNullable<Parameters<typeof homeTasks>[0]["set"]>;
+  const lines = (items: NotebookItem[], set?: Set | null, first?: string) =>
+    homeLines(homeTasks({ set, mistakes: dueChecks(COURSE, notebook(items), "home") }, first), first);
+  const render = (items: NotebookItem[], set?: Set | null, first?: string) =>
+    renderToStaticMarkup(createElement(HomeLines, lines(items, set, first)));
+  const half: Set = { href: "/practice/session?id=set1", topic: "2.1 Equations of motion", answered: 2, total: 5, question: 3 };
 
   it("says the same as the notebook, and opens what it says", () => {
     const html = render([sign, ...three]);
@@ -201,6 +205,51 @@ describe("the line on the home page", () => {
     const one = render([sign]);
     expect(text(one)).toContain("Yesterday, you took a negative acceleration to mean slowing down.");
     expect(new URL(hrefs(one)[0], "http://x").searchParams.get("review")).toBe("acceleration-sign");
+  });
+
+  // Student-experience audit FLOW-04: Home left the set out, so a student who went there lost it.
+  it("puts a set left part way first, with the question it opens on and the main count", () => {
+    const html = render([], half);
+    expect(text(html)).toBe("Resume question 3 of 5 Your practice set on 2.1 Equations of motion. You’ve answered 2 of 5.");
+    expect(hrefs(html)).toEqual(["/practice/session?id=set1"]);
+    expect(setTopic(["2.1"], { "2.1": "2.1 Equations of motion" })).toBe("2.1 Equations of motion");
+    expect(setTopic(["2.1", "2.2"], {})).toBe("2 topics");
+  });
+
+  it("names and counts the check that is due beside the set, and opens exactly that", () => {
+    const html = render([sign, ...three], half);
+    expect(text(html)).toContain("Resume question 3 of 5");
+    expect(text(html)).toContain("Also ready today: Review the sign of an acceleration · 3 other ideas due. One new question on each of the 4.");
+    expect(hrefs(html)[0]).toBe("/practice/session?id=set1");
+    expect(new URL(hrefs(html)[1], "http://x").searchParams.get("review")).toBe("acceleration-sign,convert-units,tangent,measure-g");
+    expect(hrefs(html)).toHaveLength(2);
+  });
+
+  it("keeps what was shown first in its place when work arrives late", () => {
+    // The check was on the screen, then a set arrived from another device.
+    const shown = lines([sign]).main!;
+    const late = lines([sign], half, shown.id);
+    expect(late.main?.id).toBe(shown.id);
+    expect(late.also.map((task) => task.kind)).toEqual(["set"]);
+    expect(text(render([sign], half, shown.id))).toContain("Also waiting: Resume question 3 of 5");
+    // Only the reading link was shown, so a check that arrives late goes under it.
+    const under = lines([sign, ...three], null, NO_TASK);
+    expect(under).toMatchObject({ main: null, recent: "first" });
+    expect(under.also.map((task) => task.kind)).toEqual(["mistakes"]);
+    // What was shown is gone, such as a set finished in another tab: the next task takes its place.
+    expect(lines([sign], null, "set:/practice/session?id=set1").main?.kind).toBe("mistakes");
+  });
+
+  it("hides the reading link behind a set, and keeps it under a check", () => {
+    expect(lines([], half).recent).toBeNull();
+    expect(lines([sign]).recent).toBe("last");
+    expect(lines([]).recent).toBe("last");
+  });
+
+  it("offers nothing until what could come first is known", () => {
+    // Nothing has been read from the browser on the first render, so no line can move later.
+    env.notebook = notebook([sign]);
+    expect(renderToStaticMarkup(createElement(HomeNext, { course: COURSE }))).toBe("");
   });
 
   it("is empty when nothing has a new question ready", () => {
@@ -278,6 +327,159 @@ describe("the next step after a set", () => {
     const mine = text(render([["q1", "tangent", "tangents", false]]).html);
     expect(mine).toContain("Saved to your account.");
     expect(mine).not.toContain(GUEST_NOTE.stays);
+  });
+});
+
+// Student-experience audit FLOW-07 and the first half of TRY-01.
+describe("a clean set, a set with nothing right, and a hint in a check", () => {
+  const lesson = { topicId: "2.1", title: "Equations of motion", href: "/learn/x", sections: { "motion-graphs": "Motion graphs" } };
+  const question = { id: "q1", revision: 1, format: "choice", prompt: "<p>Which?</p>", hint: "<p>Look at the sign.</p>", choices: [{ id: "a", html: "A" }, { id: "b", html: "B" }], units: [] };
+  const row = (id: string, skill: string, over: object = {}) => ({ ref: { id, revision: 1 }, section: "motion-graphs", skill, seen: "new" as const, ...over });
+  const set = (rows: [id: string, skill: string, right: boolean, over?: object][]) => {
+    let session: PracticeSession = newSession({ id: "set1", course: COURSE, topics: ["2.1"], section: "motion-graphs" }, rows.map(([id, skill, , over]) => row(id, skill, over)), 1000);
+    for (const [id, , right] of rows) {
+      session = recordAttempt(session, id, { answer: { choice: "a" }, submission: `s-${id}`, feedback: { correct: right } }, 2000);
+    }
+    return { ...session, index: session.items.length };
+  };
+  const results = (session: PracticeSession, questions: object = {}) => {
+    const html = renderToStaticMarkup(
+      createElement(PracticeResults, {
+        practice: { explain: async () => {}, feedback: {}, busy: null, saving: true, questions } as never,
+        session,
+        lesson: lesson as never,
+        empty: false,
+        headingRef: { current: null },
+        onOpen: () => {},
+        onMore: () => {},
+      }),
+    );
+    const card = html.slice(html.indexOf('aria-label="What to do next"'), html.indexOf("</section>"));
+    return { html, all: text(html), said: text(`<x ${card}`), buttons: buttons(card), links: hrefs(card) };
+  };
+
+  it("lets a clean set end: a place to stop first, another set second, and the way out said once", () => {
+    env.notebook = notebook([]);
+    const { all, said, links, html } = results(set([["q1", "tangent", true], ["q2", "signed-area", true], ["q3", "tangent", true]]));
+    expect(all).toContain("You got 3 of 3 right on the first try.");
+    expect(said).toContain("Everything here was right. This is a good place to stop.");
+    expect(said).not.toMatch(/Try another set|stays on your list/);
+    expect(links[0]).toBe("/learn/x#motion-graphs");
+    expect(said).toMatch(/Back to Motion graphs\s+Choose another set$/);
+    expect(html.match(/Back to Motion graphs/g)).toHaveLength(1);
+    expect(html).not.toContain('aria-label="Your mistakes"');
+  });
+
+  it("says why an idea is still open beside “everything was right”, and which one was cleared", () => {
+    env.notebook = notebook([
+      idea("acceleration-sign", "the sign of an acceleration", { status: "cleared", clearedOn: "2026-12-22", missedOn: "2026-12-21" }),
+      idea("signed-area", "areas on velocity–time graphs", { status: "later", due: "2026-12-23", hinted: true, missedOn: "2026-12-21" }),
+    ]);
+    const { all, said } = results(set([["q1", "acceleration-sign", true, { review: true }], ["q2", "signed-area", true, { review: true, hint: true }]]));
+    expect(all).toContain("You got 2 of 2 right on the first try.");
+    expect(said).toContain("Everything here was right. 1 idea stays on your list for another day, and the reason is just below. This is a good place to stop.");
+    expect(all).toContain("Cleared: the sign of an acceleration Right on a new question, without the hint, on a later day than the miss.");
+    expect(all).toContain("New question tomorrow: areas on velocity–time graphs Right with the hint open. A right answer without the hint is what clears it.");
+  });
+
+  it("puts one worked solution above more questions when nothing was right, and keeps the score", () => {
+    env.notebook = notebook([]);
+    const missed = set([["q1", "tangent", false], ["q2", "signed-area", false], ["q3", "tangent", false]]);
+    const { all, said, buttons } = results(missed, { q1: question });
+    expect(all).toContain("You got 0 of 3 right on the first try.");
+    expect(said).toContain("Go through one worked solution before more questions. The score above stays as it is.");
+    expect(buttons).toEqual(["See the worked solution first", "Practise the first idea", "Practise all 2 ideas, one question on each"]);
+    // With something right, practising the idea still leads and the solution is the quiet choice.
+    const mixed = results(set([["q1", "tangent", false], ["q2", "signed-area", true]]), { q1: question });
+    expect(mixed.buttons).toEqual(["Practise the first idea", "See the worked solution first"]);
+    expect(mixed.said).not.toContain("before more questions");
+  });
+
+  const ask = (item: object, feedback: Record<string, Feedback> = {}) =>
+    text(
+      renderToStaticMarkup(
+        createElement(Question, {
+          practice: { feedback, invalid: null, failed: null, busy: null, elsewhere: {}, draft: () => {}, submit: async () => {}, explain: async () => {}, hint: () => {}, session: { course: COURSE, id: "set1" } } as never,
+          item: item as never,
+          question: question as never,
+        }),
+      ),
+    );
+  const right: Feedback = { correct: true, reply: "<p>Yes.</p>", answer: "", solution: [], explain: { title: "Signs", href: "/learn/x#signs" }, skill: { id: "acceleration-sign", title: "the sign of an acceleration" }, similar: null, later: false };
+
+  it("says what a hint costs in a due check before it is opened, and only there", () => {
+    const cost = "A right answer without it is what clears this idea";
+    expect(ask(row("q1", "acceleration-sign", { review: true }))).toContain(cost);
+    // Once it is open, the hint itself is what's on the screen.
+    expect(ask(row("q1", "acceleration-sign", { review: true, hint: true }))).not.toContain(cost);
+    // An ordinary question has nothing to clear.
+    expect(ask(row("q1", "acceleration-sign"))).not.toContain(cost);
+  });
+
+  it("says a right answer with the hint leaves the idea open, where the answer is marked", () => {
+    const attempt = { answer: { choice: "a" }, submission: "s-q1", correct: true, at: 2000 };
+    const open = "You had the hint open, so this idea stays on your list.";
+    expect(ask(row("q1", "acceleration-sign", { review: true, hint: true, attempt: { ...attempt, hint: true } }), { q1: right })).toContain(open);
+    expect(ask(row("q1", "acceleration-sign", { review: true, attempt }), { q1: right })).not.toContain(open);
+    expect(ask(row("q1", "acceleration-sign", { hint: true, attempt: { ...attempt, hint: true } }), { q1: right })).not.toContain(open);
+  });
+});
+
+// BUG-01: “See the worked solution first” must end with the steps open, and say so while they load or fail.
+describe("worked steps asked for from the results", () => {
+  const question = { id: "q1", revision: 1, format: "choice", prompt: "<p>Which?</p>", hint: "", choices: [{ id: "a", html: "A" }, { id: "b", html: "B" }], units: [] };
+  const item = {
+    ref: { id: "q1", revision: 1 },
+    section: "quantities",
+    skill: "acceleration-sign",
+    seen: "new" as const,
+    attempt: { answer: { choice: "a" }, submission: "s-q1", correct: false, at: 2000 },
+  };
+  const feedback: Feedback = {
+    correct: false,
+    reply: "<p>Compare the signs.</p>",
+    answer: "",
+    solution: [{ title: "Compare the signs", html: "<p>Both are negative.</p>" }],
+    explain: { title: "A negative acceleration", href: "/learn/x#negative-acceleration" },
+    skill: { id: "acceleration-sign", title: "the sign of an acceleration" },
+    similar: "new",
+    later: true,
+  };
+  const render = (over: { feedback?: Record<string, Feedback>; failed?: string | null; showSteps?: boolean }) =>
+    renderToStaticMarkup(
+      createElement(Question, {
+        practice: { feedback: over.feedback ?? {}, invalid: null, failed: over.failed ?? null, busy: null, elsewhere: {}, draft: () => {}, submit: async () => {}, explain: async () => {}, hint: () => {}, session: { course: COURSE } } as never,
+        item: item as never,
+        question: question as never,
+        review: true,
+        showSteps: over.showSteps,
+      }),
+    );
+
+  it("says the steps are on their way while the feedback loads", () => {
+    const html = render({ showSteps: true });
+    expect(text(html)).toContain("Getting the worked solution…");
+    expect(html).toContain('role="status"');
+  });
+
+  it("keeps a way to try again when the feedback can't be fetched", () => {
+    const html = render({ showSteps: true, failed: "check" });
+    expect(text(html)).toContain("Couldn’t load the worked solution. Your answer is still here.");
+    expect(html).toContain('role="alert"');
+    expect(buttons(html)).toContain("Try again");
+  });
+
+  it("says none of that for a row opened by hand", () => {
+    const html = render({ failed: "check" });
+    expect(text(html)).not.toContain("worked solution");
+    expect(buttons(html)).toEqual(["Show feedback"]);
+  });
+
+  it("has the steps in their own labelled box, ready to open, once the feedback is here", () => {
+    const html = render({ showSteps: true, feedback: { q1: feedback } });
+    expect(html).toMatch(/<details[^>]*group\/solution[^>]*>\s*<summary[^>]*>Worked solution/);
+    expect(text(html)).toContain("Compare the signs Both are negative.");
+    expect(text(html)).not.toContain("Getting the worked solution");
   });
 });
 

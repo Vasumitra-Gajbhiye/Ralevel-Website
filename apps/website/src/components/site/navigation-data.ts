@@ -30,3 +30,15 @@ export function isNavItemActive(pathname: string, href: string) {
   if (href === "/notes" && pathname.startsWith("/learn/")) return true;
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
+
+type NavItem = { title: string; href: string };
+
+/**
+ * Everything in the small-screen menu. A guest is offered Sign up, except in a
+ * guest-only rehearsal, whose sign-in pages are closed.
+ */
+export const mobileMenuItems = (extra: NavItem[], { signedIn, accountsClosed }: { signedIn: boolean; accountsClosed: boolean }): NavItem[] => [
+  ...navListItems,
+  ...extra,
+  ...(!signedIn && !accountsClosed ? [{ title: "Sign up", href: "/sign-up" }] : []),
+];

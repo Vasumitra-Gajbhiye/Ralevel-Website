@@ -10,6 +10,8 @@ export type StudySubject = {
 export type StudyLink = {
   title: string;
   detail: string;
+  /** What it is for. Shown to tell similar results apart, and never searched. */
+  purpose?: string;
   href: string;
   keywords?: string;
   kind?: "course" | "lesson" | "section" | "practice";

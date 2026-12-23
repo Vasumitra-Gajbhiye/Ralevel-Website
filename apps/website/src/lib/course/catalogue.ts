@@ -334,14 +334,16 @@ async function sectionLinks(entry: CourseEntry): Promise<StudyLink[]> {
       const lesson = (await getLesson(key, plan.topicId))?.lesson;
       return (lesson?.sections ?? [])
         .filter((section) => anchored[plan.topicId]?.some((s) => s.id === section.id))
-        .map((section): StudyLink => ({
+        .map((section) => ({ section, planned: plan.sections.find((s) => s.id === section.id) }))
+        .map(({ section, planned }): StudyLink => ({
           kind: "section",
           title: section.title,
+          ...(planned?.purpose && { purpose: planned.purpose }),
           detail: [`In ${plan.topicId} ${lesson!.title}`, `${formatSubjectLabel(subject)} ${code}`, formatBoardLabel(board), "AS Level"].join(" · "),
           href: lessonUrl(entry, plan.topicId, { section: section.id })!,
           keywords: [
             ...section.points.flatMap((point) => [point.id, point.summary]),
-            ...(plan.sections.find((s) => s.id === section.id)?.searchTerms ?? []),
+            ...(planned?.searchTerms ?? []),
           ].join(" "),
         }));
     }),

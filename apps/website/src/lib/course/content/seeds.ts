@@ -43,7 +43,7 @@ const seeded = (item: Item, ...drafts: Draft[]): Item => ({
   review: { revision: drafts.length, status: "waiting" },
 });
 
-/** What a later revision of a question in the code changed, for the reviewer. */
+/** What a later revision of a question in the code changed, for the reviewer, unless its bank says so itself. */
 const NOTES: Record<number, string> = {
   2: "Marking only: a correct rounding of the exact answer is right, and a value merely near it is not. Text, answer and replies are unchanged.",
 };
@@ -77,7 +77,7 @@ export function seedItems(course: CourseKey): Item[] {
       .filter((q) => q.revision === 1)
       .map((q) => {
         const later = bank.questions.filter((r) => r.id === q.id && r.revision > 1).sort((a, b) => a.revision - b.revision);
-        return seeded(blank(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: NOTES[r.revision] ?? "" })));
+        return seeded(blank(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: bank.notes?.[`${r.id}@${r.revision}`] ?? NOTES[r.revision] ?? "" })));
       }),
   );
   return [...sections, ...questions];

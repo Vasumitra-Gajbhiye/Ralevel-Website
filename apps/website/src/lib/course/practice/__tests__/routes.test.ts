@@ -259,7 +259,8 @@ describe("the marking contract, as a browser meets it", () => {
     for (let i = 0; i < 12; i++) {
       const res = await call(setRoute, set({ count: 10 }));
       for (const { ref } of res.body.items as { ref: { id: string; revision: number } }[]) {
-        expect(ref.revision, ref.id).toBe(numeric.has(ref.id) ? 2 : 1);
+        // Choice questions have one revision, but for the one whose prompt was corrected (EDU-02).
+        expect(ref.revision, ref.id).toBe(numeric.has(ref.id) || ref.id === "p21-train-sign" ? 2 : 1);
         expect(ref.revision).toBe(current(ref.id));
       }
     }

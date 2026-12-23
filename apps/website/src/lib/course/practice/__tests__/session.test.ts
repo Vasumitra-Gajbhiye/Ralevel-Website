@@ -18,6 +18,7 @@ import {
   parseChecks,
   parseSeen,
   parseSessions,
+  questionNumber,
   rebase,
   recordAttempt,
   results,
@@ -168,6 +169,18 @@ describe("extra questions after a miss", () => {
     const s = addRetry(addRetry(make(), "a", item("r1")), "r1", item("r2"));
     expect(get(s, "r2").retryOf).toBe("a");
     expect(s.items.map((i) => i.ref.id)).toEqual(["a", "r1", "r2", "b", "c"]);
+  });
+
+  // FLOW-04: Home and the dashboard both say "Resume question 3 of 5", so extras can't move the count.
+  it("never changes which of its own questions a set is on", () => {
+    const five = make(["a", "b", "c", "d", "e"]);
+    expect(questionNumber(five)).toBe(1);
+    const extra = addRetry(answer(five, "a", false), "a", item("r1"));
+    expect(questionNumber(extra)).toBe(1);
+    const third = goTo(answer(answer(extra, "r1", true), "b", true), "c");
+    expect(questionNumber(third)).toBe(3);
+    expect(setItems(third)).toHaveLength(5);
+    expect(questionNumber({ ...third, index: third.items.length })).toBe(0);
   });
 
   it("won't add a question twice or after an unknown one", () => {

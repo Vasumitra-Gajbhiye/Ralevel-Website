@@ -93,3 +93,85 @@ export function compareMotions(a: MotionGraph, b: MotionGraph) {
     : "Different signed areas, so different displacements.";
   return `${gradient} ${area}`;
 }
+
+/* ------------------------------ The explorer ------------------------------ */
+
+/**
+ * Where a student is with the graph they were asked about.
+ *
+ * `first`: the graph is still the one the prediction was about, so the reply to
+ * the prediction is about what is on screen.
+ * `task`: only the end velocity has changed, which is what the reply asks for.
+ * `done`: the end velocity is the one asked for.
+ * `free`: the start or the time has changed. Nothing said about the first graph
+ * applies any more, so nothing about it is said.
+ */
+export type Stage = "first" | "task" | "done" | "free";
+
+export function explorerStage(first: MotionGraph, graph: MotionGraph, goalEnd: number): Stage {
+  // The task is “keep the start and the time, change the end”. Reaching the same end another way isn’t it.
+  if (graph.start !== first.start || graph.duration !== first.duration) return "free";
+  if (graph.end === first.end) return "first";
+  return graph.end === goalEnd ? "done" : "task";
+}
+
+const about = (value: number) => (isRounded(value) ? "≈ " : "") + formatValue(value);
+
+/** "8 m displacement, 10 m distance": one graph's totals, to name it by once it is no longer on screen. */
+export const totals = (graph: MotionGraph) => {
+  const m = motion(graph);
+  return `${about(m.displacement)} m displacement, ${about(m.distance)} m distance`;
+};
+
+/** The three results of the graph on screen, short enough to sit beside the control that changes them. */
+export function liveValues(graph: MotionGraph) {
+  const m = motion(graph);
+  return { displacement: `${about(m.displacement)} m`, distance: `${about(m.distance)} m`, acceleration: `${about(m.acceleration)} m s⁻²` };
+}
+
+/** What a screen reader hears once a change has settled. `after` is said last. */
+export function spokenResults(graph: MotionGraph, after = "") {
+  const m = motion(graph);
+  return `Acceleration ${formatExact(m.acceleration)} metres per second squared. Displacement ${formatExact(m.displacement)} metres. Distance ${formatExact(m.distance)} metres.${after ? ` ${after}` : ""}`;
+}
+
+/**
+ * Where a straight line's areas come from, as sums a student could write on
+ * paper: one line for each area, then how they combine. Signs are kept inside
+ * each sum, so a backwards area is negative before anything is added.
+ */
+export function areaWorking(graph: MotionGraph): { areas: string[]; totals: string[] } {
+  const { start, end, duration } = graph;
+  const m = motion(graph);
+  const speed = (v: number) => (v < 0 ? `(${formatValue(v)} m s⁻¹)` : `${formatValue(v)} m s⁻¹`);
+  const equals = (v: number) => `${isRounded(v) ? "≈" : "="} ${formatValue(v)} m`;
+  const time = (t: number) => `${formatValue(t)} s`;
+  if (m.zeroAt === null) {
+    const sum =
+      start === end
+        ? `${time(duration)} × ${speed(start)}`
+        : start === 0 || end === 0
+          ? `½ × ${time(duration)} × ${speed(start || end)}`
+          : `½ × (${formatValue(start)} ${end < 0 ? "−" : "+"} ${formatValue(Math.abs(end))}) m s⁻¹ × ${time(duration)}`;
+    return {
+      areas: [`0 to ${time(duration)}: ${sum} ${equals(m.displacement)}`],
+      totals: [
+        m.displacement < 0
+          ? `All of it is below the axis. Displacement ${equals(m.displacement)}. Distance ${equals(m.distance)}.`
+          : `None of it is below the axis. Displacement and distance are both ${formatExact(m.distance)} m.`,
+      ],
+    };
+  }
+  const [a, b] = start > 0 ? [m.forwards, m.backwards] : [m.backwards, m.forwards];
+  const size = (v: number) => formatValue(Math.abs(v));
+  return {
+    areas: [
+      `0 to ${time(m.zeroAt)}: ½ × ${time(m.zeroAt)} × ${speed(start)} ${equals(a)}`,
+      `${formatValue(m.zeroAt)} to ${time(duration)}: ½ × ${time(duration - m.zeroAt)} × ${speed(end)} ${equals(b)}`,
+    ],
+    totals: [
+      `Displacement adds them with their signs: ${formatValue(a)} ${b < 0 ? "−" : "+"} ${size(b)} ${equals(m.displacement)}`,
+      `Distance adds their sizes: ${size(a)} + ${size(b)} ${equals(m.distance)}`,
+    ],
+  };
+}

@@ -181,6 +181,8 @@ export async function collectFacts(target: RehearsalTarget): Promise<Facts> {
           lessonChecksMissing: checks.filter((id) => !current.some((q) => q.id === id)),
           numeric: current.filter((q) => q.format === "number").length,
           oldMarking: current.flatMap((q) => (q.format === "number" && !q.answer.marking ? [q.id] : [])),
+          smaller: Object.keys(bank.smaller ?? {}).length,
+          smallerDrafts: Object.entries(bank.smaller ?? {}).flatMap(([skill, step]) => (isApproved(step.review) ? [] : [skill])),
         }
       : null,
     points: {

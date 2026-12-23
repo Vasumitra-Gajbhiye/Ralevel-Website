@@ -137,6 +137,7 @@ export default function StudySearch({
                 <span className="block break-words font-medium">
                   {item.title}
                 </span>
+                {item.purpose && <span className="block break-words text-slate-700">{item.purpose}</span>}
                 <span className="block break-words text-xs text-slate-600">
                   {item.detail}
                 </span>

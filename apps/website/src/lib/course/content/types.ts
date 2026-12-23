@@ -12,7 +12,7 @@ export type SectionBody = {
   /** The question a whole lesson opens with. Only on its first section. */
   opening?: string;
   blocks: LessonBlock[];
-  quick: { points: string[]; trap: string; recall: QuickSection["recall"] };
+  quick: { points: string[]; trap: string; recall: QuickSection["recall"]; figure?: QuickSection["figure"] };
 };
 
 type Written = "skill" | "points" | "difficulty" | "marks" | "prompt" | "graph" | "chart" | "reveal" | "hint" | "right" | "solution" | "explain";

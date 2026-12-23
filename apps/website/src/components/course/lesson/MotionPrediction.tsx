@@ -55,21 +55,22 @@ export default function MotionPrediction({
       </fieldset>
       {missing && (
         <p role="alert" className="mt-2 text-sm text-slate-700">
-          Choose an answer first, or skip to the graph.
+          Choose a prediction first, or explore without guessing.
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-x-5">
         <button className="inline-flex min-h-12 items-center rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white hover:bg-sky-800">
-          Check
+          Check prediction
         </button>
         <button
           type="button"
           className="inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline"
           onClick={() => onDone(null)}
         >
-          Skip to the graph
+          Explore without guessing
         </button>
       </div>
+      <p className="mt-1 text-sm text-slate-600">This prediction isn’t marked or saved.</p>
     </form>
   );
 }

@@ -17,6 +17,13 @@ An [independent audit](https://github.com/Vasumitra-Gajbhiye/Ralevel-Website/pul
 | No field is longer than 40 characters | True of an event's own fields. An event's ID could carry a longer identifier | No part of an ID is longer than 40 characters either |
 | Sign-in is left to the session runner | Nothing stopped a participant signing in | `pilot:dev` closes the sign-in pages unless started with `--accounts`, and the check page says Stop for a signed-in browser |
 
+## Changes of 23 December 2026
+
+- The lesson now served is revision 3 in four sections and revision 2 in Motion in two directions. `p21-train-sign` is at revision 2. A version list saved before this will not match, and should not.
+- `pilot:manifest` also lists the **smaller steps**, so it has 58 lines: 5 sections, 51 questions and 2 smaller steps. `pilot:preflight` names any that are unreviewed, and `--students` is blocked by them.
+- A draft lesson says "Draft. Not yet checked by a Physics reviewer." under its title.
+- What changed for students, and what is still open, is in the [progress page](physics-student-experience-progress.md).
+
 ## Commands
 
 From the repository root, with the local Docker services up (`pnpm db:up`):

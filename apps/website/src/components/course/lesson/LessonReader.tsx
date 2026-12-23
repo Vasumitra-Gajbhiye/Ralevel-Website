@@ -1,13 +1,18 @@
 import type { ResolvedLesson } from "@/lib/course/adapter";
-import type { LessonRevision } from "@/lib/course/lessons/types";
+import { goalGroups, type LessonRevision } from "@/lib/course/lessons/types";
+import { checkAnchor, checkPlace, placeOf } from "@/lib/course/questions/placed";
 import type { LessonView } from "@/lib/course/urls";
 import ActiveTime from "@/components/study/ActiveTime";
 import TrackLesson from "@/components/course/TrackLesson";
+import CheckTally from "@/components/practice/CheckTally";
 import LessonCheck from "@/components/practice/LessonCheck";
+import QuickPractice from "@/components/practice/QuickPractice";
+import ReturnToQuestion from "@/components/practice/ReturnToQuestion";
 import type { PlacedCheck } from "@/lib/course/practice/types";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import CheckLink from "@/components/practice/CheckLink";
 import ReportIssue from "../ReportIssue";
 import SaveSection from "../SaveSection";
 import LessonBar from "./LessonBar";
@@ -31,6 +36,7 @@ export default function LessonReader({
   breadcrumb,
   footer,
   checks = {},
+  pool = {},
   practiceHref,
   explicitEdition,
 }: {
@@ -45,12 +51,18 @@ export default function LessonReader({
   footer: ReactNode;
   /** Questions placed in each section, by section ID. */
   checks?: Record<string, PlacedCheck[]>;
+  /** The questions an ordinary set on each section can use, by section ID. Only their IDs. */
+  pool?: Record<string, string[]>;
   practiceHref?: string;
   explicitEdition?: boolean;
 }) {
   const lessonTitle = `${lesson.topicId} ${lesson.title}`;
   const unchecked = revision.sections.filter((s) => (s.review ?? revision.review).status !== "approved");
   const questions = revision.sections.some((s) => checks[s.id]?.some((c) => !c.question.approved));
+  const shown = revision.sections.flatMap((section) => {
+    const plan = lesson.sections.find((s) => s.id === section.id);
+    return plan ? [{ section, plan }] : [];
+  });
   return (
     <LessonPosition courseId={courseId} topicId={lesson.topicId} title={lesson.title} view={view} sections={rail.sections}>
       <div className="mx-auto grid w-full max-w-[1200px] px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-x-14 lg:px-8">
@@ -64,6 +76,12 @@ export default function LessonReader({
           <ActiveTime place="lesson" course={courseId} topic={lesson.topicId} />
           {breadcrumb}
           <h1 className="study-title">{lesson.title}</h1>
+          {(unchecked.length > 0 || questions) && (
+            // Said before the teaching, not only after it. What exactly is unchecked is at the end.
+            <p className="mt-2 inline-flex rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-950">
+              Draft. Not yet checked by a Physics reviewer.
+            </p>
+          )}
           {view === "full" && revision.opening && (
             <p className="mt-4 max-w-[42rem]">
               <strong className="font-semibold text-slate-900">By the end you can answer this.</strong>{" "}
@@ -71,17 +89,20 @@ export default function LessonReader({
             </p>
           )}
           <LessonNotice />
+          <ReturnToQuestion />
           <div className="mt-4 contents">
             <LessonBar view={view} hrefs={hrefs} rail={rail} practiceHref={practiceHref} />
           </div>
-          {revision.sections.map((section) => {
-            const plan = lesson.sections.find((s) => s.id === section.id);
-            if (!plan) return null;
+          {shown.map(({ section, plan }, number) => {
+            const place = { course: lesson.course, topicId: lesson.topicId, revision: section.revision ?? revision.revision };
             const ids = section.blocks.map((b) => b.id);
-            const last = ids.at(-1);
-            const own = view === "full" ? (checks[section.id] ?? []) : [];
-            // One that ends the section is open. Those along the way stay folded, so the notes read straight through.
-            const inside = own.filter((c) => c.after && c.after !== last && ids.includes(c.after));
+            const groups = goalGroups(section.blocks);
+            const parts = groups.some((g) => g.goal);
+            // A part's own check, at its end, is open. So is one that ends a section without parts.
+            // Those along the way stay folded, so the notes read straight through.
+            const ends = parts ? groups.map((g) => g.blocks.at(-1)?.block.id) : [ids.at(-1)];
+            const own = (view === "full" ? (checks[section.id] ?? []) : []).map((check) => ({ check, at: placeOf(check, place.revision, ids) }));
+            const inside = own.filter(({ at }) => at && (parts || !ends.includes(at)));
             const card = ({ question, title }: PlacedCheck, folded: boolean) => (
               <LessonCheck
                 key={question.id}
@@ -90,10 +111,19 @@ export default function LessonReader({
                 sectionTitle={plan.title}
                 title={title}
                 folded={folded}
+                deep={parts}
                 explicitEdition={explicitEdition}
               />
             );
-            const place = { course: lesson.course, topicId: lesson.topicId, revision: section.revision ?? revision.revision };
+            const after: Record<string, ReactNode[]> = {};
+            for (const { check, at } of inside) (after[at!] ??= []).push(card(check, !ends.includes(at)));
+            // An activity hands on to the check straight after it, when that check has words for the invitation.
+            const invited = inside.flatMap(({ check, at }) =>
+              check.invite && section.blocks.some((b) => b.id === at && b.kind === "motion-graph")
+                ? [[at!, <CheckLink key={check.question.id} to={checkAnchor(check.question.id)}>{check.invite}</CheckLink>] as const]
+                : [],
+            );
+            const following = shown[number + 1]?.plan;
             return (
               <section
                 key={section.id}
@@ -102,23 +132,45 @@ export default function LessonReader({
                 className="!scroll-mt-40 border-b border-slate-100 py-10 last-of-type:border-0 lg:!scroll-mt-32"
               >
                 <div className="mb-5 flex max-w-[42rem] items-start justify-between gap-3">
-                  <h2 id={`${section.id}-heading`} tabIndex={-1} className="study-section pt-1.5 focus:!outline-none">
-                    {plan.title}
-                  </h2>
+                  <div className="min-w-0">
+                    {/* Where this is in the lesson. A place, never a share of it done. */}
+                    <p className="text-sm text-slate-600">
+                      Section {number + 1} of {shown.length}
+                      {view === "full" && parts && ` · ${groups.filter((g) => g.goal).length} parts`}
+                    </p>
+                    <h2 id={`${section.id}-heading`} tabIndex={-1} className="study-section pt-0.5 focus:!outline-none">
+                      {plan.title}
+                    </h2>
+                    {view === "full" && own.length > 0 && (
+                      <CheckTally
+                        checks={own.map(({ check: { question } }) => ({ place: checkPlace(lesson.course, question), id: question.id, revision: question.revision }))}
+                      />
+                    )}
+                  </div>
                   <SaveSection {...place} section={section.id} sectionTitle={plan.title} lessonTitle={lessonTitle} />
                 </div>
                 {view === "quick" ? (
-                  <QuickSectionBody quick={section.quick} glossary={glossary} />
+                  <>
+                    <QuickSectionBody quick={section.quick} glossary={glossary} />
+                    <QuickPractice
+                      scope={{ course: lesson.course, topic: lesson.topicId, section: section.id, explicitEdition }}
+                      questions={pool[section.id] ?? []}
+                      title={plan.title}
+                      topicTitle={lessonTitle}
+                    />
+                  </>
                 ) : (
                   <FullSection
                     id={section.id}
                     blocks={section.blocks}
                     glossary={glossary}
-                    after={Object.fromEntries(inside.map((c) => [c.after!, card(c, true)]))}
+                    after={after}
+                    next={Object.fromEntries(invited)}
+                    nextSection={following && { id: following.id, title: following.title }}
                   />
                 )}
                 {own.length > inside.length && (
-                  <div className="mt-8 space-y-6">{own.filter((c) => !inside.includes(c)).map((c) => card(c, false))}</div>
+                  <div className="mt-8 space-y-6">{own.filter((c) => !inside.includes(c)).map(({ check }) => card(check, false))}</div>
                 )}
                 <div className="mt-6 flex max-w-[42rem] flex-wrap items-start justify-between gap-x-6">
                   {view === "full" ? (

@@ -127,8 +127,30 @@ export type LessonCheck = {
   question: string;
   /** The block it follows. Without one, or if that block has gone, it ends the section. */
   after?: string;
+  /**
+   * Where it goes instead once the section reaches this revision. A section
+   * served at an older revision keeps `after`, so moving a check for a new
+   * draft never moves it in notes that were written, or approved, around the
+   * old place.
+   */
+  from?: { revision: number; after: string };
   /** Finishes “Quick check: …”. */
   title: string;
+  /** What an activity just before it says to send a student on to it, such as “Try the robot graph”. */
+  invite?: string;
+};
+
+/**
+ * One small comparison on the way to a skill, offered after a second miss on
+ * it. It is not a question: it is never picked, marked, counted or saved.
+ */
+export type SmallerStep = {
+  /** Goes up with every change to the text. */
+  revision: number;
+  prompt: string;
+  /** Each has something to say back. Exactly one is right. */
+  choices: readonly { md: string; reply: string; right?: true }[];
+  review: Review;
 };
 
 export type QuestionBank = {
@@ -143,6 +165,10 @@ export type QuestionBank = {
    * later day. It never appears in an ordinary set, so it is new when needed.
    */
   reserves: Readonly<Record<string, string>>;
+  /** A smaller step for a skill, by skill ID, for a student who has missed it twice. Not every skill has one. */
+  smaller?: Readonly<Record<string, SmallerStep>>;
   /** Every revision still needed by a saved session. The highest is the current one. */
   questions: readonly Question[];
+  /** What a later revision changed, by "id@revision", for the reviewer. */
+  notes?: Readonly<Record<string, string>>;
 };

@@ -9,6 +9,7 @@ import {
 import { useStudy } from "@/components/study/StudyAccount";
 import type { PublicQuestion } from "@/lib/course/practice/types";
 import { startHref } from "@/lib/course/practice/urls";
+import { checkAnchor, checkPlace } from "@/lib/course/questions/placed";
 import { SYNCED_EVENT } from "@/lib/study/device";
 import { CHECK_PREFIX } from "@/lib/study/sync-types";
 import { Check as CheckIcon, ChevronDown } from "lucide-react";
@@ -34,6 +35,8 @@ type Props = {
   /** What it checks, in a few words. */
   title: string;
   folded?: boolean;
+  /** Inside a part of the section, which has the heading above this one. */
+  deep?: boolean;
   explicitEdition?: boolean;
 };
 
@@ -43,10 +46,14 @@ function Check({
   sectionTitle,
   title,
   folded = false,
+  deep = false,
   explicitEdition,
 }: Props) {
   const { owner, ready } = useStudy();
-  const place = `${course}/${question.topicId}#${question.section}/${question.id}`;
+  const place = checkPlace(course, question);
+  const anchor = checkAnchor(question.id);
+  const H = deep ? "h4" : "h3";
+  const fold = useRef<HTMLDetailsElement>(null);
   const { id, revision, order } = question;
   const [first] = useState<PracticeSession>(() =>
     newSession(
@@ -69,6 +76,17 @@ function Check({
   );
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  // An address that names this check opens it, so a link to it works after a reload and from another page.
+  useEffect(() => {
+    const arrive = () => {
+      if (window.location.hash.slice(1) !== anchor || !fold.current) return;
+      fold.current.open = true;
+      fold.current.scrollIntoView({ block: "start" });
+    };
+    arrive();
+    window.addEventListener("hashchange", arrive);
+    return () => window.removeEventListener("hashchange", arrive);
+  }, [anchor]);
   const started = useRef(false);
 
   const { adopt, open } = practice;
@@ -110,19 +128,21 @@ function Check({
   const answered = session.items[0].attempt;
   const body = (
     <>
-      <h3
+      <H
         ref={heading}
+        id={`${anchor}-heading`}
         tabIndex={-1}
         className={folded && !extra ? "sr-only" : "mb-3 scroll-mt-36 text-sm font-medium text-sky-700 focus:!outline-none"}
       >
         {extra ?? `Check yourself: ${title}`}
-      </h3>
+      </H>
       {current ? (
         <Question
           key={item.ref.id}
           practice={practice}
           item={item}
           question={current}
+          inLesson
           after={(feedback) => (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               {!feedback.correct && (
@@ -158,13 +178,13 @@ function Check({
   );
   if (!folded) {
     return (
-      <section aria-label={`Check yourself: ${title}`} className="max-w-[42rem] rounded-2xl border border-slate-200 p-4 sm:p-6">
+      <section id={anchor} aria-label={`Check yourself: ${title}`} className="max-w-[42rem] !scroll-mt-40 rounded-2xl border border-slate-200 p-4 sm:p-6">
         {body}
       </section>
     );
   }
   return (
-    <details className="group/check max-w-[42rem] rounded-2xl border border-slate-200 open:pb-4 sm:open:pb-6">
+    <details ref={fold} id={anchor} className="group/check max-w-[42rem] !scroll-mt-40 rounded-2xl border border-slate-200 open:pb-4 sm:open:pb-6">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 text-base hover:bg-sky-50 sm:px-6 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 leading-snug text-slate-900">
           <span className="font-medium text-sky-700">Check yourself</span>

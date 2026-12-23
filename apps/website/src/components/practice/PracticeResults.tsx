@@ -1,5 +1,7 @@
 "use client";
 
+import { setOutcome, stillOpen } from "@/lib/course/practice/outcome";
+import { lessonReturn, rememberReturn } from "@/lib/course/practice/return-to";
 import { type PracticeSession, results, type Results, type SessionItem } from "@/lib/course/practice/session";
 import type { Feedback, LessonRef } from "@/lib/course/practice/types";
 import GuestNote from "@/components/study/GuestNote";
@@ -7,10 +9,11 @@ import { useStudy } from "@/components/study/StudyAccount";
 import { setupHref } from "@/lib/course/practice/urls";
 import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
 import Link from "next/link";
-import { type RefObject, useEffect, useRef } from "react";
-import { keepInView, SETTLE_AFTER_GLIDE_MS, SETTLE_AT_MS } from "@/lib/course/practice/keep-in-view";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { isRequested, keepInView, SETTLE_AFTER_GLIDE_MS, SETTLE_AT_MS, stepsArrival, type StepsRequest, TOUCHES } from "@/lib/course/practice/keep-in-view";
 import Outcome from "./Outcome";
 import Question, { primary, quiet, secondary } from "./Question";
+import { useNotebook } from "./useNotebook";
 import type { Practice } from "./usePracticeSession";
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -74,6 +77,13 @@ export default function PracticeResults({
   const r = results(session);
   const { explain, feedback } = practice;
   const { owner, behind } = useStudy();
+  // What the set changed, from the notebook itself. A right answer can leave an idea open.
+  const { notebook } = useNotebook(session.course, { detail: true, explicitEdition: session.explicitEdition });
+  const outcome = notebook ? setOutcome(notebook, session) : [];
+  const open = stillOpen(outcome);
+  const back = lesson && lessonReturn(lesson, session.section);
+  // Nothing was right first time. One worked solution is worth more than another set.
+  const stuck = r.attempted > 0 && r.correct === 0;
   // Names the mix-up and what to read. A few small requests, only for misses.
   const wanted = r.missed.map((item) => item.ref.id).filter((id) => !feedback[id]).join();
   const ready = practice.busy !== "questions";
@@ -101,29 +111,64 @@ export default function PracticeResults({
   // The first answer of the idea to start with. Its worked solution is the most useful thing on the page,
   // and it sat below two panels and a closed row. One link opens it and goes there.
   const firstMissed = r.missed.find((item) => item.skill === firstIdea) ?? r.missed[0];
+  const solutionFirst = stuck && !!firstMissed && !!practice.questions[firstMissed.ref.id];
   const settling = useRef<(() => void) | null>(null);
   useEffect(() => () => settling.current?.(), []);
-  const showSolution = (id: string) => {
-    const row = document.getElementById(rowId(id));
-    const box = row?.querySelector("details");
-    if (!row || !box) return;
-    // Opening the row asks for its feedback, as pressing it would.
-    box.open = true;
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    row.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
-    box.querySelector("summary")?.focus({ preventScroll: true });
-    // The panels above may still be loading. If they push the row down, it is put back, until the person touches the page.
+  const calm = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  /** Sends one part of the page under the header and holds it there while the panels above finish loading. */
+  const send = (target: HTMLElement) => {
+    target.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
     settling.current?.();
     settling.current = keepInView(
       {
-        top: () => row.getBoundingClientRect().top,
-        want: () => parseFloat(getComputedStyle(row).scrollMarginTop) || 0,
-        scroll: () => row.scrollIntoView({ block: "start", behavior: "auto" }),
+        top: () => target.getBoundingClientRect().top,
+        want: () => parseFloat(getComputedStyle(target).scrollMarginTop) || 0,
+        scroll: () => target.scrollIntoView({ block: "start", behavior: "auto" }),
       },
       window,
       undefined,
-      calm ? SETTLE_AT_MS : SETTLE_AFTER_GLIDE_MS,
+      calm() ? SETTLE_AT_MS : SETTLE_AFTER_GLIDE_MS,
     );
+  };
+
+  // The worked steps a student asked for by name. Opening the answer around them isn't enough (BUG-01):
+  // the steps were still folded inside it, a second tap away. The request waits for the feedback to
+  // arrive, opens the steps, and is then finished.
+  const [steps, setSteps] = useState<StepsRequest | null>(null);
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!steps) return;
+    touched.current = false;
+    const touch = () => {
+      touched.current = true;
+    };
+    for (const type of TOUCHES) window.addEventListener(type, touch, { passive: true });
+    return () => {
+      for (const type of TOUCHES) window.removeEventListener(type, touch);
+    };
+  }, [steps]);
+  const stepsShown = useCallback((box: HTMLDetailsElement) => {
+    // Someone who has scrolled on or tapped elsewhere while it loaded is not pulled back.
+    if (stepsArrival(touched.current).move) {
+      send(box);
+      box.querySelector("summary")?.focus({ preventScroll: true });
+    }
+    setSteps(null);
+    // `send` only reads refs and the window.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const showSolution = (id: string) => {
+    const row = document.getElementById(rowId(id));
+    const box = row?.querySelector<HTMLDetailsElement>(":scope > details");
+    const item = session.items.find((i) => i.ref.id === id);
+    if (!row || !box || !item) return;
+    // Opening the row asks for its feedback, as pressing it would.
+    box.open = true;
+    setSteps({ session: session.id, id, revision: item.ref.revision });
+    // With the feedback already here the steps open at once, and the page goes straight to them.
+    if (feedback[id]) return;
+    send(row);
+    box.querySelector("summary")?.focus({ preventScroll: true });
   };
 
   return (
@@ -142,7 +187,11 @@ export default function PracticeResults({
               {read ? (
                 <>
                   Start with <strong className="font-semibold text-slate-900">{read.skill.title}</strong>: read{" "}
-                  <Link href={read.explain.href} className="font-medium text-sky-800 underline underline-offset-4">
+                  <Link
+                    href={read.explain.href}
+                    onClick={() => firstMissed && rememberReturn(owner, { session: session.id, question: firstMissed.ref.id, href: read.explain.href }, Date.now())}
+                    className="font-medium text-sky-800 underline underline-offset-4"
+                  >
                     {read.explain.title}
                   </Link>
                   , then try a new question on it.
@@ -156,15 +205,23 @@ export default function PracticeResults({
                 {count(others, "other idea")} missed. Each has its own worked solution below.
               </p>
             )}
+            {solutionFirst && (
+              <>
+                <p className="mt-3 text-slate-800">Go through one worked solution before more questions. The score above stays as it is.</p>
+                <button type="button" className={`${primary} mt-3`} onClick={() => showSolution(firstMissed.ref.id)}>
+                  See the worked solution first
+                </button>
+              </>
+            )}
             {empty ? (
               <p role="status" className="mt-4 text-slate-800">
                 We couldn’t open more questions just now. Your worked solutions are below.
               </p>
             ) : (
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <div className={`${solutionFirst ? "mt-2" : "mt-4"} flex flex-wrap items-center gap-x-5 gap-y-2`}>
                 <button
                   type="button"
-                  className={primary}
+                  className={solutionFirst ? secondary : primary}
                   onClick={() => onMore(r.missed.filter((i) => i.skill === firstIdea).map((i) => i.ref.id).slice(0, 1))}
                 >
                   {read ? `Practise ${read.skill.title}` : "Practise the first idea"}
@@ -177,7 +234,7 @@ export default function PracticeResults({
                 )}
               </div>
             )}
-            {firstMissed && practice.questions[firstMissed.ref.id] && (
+            {!solutionFirst && firstMissed && practice.questions[firstMissed.ref.id] && (
               <button type="button" className={`${quiet} mt-1`} onClick={() => showSolution(firstMissed.ref.id)}>
                 See the worked solution first
               </button>
@@ -195,15 +252,31 @@ export default function PracticeResults({
           </>
         ) : (
           <>
-            <p className="leading-relaxed text-slate-800">Everything here was right. Try another set, or move on.</p>
-            <Link href={setup} className={`${primary} mt-4`}>
-              Choose another set
-            </Link>
+            <p className="leading-relaxed text-slate-800">
+              Everything here was right.{" "}
+              {open > 0 &&
+                `${count(open, "idea")} ${open === 1 ? "stays" : "stay"} on your list for another day, and the reason is just below. `}
+              This is a good place to stop.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+              {back ? (
+                <Link href={back.href} className={primary}>
+                  {back.label}
+                </Link>
+              ) : (
+                <Link href="/dashboard" className={primary}>
+                  Finish for now
+                </Link>
+              )}
+              <Link href={setup} className={quiet}>
+                Choose another set
+              </Link>
+            </div>
           </>
         )}
       </section>
 
-      <Outcome session={session} />
+      <Outcome lines={outcome} />
 
       <h2 className="study-section mt-10">Your answers</h2>
       <ol className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200">
@@ -245,6 +318,8 @@ export default function PracticeResults({
                 className="group/row"
                 onToggle={(event) => {
                   if (event.currentTarget.open && !feedback[id]) void explain(id);
+                  // Closing the answer says the steps are no longer wanted.
+                  if (!event.currentTarget.open && isRequested(steps, session.id, item.ref)) setSteps(null);
                 }}
               >
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 hover:bg-slate-50 sm:px-5 [&::-webkit-details-marker]:hidden">
@@ -252,25 +327,34 @@ export default function PracticeResults({
                   <ChevronDown aria-hidden size={18} className="shrink-0 text-slate-400 group-open/row:rotate-180 motion-safe:transition-transform" />
                 </summary>
                 <div className="px-4 pb-5 pt-2 sm:px-5">
-                  <Question practice={practice} item={item} question={question} review />
+                  <Question
+                    practice={practice}
+                    item={item}
+                    question={question}
+                    review
+                    showSteps={isRequested(steps, session.id, item.ref)}
+                    onStepsShown={stepsShown}
+                  />
                 </div>
               </details>
             </li>
           );
         })}
       </ol>
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        {lesson && (
-          <Link href={lesson.href} className={secondary}>
-            Back to the lesson
-          </Link>
-        )}
-        {(r.missed.length > 0 || skipped) && (
+      {/* After a clean set the way out is the next step above, so it isn't said twice. */}
+      {(r.missed.length > 0 || skipped) && (
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          {back && (
+            // Named, and for a set on one section it opens that section, not the top of the lesson.
+            <Link href={back.href} className={secondary}>
+              {back.label}
+            </Link>
+          )}
           <Link href={setup} className={quiet}>
             Choose another set
           </Link>
-        )}
-      </div>
+        </div>
+      )}
       <p className="mt-6 text-sm text-slate-600">
         {!practice.saving && (!owner || behind) ? (
           "Your browser is blocking saved progress, so this set will go when you leave."

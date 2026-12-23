@@ -67,6 +67,8 @@ export type LessonSection = {
   points: readonly string[];
   /** Words students search for that the title and point summaries leave out. */
   searchTerms?: readonly string[];
+  /** What a student can do after it, in a few words, to tell similar search results apart. */
+  purpose?: string;
 };
 
 /** The lesson shape for one topic in one edition. */

@@ -27,7 +27,7 @@ export type PublicQuestion = QuestionRef & {
 } & ({ format: "choice"; choices: { id: string; html: string; chart?: MotionChart }[] } | { format: "number"; units: UnitId[] });
 
 /** A question inside a lesson, and the block it follows. */
-export type PlacedCheck = { question: PublicQuestion; after?: string; title: string };
+export type PlacedCheck = { question: PublicQuestion; after?: string; from?: { revision: number; after: string }; title: string; invite?: string };
 
 /** A question taken out after a set was made. */
 export type WithdrawnQuestion = { id: string; revision: number; withdrawn: true };
@@ -66,6 +66,8 @@ export type Feedback = {
   similar: Seen | null;
   /** After a miss, whether a new question will be left for the check on a later day. */
   later: boolean;
+  /** After a miss, one smaller comparison on the same idea, when there is one students may see. */
+  smaller?: { prompt: string; choices: { html: string; reply: string; right: boolean }[] };
 };
 
 /** What an account already holds for a question, when it isn't the answer just sent. */

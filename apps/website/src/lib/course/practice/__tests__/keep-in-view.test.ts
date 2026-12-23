@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { keepInView, SETTLE_AT_MS } from "../keep-in-view";
+import { isRequested, keepInView, SETTLE_AT_MS, stepsArrival, type StepsRequest } from "../keep-in-view";
 
 /** A row on a page: where it is, where it belongs, and how often it was put back. */
 const page = (top: number) => {
@@ -73,5 +73,29 @@ describe("keeping an opened solution where it was sent", () => {
     vi.advanceTimersByTime(5000);
     expect(q.state.scrolls).toBe(0);
     expect(q.listeners.size).toBe(0);
+  });
+});
+
+// BUG-01 in the student experience audit: “See the worked solution first” opened
+// the answer and left the steps folded inside it.
+describe("worked steps asked for by name", () => {
+  const request: StepsRequest = { session: "set1", id: "p21-train-sign", revision: 2 };
+
+  it("belong to one answer of one set, at the revision that was marked", () => {
+    expect(isRequested(request, "set1", { id: "p21-train-sign", revision: 2 })).toBe(true);
+    // Another row, another set, or a later version of the question never opens by it.
+    expect(isRequested(request, "set1", { id: "p21-trolley-sign", revision: 2 })).toBe(false);
+    expect(isRequested(request, "set2", { id: "p21-train-sign", revision: 2 })).toBe(false);
+    expect(isRequested(request, "set1", { id: "p21-train-sign", revision: 3 })).toBe(false);
+  });
+
+  it("open nothing when nothing was asked for, so rows opened by hand stay as they are", () => {
+    expect(isRequested(null, "set1", { id: "p21-train-sign", revision: 2 })).toBe(false);
+  });
+
+  it("always open once they arrive, and move the page only if it was left alone", () => {
+    expect(stepsArrival(false)).toEqual({ open: true, move: true });
+    // The student scrolled on, tapped another row or typed while the feedback was loading.
+    expect(stepsArrival(true)).toEqual({ open: true, move: false });
   });
 });

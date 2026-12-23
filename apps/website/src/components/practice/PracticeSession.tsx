@@ -25,6 +25,8 @@ import { useSearchParams } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import PracticeResults from "./PracticeResults";
 import Question, { primary, quiet, secondary, SimilarButton } from "./Question";
+import SmallerStep, { offersSmaller } from "./SmallerStep";
+import { clearReturn, lessonReturn, rememberReturn } from "@/lib/course/practice/return-to";
 import { post, usePracticeSession, uuid } from "./usePracticeSession";
 
 export type Start = {
@@ -114,6 +116,11 @@ function Session({ start }: { start: Start | null }) {
     },
     [begin, owner],
   );
+
+  // Back in a set, by any route: the way back the notes were holding has been used, or is out of date.
+  useEffect(() => {
+    if (session) clearReturn(owner);
+  }, [session?.id, owner]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (wanted) {
@@ -240,7 +247,17 @@ function Session({ start }: { start: Start | null }) {
     <Shell>
       <ActiveTime place="practice" course={session.course} topic={session.topics.length === 1 ? session.topics[0] : undefined} />
       <div className="flex min-h-11 items-center justify-between gap-4">
-        <Link href={reviewing ? MISTAKES_HREF : lesson ? `${lesson.href}#${item.section}` : "/practice"} onClick={onLeave} className={`${quiet} min-w-0`}>
+        <Link
+          href={reviewing ? MISTAKES_HREF : lesson ? `${lesson.href}#${item.section}` : "/practice"}
+          onClick={(event) => {
+            onLeave(event);
+            // Leaving to read: the notes offer the way back to this question.
+            if (!event.defaultPrevented && !reviewing && lesson) {
+              rememberReturn(owner, { session: session.id, question: item.ref.id, href: `${lesson.href}#${item.section}` }, Date.now());
+            }
+          }}
+          className={`${quiet} min-w-0`}
+        >
           <ArrowLeft aria-hidden size={16} className="shrink-0" />
           <span className="truncate">{reviewing ? "Review mistakes" : lesson ? `${lesson.topicId} ${lesson.title}` : "Practice"}</span>
         </Link>
@@ -302,20 +319,23 @@ function Session({ start }: { start: Start | null }) {
             </button>
           }
           after={(feedback) => (
-            <div className="flex flex-wrap items-center gap-3">
-              {!feedback.correct && (
-                <span onClickCapture={() => (moved.current = true)}>
-                  <SimilarButton practice={practice} id={item.ref.id} feedback={feedback} className={primary} />
-                </span>
-              )}
-              <button
-                type="button"
-                className={feedback.correct || !feedback.similar ? primary : secondary}
-                onClick={() => move(goNext)}
-              >
-                {last ? "See results" : "Next question"}
-              </button>
-            </div>
+            <>
+              {offersSmaller(session, item, feedback) && <SmallerStep step={feedback.smaller!} />}
+              <div className="flex flex-wrap items-center gap-3">
+                {!feedback.correct && (
+                  <span onClickCapture={() => (moved.current = true)}>
+                    <SimilarButton practice={practice} id={item.ref.id} feedback={feedback} className={primary} />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={feedback.correct || !feedback.similar ? primary : secondary}
+                  onClick={() => move(goNext)}
+                >
+                  {last ? "See results" : "Next question"}
+                </button>
+              </div>
+            </>
           )}
         />
       </div>
@@ -441,8 +461,8 @@ function ProblemPage({ problem, signedIn, start, retry, repeat }: { problem: Pro
             </Link>
           )}
           {lesson && (
-            <Link href={lesson.href} className={quiet}>
-              Back to the lesson
+            <Link href={lessonReturn(lesson, start?.section).href} className={quiet}>
+              {lessonReturn(lesson, start?.section).label}
             </Link>
           )}
         </div>
