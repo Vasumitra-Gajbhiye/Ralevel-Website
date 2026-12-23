@@ -44,8 +44,8 @@ describe("the history of the 2.1 lesson in code", () => {
     expect(createHash("sha256").update(JSON.stringify(first)).digest("hex").slice(0, 16)).toBe("9adeb89cedd1d88e");
   });
 
-  it("is still a draft, and is no longer the newest: revision 3 is served in its place", () => {
-    expect(lessonRevisions(KEY).map((l) => l.revision)).toEqual([3]);
+  it("is still a draft, and is no longer the newest: a later one is served in its place", () => {
+    expect(lessonRevisions(KEY).map((l) => l.revision)).toEqual([4]);
     expect(second.revision).toBe(2);
     expect(second.review.status).toBe("unverified");
     expect(second.sections.map((s) => s.id)).toEqual(first.sections.map((s) => s.id));
@@ -86,10 +86,10 @@ describe("the history of the 2.1 lesson in code", () => {
 
   it("has been followed by a later draft in the pilot, and nothing is shown once drafts are off", () => {
     const shown = seedCourse(KEY).lessons[0];
-    // Each section counts its own revisions. The last one skipped lesson revision 2.
+    // Each section counts its own revisions. Lesson revision 4 touched only motion graphs, and the last section skipped revision 2.
     expect(shown.sections.map((s) => [s.id, s.revision])).toEqual([
       ["quantities", 3],
-      ["motion-graphs", 3],
+      ["motion-graphs", 4],
       ["equations", 3],
       ["free-fall", 3],
       ["projectiles", 2],
