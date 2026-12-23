@@ -76,6 +76,12 @@ export default function LessonReader({
           <ActiveTime place="lesson" course={courseId} topic={lesson.topicId} />
           {breadcrumb}
           <h1 className="study-title">{lesson.title}</h1>
+          {(unchecked.length > 0 || questions) && (
+            // Said before the teaching, not only after it. What exactly is unchecked is at the end.
+            <p className="mt-2 inline-flex rounded-full bg-amber-50 px-3 py-1 text-sm font-medium text-amber-950">
+              Draft. Not yet checked by a Physics reviewer.
+            </p>
+          )}
           {view === "full" && revision.opening && (
             <p className="mt-4 max-w-[42rem]">
               <strong className="font-semibold text-slate-900">By the end you can answer this.</strong>{" "}

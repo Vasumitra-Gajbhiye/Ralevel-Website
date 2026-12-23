@@ -43,6 +43,14 @@ export function studentGate(f: Facts, qa: readonly CheckResult[], manifest: Pick
     q ? `${q.current - q.approved} of ${q.current} are unapproved drafts.` : "No questions are served.",
   );
 
+  need(
+    "smaller",
+    "Every smaller step served is approved",
+    !!q && q.smallerDrafts.length === 0,
+    q?.smaller ? `All ${q.smaller}.` : "None served.",
+    q ? `Unapproved drafts: ${q.smallerDrafts.join(", ")}. They are approved in the code, not in the site: record the review there, or take them out.` : "Not known: no questions are served.",
+  );
+
   const p = f.points;
   need(
     "points",
