@@ -2281,6 +2281,29 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
     "independent-motion": "p21-cliff",
     components: "p21-football",
   },
+  // Offered, never set, after two misses on the skill. A trial: see TRY-01 in the student experience audit.
+  smaller: {
+    "acceleration-sign": {
+      revision: 1,
+      review,
+      prompt: "Leave the signs out for now and picture two arrows. A bike is moving to the left (←). Its acceleration points to the right (→).\n\nWhat happens to its speed?",
+      choices: [
+        { md: "It slows down", reply: "Yes. The arrows point opposite ways, so it slows down. That is true whichever direction you call positive. Now give each arrow its own sign.", right: true },
+        { md: "It speeds up", reply: "That would need both arrows to point the same way. Here the acceleration points against the motion, so it slows down." },
+        { md: "It depends which way is positive", reply: "The signs depend on that, but what the bike does can’t. The arrows point opposite ways, so it slows down." },
+      ],
+    },
+    "signed-area": {
+      revision: 1,
+      review,
+      prompt: "Leave the numbers out for now. For part of a journey, a velocity–time graph is **below** the time axis.\n\nWhich way is the object moving during that part?",
+      choices: [
+        { md: "Backwards", reply: "Yes. The velocity is negative there, so it is moving in the negative direction. That area takes away from the displacement, but still adds to the distance.", right: true },
+        { md: "Forwards, but more slowly", reply: "Moving forwards slowly is a small **positive** velocity, just above the axis. Below the axis the velocity is negative, so it is moving backwards." },
+        { md: "It is standing still", reply: "Standing still is a velocity of zero, on the axis itself. Below the axis the velocity is negative, so it is moving backwards." },
+      ],
+    },
+  },
   questions: [...first, ...first.flatMap(remarked), ...revised],
   notes: {
     "p21-train-sign@2":

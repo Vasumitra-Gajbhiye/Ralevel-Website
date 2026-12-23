@@ -71,7 +71,9 @@ export function buildLive(
           } as Question;
         });
       });
-    return { ...frame, questions };
+    // A smaller step has no item of its own, so its own review decides. Unapproved, it is only for the local pilot.
+    const smaller = Object.fromEntries(Object.entries(frame.smaller ?? {}).filter(([, step]) => drafts || step.review.status === "approved"));
+    return { ...frame, smaller, questions };
   });
 
   const lessons = entry.associations.lessons.flatMap((plan): LessonRevision[] => {

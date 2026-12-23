@@ -66,6 +66,8 @@ export type Feedback = {
   similar: Seen | null;
   /** After a miss, whether a new question will be left for the check on a later day. */
   later: boolean;
+  /** After a miss, one smaller comparison on the same idea, when there is one students may see. */
+  smaller?: { prompt: string; choices: { html: string; reply: string; right: boolean }[] };
 };
 
 /** What an account already holds for a question, when it isn't the answer just sent. */

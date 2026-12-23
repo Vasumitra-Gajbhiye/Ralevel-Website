@@ -285,6 +285,7 @@ export function respondTo(
   const lesson = lessonUrl(entry, q.topicId, { explicitEdition })!;
   const pool = summariesOf(banks);
   const similar = pickSimilar(pool, id, { seen, current }, () => 0);
+  const smaller = result.correct ? undefined : bank.smaller?.[q.skill];
   // Beyond the similar question, which the student may answer straight away.
   const later = pool.filter((s) => s.skill === q.skill && ![id, ...seen, ...current].includes(s.id)).length > (similar?.seen === "new" ? 1 : 0);
   return {
@@ -301,6 +302,12 @@ export function respondTo(
       ...(q.reveal && { reveal: q.reveal }),
       similar: similar?.seen ?? null,
       later: !result.correct && later,
+      ...(smaller && {
+        smaller: {
+          prompt: toHtml(smaller.prompt),
+          choices: smaller.choices.map(({ md, reply, right }) => ({ html: toHtml(md), reply: toHtml(reply), right: !!right })),
+        },
+      }),
       ...(misconception && { misconception: { id: misconception.id, label: misconception.label } }),
     },
   };

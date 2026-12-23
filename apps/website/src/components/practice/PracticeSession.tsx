@@ -25,6 +25,7 @@ import { useSearchParams } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import PracticeResults from "./PracticeResults";
 import Question, { primary, quiet, secondary, SimilarButton } from "./Question";
+import SmallerStep, { offersSmaller } from "./SmallerStep";
 import { clearReturn, lessonReturn, rememberReturn } from "@/lib/course/practice/return-to";
 import { post, usePracticeSession, uuid } from "./usePracticeSession";
 
@@ -318,20 +319,23 @@ function Session({ start }: { start: Start | null }) {
             </button>
           }
           after={(feedback) => (
-            <div className="flex flex-wrap items-center gap-3">
-              {!feedback.correct && (
-                <span onClickCapture={() => (moved.current = true)}>
-                  <SimilarButton practice={practice} id={item.ref.id} feedback={feedback} className={primary} />
-                </span>
-              )}
-              <button
-                type="button"
-                className={feedback.correct || !feedback.similar ? primary : secondary}
-                onClick={() => move(goNext)}
-              >
-                {last ? "See results" : "Next question"}
-              </button>
-            </div>
+            <>
+              {offersSmaller(session, item, feedback) && <SmallerStep step={feedback.smaller!} />}
+              <div className="flex flex-wrap items-center gap-3">
+                {!feedback.correct && (
+                  <span onClickCapture={() => (moved.current = true)}>
+                    <SimilarButton practice={practice} id={item.ref.id} feedback={feedback} className={primary} />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={feedback.correct || !feedback.similar ? primary : secondary}
+                  onClick={() => move(goNext)}
+                >
+                  {last ? "See results" : "Next question"}
+                </button>
+              </div>
+            </>
           )}
         />
       </div>
