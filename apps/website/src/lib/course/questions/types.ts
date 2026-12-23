@@ -127,8 +127,17 @@ export type LessonCheck = {
   question: string;
   /** The block it follows. Without one, or if that block has gone, it ends the section. */
   after?: string;
+  /**
+   * Where it goes instead once the section reaches this revision. A section
+   * served at an older revision keeps `after`, so moving a check for a new
+   * draft never moves it in notes that were written, or approved, around the
+   * old place.
+   */
+  from?: { revision: number; after: string };
   /** Finishes “Quick check: …”. */
   title: string;
+  /** What an activity just before it says to send a student on to it, such as “Try the robot graph”. */
+  invite?: string;
 };
 
 export type QuestionBank = {

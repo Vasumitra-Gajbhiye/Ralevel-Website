@@ -27,7 +27,7 @@ export type PublicQuestion = QuestionRef & {
 } & ({ format: "choice"; choices: { id: string; html: string; chart?: MotionChart }[] } | { format: "number"; units: UnitId[] });
 
 /** A question inside a lesson, and the block it follows. */
-export type PlacedCheck = { question: PublicQuestion; after?: string; title: string };
+export type PlacedCheck = { question: PublicQuestion; after?: string; from?: { revision: number; after: string }; title: string; invite?: string };
 
 /** A question taken out after a set was made. */
 export type WithdrawnQuestion = { id: string; revision: number; withdrawn: true };

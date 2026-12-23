@@ -2230,24 +2230,38 @@ export const EQUATIONS_OF_MOTION_QUESTIONS: QuestionBank = {
   ],
   // One for each syllabus point, straight after the part it checks.
   checks: {
-    quantities: [{ question: "p21-swimmer", title: "Average velocity" }],
+    // `from` moves a check once its section reaches that revision. Older revisions keep `after`. The number is
+    // the section's own: the last section was unchanged in lesson revision 2, so its third draft is its revision 2.
+    quantities: [{ question: "p21-swimmer", from: { revision: 3, after: "average-velocity" }, title: "Average velocity" }],
     "motion-graphs": [
-      { question: "p21-scooter-parts", after: "reading-velocity-graphs", title: "Which part has the greatest acceleration?" },
+      {
+        question: "p21-scooter-parts",
+        after: "reading-velocity-graphs",
+        from: { revision: 3, after: "shapes-on-graphs" },
+        title: "Which part has the greatest acceleration?",
+      },
       { question: "p21-robot-route", after: "distance-and-speed-graphs", title: "Match a journey to its graph" },
-      { question: "p21-robot", after: "starting-backwards", title: "Displacement when a robot turns back" },
+      {
+        question: "p21-robot",
+        after: "starting-backwards",
+        // Straight after the graph it transfers from (FLOW-01).
+        from: { revision: 3, after: "turning-graph" },
+        title: "Displacement when a robot turns back",
+        invite: "Try the robot graph",
+      },
       { question: "p21-tangent-cyclist", after: "tangents", title: "Velocity at one instant" },
     ],
     equations: [
       { question: "p21-overtake", after: "converting-units", title: "Choose an equation" },
-      { question: "p21-derive-final", title: "Derive one yourself" },
+      { question: "p21-derive-final", from: { revision: 3, after: "constant-acceleration" }, title: "Derive one yourself" },
     ],
     "free-fall": [
-      { question: "p21-highest-point", after: "top-of-the-flight", title: "The highest point" },
-      { question: "p21-g-axes", title: "Plot a graph to find g" },
+      { question: "p21-highest-point", after: "top-of-the-flight", from: { revision: 3, after: "up-and-down" }, title: "The highest point" },
+      { question: "p21-g-axes", from: { revision: 3, after: "late-release" }, title: "Plot a graph to find g" },
     ],
     projectiles: [
       { question: "p21-two-marbles", after: "time-to-fall", title: "Two marbles, one table" },
-      { question: "p21-kicked-ball", title: "Speed at the highest point" },
+      { question: "p21-kicked-ball", from: { revision: 2, after: "kicked-at-an-angle" }, title: "Speed at the highest point" },
     ],
   },
   // Kept out of ordinary sets, so each is new when a later check needs it.

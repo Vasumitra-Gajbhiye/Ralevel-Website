@@ -311,8 +311,8 @@ export function sectionChecks(entry: LiveCourse, topicId: string, section: strin
   const bank = entry.banks.find((b) => b.topicId === topicId);
   if (!bank) return [];
   const current = currentQuestions(bank);
-  return (bank.checks[section] ?? []).flatMap(({ question: id, after, title }) => {
+  return (bank.checks[section] ?? []).flatMap(({ question: id, ...placed }) => {
     const question = current.find((q) => q.id === id);
-    return question ? [{ question: toPublic(bank, question), after, title }] : [];
+    return question ? [{ question: toPublic(bank, question), ...placed }] : [];
   });
 }
