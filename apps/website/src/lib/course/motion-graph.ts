@@ -93,3 +93,44 @@ export function compareMotions(a: MotionGraph, b: MotionGraph) {
     : "Different signed areas, so different displacements.";
   return `${gradient} ${area}`;
 }
+
+/* ------------------------------ The explorer ------------------------------ */
+
+/**
+ * Where a student is with the graph they were asked about.
+ *
+ * `first`: the graph is still the one the prediction was about, so the reply to
+ * the prediction is about what is on screen.
+ * `task`: only the end velocity has changed, which is what the reply asks for.
+ * `done`: the end velocity is the one asked for.
+ * `free`: the start or the time has changed. Nothing said about the first graph
+ * applies any more, so nothing about it is said.
+ */
+export type Stage = "first" | "task" | "done" | "free";
+
+export function explorerStage(first: MotionGraph, graph: MotionGraph, goalEnd: number): Stage {
+  // The task is “keep the start and the time, change the end”. Reaching the same end another way isn’t it.
+  if (graph.start !== first.start || graph.duration !== first.duration) return "free";
+  if (graph.end === first.end) return "first";
+  return graph.end === goalEnd ? "done" : "task";
+}
+
+const about = (value: number) => (isRounded(value) ? "≈ " : "") + formatValue(value);
+
+/** "8 m displacement, 10 m distance": one graph's totals, to name it by once it is no longer on screen. */
+export const totals = (graph: MotionGraph) => {
+  const m = motion(graph);
+  return `${about(m.displacement)} m displacement, ${about(m.distance)} m distance`;
+};
+
+/** The three results of the graph on screen, short enough to sit beside the control that changes them. */
+export function liveValues(graph: MotionGraph) {
+  const m = motion(graph);
+  return { displacement: `${about(m.displacement)} m`, distance: `${about(m.distance)} m`, acceleration: `${about(m.acceleration)} m s⁻²` };
+}
+
+/** What a screen reader hears once a change has settled. `after` is said last. */
+export function spokenResults(graph: MotionGraph, after = "") {
+  const m = motion(graph);
+  return `Acceleration ${formatExact(m.acceleration)} metres per second squared. Displacement ${formatExact(m.displacement)} metres. Distance ${formatExact(m.distance)} metres.${after ? ` ${after}` : ""}`;
+}

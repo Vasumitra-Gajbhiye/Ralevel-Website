@@ -4,15 +4,20 @@ import type { GraphPrediction, MotionGraph } from "@/lib/course/lessons/types";
 import {
   compareMotions,
   describeMotion,
+  explorerStage,
   formatExact,
   formatValue,
   isRounded,
+  liveValues,
   motion,
+  spokenResults,
   T_MAX,
   V_MAX,
 } from "@/lib/course/motion-graph";
-import { type PointerEvent as ReactPointerEvent, useEffect, useId, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import MotionControl from "./MotionControl";
+import MotionFeedback from "./MotionFeedback";
 import MotionPrediction from "./MotionPrediction";
 import MotionReadings from "./MotionReadings";
 import { Units } from "./Units";
@@ -39,19 +44,20 @@ const RESULTS = [
   { label: "Distance", hint: "Area above the axis + area below", unit: "m", key: "distance" },
 ] as const;
 
-function Results({ graph, compare }: { graph: MotionGraph; compare: MotionGraph | null }) {
-  const graphs = compare ? [compare, graph] : [graph];
+/** Two graphs side by side. One graph's results sit beside its control instead. */
+function Results({ graph, compare }: { graph: MotionGraph; compare: MotionGraph }) {
+  const graphs = [compare, graph];
   return (
     <table className="w-full text-sm">
-      <caption className="sr-only">Results from the graph</caption>
-      <thead className={compare ? "text-slate-600" : "sr-only"}>
+      <caption className="sr-only">Results from graphs A and B</caption>
+      <thead className="text-slate-600">
         <tr>
           <th scope="col" className="py-1 text-left font-medium">
             Quantity
           </th>
           {graphs.map((_, i) => (
             <th key={i} scope="col" className="py-1 pl-3 text-right font-medium">
-              {compare ? (i ? "Graph B" : "Graph A") : "Value"}
+              {i ? "Graph B" : "Graph A"}
             </th>
           ))}
         </tr>
@@ -105,13 +111,22 @@ function Working({ graph, show }: { graph: MotionGraph; show: Shown }) {
   );
 }
 
-/** Predict, then see how the signed area and the gradient of one line differ. */
+/**
+ * Predict, then see how the signed area and the gradient of one line differ.
+ *
+ * `next` is what follows the graph in the lesson, offered once the task is done.
+ * `working` shows where the first graph's two areas came from.
+ */
 export default function MotionGraphExplorer({
   graph: first,
   prediction,
+  next,
+  working,
 }: {
   graph: MotionGraph;
   prediction: GraphPrediction;
+  next?: ReactNode;
+  working?: ReactNode;
 }) {
   const id = "motion" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const [graph, setGraph] = useState(first);
@@ -120,33 +135,53 @@ export default function MotionGraphExplorer({
   // Undefined until the student predicts. Null means they skipped it.
   const [answer, setAnswer] = useState<number | null | undefined>(undefined);
   const [announcement, setAnnouncement] = useState("");
+  // The reply's height when the graph first changed. Kept, so the control under it doesn't jump away from a second tap.
+  const [held, setHeld] = useState<number | undefined>(undefined);
   const feedback = useRef<HTMLDivElement>(null);
+  const figure = useRef<HTMLElement>(null);
   const svg = useRef<SVGSVGElement>(null);
+  const moved = useRef(false);
   const exploring = answer !== undefined;
-  const changed = !sameGraph(graph, first);
-  // What the feedback asks for: the same graph with only the end changed.
-  const tried = sameGraph(graph, { ...first, end: prediction.next.end });
+  const stage = explorerStage(first, graph, prediction.next.end);
+  const changed = stage !== "first";
 
   useEffect(() => {
     if (!exploring) return;
-    feedback.current?.focus({ preventScroll: true });
-    // The choices are gone, so the page has moved up. Keep the verdict clear of the bars at the top.
-    feedback.current?.scrollIntoView({ block: "nearest" });
+    const box = feedback.current;
+    if (!box) return;
+    // The choices are gone, so the page has moved up. Keep the reply clear of the bars and of a graph that stays in view.
+    const pinned = figure.current && getComputedStyle(figure.current).position === "sticky" ? figure.current : null;
+    const under = pinned ? (parseFloat(getComputedStyle(pinned).top) || 0) + pinned.offsetHeight + 12 : 160;
+    box.style.scrollMarginTop = `${under}px`;
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ block: "nearest" });
   }, [exploring]);
 
-  // Reads the result once the student pauses, not at every step of a slider.
+  // Reads the result once the student pauses, not at every step of a slider. The only live region here.
   useEffect(() => {
-    if (!changed) return setAnnouncement("");
+    if (!changed) {
+      // Back on the first graph after a change, so say so. Nothing is read before the first change.
+      if (moved.current) setAnnouncement(spokenResults(graph, "This is the first graph again."));
+      moved.current = false;
+      return;
+    }
+    moved.current = true;
     const m = motion(graph);
-    const timer = setTimeout(
-      () =>
-        setAnnouncement(
-          `Acceleration ${formatExact(m.acceleration)} metres per second squared. Displacement ${formatExact(m.displacement)} metres. Distance ${formatExact(m.distance)} metres.`,
-        ),
-      700,
-    );
+    const after =
+      stage === "done" ? `${m.displacement === m.distance ? "Now both are the same." : ""} ${prediction.next.done}`.trim() : "";
+    const timer = setTimeout(() => setAnnouncement(spokenResults(graph, after)), 700);
     return () => clearTimeout(timer);
-  }, [changed, graph]);
+  }, [changed, stage, graph, prediction.next.done]);
+
+  /** Every change to the line goes through here. */
+  function change(next: MotionGraph | ((g: MotionGraph) => MotionGraph)) {
+    if (held === undefined && feedback.current) setHeld(feedback.current.offsetHeight);
+    setGraph(next);
+  }
+  const restore = () => {
+    setGraph(first);
+    setCompare(null);
+  };
 
   function grab(which: "start" | "end", event: ReactPointerEvent) {
     event.preventDefault();
@@ -157,7 +192,7 @@ export default function MotionGraphExplorer({
       if (!matrix) return;
       const { clientX, clientY } = e as PointerEvent;
       const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
-      setGraph((g) => ({ ...g, [which]: velocityFromY(point.y) }));
+      change((g) => ({ ...g, [which]: velocityFromY(point.y) }));
     };
     const stop = () => {
       target.removeEventListener("pointermove", move);
@@ -170,25 +205,26 @@ export default function MotionGraphExplorer({
   }
 
   const inWords = describeMotion(graph);
+  const live = liveValues(graph);
   return (
     <section
       aria-label="Explore a velocity–time graph"
       className="my-8 rounded-2xl border border-slate-200 p-4 sm:p-6"
     >
-      <p className="mb-4 leading-relaxed text-slate-700">
-        <Units>
-          {changed
-          ? inWords.replaceAll(" metres per second", " m s⁻¹")
-          : prediction.intro}
-        </Units>
-      </p>
+      {/* Only before the prediction. Afterwards the line's description sits under its control, where a longer one moves nothing. */}
+      {!exploring && (
+        <p className="mb-4 leading-relaxed text-slate-700">
+          <Units>{prediction.intro}</Units>
+        </p>
+      )}
       <div className="space-y-5 xl:grid xl:grid-cols-[minmax(0,1fr)_292px] xl:items-start xl:gap-x-8 xl:gap-y-5 xl:space-y-0">
-        {/* On a phone the graph stays under the bars, so a change made further down can be seen. */}
-        <div className="contents xl:block xl:min-w-0">
+        {/* Below the widest layout the graph stays under the bars, so a change made further down can be seen. */}
+        <div className="contents xl:col-start-1 xl:row-start-1 xl:block xl:min-w-0">
           <figure
+            ref={figure}
             className={
               exploring
-                ? "z-10 bg-white pb-1 max-md:border-b max-md:border-slate-100 max-md:[@media(min-height:700px)]:sticky max-md:[@media(min-height:700px)]:top-[126px]"
+                ? "z-10 bg-white pb-1 max-xl:border-b max-xl:border-slate-100 max-xl:[@media(min-height:700px)]:sticky max-xl:[@media(min-height:700px)]:top-[var(--lesson-top,126px)] md:max-xl:[&_svg]:max-w-[440px]"
                 : undefined
             }
           >
@@ -208,44 +244,65 @@ export default function MotionGraphExplorer({
         </div>
 
         {!exploring ? (
-          <MotionPrediction
-            question={prediction.question}
-            choices={prediction.choices}
-            onDone={(choice) => {
-              setAnswer(choice);
-              setShow("area");
-            }}
-          />
+          <div className="xl:col-start-2 xl:row-start-1">
+            <MotionPrediction
+              question={prediction.question}
+              choices={prediction.choices}
+              onDone={(choice) => {
+                setAnswer(choice);
+                setShow("area");
+              }}
+            />
+          </div>
         ) : (
-          <div className="min-w-0 space-y-5">
+          <div className="min-w-0 space-y-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
             <div
               ref={feedback}
               tabIndex={-1}
-              className="scroll-mt-40 max-md:[@media(min-height:700px)]:scroll-mt-[400px] space-y-3 rounded-xl bg-sky-50 p-4 text-sm leading-relaxed text-slate-700 focus:!outline-none"
+              style={{ minHeight: held }}
+              className="space-y-3 rounded-xl bg-sky-50 p-4 text-sm leading-relaxed text-slate-700 focus:!outline-none"
             >
-              {answer !== null && (
-                <p>
-                  <strong className={strong}>
-                    {answer === prediction.answer
-                      ? `Yes, ${formatValue(answer)} m.`
-                      : `Not quite. It’s ${formatValue(prediction.answer)} m, not ${formatValue(answer)} m.`}
-                  </strong>{" "}
-                  <Units>{prediction.choices.find((c) => c.value === answer)?.reply ?? ""}</Units>
-                </p>
-              )}
-              <p role="status">
-                {tried ? (
-                  <>
-                    <strong className={strong}>Now both are {formatValue(motion(graph).distance)} m.</strong>{" "}
-                    {prediction.next.done}
-                  </>
-                ) : (
-                  <>
-                    <strong className={strong}>Try this.</strong> {prediction.next.prompt}
-                  </>
-                )}
+              <MotionFeedback
+                first={first}
+                graph={graph}
+                prediction={prediction}
+                answer={answer}
+                working={working}
+                onRestore={restore}
+                onGoal={() => change({ ...first, end: prediction.next.end })}
+              />
+              {/* What follows the graph in the lesson, offered once the task is done. */}
+              {stage === "done" && next}
+            </div>
+            {/* The one control the task asks for. What it changes is straight above it, so both are read together
+                even where the graph can't stay in view, and a longer description below moves nothing. */}
+            <div>
+              <dl className="mb-3 grid grid-cols-2 gap-x-4 text-sm">
+                {(["displacement", "distance"] as const).map((key) => (
+                  <div key={key}>
+                    <dt className="text-slate-600">{compare ? `Graph B ${key}` : key === "displacement" ? "Displacement" : "Distance"}</dt>
+                    <dd className="font-semibold tabular-nums text-slate-900">{live[key]}</dd>
+                  </div>
+                ))}
+              </dl>
+              <MotionControl
+                label="End velocity"
+                value={graph.end}
+                min={-V_MAX}
+                max={V_MAX}
+                unit="m s⁻¹"
+                spokenUnit="metres per second"
+                onChange={(end) => change({ ...graph, end })}
+              />
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                <Units>{inWords.replaceAll(" metres per second", " m s⁻¹")}</Units>
               </p>
             </div>
+          </div>
+        )}
+
+        {exploring && (
+          <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-start-2">
             <fieldset>
               <legend className="sr-only">Show on the graph</legend>
               <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-medium">
@@ -272,73 +329,59 @@ export default function MotionGraphExplorer({
                 <Working graph={graph} show={show} />
               </div>
             </fieldset>
-          </div>
-        )}
-
-        {exploring && (
-          <>
-            <div className="min-w-0">
-              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-                <MotionControl
-                  label="Start velocity"
-                  value={graph.start}
-                  min={-V_MAX}
-                  max={V_MAX}
-                  unit="m s⁻¹"
-                  spokenUnit="metres per second"
-                  onChange={(start) => setGraph({ ...graph, start })}
-                />
-                <MotionControl
-                  label="End velocity"
-                  value={graph.end}
-                  min={-V_MAX}
-                  max={V_MAX}
-                  unit="m s⁻¹"
-                  spokenUnit="metres per second"
-                  onChange={(end) => setGraph({ ...graph, end })}
-                />
-                <MotionControl
-                  label="Time taken"
-                  value={graph.duration}
-                  min={1}
-                  max={T_MAX}
-                  unit="s"
-                  spokenUnit={graph.duration === 1 ? "second" : "seconds"}
-                  onChange={(duration) => setGraph({ ...graph, duration })}
-                />
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {PRESETS.map((preset) => (
-                  <button key={preset.label} type="button" className={quiet} onClick={() => setGraph(preset.graph)}>
-                    {preset.label}
+            {/* Everything else that can change, one step away, so the control the task asks for comes first. */}
+            <details className="group/more">
+              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
+                Explore other speeds
+                <ChevronDown aria-hidden size={16} className="group-open/more:rotate-180 motion-safe:transition-transform" />
+              </summary>
+              <div className="pt-3">
+                <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                  <MotionControl
+                    label="Start velocity"
+                    value={graph.start}
+                    min={-V_MAX}
+                    max={V_MAX}
+                    unit="m s⁻¹"
+                    spokenUnit="metres per second"
+                    onChange={(start) => change({ ...graph, start })}
+                  />
+                  <MotionControl
+                    label="Time taken"
+                    value={graph.duration}
+                    min={1}
+                    max={T_MAX}
+                    unit="s"
+                    spokenUnit={graph.duration === 1 ? "second" : "seconds"}
+                    onChange={(duration) => change({ ...graph, duration })}
+                  />
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {PRESETS.map((preset) => (
+                    <button key={preset.label} type="button" className={quiet} onClick={() => change(preset.graph)}>
+                      {preset.label}
+                    </button>
+                  ))}
+                  <button type="button" className={quiet} onClick={restore}>
+                    Reset
                   </button>
-                ))}
-                <button
-                  type="button"
-                  className={quiet}
-                  onClick={() => {
-                    setGraph(first);
-                    setCompare(null);
-                  }}
-                >
-                  Reset
+                </div>
+                {compare && (
+                  <div className="mt-4">
+                    <Results graph={graph} compare={compare} />
+                    <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                      {sameGraph(graph, compare)
+                        ? "Graph A stays where it is. Now change graph B."
+                        : `Graph A is fixed. Graph B is the one you are changing. ${compareMotions(compare, graph)}`}
+                    </p>
+                  </div>
+                )}
+                <button type="button" className={link} onClick={() => setCompare(compare ? null : graph)}>
+                  {compare ? "Stop comparing" : "Compare with a second graph"}
                 </button>
               </div>
-            </div>
-            <div className="min-w-0">
-              <Results graph={graph} compare={compare} />
-              {compare && (
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {sameGraph(graph, compare)
-                    ? "Graph A stays where it is. Now change graph B."
-                    : compareMotions(compare, graph)}
-                </p>
-              )}
-              <button type="button" className={link} onClick={() => setCompare(compare ? null : graph)}>
-                {compare ? "Stop comparing" : "Compare with a second graph"}
-              </button>
-            </div>
-          </>
+            </details>
+          </div>
         )}
       </div>
       <p aria-live="polite" className="sr-only">
