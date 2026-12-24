@@ -1,0 +1,112 @@
+# Parts
+
+Everything `draw` can use. Take what you need: `draw: ({ plot, arrow, name }) => [ … ]`. See them drawn in `pictures/parts-desk-1.png` to `-4.png` and `pictures/parts-plate-1.png` to `-4.png`.
+
+- Points are `[x, y]`. x grows to the right, **y grows downwards**. The canvas is 640 wide.
+- `c` is a colour name from your style's page. `o` is options in braces.
+- Arrays can hold arrays: `[1, 2, 3].map((i) => ball(i * 40, 90))` is fine.
+- `W` and `H` are the canvas size.
+
+## Words
+
+| Call | Does |
+| --- | --- |
+| `text(x, y, s, o)` | Words from (x, y), the left end of the first line's baseline. `at: "middle"` or `"end"`, `bold`, `size`, `c` |
+| `tag(cx, cy, s, o)` | A label centred on a point. `c` is the tape's colour, `size` |
+| `name(cx, cy, s, to, o)` | A label centred on (cx, cy) with a pointer to the point `to`. `from: "left" \| "right" \| "top" \| "bottom"` sets the side the pointer leaves, `curl` its bend (0 is straight) |
+| `dim(a, b, s, o)` | A length between two points, label on the line. `c`. `side: 1` or `-1` moves the label off it. Leave `s` as `""` for no label |
+| `angle(p, from, to, s, o)` | An angle at p in degrees, 0 is right and 90 is up. A right angle draws a square. `r` radius |
+| `measure(s, { size, bold })` | `{ w, h }` of some words, to plan room for them |
+
+In any string: `*v*` is an italic symbol, `^2` or `^{2−}` is raised, `_1` or `_{max}` is lowered, `\n` starts a new line. So `"*E*_a"`, `"m s^−2"`, `"SO_4^{2−}"`. Greek letters and − × ÷ ± ≤ ≥ ≈ ° √ → ⇌ ∝ ∞ are there. LaTeX isn't.
+
+## Arrows
+
+`arrow(a, b, quantity, o)` where quantity is `displacement`, `velocity`, `acceleration`, `force`, `current`, `flow`, `field`, `change` or `plain`.
+
+- `label`, with `at: "tip"` (default), `"mid"` or `"tail"`. For `"mid"`, `side: 1` is to the right of the arrow's direction and `-1` to the left. `away: 6` pushes it out.
+- `weight: "part"` is thinner, for components and second arrows.
+- `focus: true` makes it cyan on Two-ink plate.
+- `ink: "ink"` when the label's own colour is too weak on its background.
+
+`link(a, b, { mid })` is a plain connector between steps, bent through `mid`.
+
+## Lines and shapes
+
+| Call | Does |
+| --- | --- |
+| `line(pts, o)` | Straight pieces through the points. `c`, `w`, `dash: true` |
+| `curve(pts, o)` | A smooth line through a few points |
+| `stroke(pts, o)` | A line exactly through many worked-out points |
+| `guide(a, b)` | A dashed construction line |
+| `shape(pts, c, o)` | A cornered shape with an outline. `flush: true` keeps the colour inside the outline |
+| `blob(pts, c, o)` | The same with a curved outline |
+| `disc(x, y, r, c, o)` | A circle. `bare: true` for no outline |
+| `fill(pts, c)` | Colour with no outline |
+| `shade(pts, { second })` | An area that means something |
+| `hatch(pts, o)` | Ruled lines inside a shape. `gap`, `angle`, `c` |
+| `dots(pts, o)` | Printed dots inside a shape. `size`, `gap`, `c` |
+| `ground(x0, x1, y, { to })` | The surface things stand on. On Desk ink `to` colours down to that y |
+| `rod(x, y, w, h, c)` `block(x, y, w, h, c)` `ball(x, y, r, c, { ghost })` | Solid things from their top left; a ball from its centre |
+
+Point lists: `box(x, y, w, h)`, `roundBox(x, y, w, h, r)`, `oval(cx, cy, rx, ry, from, to)` (degrees clockwise from the right), `smooth(pts)`, `bend(a, via, b)`, `sample(fn, x0, x1)`.
+
+Moving things: `polar(p, r, deg)` (0 right, 90 up), `lerp(a, b, t)`, `shift(pts, dx, dy)`, `spin(pts, deg, cx, cy)`; and for finished parts `move(dx, dy, …)`, `turn(deg, [cx, cy], …)`, `fade(0.4, …)`, `clip(pts, …)`.
+
+Worked-out motion: `flight(x0, y0, range, deg)` gives `.path`, `.at(0 to 1)`, `.ux`, `.uy`. `incline(x0, y0, length, deg)` gives `.at(along, up)`, `.outline`, `.u` (up the slope), `.n` (away from it).
+
+## Graphs
+
+```js
+const g = plot({
+  x: [0, 6], y: [0, 14],            // smallest and largest value on each axis
+  at: [92, 58, 480, 280],           // left, top, width, height in canvas units
+  xName: "time / s", yName: "velocity / m s^−1",
+  xTicks: [0, 2, 4, 6], yTicks: [[12, "*v*"]],   // a value, or [value, "label"]
+  grid: [1, 2],                     // squares every 1 and every 2; leave out for none
+  crossAt: 0,                       // where the x axis crosses, if not at the bottom
+});
+```
+
+`g.frame` draws the axes. Then: `g.curve(fn, { from, to, c })`, `g.line(data)`, `g.area(fnOrData, from, to)` (points for `shade`), `g.dot(x, y)`, `g.cross(x, y)`, `g.drop(x, y, "xy")` (guides to the axes), `g.tangent(fn, x, reach)`, `g.bar(x0, x1, c, height)`, `g.note(x, y, s, { dx, dy })`. `g.p(x, y)`, `g.X(x)` and `g.Y(y)` turn values into canvas points. `g.bottom` is the axis line.
+
+Leave room: names need about 45 units above `top`, and 40 below the axis (62 with ticks).
+
+## Circuits
+
+`wire(pts)`, `joint(x, y)`, and `comp(kind, x, y, o)` centred on the wire. Kinds: `cell` `battery` `resistor` `variable` `thermistor` `ldr` `lamp` `ammeter` `voltmeter` `motor` `switch` `closed` `capacitor` `diode` `led`.
+
+`dir: "v"` for an upright wire. `label` with `side: "above" | "below" | "left" | "right"`. `flip: true` turns it round. A cell's long, positive line is at the left, or at the bottom with `dir: "v"`; `flip` swaps it.
+
+## Objects
+
+Standing things take `(x, base)`: their middle, and the y they stand on.
+
+| Mechanics | Bench |
+| --- | --- |
+| `crate(x, base, w, h)` | `beaker(x, base, { w, h, level, c })` |
+| `slope(s)`, `crateOn(s, along)` with `s = incline(…)` | `conical(x, base, { w, h, level, c })` |
+| `trolley(x, base, w)` | `testTube(x, top, { w, h, level, c })` |
+| `spring(a, b, { coils, r })` | `cylinder(x, base, { h, level })` measuring cylinder |
+| `mass(x, top, { w, h })` hanging | `burette(x, top, h, { fillTo })` |
+| `hangingFrom(x0, x1, y)` a ceiling | `stand(x, base, top, armY, armX)` clamp stand |
+| `pulley(x, y, r)` | `bunsen(x, base)`, `tripod(x, base)`, `heat(x, y)`, `flame(x, base)` |
+| `lightGate(x, base)` | `thermometer(x, top, h, level)` |
+| `meterBox(x, base, reading, { w, h })` timer, balance, meter | `gasSyringe(x, y, { w, out })`, `bung(x, y, w)`, `tube(pts)` |
+| `ruler(x, y, w, { from, to, every, number })` gives `.body` and `.px(value)` | `pencil(x, y, length, deg)`, `pencilPot(x, base)`, `book(x, base, w, h)` |
+
+| Biology | Chemistry |
+| --- | --- |
+| `nucleus(x, y, r)` | `atom(x, y, "CH_3", { on })` symbol; `on` is the colour behind it |
+| `chloroplast(x, y, deg, scale)` | `bond(a, b, { order, gap })` between two atoms' centres |
+| `mitochondrion(x, y, deg, scale)` | `curly(from, via, to)` an electron pair moving |
+| `phospholipid(x, y, dir)` | `lonePair(x, y, deg)` |
+| `bilayer(x0, x1, y, { gaps })` | `electron(x, y, "dot" \| "cross")` |
+
+| Steps and logic | Signs |
+| --- | --- |
+| `card(cx, cy, w, h, s, { c, bold, round })` a box of words; it tells you if they don't fit | `verdict(x, y, true)` tick or cross |
+| `node(x, y, s, { r, c })` a circle of words | `icons.idea(x, y)`, `icons.worked`, `icons.tip`, `icons.slip` |
+| `gate("AND", x, y)` gives `.body` and the pins `.a` `.b` `.in` `.out`. Wire the pins first, then add the body | |
+
+Bare lists of points you can pass to any shape: `slope.outline`, `g.area(…)`, `flight(…).path`.

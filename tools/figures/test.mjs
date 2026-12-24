@@ -1,0 +1,80 @@
+// node --test tools/figures/test.mjs
+// Each rule is tested by breaking a good figure in one way and expecting that rule, and only that rule, to complain.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { check } from "./kit/check.mjs";
+import { compile } from "./kit/compile.mjs";
+import { figure } from "./kit/index.mjs";
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const run = (fig) => { let svg = ""; try { svg = compile(fig); } catch { /* check reports it */ } return check(fig, { final: svg, kb: svg.length / 1024 }).errors; };
+const rules = (fig) => [...new Set(run(fig).map((e) => e.split(":")[0]))];
+
+const wave = (x) => Math.sin(2 * Math.PI * x);
+const notes = {
+  id: "test-notes", use: "notes", recipe: "graph", subject: "Physics", point: "A wave repeats.", title: "A wave", desc: "A wave drawn about a middle line, with its first crest named.",
+  colours: { cyan: "the wave" }, size: [640, 320],
+};
+const base = (k) => { const g = k.plot({ x: [0, 2], y: [-1.5, 1.5], at: [70, 50, 510, 230], crossAt: 0 }); return { g, parts: [g.frame, g.curve(wave), k.name(g.X(0.62), g.Y(1.2), "crest", g.p(0.25, 1))] }; };
+const make = (changes = {}, extra = () => []) => figure({ ...notes, draw: (k) => { const { g, parts } = base(k); return [...parts, extra(k, g)]; }, ...changes });
+const question = (changes = {}, label = "*F*") => figure({
+  id: "q-test", use: "question", recipe: "free-body diagram", subject: "Physics", point: "Find the force.", title: "A crate on a bench", desc: "A crate on a flat bench, pulled to the right by one force.", focus: "the force to find", answer: ["12 N"], size: [640, 230],
+  draw: (k) => [k.ground(20, 620, 180), k.block(120, 70, 200, 110), k.arrow([346, 130], [520, 130], "force", { focus: true, label })], ...changes,
+});
+
+test("a good figure of each style passes", () => { assert.deepEqual(run(make()), []); assert.deepEqual(run(question()), []); });
+
+const broken = [
+  ["brief", make({ point: "" })], ["brief", make({ desc: "Diagram of a wave drawn about a middle line, with a crest." })], ["brief", make({ title: "TODO" })],
+  ["canvas", make({ size: [700, 320] })],
+  ["colour", make({ colours: {} })], ["colour", make({ colours: { cyan: "the wave", coral: "amplitude" } })], ["colour", question({ focus: undefined })], ["colour", question({ focus: "nothing" })],
+  ["text size", make({}, (k) => k.text(120, 300, "small", { size: 14 }))],
+  ["words", make({}, (k) => k.text(120, 300, "a wave goes up and then comes down"))], ["words", make({}, (k) => k.text(120, 300, "WAVES"))],
+  ["units", make({ numbers: { 3: "chosen" } }, (k) => k.text(120, 300, "3 m/s"))],
+  ["numbers", make({}, (k) => k.text(120, 300, "3.7 cm"))],
+  ["collision", make({}, (k, g) => k.text(g.X(1.12), g.Y(0.5), "a crest", { bold: true }))],
+  ["hidden", make({}, (k, g) => k.tag(g.X(1.25), g.Y(0.9), "crest two"))],
+  ["overlap", make({}, (k) => [k.text(300, 300, "one label"), k.text(330, 306, "another")])],
+  ["edge", make({}, (k) => k.text(600, 300, "too far"))],
+  ["covered", make({}, (k) => [k.text(300, 300, "under"), k.fill(k.box(296, 280, 30, 30), "sky")])],
+  ["contrast", make({}, (k) => [k.fill(k.box(290, 278, 90, 34), "indigo"), k.text(300, 302, "faint")])],
+  ["pointer", make({}, (k) => k.name(420, 300, "nothing", [300, 316], { curl: 0 }))],
+  ["frame", make({ size: [640, 460] })],
+  ["raw svg", make({}, () => '<rect x="300" y="290" width="10" height="10" fill="var(--sky)"/>')], ["raw svg", make({}, () => '<path d="M300 300h10v10z" fill="#ff0000"/>')],
+  ["answer", question({ answer: undefined })], ["answer", question({ numbers: { "12 N": "given" } }, "12 N")], ["answer", question({ desc: "A crate on a flat bench, pulled to the right by a force of 12 N." })],
+  ["drawing", make({}, (k) => k.shape(k.box(300, 290, 20, 20), "purple"))], ["drawing", make({}, (k) => k.arrow([300, 300], [306, 300], "velocity"))], ["drawing", make({}, (k) => k.arrow([300, 300], [400, 300], "speed"))], ["drawing", make({}, (k) => k.text(300, 300, "🚀"))],
+  ["labels", make({ use: "flashcard" }, (k) => Array.from({ length: 6 }, (_, i) => k.text(90 + i * 80, 306, "abcdef"[i], { size: 26 })))],
+];
+broken.forEach(([rule, fig], i) => test(`catches ${rule} (${i + 1})`, () => assert.ok(rules(fig).includes(rule), `expected "${rule}", got: ${run(fig).join(" | ") || "nothing"}`)));
+
+const examples = ["desk", "plate"].flatMap((d) => fs.readdirSync(path.join(ROOT, "examples", d)).map((f) => path.join(ROOT, "examples", d, f)));
+const load = async (f) => (await import(pathToFileURL(f))).default;
+
+test("every example passes, and builds the same twice", async () => {
+  for (const f of examples) { const fig = await load(f); assert.deepEqual(run(fig), [], path.basename(f)); assert.equal(compile(fig), compile(fig)); }
+});
+
+test("finished files need no font, stylesheet or variable", async () => {
+  for (const f of examples) assert.doesNotMatch(compile(await load(f)), /<text|<label|var\(--|class=|style=|role="(?!img)|NaN|undefined/, path.basename(f));
+});
+
+test("every example the guide names exists, and every example is in the guide", () => {
+  const recipes = fs.readFileSync(path.join(ROOT, "guide/recipes.md"), "utf8"), ids = examples.map((f) => path.basename(f, ".mjs"));
+  for (const id of ids) assert.ok(recipes.includes(`\`${id}\``), `${id} is missing from recipes.md`);
+  for (const [, id] of recipes.matchAll(/`((?:q-|card-|cover-)[a-z0-9-]+)`/g)) assert.ok(ids.includes(id), `recipes.md names ${id}, which doesn't exist`);
+});
+
+test("the website's flashcard tool accepts our flashcards and the skeletons", async (t) => {
+  const src = fs.readFileSync(path.join(ROOT, "../../apps/website/src/lib/flashcards/agent/diagrams.ts"), "utf8");
+  const list = (name) => new Set(src.match(new RegExp(`const ${name} = words\\(\\s*[\`"]([^\`"]*)`))?.[1].trim().split(/\s+/));
+  const tags = list("ELEMENTS"), attrs = list("ATTRIBUTES");
+  if (tags.size < 5 || attrs.size < 5) return t.skip("diagrams.ts has changed shape; check the lists by hand");
+  const files = [...(await Promise.all(examples.map(load))).filter((f) => f.use === "flashcard").map((f) => [f.id, compile(f)]), ...["desk", "plate"].map((s) => [s, fs.readFileSync(path.join(ROOT, `guide/skeleton-${s}.svg`), "utf8")])];
+  for (const [id, svg] of files) for (const [, tag, rest] of svg.matchAll(/<([a-zA-Z]+)((?:\s[^>]*)?)>/g)) {
+    assert.ok(tags.has(tag), `${id}: <${tag}>`);
+    for (const [, a] of rest.matchAll(/\s([\w:-]+)="/g)) assert.ok(a === "xmlns" || attrs.has(a), `${id}: ${a}`);
+  }
+});
