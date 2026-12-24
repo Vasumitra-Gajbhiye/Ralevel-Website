@@ -2,7 +2,7 @@
 
 For notes, flashcards and topic covers. Things on a student's desk, drawn in navy ink, with flat colour printed a few units off its outline and labels on torn tape. It should feel like a very neat student's notebook: friendly and exact, never childish.
 
-See `pictures/examples-desk-1.png` to `-3.png`.
+See `pictures/examples-desk-1.png` to `-4.png`.
 
 ## Colour
 
@@ -30,13 +30,15 @@ A meaning colour works as a set: the full colour for lines, `Tint` for tags and 
 | Motion | velocity | displacement, distance | acceleration |
 | Forces | | | every force |
 | Waves | the wave | wavelength, path difference | amplitude |
+| Light | the rays | | |
 | Circuits | current | | potential difference |
 | Energy changes | route with a catalyst | enthalpy change | activation energy |
+| Bonding | shared electrons | | |
 | Reaction mechanisms | | | electron pairs moving |
 | Acids and bases | alkali | | acid |
 | Cells and transport | water moving | | other particles moving |
 | Graphs in maths | the curve | an area, a second curve | the tangent, the change |
-| Economics | demand | supply | the shift |
+| Economics | demand, or what can be made | supply | the shift, or the change |
 | Computing | data moving | | the item being looked at |
 
 A figure rarely needs all three. One or two is better. If nothing carries a meaning, use neutrals only and leave `colours` out.
@@ -59,7 +61,7 @@ The wobble is added for you, and it is the same each time you build. Don't add y
 
 - `tag()` for a name or a statement, `name()` for a tag with a pointer, `text()` for axis names, values and short notes.
 - Match the tag's colour to its thing: `{ c: "cyanTint" }` for velocity, `{ c: "green" }` for a chloroplast. Use `sky`, the default, when there is nothing to match.
-- Over shading, use a `paper` tag.
+- Over shading or any filled area, use a `paper` tag. A tag the same colour as what is behind it can't be seen.
 - Bold is for tags, axis names and symbols. Notes are regular.
 - Lower case, no full stops: `greatest height`, not `Greatest Height.`
 
@@ -74,7 +76,7 @@ The wobble is added for you, and it is the same each time you build. Don't add y
 ## Flashcards
 
 - At most 6 labels, words at size 25 or more, 640 × 280 to 480.
-- The front asks with a yellow `?` tag where the answer goes. The back is the same drawing with the answer in the same place. Copy `card-area-front` and `card-area-back`.
+- The front asks with a yellow `?` tag where the answer goes. The back is the same drawing with the answer in the same place. Copy `card-area-front` and `card-area-back`, or the `card-synapse` pair for a longer answer.
 - List the answer in the front's `answer` field.
 
 ## Covers
@@ -82,7 +84,7 @@ The wobble is added for you, and it is the same each time you build. Don't add y
 - 1200 × 420. Title at the left in two lines at size 74, bold. Subject and code on a paper tag below it.
 - One scene at the right, standing on the desk line, that shows the topic's idea happening. Three to five objects. At least one plain desk object (books, pencils, a ruler) ties the covers together.
 - Background: one tint filling the canvas, faint squares, the desk top below y = 344.
-- Copy `cover-equations-of-motion` or `cover-chemical-bonding`.
+- Copy `cover-equations-of-motion`, `cover-chemical-bonding` or `cover-cell-structure`. Something too small to see goes under a magnifying glass, as in the last one.
 
 ## Not in this style
 

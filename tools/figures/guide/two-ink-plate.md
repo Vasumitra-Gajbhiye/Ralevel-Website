@@ -17,6 +17,9 @@ See `pictures/examples-plate-1.png` to `-3.png`.
 | Which of these four? | Nothing. `focus: "nothing"`, and all four drawn alike |
 | Name parts A to E | Nothing |
 | Describe or explain a set-up | Nothing, or the one object the question names |
+| Compare two things | Nothing, or the thing being compared if it can be drawn |
+| Explain how a reading changes | The meter that gives the reading |
+| Something that can't be drawn: a mass change, a reason, a time | The object it belongs to, or nothing |
 
 Cyan shows **where** to look, never **what** the answer is. Don't colour the correct option, the correct point or the correct direction.
 
@@ -48,7 +51,7 @@ Lines are exact. There is no wobble and no colour off its outline.
 
 ## Words
 
-- `text()` and `name()`. Pointers are straight and thin and end in a dot. There is no tape.
+- `text()` and `name()`. Pointers are straight and thin and end in a dot. There is no tape: here `tag()` gives plain words on a small white patch, for words that have to sit on shading.
 - Quantities are italic, units are upright: `*v* / m s^−1`, `12 m s^−1`.
 - Name axes the way the exam does: quantity, slash, unit.
 - Parts to be named get capital letters A, B, C, in order from top to bottom.
@@ -59,7 +62,7 @@ Lines are exact. There is no wobble and no colour off its outline.
 
 - Put on the figure every value the student has to read from it, and list what they must work out in `answer`.
 - A figure drawn to scale must agree with the working. In `q-projectile-cliff` the ball lands where the answer says it does, but no number shows it.
-- If measuring the picture would give the answer when the question wants working, don't draw that part to scale, and write `not to scale`.
+- If measuring the picture would give the answer when the question wants working, don't draw that part to scale, and write `not to scale`. Copy `q-braking-car`, where the braking time is squeezed.
 - `desc` gives a blind student the same information, no more. Describe a scale reading by its marks ("halfway between the sixth and seventh small marks"), not by its value.
 - Options A to D share one size, one line weight and one set of axes. Copy `q-graph-options`.
 

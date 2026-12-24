@@ -30,15 +30,15 @@ Answer these before you think about shapes. They are fields in the figure's file
 | --- | --- |
 | `id` | Lower-case words with hyphens. The file has the same name. Questions start with `q-`, flashcards with `card-`, covers with `cover-` |
 | `use` | One from the table above |
-| `subject` | Subject, code and topic: `"Physics 9702, waves"` |
+| `subject` | Subject, code and topic: `"Physics 9702, waves"`. If you weren't told the code, leave the code out |
 | `recipe` | The kind of figure, from [guide/recipes.md](guide/recipes.md) |
-| `point` | One sentence, 25 words or fewer: the one thing a student gets from this figure. If you need "and also", make two figures |
+| `point` | One sentence, 25 words or fewer: the one thing a student gets from this figure. If you need "and also", make two figures. For a question, write what it asks: `"Find the stopping distance."` |
 | `title` | 1 to 12 words |
 | `desc` | 40 to 420 characters for a student who can't see it: what is drawn and how it is arranged. Describe only what is really there |
 | `colours` | Desk ink only. What cyan, indigo and coral each stand for here: `{ cyan: "velocity" }`. One colour, one meaning |
-| `focus` | Two-ink plate only. The one thing cyan points to, or `"nothing"` |
-| `answer` | Questions, and the front of a flashcard. Everything the student has to work out: `["24 m", "24.2"]`. None of it may show in the picture, the title or the description |
-| `numbers` | Every number written on the figure, with its source: `{ "12 m": "given in the question", "8 V": "12 × 4 ÷ (2 + 4)" }`. If you can't say where a number comes from, leave it out |
+| `focus` | Two-ink plate only. The one thing cyan points to, or `"nothing"`. How to choose: [guide/two-ink-plate.md](guide/two-ink-plate.md) |
+| `answer` | Questions, and the front of a flashcard. Everything the student has to work out: `["24 m", "24.2"]`. For "describe" or "explain", list the words that would give it away: `["increases", "oxidised"]`. None of it may show in the picture, the title or the description |
+| `numbers` | Every number in a label, with its source: `{ "12 m": "given in the question", "8 V": "12 × 4 ÷ (2 + 4)" }`. The marks on an axis don't need one. If you can't say where a number comes from, leave it out |
 
 ### Step 2. Find the closest example
 
@@ -47,7 +47,7 @@ node tools/figures/fig.mjs list              # all of them, with the point each 
 node tools/figures/fig.mjs list circuit      # search by word
 ```
 
-Look at the pictures of your style in [guide/pictures](guide/pictures): `examples-desk-1.png` to `-3.png`, or `examples-plate-1.png` to `-3.png`. Then open the source of the closest example, in `examples/desk` or `examples/plate`. Choose by the **kind of figure** (its recipe), not by subject: a supply and demand diagram and a velocity graph are the same recipe family.
+Look at the pictures of your style in [guide/pictures](guide/pictures): `examples-desk-1.png` to `-4.png`, or `examples-plate-1.png` to `-3.png`. Then open the source of the closest example, in `examples/desk` or `examples/plate`. Choose by the **kind of figure** (its recipe), not by subject: a supply and demand diagram and a velocity graph are the same recipe family.
 
 ### Step 3. Start from it
 
@@ -55,7 +55,7 @@ Look at the pictures of your style in [guide/pictures](guide/pictures): `example
 node tools/figures/fig.mjs new q-lamp-circuit --use question --like q-internal-resistance
 ```
 
-This copies the example into `figures/` and blanks the brief. Fill in the brief first.
+This copies the example's drawing into `figures/` under your brief, with a `TODO` in every field you need. Fill those in first. The build fails until they are gone.
 
 ### Step 4. Draw
 
@@ -73,7 +73,7 @@ These rules matter most:
 1. **Work positions out; don't guess them.** Curves come from a function through `plot()`. Arrows that share a scale get their lengths from one number. If two things meet, write their shared point once and use it twice.
 2. **Say it with a part if a part exists.** Draw your own object only from `shape`, `blob`, `line` and `curve`, inside the figure file.
 3. **Give a quantity its own arrow:** `arrow(a, b, "velocity")`. The colour and the head come with it.
-4. **Labels are 1 to 4 words, in lower case.** The sentence goes in the caption on the page.
+4. **Labels are 1 to 4 words, in lower case.** Five is the most the checker allows. The sentence goes in the caption on the page.
 5. **Put labels in empty space.** If a label isn't beside its thing, use `name()`, which draws the pointer.
 6. **Leave things out.** Each object and label must help the point. Take away anything the student wouldn't miss.
 7. **Never invent a fact.** No made-up readings, dates, marks or exam-board claims. If the brief you were given is missing one, ask.
@@ -105,6 +105,8 @@ node tools/figures/fig.mjs build q-lamp-circuit --to <folder>   # writes the fin
 node tools/figures/fig.mjs check                                # every figure still passes
 ```
 
+`<folder>` is wherever the page or person needs the file. If nobody said, leave `--to` out and link the picture in `tools/figures/out`. Keep the source file in `figures/`: that is what gets committed and changed later. If `check` reports a figure you didn't touch, say so and leave it alone.
+
 In your reply, give the `point`, the caption you suggest, where each number came from, and anything you weren't sure of.
 
 ## 3. Where the finished file goes
@@ -135,6 +137,6 @@ The `.svg` needs no font and no stylesheet. Use it as an image, with `desc` as t
 | `guide/without-the-kit.md` | For an AI that can't run this folder |
 | `guide/how-to-ask.md` | For people: how to ask an AI for a figure |
 | `guide/pictures/` | Every example and every part, as pictures |
-| `examples/` | The 48 example figures. Copy them; don't change them |
+| `examples/` | The example figures, 26 or more in each style. Copy them; don't change them |
 | `figures/` | Figures made for the site |
 | `kit/` | The parts, colours, letters and checker. Change these only when asked to change the style itself |
