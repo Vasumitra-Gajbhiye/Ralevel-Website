@@ -3,7 +3,7 @@ import { figure } from "./index.mjs";
 
 // [heading, cells per row, cell height, [[call, draw(x, y, kit)], …]]: x, y is the middle of the cell.
 const SECTIONS = [
-  ["Arrows: the quantity picks the shape and colour", 4, 96, ["displacement", "velocity", "acceleration", "force", "current", "field", "change", "plain"].map((q) => [`arrow(a, b, "${q}")`, (x, y, k) => k.arrow([x - 80, y], [x + 80, y], q)])],
+  ["Arrows: the quantity picks the shape and colour", 4, 96, [...["displacement", "velocity", "acceleration", "force", "current", "flow", "field", "change", "plain"].map((q) => [`arrow(a, b, "${q}")`, (x, y, k) => k.arrow([x - 80, y], [x + 80, y], q)]), ["ray(a, b)", (x, y, k) => k.ray([x - 80, y], [x + 80, y])], ['ray(a, b, { weight: "part" })', (x, y, k) => k.ray([x - 80, y], [x + 80, y], { weight: "part" })]]],
   ["Words", 4, 104, [
     ["tag(x, y, s)", (x, y, k) => k.tag(x, y, "tag")], ["name(x, y, s, to)", (x, y, k) => k.disc(x + 88, y + 22, 12) + k.name(x - 40, y - 12, "name", [x + 80, y + 18])],
     ["dim(a, b, s)", (x, y, k) => k.dim([x - 90, y], [x + 90, y], "4 m")], ["angle(p, 0, 35, s)", (x, y, k) => k.line([[x + 60, y + 24], [x - 60, y + 24], [x + 40, y - 46]]) + k.angle([x - 60, y + 24], 0, 35, "*θ*")],
@@ -11,9 +11,9 @@ const SECTIONS = [
   ]],
   ["Shapes and shading", 4, 118, [
     ["shape(box(…), c)", (x, y, k) => k.shape(k.box(x - 45, y - 30, 90, 60))], ["blob(roundBox(…), c)", (x, y, k) => k.blob(k.roundBox(x - 45, y - 30, 90, 60, 20))], ["block(x, y, w, h)", (x, y, k) => k.block(x - 45, y - 22, 80, 50)], ["rod(x, y, w, h)", (x, y, k) => k.rod(x - 60, y - 9, 120, 18)],
-    ["ball(x, y, r)", (x, y, k) => k.ball(x - 26, y, 20, "metal", { ghost: true }) + k.ball(x + 30, y, 20)], ["shade(pts)", (x, y, k) => k.shade(k.box(x - 50, y - 32, 100, 64))], ["shade(pts, { second })", (x, y, k) => k.shade(k.box(x - 50, y - 32, 100, 64), { second: true })], ["ground(x0, x1, y)", (x, y, k) => k.ground(x - 80, x + 80, y)],
+    ["ball(x, y, r)", (x, y, k) => k.ball(x - 26, y, 20, "metal", { ghost: true }) + k.ball(x + 30, y, 20)], ["ring(x, y, r)", (x, y, k) => k.disc(x, y, 18) + k.ring(x, y, 34)], ["shade(pts)", (x, y, k) => k.shade(k.box(x - 50, y - 32, 100, 64))], ["shade(pts, { second })", (x, y, k) => k.shade(k.box(x - 50, y - 32, 100, 64), { second: true })], ["ground(x0, x1, y)", (x, y, k) => k.ground(x - 80, x + 80, y)],
   ]],
-  ["Circuits: draw wire() first, then comp(kind, x, y)", 5, 110, ["cell", "battery", "resistor", "variable", "thermistor", "ldr", "lamp", "ammeter", "voltmeter", "motor", "switch", "closed", "capacitor", "diode", "led"].map((c) => [`"${c}"`, (x, y, k) => k.wire([[x - 70, y + 8], [x + 70, y + 8]]) + k.comp(c, x, y + 8)])],
+  ["Circuits: draw wire() first, then comp(kind, x, y)", 6, 110, ["cell", "battery", "resistor", "variable", "thermistor", "ldr", "lamp", "ammeter", "voltmeter", "motor", "switch", "closed", "capacitor", "diode", "led", "supply"].map((c) => [`"${c}"`, (x, y, k) => k.wire([[x - 70, y + 8], [x + 70, y + 8]]) + k.comp(c, x, y + 8)])],
   ["Mechanics", 5, 176, [
     ["crate(x, base)", (x, y, k) => k.ground(x - 60, x + 60, y + 40) + k.crate(x, y + 40)], ["trolley(x, base)", (x, y, k) => k.ground(x - 70, x + 70, y + 40) + k.trolley(x, y + 40)], ["slope(incline(…)), crateOn(…)", (x, y, k) => { const s = k.incline(x - 80, y + 40, 170, 25); return k.slope(s) + k.crateOn(s, 90, 50, 34); }],
     ["spring(a, b), mass(x, top)", (x, y, k) => k.hangingFrom(x - 40, x + 40, y - 54) + k.spring([x, y - 54], [x, y + 8]) + k.mass(x, y + 8, { h: 30 })], ["pulley(x, y)", (x, y, k) => k.pulley(x, y)],

@@ -29,7 +29,7 @@ function crossing(a, b, [x0, y0, x1, y1]) {
 
 export function check(fig, { final, kb } = {}) {
   const errors = [], notes = [], use = USES[fig.use], [W, H] = fig.size, sheet = fig.use === "sheet";
-  const bad = (rule, msg) => errors.push(`${rule}: ${msg}`);
+  const bad = (rule, msg) => errors.push(`${rule}: ${msg.replace(/\n/g, " ")}`);
 
   // ---- the brief -----------------------------------------------------------------------------------
   const todo = JSON.stringify([fig.point, fig.title, fig.desc, fig.colours, fig.numbers, fig.focus, fig.subject]).match(/TODO[^"]*/);
@@ -59,7 +59,7 @@ export function check(fig, { final, kb } = {}) {
   for (const l of labels) {
     const words = plain(l.s).replace(/\n/g, " "), where = `"${words}" at ${at(l.corners[0])}`;
     if (l.size < use.minText) bad("text size", `${where} is size ${l.size}; the smallest allowed for ${fig.use} is ${use.minText}.`);
-    const limit = l.as === "card" ? 12 : 6;
+    const limit = l.as === "card" ? 12 : 5;
     if (wordCount(words) > limit) bad("words", `${where} has ${wordCount(words)} words; at most ${limit}. Put the sentence in the caption under the figure.`);
     if (/\b[A-Z]{5,}\b/.test(words)) bad("words", `${where} is in capitals. Write it in lower case.`);
     if (/\w\s?\/\s?(s|s\^?2|cm|kg|mol|dm)\b(?!\S)/.test(words) && /(\d|^)\s?(m|km|cm|g|kg|mol|rad)\s?\/\s?(s|kg|m|cm|mol|dm)/.test(words)) bad("units", `${where}: write units with powers, "m s^−1", not "m/s".`);
@@ -75,7 +75,10 @@ export function check(fig, { final, kb } = {}) {
   if (fig.use === "question" && !(fig.answer?.length > 0)) bad("answer", "answer is missing. List what the student has to work out, so the checker can make sure the figure and its description don't show it.");
   for (const a of fig.answer ?? []) {
     const hit = (s) => { const i = norm(s).indexOf(norm(a)); return i >= 0 && !/[\w.]/.test(norm(s)[i - 1] ?? "") && !/\w/.test(norm(s)[i + norm(a).length] ?? ""); };
-    for (const l of labels) if (hit(plain(l.s))) bad("answer", `the label "${plain(l.s)}" shows the answer "${a}".`);
+    for (const l of labels) if (hit(plain(l.s))) {
+      if (l.as === "tick") notes.push(`"${plain(l.s)}" is on an axis and is also part of the answer. That is fine for an ordinary scale; make sure nothing points to it.`);
+      else bad("answer", `the label "${plain(l.s)}" shows the answer "${a}".`);
+    }
     for (const k of ["title", "desc"]) if (hit(fig[k] ?? "")) bad("answer", `${k} gives away the answer "${a}".`);
   }
 
@@ -101,7 +104,13 @@ export function check(fig, { final, kb } = {}) {
     const name = `"${plain(l.s).replace(/\n/g, " ")}"`, [x0, y0, x1, y1] = bounds(l.corners);
     if (x0 < 6 || y0 < 4 || x1 > W - 6 || y1 > H - 4) bad("edge", `${name} runs off or touches the edge: it spans x ${Math.round(x0)} to ${Math.round(x1)}, y ${Math.round(y0)} to ${Math.round(y1)} on a ${W} × ${H} canvas.`);
     // Two labels too close. Boxes are compared in page space.
+    const tape = (q) => (items[q.z - 1]?.as === "tag" ? items[q.z - 1].lists[0] : null);
     for (const o of labels) if (o.z > l.z) {
+      const [ta, tb] = [tape(l), tape(o)];
+      if (ta || tb) {
+        const p = bounds(ta ?? l.corners), q = bounds(tb ?? o.corners), dx = Math.min(p[2], q[2]) - Math.max(p[0], q[0]), dy = Math.min(p[3], q[3]) - Math.max(p[1], q[1]);
+        if (dx > 1 && dy > 1) { bad("overlap", `the tag of ${ta ? name : `"${plain(o.s).replace(/\n/g, " ")}"`} runs into ${ta ? `"${plain(o.s).replace(/\n/g, " ")}"` : name}. Move one of them by ${Math.ceil(Math.min(dx, dy)) + 6} or more.`); continue; }
+      }
       const b = bounds(o.corners), gx = Math.max(b[0] - x1, x0 - b[2]), gy = Math.max(b[1] - y1, y0 - b[3]);
       if (gx < 7 && gy < 3) bad("overlap", `${name} and "${plain(o.s).replace(/\n/g, " ")}" touch near ${at([Math.max(x0, b[0]), Math.max(y0, b[1])])}. Move one of them by ${Math.ceil(Math.min(7 - gx, 3 - gy)) + 4} or more.`);
     }
@@ -149,7 +158,10 @@ export function check(fig, { final, kb } = {}) {
   // ---- tags that hide the drawing ------------------------------------------------------------------
   items.forEach((t, z) => {
     if (t.as !== "tag") return;
-    const words = items.slice(z + 1).find((i) => i.kind === "label");
+    const words = items.slice(z + 1).find((i) => i.kind === "label"), [tx0, ty0, tx1, ty1] = bounds(t.lists[0]);
+    const spots = [0.15, 0.5, 0.85].flatMap((u) => [0.25, 0.75].map((v) => [tx0 + (tx1 - tx0) * u, ty0 + (ty1 - ty0) * v]));
+    const lost = (p) => items.slice(0, z).findLast((i) => i.kind === "fill" && i.o > 0.6 && i.as !== "shade" && shows(i, p) && covers(i.lists, p))?.color === t.color;
+    if (fig.style === "desk" && t.color !== "page" && spots.filter(lost).length > 3) bad("colour", `the tag "${plain(words?.s ?? "")}" is ${t.color} on a ${t.color} background, so its tape can't be seen. Use { c: "paper" }.`);
     for (const it of items.slice(0, z)) {
       if (it.kind !== "stroke" || it.o < 0.9 || ["guide", "grid", "shade", "ground", "lead"].includes(it.as) || FAINT.has(it.color) || it.color === "soft") continue;
       let hidden = 0, where;
@@ -157,7 +169,7 @@ export function check(fig, { final, kb } = {}) {
         const L = dist(s[i - 1], s[i]), n = Math.max(1, Math.ceil(L / 4));
         for (let j = 0; j < n; j++) { const p = [s[i - 1][0] + ((s[i][0] - s[i - 1][0]) * (j + 0.5)) / n, s[i - 1][1] + ((s[i][1] - s[i - 1][1]) * (j + 0.5)) / n]; if (shows(it, p) && covers(t.lists, p) && !items.slice(items.indexOf(it) + 1, z).some((c) => c.kind === "fill" && c.o > 0.95 && shows(c, p) && covers(c.lists, p))) { hidden += L / n; where ??= p; } }
       }
-      if (hidden > 9) { bad("hidden", `the tag "${plain(words?.s ?? "")}" covers ${Math.round(hidden)} units of a ${it.color} line near ${at(where)}. Move the tag into empty space and use name() to point at the line.`); break; }
+      if (hidden > 6) { bad("hidden", `the tag "${plain(words?.s ?? "")}" covers ${Math.round(hidden)} units of a ${it.color} line near ${at(where)}. Move the tag into empty space and use name() to point at the line.`); break; }
     }
   });
 
@@ -165,7 +177,7 @@ export function check(fig, { final, kb } = {}) {
   const leads = items.map((i, z) => ({ ...i, z })).filter((i) => i.as === "lead");
   leads.forEach((l, i) => {
     const s = l.lists[0], end = s.at(-1);
-    const lands = items.some((it, z) => it.kind !== "label" && it.as !== "lead" && !(z === l.z + 1) && !["grid", "mask", "tag"].includes(it.as) && shows(it, end)
+    const lands = items.some((it, z) => it.kind !== "label" && it.as !== "lead" && it.as !== "leadDot" && !["grid", "mask", "tag"].includes(it.as) && shows(it, end)
       && ((it.kind === "fill" && covers(it.lists, end)) || it.lists.some((q) => q.some((p, j) => dist(p, end) < 9 + (it.w ?? 0) / 2 || (j && nearSeg(end, q[j - 1], p) < 8 + (it.w ?? 0) / 2)))));
     if (!lands) bad("pointer", `the pointer ending at ${at(end)} doesn't touch anything. Aim it at the thing it names.`);
     leads.slice(i + 1).forEach((o) => { if (meet(s, o.lists[0])) bad("pointer", `the pointers ending at ${at(end)} and ${at(o.lists[0].at(-1))} cross. Swap the order of the labels.`); });

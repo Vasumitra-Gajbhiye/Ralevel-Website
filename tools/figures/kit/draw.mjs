@@ -1,5 +1,5 @@
 // The basic marks of both styles, under the same names. A figure gets one of these kits; parts.mjs adds the ready-made objects.
-import { MATERIALS, QUANTITIES, TEXT, TOKENS } from "./tokens.mjs";
+import { MATERIALS, QUANTITIES, TOKENS } from "./tokens.mjs";
 import { fixMarkup, setText } from "./type.mjs";
 import * as G from "./geometry.mjs";
 
@@ -9,7 +9,7 @@ const flat = (x) => (Array.isArray(x) ? x.flat(Infinity).filter((v) => typeof v 
 const closed = (pts) => dist(pts[0], pts.at(-1)) < 1;
 const dPath = (pts, dx = 0, dy = 0) => "M" + pts.map(([x, y]) => `${f(x + dx)} ${f(y + dy)}`).join("L");
 
-export function makeDraw(style, seedText) {
+export function makeDraw(style, seedText, SIZE) {
   const desk = style === "desk";
   let seed = [...seedText].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 7) || 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -127,6 +127,9 @@ export function makeDraw(style, seedText) {
   };
   const disc = (x, y, r, c = "plain", o = {}) => (o.bare || r < 6 ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${colour(c)}"${r < 6 && !o.bare && c !== "ink" && c !== "dark" ? ` ${strokeAttrs(o.c ?? "ink", W * 0.8)}` : ""}/>` : blob(oval(x, y, r), c, o));
 
+  /** A circle that says "look here": coral on Desk ink, cyan on Two-ink plate. */
+  const ring = (x, y, r = 30, { c = desk ? "coral" : "cyan" } = {}) => blob(oval(x, y, r), "none", { c, w: desk ? 4 : 3 });
+
   /** A rod, tube or cylinder. Two-ink plate shades it with engraved lines. */
   const rod = (x, y, w, h, c = "metal", o = {}) => {
     if (desk) return shape(box(x, y, w, h), c, o);
@@ -158,11 +161,11 @@ export function makeDraw(style, seedText) {
 
   // ---- words -------------------------------------------------------------------------------------
   /** Text. x, y is the left (or middle, or right) end of the first baseline. */
-  function text(x, y, s, { size = TEXT[style].size, c = "ink", at = "start", bold = false, halo = false, turn = 0, as } = {}) {
+  function text(x, y, s, { size = SIZE.size, c = "ink", at = "start", bold = false, halo = false, turn = 0, as } = {}) {
     const m = fixMarkup(s);
     return `<label x="${f(x)}" y="${f(y)}" size="${size}" fill="${colour(c)}" at="${at}" bold="${bold ? 1 : 0}" halo="${halo ? 1 : 0}" turn="${turn}"${role(as)} s="${esc(m)}"/>`;
   }
-  const measure = (s, { size = TEXT[style].size, bold = false } = {}) => {
+  const measure = (s, { size = SIZE.size, bold = false } = {}) => {
     const t = setText(style, fixMarkup(s), { size, bold });
     return { w: t.w, lines: t.lines, h: t.lines * t.lh, lh: t.lh };
   };
@@ -171,7 +174,7 @@ export function makeDraw(style, seedText) {
     return { x: cx - w / 2, y: cy - h / 2, w, h, m };
   };
   /** A label centred on a point: a strip of torn tape on Desk ink, plain type on Two-ink plate. */
-  function tag(cx, cy, s, { c = desk ? "sky" : "page", size = TEXT[style].tag, tilt, ink, bold = desk, as = "tag" } = {}) {
+  function tag(cx, cy, s, { c = desk ? "sky" : "page", size = SIZE.tag, tilt, ink, bold = desk, as = "tag" } = {}) {
     const b = tagBox(cx, cy, s, size), first = cy - ((b.m.lines - 1) * b.m.lh) / 2 + size * 0.34;
     const words = text(cx, first, s, { size, at: "middle", bold, c: ink ?? "ink" });
     if (!desk) return `<path d="${dPath(box(b.x, b.y, b.w, b.h))}Z" fill="${colour(c)}" role="${as}"/>${words}`;
@@ -180,17 +183,22 @@ export function makeDraw(style, seedText) {
     for (let i = n; i >= 0; i--) e.push([b.x + (i % 2 ? 5 : 0), b.y + (b.h * i) / n]);
     return `<g transform="rotate(${f(turn)} ${f(cx)} ${f(cy)})"><path d="${dPath(e)}Z" fill="${colour(c)}" role="${as}"/>${words}</g>`;
   }
-  /** A label with a pointer to the thing it names. The pointer starts at the label's nearest side by itself. */
-  function name(cx, cy, s, to, { c, size = TEXT[style].tag, from, curl = 0.12, ink, bold } = {}) {
-    const b = tagBox(cx, cy, s, size), gap = desk ? 5 : 2, dx = to[0] - cx, dy = to[1] - cy;
-    const side = from ?? (Math.abs(dx) > b.w / 2 + 8 ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top");
-    const a = { right: [b.x + b.w + gap, cy], left: [b.x - gap, cy], top: [cx, b.y - gap], bottom: [cx, b.y + b.h + gap] }[side];
-    if (!a) throw new Error(`name(): "from" must be right, left, top or bottom, not "${side}".`);
-    const mid = lerp(a, to, 0.5), bendTo = [mid[0] - (to[1] - a[1]) * curl, mid[1] + (to[0] - a[0]) * curl];
-    const pointer = desk
-      ? stroke(bend(a, bendTo, to), { w: 2.2, amp: 0.3, as: "lead" }) + `<circle cx="${f(to[0])}" cy="${f(to[1])}" r="4" fill="${colour("ink")}"/>`
-      : stroke([a, to], { w: 1.1, as: "lead" }) + `<circle cx="${f(to[0])}" cy="${f(to[1])}" r="2.8" fill="${colour("ink")}"/>`;
-    return pointer + tag(cx, cy, s, { c, size, ink, bold: bold ?? desk });
+  /**
+   * A label with a pointer to the thing it names. The pointer starts at the label's nearest side by itself.
+   * `to` is a point, or a list of points when one label names several things. dot: false leaves out the end dot.
+   */
+  function name(cx, cy, s, to, { c, size = SIZE.tag, from, curl = 0.12, ink, bold, dot = true } = {}) {
+    const b = tagBox(cx, cy, s, size), gap = desk ? 5 : 2;
+    const pointer = (end) => {
+      const dx = end[0] - cx, dy = end[1] - cy;
+      const side = from ?? (Math.abs(dx) > b.w / 2 + 8 ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top");
+      const a = { right: [b.x + b.w + gap, cy], left: [b.x - gap, cy], top: [cx, b.y - gap], bottom: [cx, b.y + b.h + gap] }[side];
+      if (!a) throw new Error(`name(): "from" must be right, left, top or bottom, not "${side}".`);
+      const mid = lerp(a, end, 0.5), via = [mid[0] - (end[1] - a[1]) * curl, mid[1] + (end[0] - a[0]) * curl];
+      return (desk ? stroke(bend(a, via, end), { w: 2.2, amp: 0.3, as: "lead" }) : stroke([a, end], { w: 1.1, as: "lead" }))
+        + (dot ? `<circle cx="${f(end[0])}" cy="${f(end[1])}" r="${desk ? 4 : 2.8}" fill="${colour("ink")}" role="leadDot"/>` : "");
+    };
+    return (Array.isArray(to[0]) ? to : [to]).map(pointer).join("") + tag(cx, cy, s, { c, size, ink, bold: bold ?? desk });
   }
 
   // ---- arrows ------------------------------------------------------------------------------------
@@ -204,7 +212,7 @@ export function makeDraw(style, seedText) {
    * weight: "main" | "part" (a component or a second arrow). focus: cyan on Two-ink plate.
    * label sits at the "tip", "mid" or "tail"; side 1 is to the right of the arrow's direction, -1 to the left.
    */
-  function arrow(a, b, q = "plain", { weight = "main", focus = false, label, at = "tip", side = 1, away = 0, size = TEXT[style].big, ink } = {}) {
+  function arrow(a, b, q = "plain", { weight = "main", focus = false, label, at = "tip", side = 1, away = 0, size = SIZE.big, ink } = {}) {
     const { c: hue, heads, dot } = quantity(q), L = dist(a, b), c = desk ? hue : focus ? "cyan" : "ink";
     const w = desk ? (weight === "main" ? 6 : 4.2) : (weight === "main" ? 3 : 2) + (focus ? 0.6 : 0);
     const H = desk ? 19 : 10 + w * 3.4, HW = desk ? 10 : 2.4 + w * 1.35, step = desk ? 17 : H * 0.92;
@@ -231,7 +239,7 @@ export function makeDraw(style, seedText) {
     return text(q[0] + n[0] * r, q[1] + n[1] * r + size * 0.33, s, { size, bold: true, at: "middle", c });
   }
   /** A length marked between two ends, with its label on the line. */
-  function dim(a, b, s, { c = "ink", ink, size = TEXT[style].tag, side = 0, away = 0 } = {}) {
+  function dim(a, b, s, { c = "ink", ink, size = SIZE.tag, side = 0, away = 0 } = {}) {
     const L = dist(a, b), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-u[1], u[0]], t = desk ? 9 : 8, h = desk ? 11 : 13, w = desk ? 3 : 1.4;
     const at = (p, d, k) => [p[0] + u[0] * d + n[0] * k, p[1] + u[1] * d + n[1] * k];
     const ends = [[a, 1], [b, -1]].map(([p, s2]) => stroke([at(p, 0, -t), at(p, 0, t)], { c, w, amp: 0 }) + (desk
@@ -242,11 +250,24 @@ export function makeDraw(style, seedText) {
     const tint = desk ? { ink: "sky", indigo: "indigoTint", cyan: "cyanTint", coral: "coralTint" }[c] ?? "sky" : "page";
     return stroke([a, b], { c, w, amp: 0.5 }) + ends + tag(m[0] + n[0] * r * (side || 1), m[1] + n[1] * r * (side || 1), s, { c: tint, size, ink: ink ?? (desk ? "ink" : c === "cyan" ? "cyanText" : "ink"), as: side ? "tag" : "onLine" });
   }
-  /** An angle at p, from one direction to another (degrees, 0 = right, 90 = up), with its label. */
-  function angle(p, from, to, s, { r = 44, away = 0, c = "ink" } = {}) {
-    const arc = Array.from({ length: 21 }, (_, i) => G.polar(p, r, from + ((to - from) * i) / 20)), m = G.polar(p, r + 20 + away, (from + to) / 2);
-    if (Math.abs(to - from) === 90) { const [q1, q2] = [G.polar(p, 18, from), G.polar(p, 18, to)]; return stroke([q1, [q1[0] + q2[0] - p[0], q1[1] + q2[1] - p[1]], q2], { w: desk ? 2.2 : 1.3, amp: 0, step: 90 }) + (s ? text(m[0], m[1] + 8, s, { at: "middle", bold: true }) : ""); }
-    return stroke(arc, { c, w: desk ? 2.2 : 1.3, amp: 0.2, step: 8 }) + (s ? text(m[0], m[1] + 8, s, { at: "middle", bold: true }) : "");
+  /**
+   * An angle at p, from one direction to another (degrees, 0 = right, 90 = up), with its label in the middle of the gap.
+   * The label moves out until it fits between the two lines, and the arc follows it. `away` pushes it further, `put` places it by hand.
+   */
+  function angle(p, from, to, s, { r, away = 0, c = "ink", size = SIZE.size, put } = {}) {
+    const half = (Math.abs(to - from) * Math.PI) / 360, square = Math.abs(to - from) === 90;
+    const m = s ? measure(s, { size, bold: true }) : { w: 0 }, need = Math.max(m.w / 2, size * 0.4) + (desk ? 9 : 7);
+    const d = Math.min(150, Math.max((square ? 18 : r ?? 44) + need * 0.95, half < Math.PI / 2 ? need / Math.sin(half) : 0)) + away, R = r ?? Math.max(44, d - away - need * 0.95);
+    const at = put ?? G.polar(p, d, (from + to) / 2), label = s ? text(at[0], at[1] + size * 0.34, s, { at: "middle", bold: true, size }) : "";
+    if (square) { const [q1, q2] = [G.polar(p, 18, from), G.polar(p, 18, to)]; return stroke([q1, [q1[0] + q2[0] - p[0], q1[1] + q2[1] - p[1]], q2], { w: desk ? 2.2 : 1.3, amp: 0, step: 90 }) + label; }
+    return stroke(Array.from({ length: 21 }, (_, i) => G.polar(p, R, from + ((to - from) * i) / 20)), { c, w: desk ? 2.2 : 1.3, amp: 0.2, step: 8 }) + label;
+  }
+  /** A ray of light: a straight line with its arrowhead part of the way along. weight "part" is a weaker ray. */
+  function ray(a, b, { weight = "main", focus = false, head = 0.55 } = {}) {
+    const c = desk ? "cyan" : focus ? "cyan" : "ink", w = desk ? (weight === "main" ? 6 : 3.4) : weight === "main" ? 2.4 : 1.3;
+    const L = dist(a, b), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], H = desk ? (weight === "main" ? 21 : 17) : 15, V = desk ? (weight === "main" ? 11 : 9) : 5.5, tip = lerp(a, b, Math.min(1, head + H / 2 / L));
+    const at = (d, k) => [tip[0] - u[0] * d - u[1] * k, tip[1] - u[1] * d + u[0] * k];
+    return stroke([a, b], { c, w, amp: 0.4 }) + fill([tip, at(H, V), at(H * 0.72, 0), at(H, -V)], c);
   }
 
   // ---- arranging ---------------------------------------------------------------------------------
@@ -263,5 +284,5 @@ export function makeDraw(style, seedText) {
     return `<path d="${d}" fill="none" stroke="${colour(desk ? "grid" : "hair")}" stroke-width="${desk ? 1.5 : 0.8}" role="grid"/>`;
   };
 
-  return { style, desk, ...G, rnd, flat, colour, stroke, line, curve, guide, fill, shape, blob, disc, rod, block, ball, ground, hatch, dots, shade, text, measure, tag, name, arrow, dim, angle, fade, turn, move, clip, mask, squares, labelInk, SIZE: TEXT[style] };
+  return { style, desk, ...G, rnd, flat, colour, stroke, line, curve, guide, fill, shape, blob, disc, ring, rod, block, ball, ground, hatch, dots, shade, text, measure, tag, name, arrow, ray, dim, angle, fade, turn, move, clip, mask, squares, labelInk, SIZE };
 }

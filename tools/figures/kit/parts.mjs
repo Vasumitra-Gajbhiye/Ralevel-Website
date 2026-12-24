@@ -2,7 +2,7 @@
 import { MATERIALS } from "./tokens.mjs";
 
 export function makeParts(k) {
-  const { desk, f, box, oval, roundBox, spin, lerp, dist, polar, line, curve, stroke, fill, shape, blob, disc, rod, block, ball, text, measure, guide, tag, arrow, hatch, fade, colour } = k;
+  const { shade, desk, f, box, oval, roundBox, spin, lerp, dist, polar, line, curve, stroke, fill, shape, blob, disc, rod, block, ball, text, measure, guide, tag, arrow, hatch, fade, colour } = k;
   const thin = desk ? 2 : 1.1;
   const tick = (a, b, w = thin) => stroke([a, b], { w, amp: 0 });
 
@@ -11,7 +11,7 @@ export function makeParts(k) {
    * Axes to scale. Everything drawn on the graph goes through its methods, in data values, so the picture is always true.
    * x, y: [min, max]. at: [left, top, width, height]. xTicks / yTicks: values, or [value, "label"] pairs.
    */
-  function plot({ x, y, at = [92, 56, 500, 280], xName = "", yName = "", xTicks = [], yTicks = [], grid = [], zero = false, crossAt = y[0], size = desk ? 22 : 23 }) {
+  function plot({ x, y, at = [92, 56, 500, 280], xName = "", yName = "", xTicks = [], yTicks = [], grid = [], zero = false, crossAt = y[0], size = k.SIZE.size - (k.SIZE.size > 25 ? 0 : desk ? 1 : 2) }) {
     const [L, T, W, H] = at, B = T + H, R = L + W;
     const X = (v) => L + ((v - x[0]) / (x[1] - x[0])) * W, Y = (v) => B - ((v - y[0]) / (y[1] - y[0])) * H;
     const p = (a, b) => [X(a), Y(b)], base = Y(crossAt), pair = (t) => (Array.isArray(t) ? t : [t, String(t)]);
@@ -52,7 +52,7 @@ export function makeParts(k) {
       drop: (a, b, which = "xy") => (which.includes("x") ? guide(p(a, b), [X(a), base]) : "") + (which.includes("y") ? guide(p(a, b), [L, Y(b)]) : ""),
       /** The tangent to fn at x = a, `reach` data units each way. */
       tangent: (fn, a, reach, o = {}) => { const h = (x[1] - x[0]) / 1e4, m = (fn(a + h) - fn(a - h)) / (2 * h); return stroke([p(a - reach, fn(a) - m * reach), p(a + reach, fn(a) + m * reach)], { w: plotW * 0.72, amp: 0.5, ...o, c: o.c ?? (desk ? "coral" : "cyan") }); },
-      bar: (a, b, c, h, o = {}) => shape(box(X(a), Y(h), X(b) - X(a), Y(crossAt) - Y(h)), c, { flush: true, ...o }),
+      bar: (a, b, c, h, o = {}) => (c === "shade" ? shade(box(X(a), Y(h), X(b) - X(a), Y(crossAt) - Y(h)), o) : "") + shape(box(X(a), Y(h), X(b) - X(a), Y(crossAt) - Y(h)), c === "shade" ? "none" : c, { flush: true, ...o }),
       /** Words at a data point, moved by dx, dy. */
       note: (a, b, s, { dx = 0, dy = 0, ...o } = {}) => text(X(a) + dx, Y(b) + dy, s, o),
     };
@@ -71,15 +71,16 @@ export function makeParts(k) {
     variable: (c) => zig.resistor(c) + arrowLine([-26, 26], [28, -28]),
     thermistor: (c) => zig.resistor(c) + S([[-34, 24], [-22, 24], [24, -24]]),
     ldr: (c) => zig.resistor(c) + arrowLine([-26, -44], [-10, -18]) + arrowLine([-4, -44], [12, -18]),
-    lamp: () => blob(oval(0, 0, 20), "card", { flush: true }) + S([[-14, -14], [14, 14]]) + S([[14, -14], [-14, 14]]),
-    ammeter: () => meter("A"), voltmeter: () => meter("V"), motor: () => meter("M"),
+    lamp: (c) => blob(oval(0, 0, 20), c ?? "card", { flush: true }) + S([[-14, -14], [14, 14]]) + S([[14, -14], [-14, 14]]),
+    ammeter: (c) => meter("A", c), voltmeter: (c) => meter("V", c), motor: (c) => meter("M", c),
+    supply: () => k.mask(0, 0, 40, 20) + [-22, 22].map((x) => disc(x, 0, desk ? 5 : 3.6, "page")).join("") + S([[-28, -17], [-16, -17]]) + S([[-22, -23], [-22, -11]]) + S([[16, -17], [28, -17]]),
     switch: () => k.mask(0, -6, 50, 34) + disc(-24, 0, desk ? 5 : 3.6, "page") + disc(24, 0, desk ? 5 : 3.6, "page") + S([[-20, -2], [19, -20]]),
     closed: () => k.mask(0, 0, 50, 12) + S([[-24, 0], [24, 0]]) + disc(-24, 0, desk ? 5 : 3.6, "page") + disc(24, 0, desk ? 5 : 3.6, "page"),
     capacitor: () => k.mask(0, 0, 16, 44) + S([[-8, -20], [-8, 20]], desk ? 4.5 : 2.6) + S([[8, -20], [8, 20]], desk ? 4.5 : 2.6),
     diode: () => shape([[-14, -15], [14, 0], [-14, 15]], "card", { flush: true }) + S([[14, -16], [14, 16]]) + S([[-14, 0], [14, 0]]),
     led: () => zig.diode() + arrowLine([0, -22], [14, -42]) + arrowLine([14, -18], [28, -38]),
   };
-  const meter = (s) => blob(oval(0, 0, 21), "card", { flush: true }) + text(0, 9, s, { at: "middle", bold: true, size: 25, as: "symbol" });
+  const meter = (s, c) => blob(oval(0, 0, 21), c ?? "card", { flush: true }) + text(0, 9, s, { at: "middle", bold: true, size: 25, as: "symbol" });
   const arrowLine = (a, b) => { const L = dist(a, b), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], h = 9, q = (s) => [b[0] - u[0] * h - u[1] * s * 5, b[1] - u[1] * h + u[0] * s * 5]; return S([a, b], desk ? 2.4 : 1.4) + stroke([q(1), b, q(-1)], { w: desk ? 2.4 : 1.4, amp: 0, step: 60 }); };
   /**
    * A circuit component centred on (x, y), lying along the wire. dir "v" turns it onto an upright wire.
@@ -91,7 +92,7 @@ export function makeParts(k) {
     const deg = (dir === "v" ? -90 : 0) + (flip ? 180 : 0);
     const body = k.move(x, y, letter ? zig[kind](c) : k.turn(deg, [0, 0], zig[kind](c)));
     if (!label) return body;
-    const reach = { resistor: 11, variable: 28, thermistor: 25, ldr: 44, lamp: 20, ammeter: 21, voltmeter: 21, motor: 21, led: 42 }[kind] ?? 20, long = 34, m = measure(label, { bold: true });
+    const reach = { resistor: 11, variable: 28, thermistor: 25, ldr: 44, lamp: 20, ammeter: 21, voltmeter: 21, motor: 21, led: 42, supply: 24 }[kind] ?? 20, long = 34, m = measure(label, { bold: true });
     const across = side === "above" || side === "below", d = (across === (dir === "h") ? reach : long) + 12 + away;
     const pos = { above: [x, y - d - (m.lines - 1) * m.lh, "middle"], below: [x, y + d + k.SIZE.size * 0.72, "middle"], left: [x - d, y + 8 - ((m.lines - 1) * m.lh) / 2, "end"], right: [x + d, y + 8 - ((m.lines - 1) * m.lh) / 2, "start"] }[side];
     return body + text(pos[0], pos[1], label, { at: pos[2], bold: true, c: ink });
@@ -201,7 +202,7 @@ export function makeParts(k) {
   /** A lone pair beside an atom, `deg` round from the right. */
   const lonePair = (x, y, deg, { r = 23, c = "ink" } = {}) => { const m = polar([x, y], r, deg), t = polar([0, 0], 5.5, deg + 90); return disc(m[0] + t[0], m[1] + t[1], desk ? 3.6 : 3, c, { bare: true }) + disc(m[0] - t[0], m[1] - t[1], desk ? 3.6 : 3, c, { bare: true }); };
   /** An electron for dot-and-cross diagrams. */
-  const electron = (x, y, kind = "dot", c = "ink") => (kind === "dot" ? disc(x, y, desk ? 5.5 : 4.6, c, { bare: true }) : stroke([[x - 5, y - 5], [x + 5, y + 5]], { c, w: desk ? 3 : 2, amp: 0 }) + stroke([[x + 5, y - 5], [x - 5, y + 5]], { c, w: desk ? 3 : 2, amp: 0 }));
+  const electron = (x, y, kind = "dot", { c = "ink", r = desk ? 7 : 6 } = {}) => (kind === "dot" ? disc(x, y, r, c, { bare: true }) : [1, -1].map((d) => stroke([[x - r, y - r * d], [x + r, y + r * d]], { c, w: desk ? 3.4 : 2.2, amp: 0 })).join(""));
 
   // ---- flows, trees and tables of steps ----------------------------------------------------------
   /** A box with words centred in it. It checks that they fit. */

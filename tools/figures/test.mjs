@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { check } from "./kit/check.mjs";
@@ -38,6 +39,9 @@ const broken = [
   ["collision", make({}, (k, g) => k.text(g.X(1.12), g.Y(0.5), "a crest", { bold: true }))],
   ["hidden", make({}, (k, g) => k.tag(g.X(1.25), g.Y(0.9), "crest two"))],
   ["overlap", make({}, (k) => [k.text(300, 300, "one label"), k.text(330, 306, "another")])],
+  ["overlap", make({}, (k) => [k.tag(300, 296, "one label"), k.tag(420, 302, "another")])],
+  ["hidden", make({}, (k) => [k.stroke([[200, 296], [306, 296]], { c: "cyan", w: 6 }), k.tag(350, 296, "a label")])],
+  ["colour", make({}, (k) => [k.fill(k.box(200, 270, 300, 48), "sky"), k.tag(350, 294, "lost tape")])],
   ["edge", make({}, (k) => k.text(600, 300, "too far"))],
   ["covered", make({}, (k) => [k.text(300, 300, "under"), k.fill(k.box(296, 280, 30, 30), "sky")])],
   ["contrast", make({}, (k) => [k.fill(k.box(290, 278, 90, 34), "indigo"), k.text(300, 302, "faint")])],
@@ -55,6 +59,34 @@ const load = async (f) => (await import(pathToFileURL(f))).default;
 
 test("every example passes, and builds the same twice", async () => {
   for (const f of examples) { const fig = await load(f); assert.deepEqual(run(fig), [], path.basename(f)); assert.equal(compile(fig), compile(fig)); }
+});
+
+test("an answer may be a mark on an axis, but not a label", () => {
+  const graph = (extra) => question({ focus: "nothing", numbers: { 30: "given" }, answer: ["30"], size: [640, 400], draw: (k) => { const g = k.plot({ x: [0, 40], y: [0, 4], at: [80, 60, 500, 260], xName: "*t* / s", yName: "*v* / m s^−1", xTicks: [10, 20, 30, 40] }); return [g.frame, g.curve((x) => x / 10), extra(k, g)]; } });
+  assert.deepEqual(run(graph(() => "")), []);
+  assert.ok(rules(graph((k, g) => k.text(g.X(5), g.Y(3), "30"))).includes("answer"));
+});
+
+test("flashcard words start at a size the checker accepts", () => {
+  const f = make({ use: "flashcard" });
+  assert.deepEqual(run(f), []);
+});
+
+test("new makes a file that runs, asks for a full brief and keeps nothing from the example's", async () => {
+  const cli = (...a) => spawnSync(process.execPath, [path.join(ROOT, "fig.mjs"), ...a], { encoding: "utf8" });
+  for (const [use, like, needs] of [["question", "potential-divider", ["focus", "answer"]], ["flashcard", "q-osmosis-bars", ["colours", "answer"]], ["notes", "wave-measurements", ["colours"]]]) {
+    const id = `test-new-${use}`, file = path.join(ROOT, "figures", `${id}.mjs`);
+    try {
+      const made = cli("new", id, "--use", use, "--like", like);
+      assert.equal(made.status, 0, made.stderr);
+      const fig = await load(file);
+      for (const key of ["subject", "point", "title", "desc", "numbers", ...needs]) assert.match(JSON.stringify(fig[key] ?? ""), /TODO/, `${use}: ${key}`);
+      assert.match(cli("build", id).stdout, /brief: /);
+      fs.writeFileSync(file, "export default {");
+      const list = cli("list", "wave");
+      assert.equal(list.status, 0, "one broken file must not stop list"); assert.match(list.stdout, /can't be read yet/);
+    } finally { fs.rmSync(file, { force: true }); }
+  }
 });
 
 test("finished files need no font, stylesheet or variable", async () => {

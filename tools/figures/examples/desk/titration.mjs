@@ -23,8 +23,8 @@ export default figure({
         Array.from({ length: 16 }, (_, i) => stroke([[cx - 90, mark(22.7 + i / 10)], [cx - (i === 3 || i === 13 ? 42 : 60), mark(22.7 + i / 10)]], { w: 2.2, amp: 0 })),
         stroke([[cx - 76, level], [cx + 80, level]], { c: "coral", w: 3, dash: "8 7", amp: 0 })),
       text(cx - 34, mark(23) + 8, "23", { bold: true, size: 22 }), text(cx - 34, mark(24) + 8, "24", { bold: true, size: 22 }),
-      tag(cx + 10, 236, "read the bottom", { c: "coralTint" }), text(cx, 288, "23.65 cm^3", { at: "middle", bold: true, size: 25 }),
-      name(342, 206, "burette", [x + 14, 186]), name(352, 288, "tap", [x + 26, 286]), name(420, 352, "flask + indicator", [x + 44, 412], { from: "left" }), name(432, 424, "white tile", [x + 92, 452]),
+      tag(cx + 22, 236, "read the bottom", { c: "coralTint" }), text(cx, 288, "23.65 cm^3", { at: "middle", bold: true, size: 25 }),
+      name(342, 190, "burette", [x + 14, 206]), name(352, 288, "tap", [x + 26, 286]), name(420, 352, "flask + indicator", [x + 44, 412], { from: "left" }), name(432, 424, "white tile", [x + 92, 452]),
     ];
   },
 });

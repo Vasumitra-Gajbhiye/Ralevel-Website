@@ -1,7 +1,7 @@
 // A figure file calls figure({...brief, draw}) and gets back something fig.mjs can build and check.
 import { makeDraw } from "./draw.mjs";
 import { makeParts } from "./parts.mjs";
-import { USES } from "./tokens.mjs";
+import { TEXT, USES } from "./tokens.mjs";
 
 export function figure(spec) {
   const use = USES[spec.use];
@@ -12,7 +12,7 @@ export function figure(spec) {
     ...spec, size, style,
     /** The drawing before colours and letters are fixed. check.mjs reads this. */
     source() {
-      const draw = makeDraw(style, spec.id);
+      const draw = makeDraw(style, spec.id, TEXT[spec.use] ?? TEXT[style]);
       const kit = { ...draw, ...makeParts(draw), W: size[0], H: size[1] };
       return draw.flat(spec.draw(kit));
     },

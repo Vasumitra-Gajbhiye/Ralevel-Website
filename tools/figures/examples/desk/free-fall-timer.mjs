@@ -25,7 +25,7 @@ export default figure({
       dim([152, start + 2], [152, stop], "*h*", { c: "indigo", size: 27 }),
       arrow([x + 40, 196], [x + 40, 292], "acceleration", { label: "*g*", at: "mid", side: -1 }),
       meterBox(506, 300, "0.452 s", { w: 160, h: 104 }),
-      name(392, 24, "electromagnet", [x + 30, 58], { from: "left" }), name(388, 136, "steel ball", [x + 20, start - 18]),
+      name(408, 24, "electromagnet", [x + 30, 58], { from: "left" }), name(388, 136, "steel ball", [x + 20, start - 18]),
       name(392, 360, "trapdoor", [x + 56, stop + 6]), tag(562, 330, "timer"),
     ];
   },

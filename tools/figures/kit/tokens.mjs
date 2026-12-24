@@ -55,5 +55,5 @@ export const USES = {
   sheet: { style: null, width: null, height: [100, 4000], minText: 16, maxLabels: 999 }, // reference sheets only
 };
 
-/** Plain text size per style, in viewBox units (640 wide). */
-export const TEXT = { desk: { size: 23, tag: 23, big: 28 }, plate: { size: 25, tag: 25, big: 30 } };
+/** Plain text size, in viewBox units (640 wide). Flashcards are shown smaller, so their words start bigger. */
+export const TEXT = { desk: { size: 23, tag: 23, big: 28 }, plate: { size: 25, tag: 25, big: 30 }, flashcard: { size: 26, tag: 26, big: 31 } };
