@@ -64,8 +64,30 @@ def bars(w, *polys):
     return [w, d, [min(xs), min(ys), max(xs), max(ys)]]
 
 
+def pen_line(pts, t):
+    """The outline of a round-ended pen stroke of width t through the points."""
+    n = len(pts)
+    normals = []
+    for i in range(n):
+        (ax, ay), (bx, by) = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]
+        length = math.hypot(bx - ax, by - ay)
+        normals.append((-(by - ay) / length, (bx - ax) / length))
+    side = lambda s: [(round(x + s * nx * t / 2), round(y + s * ny * t / 2)) for (x, y), (nx, ny) in zip(pts, normals)]
+    def cap(i, s):
+        (x, y), (nx, ny) = pts[i], normals[i]
+        a = math.atan2(ny * s, nx * s)
+        return [(round(x + t / 2 * math.cos(a - k * math.pi / 6)), round(y + t / 2 * math.sin(a - k * math.pi / 6))) for k in range(1, 6)]
+    return side(1) + cap(n - 1, 1) + side(-1)[::-1] + cap(0, -1)
+
+
+# The handwriting font's own λ has no hook and reads as an upside-down V, so this one is drawn.
+def lambda_(t):
+    return bars(560, pen_line([(66, 668), (112, 700), (160, 690), (196, 640), (398, 92), (436, 42), (488, 36)], t), pen_line([(262, 440), (72, 44)], t))
+
+
 def desk_signs(t):
     return {
+        "λ": lambda_(t),
         "⇌": bars(1060, [(70, 400), (800, 400), (690, 520), (742, 566), (985, 400 - t + 20), (985, 400 - t), (70, 400 - t)],
                   [(990, 200), (260, 200), (370, 80), (318, 34), (75, 200 + t - 20), (75, 200 + t), (990, 200 + t)]),
         "≡": bars(640, *[[(70, y), (570, y), (570, y + t), (70, y + t)] for y in (120, 290, 460)]),
@@ -117,8 +139,8 @@ cr, cb, math_font = open_font("ComicRelief-Regular.ttf"), open_font("ComicRelief
 build("desk", {
     "r": (open_font(up, wght=500), [(cr, 0, 1.0), (math_font, 0, 1.0)], desk_signs(74)),
     "b": (open_font(up, wght=700), [(cb, 0, 1.0), (math_font, 0, 1.0)], desk_signs(104)),
-    "i": (open_font(it, wght=500), [(cr, 11, 1.0), (math_font, 0, 1.0)], desk_signs(74)),
-    "bi": (open_font(it, wght=700), [(cb, 11, 1.0), (math_font, 0, 1.0)], desk_signs(104)),
+    "i": (open_font(it, wght=500), [(cr, 3, 1.0), (math_font, 0, 1.0)], desk_signs(74)),
+    "bi": (open_font(it, wght=700), [(cb, 3, 1.0), (math_font, 0, 1.0)], desk_signs(104)),
 })
 up, it = "stixtwotext-STIXTwoText.ttf", "stixtwotext-STIXTwoText-Italic.ttf"
 build("plate", {

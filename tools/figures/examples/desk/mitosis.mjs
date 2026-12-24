@@ -7,7 +7,7 @@ export default figure({
   subject: "Biology 9700, the mitotic cell cycle",
   point: "The chromosomes condense, line up, are pulled apart and end up in two matching nuclei.",
   title: "The four stages of mitosis",
-  desc: "Four cells in a row. Prophase: two pairs of chromosomes have condensed. Metaphase: they line up across the middle. Anaphase: the halves are pulled to opposite ends. Telophase: two new nuclei form as the cell pinches in.",
+  desc: "Four cells in a row. Prophase: two chromosomes have condensed. Metaphase: they line up across the middle. Anaphase: the halves are pulled to opposite ends. Telophase: two new nuclei form as the cell pinches in.",
   size: [640, 300],
   draw: ({ blob, oval, curve, stroke, card, link, text }) => {
     const X = (i) => 86 + i * 156, y = 116, r = 62;

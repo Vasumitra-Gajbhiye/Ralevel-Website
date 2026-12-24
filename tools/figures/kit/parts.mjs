@@ -40,7 +40,7 @@ export function makeParts(k) {
       X, Y, p, left: L, right: R, top: T, bottom: B, base,
       frame: gridMark + axes + marks + names,
       /** y = fn(x), computed. */
-      curve: (fn, o = {}) => stroke(span(fn, o.from, o.to), { w: plotW, amp: 0.4, step: 10, ...o, c: hue(o) }),
+      curve: (fn, o = {}) => stroke(span(fn, o.from, o.to), { w: plotW, amp: 0.4, step: 13, ...o, c: hue(o) }),
       /** Straight segments through data points. */
       line: (data, o = {}) => line(pts(data), { w: plotW, amp: 0.6, ...o, c: hue(o) }),
       /** The outline of the area between a line (or function) and the axis, for shade() or clip(). */

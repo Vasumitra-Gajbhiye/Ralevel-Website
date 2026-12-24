@@ -93,7 +93,7 @@ const commands = {
     console.log(`Made ${rel(file)} from ${like}. Fill in the brief first, then change the drawing.`);
   },
   async sheet() {
-    const { contactSheet, png, loadSharp } = await import("./kit/render.mjs"), { partsSheet, partsPages } = await import("./kit/parts-sheet.mjs");
+    const { contactSheet, png, loadSharp } = await import("./kit/render.mjs"), { partsSheet, partsPages } = await import("./kit/parts-sheet.mjs"), { mistakesSheet } = await import("./kit/mistakes-sheet.mjs");
     const dir = path.join(ROOT, "guide", "pictures"), caption = (id, w) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 26"><path d="${outline("desk", id, { size: 19 })}" transform="translate(2 18)" fill="#0b2b45"/></svg>`;
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
@@ -102,7 +102,7 @@ const commands = {
     for (const style of ["desk", "plate"]) {
       const set = all.filter((a) => a.fig.style === style).sort(order), per = 9;
       for (let i = 0; i < set.length; i += per) jobs.push(contactSheet(set.slice(i, i + per), path.join(dir, `examples-${style}-${i / per + 1}.png`), { caption, cols: 3 }));
-      for (let p = 1; p <= partsPages; p++) jobs.push(png(compile(partsSheet(style, p)), 1400).then(({ data }) => loadSharp()(data).png({ palette: true, quality: 88, effort: 9 }).toFile(path.join(dir, `parts-${style}-${p}.png`))));
+      for (const s of [...Array.from({ length: partsPages }, (_, p) => partsSheet(style, p + 1)), mistakesSheet(style)]) jobs.push(png(compile(s), s.size[0]).then(({ data }) => loadSharp()(data).png({ palette: true, quality: 88, effort: 9 }).toFile(path.join(dir, `${s.id}.png`))));
     }
     await Promise.all(jobs);
     console.log(`Drew ${jobs.length} picture sheets in ${rel(dir)}.`);

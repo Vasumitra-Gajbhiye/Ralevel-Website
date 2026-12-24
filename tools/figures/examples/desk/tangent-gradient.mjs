@@ -9,7 +9,7 @@ export default figure({
   subject: "Maths 9709, differentiation",
   point: "The gradient of a curve at a point is the gradient of the tangent there; chords get closer to it as Q slides to P.",
   title: "From chord to tangent",
-  desc: "A curve that gets steeper. P and Q are points on it, joined by a dashed chord. The tangent at P touches the curve only there. An arrow shows Q sliding down the curve towards P.",
+  desc: "A curve that gets steeper. P and Q are points on it, joined by a dashed chord. The tangent at P touches the curve there and is less steep than the chord.",
   colours: { cyan: "the curve", coral: "the tangent" },
   size: [640, 420],
   draw: ({ plot, stroke, name, text, tag, curve }) => {

@@ -50,7 +50,7 @@ export const USES = {
   notes: { style: "desk", width: 640, height: [260, 660], minText: 21, maxLabels: 12 },
   flashcard: { style: "desk", width: 640, height: [280, 480], minText: 25, maxLabels: 6, maxKB: 100, maxElements: 1000 },
   cover: { style: "desk", width: 1200, height: [420, 420], minText: 28, maxLabels: 4 },
-  question: { style: "plate", width: 640, height: [240, 660], minText: 22, maxLabels: 12 },
+  question: { style: "plate", width: 640, height: [200, 660], minText: 22, maxLabels: 12 },
   "question-cover": { style: "plate", width: 1200, height: [420, 420], minText: 28, maxLabels: 4 },
   sheet: { style: null, width: null, height: [100, 4000], minText: 16, maxLabels: 999 }, // reference sheets only
 };

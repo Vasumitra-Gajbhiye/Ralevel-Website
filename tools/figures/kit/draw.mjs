@@ -72,7 +72,7 @@ export function makeDraw(style, seedText) {
   /** Straight lines through the points. */
   const line = (pts, o = {}) => stroke(pts, o);
   /** A smooth line. Few points are joined with a spline; many are drawn as they are. */
-  const curve = (pts, o = {}) => stroke(pts.length > 14 ? pts : smooth(pts, 12), { amp: 0.35, step: 9, ...o });
+  const curve = (pts, o = {}) => stroke(pts.length > 14 ? pts : smooth(pts, 12), { amp: 0.4, step: 15, ...o });
   /** A thin dashed construction line: heights, projections, "same level as". */
   const guide = (a, b, o = {}) => stroke([a, b], { c: "soft", w: desk ? 2 : 1.2, dash: true, amp: 0.4, as: "guide", ...o });
 
@@ -116,12 +116,14 @@ export function makeDraw(style, seedText) {
       return stroke([[p[0] - u[0] * e, p[1] - u[1] * e], [q[0] + u[0] * e, q[1] + u[1] * e]], o);
     }).join("");
   }
+  /** Big outlines get longer steps, so they look drawn rather than faceted. */
+  const gentle = (pts) => { let L = 0; for (let i = 1; i < pts.length; i++) L += dist(pts[i - 1], pts[i]); return Math.max(6, Math.min(20, L / 34)); };
   /** A cornered shape with an outline. `flush: true` keeps the colour exactly inside the outline. */
   const shape = (pts, c = "plain", o = {}) => fill(pts, c, off(o, 4)) + (o.bare ? "" : edges(pts, o));
   /** A curved closed shape. Give an outline with many points (oval, roundBox) or a few points to round off. */
   const blob = (pts, c = "plain", o = {}) => {
     const p = pts.length > 14 ? pts : smooth(pts, 10, true), end = closed(p) ? p.slice(1, desk ? 6 : 2) : [];
-    return fill(p, c, off(o, 3)) + (o.bare ? "" : stroke(desk ? [...p, ...end] : [...p, p[0]], { step: 8, amp: 0.35, ...o }));
+    return fill(p, c, off(o, 3)) + (o.bare ? "" : stroke(desk ? [...p, ...end] : [...p, p[0]], { step: gentle(p), amp: 0.35, ...o }));
   };
   const disc = (x, y, r, c = "plain", o = {}) => (o.bare || r < 6 ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${colour(c)}"${r < 6 && !o.bare && c !== "ink" && c !== "dark" ? ` ${strokeAttrs(o.c ?? "ink", W * 0.8)}` : ""}/>` : blob(oval(x, y, r), c, o));
 
