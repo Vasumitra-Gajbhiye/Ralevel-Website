@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" role="img" font-family="Shantell Sans, DejaVu Sans, sans-serif" font-size="25" fill="#0b2b45">
+  <title>A crate pulled along a bench</title>
+  <desc>A crate on a flat bench. One arrow points right from its front, marked force, and one above it points right, marked velocity.</desc>
+  <!-- the bench -->
+  <path d="M20 292Q170 290 330 293T620 291" fill="none" stroke="#0b2b45" stroke-width="3" stroke-linecap="round"/>
+  <!-- an object: flat colour first, moved 4 and 4, then the outline with corners that overshoot a little -->
+  <path d="M184 184H324V294H184Z" fill="#ffe08a"/>
+  <path d="M178 180Q250 178 322 180M320 178Q322 234 320 292M322 290Q250 292 178 290M180 292Q178 236 180 178" fill="none" stroke="#0b2b45" stroke-width="3" stroke-linecap="round"/>
+  <!-- a force arrow: coral, one head -->
+  <path d="M322 236H446" fill="none" stroke="#e2571e" stroke-width="6" stroke-linecap="round"/>
+  <path d="M460 236L441 226Q446 236 441 246Z" fill="#e2571e" stroke="#e2571e" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- a velocity arrow: cyan, one head -->
+  <path d="M180 130H346" fill="none" stroke="#0891b2" stroke-width="6" stroke-linecap="round"/>
+  <path d="M360 130L341 120Q346 130 341 140Z" fill="#0891b2" stroke="#0891b2" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- a tape label: zigzag ends, a small turn, words centred -->
+  <g transform="rotate(-1.5 452 130)">
+    <path d="M378 110H526L521 120L526 130L521 140L526 150H378L383 140L378 130L383 120Z" fill="#a5e8f4"/>
+    <text x="452" y="139" text-anchor="middle" font-weight="700">velocity</text>
+  </g>
+  <g transform="rotate(1.2 530 236)">
+    <path d="M478 216H582L577 226L582 236L577 246L582 256H478L483 246L478 236L483 226Z" fill="#ffd0b8"/>
+    <text x="530" y="245" text-anchor="middle" font-weight="700">force</text>
+  </g>
+</svg>

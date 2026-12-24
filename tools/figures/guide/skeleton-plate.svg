@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" role="img" font-family="STIX Two Text, DejaVu Serif, serif" font-size="25" fill="#0d1b24">
+  <title>A crate pulled along a bench</title>
+  <desc>A crate on a flat bench, pulled to the right by a horizontal force F. The crate is marked 4.0 kg.</desc>
+  <defs>
+    <clipPath id="bench"><path d="M20 292H620V303H20Z"/></clipPath>
+    <clipPath id="side"><path d="M320 180L344 166V276L320 290Z"/></clipPath>
+  </defs>
+  <!-- the bench: one line, with ruled shading under it -->
+  <path d="M20 292H620" fill="none" stroke="#0d1b24" stroke-width="2"/>
+  <path clip-path="url(#bench)" d="M20 303l11 -11M34 303l11 -11M48 303l11 -11M62 303l11 -11M76 303l11 -11M90 303l11 -11M104 303l11 -11M118 303l11 -11M132 303l11 -11M146 303l11 -11M160 303l11 -11M174 303l11 -11M188 303l11 -11M202 303l11 -11M216 303l11 -11M230 303l11 -11M244 303l11 -11M258 303l11 -11M272 303l11 -11M286 303l11 -11M300 303l11 -11M314 303l11 -11M328 303l11 -11M342 303l11 -11M356 303l11 -11M370 303l11 -11M384 303l11 -11M398 303l11 -11M412 303l11 -11M426 303l11 -11M440 303l11 -11M454 303l11 -11M468 303l11 -11M482 303l11 -11M496 303l11 -11M510 303l11 -11M524 303l11 -11M538 303l11 -11M552 303l11 -11M566 303l11 -11M580 303l11 -11M594 303l11 -11M608 303l11 -11" fill="none" stroke="#0d1b24" stroke-width="1"/>
+  <!-- a block: front, top, then the side with ruled shading -->
+  <path d="M180 180H320V291H180ZM180 180L204 166H344L320 180M344 166V277L320 291" fill="none" stroke="#0d1b24" stroke-width="1.6" stroke-linejoin="round"/>
+  <path clip-path="url(#side)" d="M320 188L344 174M320 196L344 182M320 204L344 190M320 212L344 198M320 220L344 206M320 228L344 214M320 236L344 222M320 244L344 230M320 252L344 238M320 260L344 246M320 268L344 254M320 276L344 262M320 284L344 270" fill="none" stroke="#0d1b24" stroke-width="1"/>
+  <text x="250" y="244" text-anchor="middle">4.0 kg</text>
+  <!-- the one thing the question is about, in cyan -->
+  <path d="M346 226H458" fill="none" stroke="#0891b2" stroke-width="3.6"/>
+  <path d="M474 226L450 219L455 226L450 233Z" fill="#0891b2"/>
+  <text x="490" y="235" font-size="30" font-style="italic" font-weight="700" fill="#0e7490">F</text>
+</svg>
