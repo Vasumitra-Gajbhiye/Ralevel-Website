@@ -36,7 +36,7 @@ These have passed the checker in tests. Look for them each time.
 | `desc` mentions something that isn't drawn | Read it one phrase at a time and point at each thing |
 | Arrow lengths that contradict the physics, stretched "so they show" | Work the lengths out from one scale. Enlarge the scale, not one arrow |
 | Forces that act on something else, or that don't exist | Ask of each: what pushes or pulls this object? |
-| A curve with the right ends and the wrong shape | Name the rule it follows and use it |
+| A curve with the right ends and the wrong shape | Use `curves`, or name the rule it follows and use that. Check which way it bends in each part |
 | A cell drawn backwards, a voltmeter in series, a gap in a loop | Follow the wire with your finger from the long line |
 | An atom with a missing or extra bond | Count them |
 | Things floating above the bench or sinking into it | Use the same `base` for all of them |

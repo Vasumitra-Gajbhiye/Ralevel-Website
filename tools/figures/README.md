@@ -47,7 +47,7 @@ node tools/figures/fig.mjs list              # all of them, with the point each 
 node tools/figures/fig.mjs list circuit      # search by word
 ```
 
-Look at the pictures of your style in [guide/pictures](guide/pictures): `examples-desk-1.png` to `-4.png`, or `examples-plate-1.png` to `-3.png`. Then open the source of the closest example, in `examples/desk` or `examples/plate`. Choose by the **kind of figure** (its recipe), not by subject: a supply and demand diagram and a velocity graph are the same recipe family.
+Look at the pictures of your style in [guide/pictures](guide/pictures): `examples-desk-*.png`, or `examples-plate-*.png`. Then open the source of the closest example, in `examples/desk` or `examples/plate`. Choose by the **kind of figure** (its recipe), not by subject: a supply and demand diagram and a velocity graph are the same recipe family.
 
 ### Step 3. Start from it
 
@@ -59,9 +59,9 @@ This copies the example's drawing into `figures/` under your brief, with a `TODO
 
 ### Step 4. Draw
 
-Read your style's page once: [guide/desk-ink.md](guide/desk-ink.md) or [guide/two-ink-plate.md](guide/two-ink-plate.md). Find your figure in [guide/recipes.md](guide/recipes.md). Look parts up in [guide/parts.md](guide/parts.md), or see them in `guide/pictures/parts-desk-1.png` to `-4.png` (or `parts-plate-…`).
+Read your style's page once: [guide/desk-ink.md](guide/desk-ink.md) or [guide/two-ink-plate.md](guide/two-ink-plate.md). Find your figure in [guide/recipes.md](guide/recipes.md). Look parts up in [guide/parts.md](guide/parts.md), or see them in `guide/pictures/parts-desk-*.png` (or `parts-plate-…`).
 
-`draw` returns a list. Things later in the list are in front. Work in this order:
+`draw: ({ plot, arrow, name }) => [ … ]` takes the parts it needs by name and returns a list. Add each part you use to that first list. Things later in the returned list are in front. Work in this order:
 
 1. Ground, axes or the main outline.
 2. The objects.
@@ -70,7 +70,7 @@ Read your style's page once: [guide/desk-ink.md](guide/desk-ink.md) or [guide/tw
 
 These rules matter most:
 
-1. **Work positions out; don't guess them.** Curves come from a function through `plot()`. Arrows that share a scale get their lengths from one number. If two things meet, write their shared point once and use it twice.
+1. **Work positions out; don't guess them.** Curves come from a function through `plot()`. For a graph everyone sketches (an enzyme and temperature, a titration, cost curves, decay), use the true shape in `curves`; don't make one up. Arrows that share a scale get their lengths from one number. If two things meet, write their shared point once and use it twice.
 2. **Say it with a part if a part exists.** Draw your own object only from `shape`, `blob`, `line` and `curve`, inside the figure file.
 3. **Give a quantity its own arrow:** `arrow(a, b, "velocity")`. The colour and the head come with it.
 4. **Labels are 1 to 4 words, in lower case.** Five is the most the checker allows. The sentence goes in the caption on the page.
@@ -89,7 +89,7 @@ Fix every numbered line and build again. Then **open the picture it names** (`to
 Answer each question with what you see, not what you meant to draw:
 
 1. **The point.** With the caption covered, would a student get the point in five seconds?
-2. **The facts.** Check every object, direction, connection, order and value against the subject. Follow each wire. Count each atom's bonds. Read each value off its axis. Does each arrow start and end where it should?
+2. **The facts.** Check every object, direction, connection, order and value against the subject. Follow each wire. Count each atom's bonds. Read each value off its axis. Does each curve bend the right way at every part? Does each arrow start and end where it should?
 3. **The description.** Is everything in `desc` really there?
 4. **The words.** Is each label clearly beside its own thing? Are they all readable in the phone-size picture?
 5. **Without colour.** In the grey picture, can you still tell the lines apart?

@@ -2,7 +2,7 @@
 
 For practice questions. It looks like a figure engraved for a good old textbook: fine black lines, shading made of ruled lines, book type, and one second ink, cyan. It should feel like the exam paper, only clearer.
 
-See `pictures/examples-plate-1.png` to `-3.png`.
+See `pictures/examples-plate-*.png`.
 
 ## The one rule about cyan
 
@@ -36,7 +36,7 @@ Water and other liquids may use the pale `wash`. That doesn't count as cyan.
 | `cyan`, `cyanText` | The focus: lines, then letters |
 | `cyanTint`, `wash` | The focus filled in; liquids |
 
-There is no third colour and no solid grey. Show dark, metal and depth with ruled lines: `rod()`, `block()`, `ball()` and `hatch()` do it for you.
+There is no third colour and no solid grey. Show dark, metal and depth with ruled lines: `rod()`, `block()`, `ball()` and `hatch()` do it for you. Don't rule lines over an object that has words in it, such as a glass block; fill it with `wash`.
 
 ## Line
 

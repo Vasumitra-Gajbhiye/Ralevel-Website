@@ -46,7 +46,7 @@ An AI asked to "follow our style" from a written description drifts: it invents 
 | The answer visible in a question | The answer is declared, and searched for in the picture and its description |
 | Curves and arrows that look about right | Graphs are drawn from functions, motion from equations |
 | "Done" without looking | It gets a proof picture and must answer seven questions about it |
-| A blank page | It starts from the closest of nearly 60 finished figures |
+| A blank page | It starts from the closest of more than 60 finished figures |
 | A long guide that gets forgotten | One page to read first. The rest is looked up when needed, and the checker's messages say how to fix each fault |
 
 If the same slip appears twice in figures you see, don't add a sentence to the guide. Ask for a check, a part or an example that makes it impossible.

@@ -1,6 +1,6 @@
 # Parts
 
-Everything `draw` can use. Take what you need: `draw: ({ plot, arrow, name }) => [ … ]`. See them drawn in `pictures/parts-desk-1.png` to `-4.png` and `pictures/parts-plate-1.png` to `-4.png`.
+Everything `draw` can use. Take what you need: `draw: ({ plot, arrow, name }) => [ … ]`. See them drawn in `pictures/parts-desk-*.png` and `pictures/parts-plate-*.png`.
 
 - Points are `[x, y]`. x grows to the right, **y grows downwards**. The canvas is 640 wide.
 - `c` is a colour name from your style's page. `"none"` means no fill. Leave `c` out and an object takes its ordinary colour.
@@ -85,6 +85,31 @@ const g = plot({
 
 `g.frame` draws the axes. Then: `g.curve(fn, { from, to, c })`, `g.line(data)`, `g.area(fnOrData, from, to)` (points for `shade`), `g.dot(x, y)`, `g.cross(x, y)`, `g.drop(x, y, "xy")` (guides to the axes), `g.tangent(fn, x, reach)`, `g.bar(x0, x1, c, height)` (`c` can be `"shade"`), `g.note(x, y, s, { dx, dy })`. `g.p(x, y)`, `g.X(x)` and `g.Y(y)` turn values into canvas points. `g.bottom` is the axis line.
 
+A curve can change colour part-way: draw it twice, with `to` and `from` at the join.
+
+### Ready-made shapes
+
+`curves` has the graphs that every course sketches, with their true shapes. Use them as `g.curve(curves.decay)`. They fit `x: [0, 10], y: [0, 10]` unless the table says otherwise. See them in `pictures/parts-desk-5.png`.
+
+| Call | What it is | Also gives |
+| --- | --- | --- |
+| `curves.enzymeTemperature` | Rate against temperature: steeper and steeper, a peak, then a steep fall | `.top` |
+| `curves.enzymePh` | Rate against pH: a bell | `.top` |
+| `curves.saturation` | Rate against substrate concentration, bending towards a limit | `.limit`, `.half` |
+| `curves.limitingFactor` | Photosynthesis against light: a straight rise, then level | `.limit` |
+| `curves.oxygen(p50)` | Haemoglobin. x 0 to 14 kPa, y 0 to 100 %. 3.5 is normal, 5 is with more carbon dioxide | |
+| `curves.population` | S-shaped growth to a limit | `.limit` |
+| `curves.actionPotential` | x 0 to 5 ms, y −90 to 50 mV | |
+| `curves.decay` | Radioactive decay, a capacitor discharging, light through an absorber | `.half` |
+| `curves.charging` | A capacitor charging, speed reaching terminal velocity | `.limit` |
+| `curves.growth` | Growth with no limit | |
+| `curves.inverse`, `curves.inverseSquare` | Pressure and volume; field or intensity against distance | |
+| `curves.lamp`, `curves.diode` | Current against p.d. x and y from −10 to 10 | |
+| `curves.resonance(damping)`, `curves.damped` | Amplitude against driving frequency (natural frequency at 5; 0.18 light, 0.6 heavy); displacement against time | |
+| `curves.boltzmann(kT)` | Molecules against energy: 2.2 cooler, 3 hotter, equal areas | |
+| `curves.titration({ acid, alkali })` | True pH. x 0 to 50 cm³, y 0 to 14. `"strong"` or `"weak"`; the end point is at 25 cm³ | |
+| `curves.averageCost`, `.averageVariableCost`, `.marginalCost` | Marginal cost cuts both at their lowest points | `.lowest` on the averages |
+
 Leave room: names need about 45 units above `top`, and 40 below the axis (62 with ticks).
 
 ## Circuits
@@ -104,7 +129,7 @@ Standing things take `(x, base)`: their middle, and the y they stand on.
 | `trolley(x, base, w)` | `testTube(x, top, { w, h, level, c })` |
 | `spring(a, b, { coils, r })` | `cylinder(x, base, { h, level })` measuring cylinder |
 | `mass(x, top, { w, h })` hanging | `burette(x, top, h, { fillTo })` |
-| `hangingFrom(x0, x1, y)` a ceiling | `stand(x, base, top, armY, armX)` clamp stand |
+| `hangingFrom(x0, x1, y)` a ceiling, `wall(x, y0, y1, { side })` a wall | `stand(x, base, top, armY, armX)` clamp stand |
 | `pulley(x, y, r)` | `bunsen(x, base)`, `tripod(x, base)`, `heat(x, y)`, `flame(x, base)` |
 | `lightGate(x, base)` | `thermometer(x, top, h, level)` |
 | `meterBox(x, base, reading, { w, h })` timer, balance, meter | `gasSyringe(x, y, { w, out })`, `bung(x, y, w)`, `tube(pts)` |

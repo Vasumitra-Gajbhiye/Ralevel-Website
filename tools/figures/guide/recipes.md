@@ -6,16 +6,17 @@ Find your figure, copy the example, keep its layout. `new <id> --use … --like 
 | --- | --- | --- | --- |
 | How one quantity changes with another, and the area means something | graph with areas | `area-under-graph` | `q-velocity-time-graph`, `q-braking-car`, `q-normal-curve` |
 | A graph with lengths or gradients marked on it | graph with measurements | `wave-measurements`, `energy-profile`, `tangent-gradient` | `q-stationary-wave` |
+| A graph with no numbers, where the shape is the point | sketch graph | `enzyme-temperature`, `action-potential`, `boltzmann-distribution`, `cost-curves` | `q-titration-curve` |
 | Two or three graphs that share an axis | linked graphs | `three-graphs` | |
 | Amounts for separate groups, or peaks | bars | | `q-osmosis-bars`, `q-mass-spectrum` |
 | A histogram | graph with areas | | `q-journey-histogram` |
 | Supply, demand and the like | economics diagram | `demand-shift`, `production-possibility-curve` | `q-tax-areas` |
 | Something moving, with arrows | motion with vectors | `projectile` | `q-projectile-cliff` |
-| Forces on one object | free-body diagram | `forces-on-a-slope` | `q-beam-moments` |
+| Forces on one object | free-body diagram | `forces-on-a-slope` | `q-beam-moments`, `q-ladder-wall` |
 | A circuit | circuit | `potential-divider` | `q-internal-resistance`, `q-thermistor-divider` |
 | A logic circuit | logic circuit | | `q-logic-circuit` |
 | Apparatus set up for an experiment | practical set-up | `titration`, `free-fall-timer` | `q-trolley-light-gates`, `q-gas-collection`, `q-double-slit`, `q-copper-electrolysis` |
-| Light meeting a surface, a lens or a mirror | ray diagram | `total-internal-reflection` | |
+| Light meeting a surface, a lens or a mirror | ray diagram | `total-internal-reflection` | `q-refraction-glass-block` |
 | Reading an instrument or a scale bar | read the scale | | `q-burette-reading`, `q-magnification` |
 | The parts of something | labelled structure | `plant-cell`, `cell-membrane` | `q-cell-parts` |
 | A molecule | molecule | `dot-and-cross-carbon-dioxide` | `q-displayed-formula` |
@@ -27,7 +28,7 @@ Find your figure, copy the example, keep its layout. `new <id> --use … --like 
 | A common error | right and slip | `right-and-slip` | |
 | Two ideas that get mixed up | two ideas side by side | `displacement` | `q-walk-there-and-back` |
 | Four pictures to choose from | multiple-choice pictures | | `q-graph-options` |
-| A card's front and back | flashcard front and back | `card-area-front`, `card-area-back`, `card-synapse-front`, `card-synapse-back`, `card-sensor` | |
+| A card's front and back | flashcard front and back | `card-area-front`, `card-area-back`, `card-synapse-front`, `card-synapse-back`, `card-gradient-st-front`, `card-gradient-st-back`, `card-sensor` | |
 | The top of a topic page | topic cover | `cover-equations-of-motion`, `cover-chemical-bonding`, `cover-cell-structure` | `question-cover-motion` |
 | What our arrows and icons mean | key | `arrows-and-icons` | |
 
@@ -35,7 +36,9 @@ If the example you want is in the other style, copy it anyway: the parts have th
 
 ## Notes on each recipe
 
-**Any graph.** Everything goes through `plot()`: `const g = plot({ x: [0, 10], y: [0, 20], … })`, then `g.curve(fn)`, `g.line(data)`, `g.p(x, y)`. Type data values, never pixels. Order: shading, `g.frame`, guides, curves, dots, labels. Tick only the values the point needs. For a rough curve with no numbers, still write a function with the right shape: it must start, bend and level off where the real one does.
+**Any graph.** Everything goes through `plot()`: `const g = plot({ x: [0, 10], y: [0, 20], … })`, then `g.curve(fn)`, `g.line(data)`, `g.p(x, y)`. Type data values, never pixels. Order: shading, `g.frame`, guides, curves, dots, labels. Tick only the values the point needs. A line takes the meaning colour of the quantity up its side: a displacement–time line is indigo, a velocity–time line is cyan.
+
+**Sketch graph.** First look in `curves` ([parts.md](parts.md)): the common ones are there with their true shapes. If yours isn't, write down the rule it follows before you write the function: where it starts (at zero or not), which way it bends at each stage, whether it has a peak, whether it levels off, and what it does at the end. The most common slip is a curve that bends the wrong way. An enzyme's rate climbs more and more steeply before its peak; it isn't a dome. If you can't name the rule, ask.
 
 **Graph with areas.** `shade(g.area(fn, from, to))`. A second area gets `{ second: true }`. Words inside an area go in `tag()`: a paper tag on Desk ink, plain words on a small white patch on Two-ink plate.
 
@@ -45,7 +48,7 @@ If the example you want is in the other style, copy it anyway: the parts have th
 
 **Motion with vectors.** One number sets the scale: `const u = 128`, and each part is `u * cos`, `u * sin`. Close the parts with guides from the same corner points. Earlier and later positions are `ball(x, y, r, c, { ghost: true })` at equal times.
 
-**Free-body diagram.** One object. Only the forces that act **on** it. Each arrow starts where the force acts. Arrow lengths follow the sizes: if the object is in equilibrium they must cancel, so work them out.
+**Free-body diagram.** One object. Only the forces that act **on** it. Each arrow starts where the force acts. Arrow lengths follow the sizes: if the object is in equilibrium they must cancel, so work them out. **In a question,** draw the forces it gives and the one it asks for, and leave out any others: finding them is the student's job. Make those arrows the same length, so the unknown one can't be measured against the known one.
 
 **Circuit.** `wire()` the whole loop as one closed rectangle first, then drop each `comp()` on the wire; it hides the wire behind itself. Put `joint()` where three wires meet. An ammeter sits in the loop; a voltmeter is on its own wire across its component. Check the cell: the long line is positive, and conventional current leaves from it.
 
@@ -71,4 +74,4 @@ If the example you want is in the other style, copy it anyway: the parts have th
 
 **Right and slip.** Same scene twice, one difference. `verdict()` and the word `right` or `slip` under each. The point says why.
 
-**Geometry.** Draw angles and ratios true unless you write `not to scale`. If you write it, mean it: make the drawing clearly different from the true shape, at least a fifth longer, shorter or wider somewhere, and keep the order right (the longer side still looks longer). Convert radians to degrees in the file.
+**Geometry.** Draw angles and ratios true unless you write `not to scale`. If you write it, mean it: make the drawing clearly different from the true shape, at least a fifth longer, shorter or wider somewhere, and keep the order right (the longer side still looks longer). An angle should be at least 8° out. In a ray diagram that asks for an angle, keep the bend in the true direction, as in `q-refraction-glass-block`. Convert radians to degrees in the file.

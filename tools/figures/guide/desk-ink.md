@@ -2,7 +2,7 @@
 
 For notes, flashcards and topic covers. Things on a student's desk, drawn in navy ink, with flat colour printed a few units off its outline and labels on torn tape. It should feel like a very neat student's notebook: friendly and exact, never childish.
 
-See `pictures/examples-desk-1.png` to `-4.png`.
+See `pictures/examples-desk-*.png`.
 
 ## Colour
 
@@ -36,6 +36,7 @@ A meaning colour works as a set: the full colour for lines, `Tint` for tags and 
 | Bonding | shared electrons | | |
 | Reaction mechanisms | | | electron pairs moving |
 | Acids and bases | alkali | | acid |
+| Enzymes and rates | rate, or the cooler one | molecules that can react | denaturing, or the hotter one |
 | Cells and transport | water moving | | other particles moving |
 | Graphs in maths | the curve | an area, a second curve | the tangent, the change |
 | Economics | demand, or what can be made | supply | the shift, or the change |
@@ -60,7 +61,8 @@ The wobble is added for you, and it is the same each time you build. Don't add y
 ## Words
 
 - `tag()` for a name or a statement, `name()` for a tag with a pointer, `text()` for axis names, values and short notes.
-- Match the tag's colour to its thing: `{ c: "cyanTint" }` for velocity, `{ c: "green" }` for a chloroplast. Use `sky`, the default, when there is nothing to match.
+- The answer on a card is on yellow tape, whatever it names. So is one thing you want noticed.
+- Match every other tag's colour to its thing: `{ c: "cyanTint" }` for velocity, `{ c: "green" }` for a chloroplast. Use `sky`, the default, when there is nothing to match.
 - Over shading or any filled area, use a `paper` tag. A tag the same colour as what is behind it can't be seen.
 - Bold is for tags, axis names and symbols. Notes are regular.
 - Lower case, no full stops: `greatest height`, not `Greatest Height.`
