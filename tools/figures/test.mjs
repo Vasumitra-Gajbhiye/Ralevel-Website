@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { check } from "./kit/check.mjs";
 import { compile } from "./kit/compile.mjs";
+import { curves } from "./kit/curves.mjs";
 import { figure } from "./kit/index.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -89,6 +90,20 @@ test("new makes a file that runs, asks for a full brief and keeps nothing from t
   }
 });
 
+test("the ready-made curves have the shapes the subjects say they do", () => {
+  const near = (a, b, d = 0.02) => assert.ok(Math.abs(a - b) <= d, `${a} should be ${b}`), bend = (f, x, h = 0.1) => f(x + h) - 2 * f(x) + f(x - h);
+  const e = curves.enzymeTemperature, [best, top] = e.top;
+  for (const x of [1, 2, 3, 4]) assert.ok(bend(e, x) > 0, "an enzyme's rate climbs more and more steeply");
+  near(e(best), top); assert.ok(e(0) > 0 && e(10) < 0.1 && best - 5 > 0);
+  assert.ok(curves.averageCost.lowest.every((v, i) => Math.abs(v - [curves.averageCost.lowest[0], curves.marginalCost(curves.averageCost.lowest[0])][i]) < 0.01), "marginal cost cuts average cost at its lowest");
+  near(curves.marginalCost(curves.averageVariableCost.lowest[0]), curves.averageVariableCost.lowest[1]);
+  near(curves.titration()(25), 7); near(curves.titration()(0), 1); near(curves.titration({ acid: "weak" })(12.5), 4.76); near(curves.titration({ acid: "weak" })(25), 8.73); near(curves.titration({ alkali: "weak" })(25), 5.28);
+  near(curves.decay(curves.decay.half) / curves.decay(0), 0.5); near(curves.saturation(curves.saturation.half) / curves.saturation.limit, 0.5); near(curves.oxygen(3.5)(3.5), 50);
+  const area = (f) => Array.from({ length: 60000 }, (_, i) => f(i / 1000 + 0.0005) / 1000).reduce((a, b) => a + b);
+  near(area(curves.boltzmann(2.2)) / area(curves.boltzmann(3)), 1, 0.01);
+  near(Math.max(...Array.from({ length: 500 }, (_, i) => curves.actionPotential(i / 100))), 42, 4); near(curves.actionPotential(0), -70); near(curves.actionPotential(5), -70, 0.5);
+});
+
 test("finished files need no font, stylesheet or variable", async () => {
   for (const f of examples) assert.doesNotMatch(compile(await load(f)), /<text|<label|var\(--|class=|style=|role="(?!img)|NaN|undefined/, path.basename(f));
 });
@@ -97,6 +112,14 @@ test("every example the guide names exists, and every example is in the guide", 
   const recipes = fs.readFileSync(path.join(ROOT, "guide/recipes.md"), "utf8"), ids = examples.map((f) => path.basename(f, ".mjs"));
   for (const id of ids) assert.ok(recipes.includes(`\`${id}\``), `${id} is missing from recipes.md`);
   for (const [, id] of recipes.matchAll(/`((?:q-|card-|cover-)[a-z0-9-]+)`/g)) assert.ok(ids.includes(id), `recipes.md names ${id}, which doesn't exist`);
+});
+
+test("every part is in the guide", () => {
+  const parts = fs.readFileSync(path.join(ROOT, "guide/parts.md"), "utf8"), missing = Object.keys(curves).filter((n) => !new RegExp(`\\.${n}\\b`).test(parts));
+  let kit; figure({ ...notes, draw: (k) => { kit = k; return []; } }).source();
+  const helpers = new Set(["style", "desk", "rnd", "flat", "colour", "SIZE", "labelInk", "W", "H", "mask", "squares", "dist", "bounds", "inside", "seedOf", "f", "rad", "components", "materials", "curves"]);
+  for (const n of Object.keys(kit)) if (!helpers.has(n) && !new RegExp(`\\b${n}\\b`).test(parts)) missing.push(n);
+  assert.deepEqual(missing, []);
 });
 
 test("the website's flashcard tool accepts our flashcards and the skeletons", async (t) => {

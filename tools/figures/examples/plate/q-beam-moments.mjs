@@ -19,7 +19,7 @@ export default figure({
       guide([a, 60], [a, y]), guide([x, 60], [x, y]), guide([b, 60], [b, y]), dim([a, 60], [x, 60], "0.40 m"), dim([x, 60], [b, 60], "0.30 m"),
       ground(x - 76, x + 76, y + 84), shape(tri, "page"), hatch([[x, y + 20], [x + 34, y + 84], [x + 6, y + 84]], { gap: 5 }), rod(60, y, 540, 20),
       mass(a, y + 20), mass(b, y + 20, { w: 54, h: 46 }),
-      arrow([a, y + 76], [a, y + 176], "force", { label: "6.0 N" }), arrow([b, y + 82], [b, y + 200], "force", { label: "*W*", focus: true }),
+      arrow([a, y + 76], [a, y + 176], "force", { label: "6.0 N" }), arrow([b, y + 82], [b, y + 182], "force", { label: "*W*", focus: true }),
       text(x, y + 124, "pivot", { at: "middle" }),
     ];
   },

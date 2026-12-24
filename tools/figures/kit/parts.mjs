@@ -32,7 +32,7 @@ export function makeParts(k) {
       : arrow([L, B], [L, top - 4], "plain", { weight: "part" }) + arrow([L, base], [end + 4, base], "plain", { weight: "part" });
     const names = (yName ? text(Math.max(14, L - 60), top - 14, yName, { size, bold: desk }) : "")
       + (xName ? text(end + 4, base + (xt.length ? size * 2 + 16 : size + 13), xName, { size, at: "end", bold: desk }) : "");
-    const span = (fn, a = x[0], b = x[1]) => k.sample(fn, a, b, 72).map(([u, v]) => p(u, v));
+    const span = (fn, a = x[0], b = x[1]) => k.sample(fn, a, b, 240).map(([u, v]) => p(u, v));
     const pts = (g, a, b) => (typeof g === "function" ? span(g, a, b) : g.map(([u, v]) => p(u, v)));
     const plotW = desk ? 6.5 : 3.2;
     const hue = (o) => o.c ?? (desk ? "cyan" : "ink");
@@ -40,7 +40,7 @@ export function makeParts(k) {
       X, Y, p, left: L, right: R, top: T, bottom: B, base,
       frame: gridMark + axes + marks + names,
       /** y = fn(x), computed. */
-      curve: (fn, o = {}) => stroke(span(fn, o.from, o.to), { w: plotW, amp: 0.4, step: 13, ...o, c: hue(o) }),
+      curve: (fn, o = {}) => stroke(span(fn, o.from ?? fn.from, o.to ?? fn.to), { w: plotW, amp: 0.4, step: 13, ...o, c: hue(o) }),
       /** Straight segments through data points. */
       line: (data, o = {}) => line(pts(data), { w: plotW, amp: 0.6, ...o, c: hue(o) }),
       /** The outline of the area between a line (or function) and the axis, for shade() or clip(). */
@@ -116,6 +116,8 @@ export function makeParts(k) {
   const pulley = (x, y, r = 26) => (desk ? blob(oval(x, y, r), "metal", { flush: true }) + blob(oval(x, y, r * 0.62), "paper", { flush: true, w: 2.2 }) : `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${colour("page")}" stroke="${colour("ink")}" stroke-width="1.7"/>` + k.dots(oval(x, y, r * 0.95), { c: "ink", size: 0.9, gap: 5 }) + disc(x, y, r * 0.55, "page")) + disc(x, y, 4, "ink", { bare: true });
   /** A slotted mass hanging from (x, top). */
   const mass = (x, top, { w = 46, h = 40, c = "metal" } = {}) => tick([x, top], [x, top + 14], desk ? 3 : 1.7) + (desk ? shape(box(x - w / 2, top + 14, w, h), c) : rod(x - w / 2, top + 14, w, h, c));
+  /** A wall whose surface is at x. side 1 puts the solid part on the right of it, -1 on the left. */
+  const wall = (x, y0, y1, { side = 1 } = {}) => stroke([[x, y0], [x, y1]], { as: "ground" }) + hatch(box(side > 0 ? x : x - 14, y0, 14, y1 - y0), { gap: desk ? 12 : 7, angle: -45, w: desk ? 2 : 1, c: "ink" });
   const hangingFrom = (x0, x1, y) => stroke([[x0, y], [x1, y]], { as: "ground" }) + hatch(box(x0, y - 12, x1 - x0, 12), { gap: desk ? 12 : 7, angle: -45, w: desk ? 2 : 1, c: "ink" });
   /** A ruler lying along the bottom edge y, marked from `from` to `to`. px(v) gives the x of a mark. */
   function ruler(x0, y, w, { from = 0, to = 10, every = 1, number = 2, h = 46, unit = "", size = desk ? 25 : 23 } = {}) {
@@ -248,5 +250,5 @@ export function makeParts(k) {
   /** A tick or a cross beside a right or wrong version. Never rely on it alone: say "right" or "slip" too. */
   const verdict = (x, y, good) => (desk ? blob(oval(x, y, 21), good ? "green" : "coralTint", { flush: true, w: 2.6 }) : "") + (good ? stroke([[x - 11, y + 1], [x - 3, y + 9], [x + 12, y - 9]], { w: desk ? 5 : 3.4, amp: 0, step: 60 }) : stroke([[x - 9, y - 9], [x + 9, y + 9]], { w: desk ? 5 : 3.4, amp: 0.2 }) + stroke([[x + 9, y - 9], [x - 9, y + 9]], { w: desk ? 5 : 3.4, amp: 0.2 }));
 
-  return { plot, wire, joint, comp, crate, crateOn, slope, trolley, spring, pulley, mass, hangingFrom, ruler, lightGate, stand, beaker, conical, testTube, burette, cylinder, gasSyringe, bung, tube, thermometer, flame, bunsen, tripod, heat, meterBox, nucleus, chloroplast, mitochondrion, phospholipid, bilayer, atom, bond, curly, lonePair, electron, card, link, node, gate, pencil, pencilPot, book, icons, verdict, components: Object.keys(zig), materials: Object.keys(MATERIALS.desk) };
+  return { plot, wire, joint, comp, crate, crateOn, slope, trolley, spring, pulley, mass, hangingFrom, wall, ruler, lightGate, stand, beaker, conical, testTube, burette, cylinder, gasSyringe, bung, tube, thermometer, flame, bunsen, tripod, heat, meterBox, nucleus, chloroplast, mitochondrion, phospholipid, bilayer, atom, bond, curly, lonePair, electron, card, link, node, gate, pencil, pencilPot, book, icons, verdict, components: Object.keys(zig), materials: Object.keys(MATERIALS.desk) };
 }

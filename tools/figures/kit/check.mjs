@@ -47,7 +47,7 @@ export function check(fig, { final, kb } = {}) {
   if (H < use.height[0] || H > use.height[1]) bad("canvas", `must be ${use.height.join(" to ")} high (now ${H}).`);
 
   let made;
-  try { made = scene(fig.source(), fig.style); } catch (e) { return { errors: [...errors, `drawing: ${e.message}`], notes, labels: [] }; }
+  try { made = scene(fig.source(), fig.style); } catch (e) { const [, missing] = e.message.match(/^(\w+) is not defined/) ?? []; return { errors: [...errors, `drawing: ${e.message}${missing ? `. If it is one of the parts in guide/parts.md, add it to the list in "draw: ({ … })".` : ""}`], notes, labels: [] }; }
   const { items } = made;
   [...new Set(made.problems)].forEach((p) => bad("raw svg", p));
   const labels = items.map((l, i) => ({ ...l, z: i })).filter((l) => l.kind === "label");

@@ -170,7 +170,7 @@ export function makeDraw(style, seedText, SIZE) {
     return { w: t.w, lines: t.lines, h: t.lines * t.lh, lh: t.lh };
   };
   const tagBox = (cx, cy, s, size) => {
-    const m = measure(s, { size, bold: desk }), w = m.w + (desk ? 26 : 12), h = desk ? m.h + 13 : m.h + 4;
+    const m = measure(s, { size, bold: desk }), h = desk ? m.h + 13 : m.h + 4, w = Math.max(m.w + (desk ? 26 : 12), desk && m.lines === 1 ? h * 1.25 : 0);
     return { x: cx - w / 2, y: cy - h / 2, w, h, m };
   };
   /** A label centred on a point: a strip of torn tape on Desk ink, plain type on Two-ink plate. */
@@ -258,7 +258,7 @@ export function makeDraw(style, seedText, SIZE) {
     const half = (Math.abs(to - from) * Math.PI) / 360, square = Math.abs(to - from) === 90;
     const m = s ? measure(s, { size, bold: true }) : { w: 0 }, need = Math.max(m.w / 2, size * 0.4) + (desk ? 9 : 7);
     const d = Math.min(150, Math.max((square ? 18 : r ?? 44) + need * 0.95, half < Math.PI / 2 ? need / Math.sin(half) : 0)) + away, R = r ?? Math.max(44, d - away - need * 0.95);
-    const at = put ?? G.polar(p, d, (from + to) / 2), label = s ? text(at[0], at[1] + size * 0.34, s, { at: "middle", bold: true, size }) : "";
+    const at = put ?? G.polar(p, d, (from + to) / 2), label = s ? text(at[0], at[1] + size * 0.34, s, { at: "middle", bold: true, size, c: { cyan: "cyanText", indigo: "indigoText", coral: "coralText" }[c] }) : "";
     if (square) { const [q1, q2] = [G.polar(p, 18, from), G.polar(p, 18, to)]; return stroke([q1, [q1[0] + q2[0] - p[0], q1[1] + q2[1] - p[1]], q2], { w: desk ? 2.2 : 1.3, amp: 0, step: 90 }) + label; }
     return stroke(Array.from({ length: 21 }, (_, i) => G.polar(p, R, from + ((to - from) * i) / 20)), { c, w: desk ? 2.2 : 1.3, amp: 0.2, step: 8 }) + label;
   }

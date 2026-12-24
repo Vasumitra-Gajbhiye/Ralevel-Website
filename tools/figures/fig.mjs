@@ -91,7 +91,7 @@ const commands = {
     ];
     const text = fs.readFileSync(src.file, "utf8"), head = text.match(/figure\(\{\n/), at = text.search(/^  draw: /m);
     if (!head || at < 0) throw new Error(`${rel(src.file)} isn't laid out like the examples. Copy another one.`);
-    const s = text.slice(0, head.index + head[0].length).replace('"../../kit/', '"../kit/') + brief.map((l) => `  ${l},\n`).join("") + text.slice(at).replace(/\n  numbers: [^\n]*\n\}\);/, "\n});");
+    const s = text.slice(0, head.index + head[0].length).replace(/^\/\/.*\n/gm, "").replace('"../../kit/', '"../kit/') + brief.map((l) => `  ${l},\n`).join("") + text.slice(at).replace(/\n  numbers: [^\n]*\n\}\);/, "\n});");
     const file = path.join(ROOT, "figures", `${id}.mjs`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, s);

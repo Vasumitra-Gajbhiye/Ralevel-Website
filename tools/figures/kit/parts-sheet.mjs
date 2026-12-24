@@ -36,7 +36,16 @@ const SECTIONS = [
   ["Icons", 5, 110, [["idea", "icons.idea(x, y)"], ["worked", "icons.worked(x, y)"], ["tip", "icons.tip(x, y)"], ["slip", "icons.slip(x, y)"]].map(([n, s]) => [s, (x, y, k) => k.icons[n](x, y)])],
 ];
 
-const PAGES = [[0, 1, 2], [3, 4], [5, 6], [7, 8, 9]];
+// Each shape on its own small axes, with the axis limits the guide gives.
+const sketch = (name, call, x = [0, 10], y = [0, 10]) => [name.includes("{") ? name : `curves.${name}`, (cx, cy, k) => { const g = k.plot({ x, y, at: [cx - 84, cy - 40, 168, 100], crossAt: y[0] < 0 && y[0] === -y[1] ? 0 : y[0] }); return [g.frame, g.curve(call(k.curves))]; }];
+SECTIONS.push(["Ready-made curves, for g.curve()", 4, 150, [
+  ...["enzymeTemperature", "enzymePh", "saturation", "limitingFactor"].map((n) => sketch(n, (c) => c[n])), sketch("oxygen()", (c) => c.oxygen(), [0, 14], [0, 100]), sketch("population", (c) => c.population), sketch("actionPotential", (c) => c.actionPotential, [0, 5], [-90, 50]),
+  ...["decay", "charging", "growth", "inverse", "inverseSquare"].map((n) => sketch(n, (c) => c[n])), sketch("lamp", (c) => c.lamp, [-10, 10], [-10, 10]), sketch("diode", (c) => c.diode, [-10, 10], [-10, 10]), sketch("resonance()", (c) => c.resonance()), sketch("damped", (c) => c.damped, [0, 10], [-10, 10]),
+  sketch("boltzmann()", (c) => c.boltzmann()), sketch("titration()", (c) => c.titration(), [0, 50], [0, 14]), sketch('titration({ acid: "weak" })', (c) => c.titration({ acid: "weak" }), [0, 50], [0, 14]), sketch('titration({ alkali: "weak" })', (c) => c.titration({ alkali: "weak" }), [0, 50], [0, 14]),
+  ...["averageCost", "averageVariableCost", "marginalCost"].map((n) => sketch(n, (c) => c[n])),
+]]);
+
+const PAGES = [[0, 1, 2], [3, 4], [5, 6], [7, 8, 9], [10]];
 export const partsPages = PAGES.length;
 
 export function partsSheet(style, page) {
