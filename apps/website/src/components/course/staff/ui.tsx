@@ -18,6 +18,7 @@ const STATUS_STYLE: Record<Status, string> = {
   waiting: "bg-sky-50 text-sky-800",
   draft: "bg-slate-100 text-slate-700",
   approved: "bg-emerald-50 text-emerald-800",
+  empty: "bg-slate-100 text-slate-700",
 };
 
 export const Pill = ({ className = "bg-slate-100 text-slate-700", children }: { className?: string; children: ReactNode }) => (

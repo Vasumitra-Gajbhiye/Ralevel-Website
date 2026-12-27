@@ -52,7 +52,8 @@ export async function topicContext(topicId: string, items: Item[]) {
   }).slice(0, 2);
   return {
     topic, syllabusPoints: topic.points, approvedPlan: planFor(own) ?? null, olderNotes, tone,
-    existing: own.map(i => ({ kind: i.kind, ref: i.ref, status: statusOf(i),
+    // Blank sections the plan names aren't work anyone has done.
+    existing: own.filter(i => i.revisions.length || i.draft).map(i => ({ kind: i.kind, ref: i.ref, status: statusOf(i),
       ...(i.kind === "section" && { anchors: (current(i)?.body as SectionBody | undefined)?.blocks.flatMap(b => b.id ?? []) }) })),
     sendBack: own.flatMap(i => i.history.filter(e => e.type === "changes_requested")
       .map(({ at, reasons, note }) => ({ ref: i.ref, at, reasons, note })))

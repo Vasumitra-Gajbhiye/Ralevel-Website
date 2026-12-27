@@ -141,7 +141,7 @@ export type Item<K extends ItemKind = ActiveItemKind> = {
   notes?: ReviewNote[];
 };
 
-export type Status = "hidden" | "sent_back" | "waiting" | "draft" | "approved";
+export type Status = "hidden" | "sent_back" | "waiting" | "draft" | "approved" | "empty";
 
 export const latestRevision = (item: Pick<Item, "revisions">) => Math.max(0, ...item.revisions.map((r) => r.revision));
 export const liveRevision = (item: Pick<Item, "approvals">) => item.approvals.at(-1)?.revision ?? null;
@@ -208,6 +208,8 @@ export const hasPendingEdit = (item: Pick<Item, "draft" | "review">) => !!item.d
 
 /** The one thing staff most need to know about an item. */
 export function statusOf(item: Item): Status {
+  // A section named by an approved plan exists before anyone has written in it.
+  if (!item.revisions.length && !item.draft) return "empty";
   if (item.review?.status === "sent_back" && !item.draft) return "sent_back";
   if (item.review?.status === "waiting") return "waiting";
   if (item.draft) return "draft";
@@ -221,6 +223,7 @@ export const STATUS_LABELS: Record<Status, string> = {
   waiting: "Waiting for review",
   draft: "Draft",
   approved: "Approved",
+  empty: "Not written",
 };
 
 export const REASONS = {
