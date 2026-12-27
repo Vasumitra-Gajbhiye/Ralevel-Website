@@ -4,6 +4,7 @@ import "server-only";
 // What the editor pages hand to the editor: the topic's syllabus points,
 // skills, mix-ups and the sections a question can link to. Plain data only.
 
+import { unwrittenQuestions } from "@/lib/course/content/views";
 import { checkContext } from "@/lib/course/content/staff";
 import { listItems, plannedCourse } from "@/lib/course/content/store";
 import { latestRevision, revisionOf, shownRevision, type Item, type SectionBody } from "@/lib/course/content/types";
@@ -39,11 +40,21 @@ export async function editorContext(entry: CourseEntry, topicId: string, ref: st
   });
 
   const linked: Record<string, string[]> = {};
-  for (const link of checkContext(entry, items, topicId, ref).linked) {
+  const context = checkContext(entry, items, topicId, ref);
+  for (const link of context.linked) {
     if (link.section === ref) (linked[link.block] ??= []).push(link.question);
   }
 
+  const outline = context.plan;
+  const parts = outline?.sections.find((section) => section.id === ref)?.parts ?? [];
+  const anchors = [
+    ...Object.values(outline?.evidence ?? {}).filter((e) => e.section === ref).flatMap((e) => [e.explain, e.example, e.write]),
+    ...(outline?.checks[ref] ?? []).flatMap((c) => [c.after, c.from?.after]),
+  ];
+
   return {
+    parts,
+    anchors: [...new Set(anchors.filter((id): id is string => !!id))],
     topic: { id: topic.id, title: topic.title },
     plan: plan ? [...plan.sections] : [],
     points: topic.points.map((p) => ({ id: p.id, summary: p.summary })),
@@ -53,5 +64,6 @@ export async function editorContext(entry: CourseEntry, topicId: string, ref: st
     linked,
     syllabusUrl: entry.edition.source.syllabusUrl,
     canAddQuestions: !!bank,
+    slots: bank ? unwrittenQuestions(bank, new Set(items.filter((i) => i.kind === "question").map((i) => i.ref))) : [],
   };
 }

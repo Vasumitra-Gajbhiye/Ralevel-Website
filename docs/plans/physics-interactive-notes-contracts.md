@@ -1,6 +1,6 @@
 # Interactive notes contracts
 
-Paths below start at `apps/website/src/lib/course`. [Topic 2.1](physics-interactive-notes-model-topic.md) is the worked model.
+Paths below start at `apps/website/src/lib/course`. See [Topics as data](physics-interactive-notes-topics.md) for the staff workflow. [Topic 2.1](physics-interactive-notes-model-topic.md) is the worked model.
 
 ## Data boundaries
 
@@ -19,7 +19,8 @@ Paths below start at `apps/website/src/lib/course`. [Topic 2.1](physics-interact
 - Loading plans:
   - Students: always read through `liveCourse(entry)` in `content/live.ts`. It calls `buildLive` → `withPlans`, which replaces a topic's code lesson plan and bank frame with its latest approved, unhidden plan revision. Unapproved and code-seeded plan revisions are never served (`servedRevisions` returns only the latest approved unhidden revision for `plan`). Hiding an approved plan removes both its lesson and its bank frame from students.
   - Staff: call `plannedCourse(entry, items)` in `content/store.ts` when working with drafts, checks, coverage or editors so they read the same approved outline. Use `approvedPlan(item)` when you need a single topic's approved `TopicPlan`.
-  - Automatic plan checks live in `checkPlan(plan, topic, previous?)` in `content/plan-checks.ts` (pure function returning `Finding[]`). `checkBody("plan", ...)` runs it and also checks that skill IDs do not clash with other topics.
+  - Automatic plan checks live in `checkPlan(plan, topic, previous?)` in `content/plan-checks.ts` (pure function returning `Finding[]`). `checkBody("plan", ...)` runs it and also checks for skill and question IDs used by other topics. The model seed and hidden approvals still count when checking that published section, part, skill and misconception IDs survive a revision.
+  - The staff review list shows planned sections, checks and reserves under **Not written**. Blank sections come from the store. Missing questions are links derived by `unwrittenQuestions` in `content/views.ts`. Opening one creates no record. The first save or submission uses the planned question ID, so the same slot disappears for both staff and the writer.
 - `content/plan.ts` defines `TopicPlan` and `topicPlanSchema`. Parts use goal IDs. Checks are grouped by section. Use `part` to name the intended page and `after` for an exact block within it. Preserve `from` when a check moved between revisions. Reserves and smaller steps are keyed by skill. The item carries the course and approval history.
 - `content/figure.ts` separates `figureSourceSchema` from `figureRecordSchema`. The source contains the ID, brief, accessible description and ordered kit parts. The server derives Desk ink (`desk-ink`) for notes and Two-ink plate (`two-ink-plate`) for questions. Only it supplies SVG and the source revision. Keep the question brief's answer list private. A `picture` in `questions/types.ts` and `content/schema.ts` pins a question or choice to a figure item by `{ id, revision }`. See [Figures](#figures).
 - `lessons/blocks/interactive/index.ts` defines the JSON envelope, prediction and widget contracts. The four kit widgets are registered through the block registry.

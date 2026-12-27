@@ -1,3 +1,4 @@
+import { isSectionId } from "../urls";
 import { TAKEN_ADDRESSES } from "../lessons/pages";
 import type { SyllabusTopic } from "../types";
 import type { Finding } from "./findings";
@@ -7,16 +8,19 @@ import type { TopicPlan } from "./plan";
 export function checkPlan(plan: TopicPlan, topic: Pick<SyllabusTopic, "id" | "points">, previous?: TopicPlan): Finding[] {
   const findings: Finding[] = [];
   const problem = (field: string, message: string) => findings.push({ level: "problem", field, message });
-  function unique(field: string, ids: string[]) {
+  function unique(field: string, ids: string[], syllabus = false) {
     const seen = new Set<string>();
     for (const id of ids) {
+      if (!syllabus && !isSectionId(id)) {
+        problem(field, `Use single hyphens between words in ${id}.`);
+      }
       if (seen.has(id)) problem(field, `Use ${id} only once in ${field}.`);
       seen.add(id);
     }
     return seen;
   }
   if (plan.topicId !== topic.id || !topic.points.length) problem("topicId", "Choose an AS topic with syllabus points.");
-  const points = unique("points", plan.points.map((p) => p.id));
+  const points = unique("points", plan.points.map((p) => p.id), true);
   for (const p of plan.points) {
     if (!topic.points.some((t) => t.id === p.id && t.summary === p.summary)) problem("points", `Copy ${p.id} from the edition without changing it.`);
   }
@@ -30,7 +34,7 @@ export function checkPlan(plan: TopicPlan, topic: Pick<SyllabusTopic, "id" | "po
     if (TAKEN_ADDRESSES.includes(id) || id.startsWith("check-")) problem("sections", `The address ${id} is already taken.`);
   }
   for (const section of plan.sections) {
-    for (const id of unique("section points", section.points)) {
+    for (const id of unique("section points", section.points, true)) {
       if (!points.has(id)) problem("sections", `${section.id} names an unknown point, ${id}.`);
     }
     for (const part of section.parts) {
@@ -46,7 +50,7 @@ export function checkPlan(plan: TopicPlan, topic: Pick<SyllabusTopic, "id" | "po
     if (!sections.get(evidence.section)?.points.includes(point)) problem("evidence", `Choose a section that covers ${point}.`);
   }
   const skills = unique("skills", plan.skills.map((s) => s.id));
-  unique("misconceptions", plan.misconceptions.map((m) => m.id));
+  const misconceptions = unique("misconceptions", plan.misconceptions.map((m) => m.id));
   for (const skill of plan.skills) {
     if (!sections.has(skill.section)) problem("skills", `Choose a section for ${skill.id}.`);
     if (!Object.hasOwn(plan.reserves, skill.id)) problem("reserves", `Keep a question in reserve for ${skill.id}.`);
@@ -77,6 +81,9 @@ export function checkPlan(plan: TopicPlan, topic: Pick<SyllabusTopic, "id" | "po
   }
   for (const old of previous?.skills ?? []) {
     if (!skills.has(old.id)) problem("skills", `Keep the published skill ID ${old.id} for saved attempts.`);
+  }
+  for (const old of previous?.misconceptions ?? []) {
+    if (!misconceptions.has(old.id)) problem("misconceptions", `Keep the published misconception ID ${old.id} for saved attempts.`);
   }
   return findings;
 }

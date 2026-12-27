@@ -27,11 +27,11 @@ export default async function EditCourseItemPage({ params }: { params: Promise<P
 
   const { kind: rawKind, topicId, ref } = await params;
   if (rawKind !== "section" && rawKind !== "question") notFound();
-  if (!/^\d+(\.\d+)+$/.test(topicId) || !/^[a-z][a-z0-9-]{1,47}$/.test(ref)) notFound();
+  if (!/^\d+(\.\d+)+$/.test(topicId) || !/^[a-z][a-z0-9-]{0,47}$/.test(ref)) notFound();
   const kind: ActiveItemKind = rawKind;
 
   const item = await getItem({ course: COURSE_KEY, kind, topicId, ref });
-  if (!item) notFound();
+  if (!item || item.topicId !== topicId) notFound();
   const [context, session] = await Promise.all([editorContext(entry, topicId, ref), getAuthSession()]);
   if (!context) notFound();
 
@@ -40,7 +40,7 @@ export default async function EditCourseItemPage({ params }: { params: Promise<P
 
   // The draft, else the newest revision. A planned section may have neither.
   const latest = revisionOf(item, latestRevision(item));
-  const blank: Body = kind === "section" ? blankSection({ opening: context.plan[0]?.id === ref }) : blankQuestion("", []);
+  const blank: Body = kind === "section" ? blankSection({ opening: context.plan[0]?.id === ref, parts: context.parts }) : blankQuestion("", []);
   const initial = item.draft?.body ?? latest?.body ?? blank;
 
   // What the writer's text is compared with.
@@ -119,6 +119,7 @@ export default async function EditCourseItemPage({ params }: { params: Promise<P
         misconceptions={context.misconceptions}
         sections={context.sections}
         linked={context.linked}
+        anchors={context.anchors}
       />
     </div>
   );

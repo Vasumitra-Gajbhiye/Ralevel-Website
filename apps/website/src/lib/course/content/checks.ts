@@ -13,11 +13,15 @@ import { parseNumber } from "../practice/number";
 import { UNITS } from "../practice/units";
 import type { Question } from "../questions/types";
 import { asking, shownUnit, type Finding } from "./findings";
+import type { TopicPlan } from "./plan";
 import type { QuestionBody, SectionBody } from "./types";
 
 export type CheckContext = FigureContext & {
   topic?: Pick<import("../types").SyllabusTopic, "id" | "points">;
-  plan?: import("./plan").TopicPlan;
+  plan?: TopicPlan;
+  /** A hidden approval or the model seed still owns its saved page and skill IDs. */
+  previousPlan?: TopicPlan;
+  otherQuestions?: ReadonlySet<string>;
   otherSkills?: readonly string[];
   /** Syllabus point IDs of the topic. */ points: readonly string[];
   skills: readonly { id: string; section: string; title: string }[];
@@ -432,6 +436,17 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
 
   if (!context.skills.some((s) => s.id === body.skill)) {
     findings.push({ level: "problem", field: "skill", message: `Skill “${body.skill}” isn’t in this topic.` });
+  }
+
+  if (context.plan) {
+    const reserve = Object.entries(context.plan.reserves).find(([, question]) => question === ref);
+    if (reserve && reserve[0] !== body.skill) {
+      findings.push({ level: "problem", field: "skill", message: `This question is held in reserve for ${reserve[0]}. Choose that skill.` });
+    }
+    const check = Object.entries(context.plan.checks).find(([, list]) => list.some((c) => c.question === ref));
+    if (check && check[0] !== body.explain.section) {
+      findings.push({ level: "problem", field: "explain.section", message: `This check belongs to ${check[0]}. Link to that section.` });
+    }
   }
 
   const seenPoints = new Set<string>();

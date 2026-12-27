@@ -8,7 +8,7 @@ import { countOpenReports } from "@/lib/course/reports-server";
 import { liveCourse } from "@/lib/course/content/live";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
-import { STAFF_BASE, itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
+import { STAFF_BASE, editHref, itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
 import { listItems, plannedCourse } from "@/lib/course/content/store";
 import type { Status } from "@/lib/course/content/types";
 import { listRows, type Row } from "@/lib/course/content/views";
@@ -23,6 +23,7 @@ const SHOW: { id: string; label: string; has: (status: Status) => boolean; empty
   { id: "review", label: "To review", has: (s) => s === "waiting", empty: "Nothing is waiting. New versions show up here when someone sends them." },
   { id: "changes", label: "Needs changes", has: (s) => s === "sent_back" || s === "draft" || s === "hidden", empty: "Nothing needs changing right now." },
   { id: "approved", label: "Approved", has: (s) => s === "approved", empty: "Nothing has been approved yet." },
+  { id: "empty", label: "Not written", has: (s) => s === "empty", empty: "Every planned item has been started." },
   { id: "all", label: "All", has: () => true, empty: "Nothing has been written yet." },
 ];
 
@@ -118,14 +119,16 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
 }
 
 function ReviewRow({ row, showStatus }: { row: Row; showStatus: boolean }) {
-  const meta = [row.kind === "question" ? `Question on ${row.points[0]}` : row.kind === "section" ? "Lesson section" : row.kind === "plan" ? "Plan" : "Figure", row.use, row.revision > 1 && `Version ${row.revision}`, row.made];
+  const empty = row.status === "empty";
+  const href = !empty ? itemHref(row) : row.kind === "question" ? `${newQuestionHref(row.topicId)}&ref=${row.ref}` : editHref(row);
+  const meta = [empty ? row.ref : row.kind === "question" ? `Question on ${row.points[0]}` : row.kind === "section" ? "Lesson section" : row.kind === "plan" ? "Plan" : "Figure", row.use, row.revision > 1 && `Version ${row.revision}`, row.made];
   return (
     <Link
-      href={itemHref(row)}
+      href={href}
       className="flex items-center gap-4 px-4 py-3.5 hover:bg-sky-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-600 sm:px-5"
     >
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-[15px] font-medium leading-snug text-slate-900">{row.kind === "section" ? "Notes and quick revision" : row.title}</span>
+        <span className="block break-words text-[15px] font-medium leading-snug text-slate-900">{row.kind === "section" ? (empty ? "Write this section" : "Notes and quick revision") : row.title}</span>
         <span className="mt-1 block text-sm text-slate-500">{meta.filter(Boolean).join(" · ")}</span>
         {(showStatus || row.reports > 0) && (
           <span className="mt-2 flex flex-wrap gap-2">

@@ -40,6 +40,7 @@ export type EditorProps = {
   sections: SectionOption[];
   /** For a section: the questions that link to each of its blocks. */
   linked: Record<string, string[]>;
+  anchors?: string[];
 };
 
 type Trouble = { error: string; problems?: string[]; stale?: boolean };
@@ -280,7 +281,7 @@ export default function Editor(props: EditorProps) {
                 context={{ skills: props.skills, misconceptions: props.misconceptions, points: props.points, sections: props.sections }}
               />
             ) : (
-              <EditorSection body={body as SectionBody} onChange={setBody} linked={props.linked} />
+              <EditorSection body={body as SectionBody} onChange={setBody} linked={props.linked} anchors={props.anchors} />
             )}
 
             <div ref={troubleRef} tabIndex={-1} className="scroll-mb-48 space-y-3 outline-none">

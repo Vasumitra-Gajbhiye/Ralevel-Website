@@ -17,7 +17,7 @@ import {
   type BlockKind,
 } from "./editor-model";
 import { CheckField, Confirm, Fieldset, Group, Items, Moves, Note, TextField, useFocusAfter } from "./EditorFields";
-import { secondary } from "./ui";
+import { input, secondary } from "./ui";
 
 import { BlockFields } from "@/lib/course/lessons/blocks/forms";
 import { MATHS } from "@/lib/course/lessons/blocks/form";
@@ -28,16 +28,20 @@ export default function EditorSection({
   body,
   onChange,
   linked,
+  anchors = [],
 }: {
   body: SectionBody;
   onChange: (body: SectionBody) => void;
   /** Questions that link to each block ID. */
   linked: Record<string, string[]>;
+  anchors?: string[];
 }) {
   const focusAfter = useFocusAfter();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState<number | null>(null);
   const { blocks } = body;
+  const [anchor, setAnchor] = useState("");
+  const available = anchors.filter((id) => !blocks.some((block) => block.id === id));
 
   const setBlocks = (next: LessonBlock[]) => onChange({ ...body, blocks: next });
   const toggle = (key: string, on: boolean) =>
@@ -51,7 +55,9 @@ export default function EditorSection({
   const add = (kind: BlockKind) => {
     const taken = blocks.flatMap((b) => b.id ?? []);
     // Math.random is fine here: the ID only has to be unlikely to repeat inside one section.
-    const block = blankBlock(kind, newBlockId(kind, taken, (n) => Math.floor(Math.random() * n)));
+    const id = available.includes(anchor) ? anchor : newBlockId(kind, taken, (n) => Math.floor(Math.random() * n));
+    const block = blankBlock(kind, id);
+    setAnchor("");
     setBlocks(insertAt(blocks, blocks.length, block));
     toggle(keyOf(block, blocks.length), true);
     focusAfter(`block.${blocks.length}`);
@@ -137,6 +143,15 @@ export default function EditorSection({
           })}
         </ol>
         <Fieldset legend="Add a block" hint="It goes at the end. Use Up and Down to move it.">
+          {available.length > 0 && (
+            <label className="mb-3 block text-sm">
+              Link ID for the next block
+              <select className={`${input} mt-1`} value={anchor} onChange={(event) => setAnchor(event.target.value)}>
+                <option value="">Create a new ID</option>
+                {available.map((id) => <option key={id} value={id}>{id} (from the plan)</option>)}
+              </select>
+            </label>
+          )}
           <div className="flex flex-wrap gap-2">
             {BLOCK_KINDS.map(({ kind, name, hint }) => (
               <button key={kind} type="button" className={secondary} data-focus={kind === "text" ? "blocks:add" : undefined} title={hint} onClick={() => add(kind)}>

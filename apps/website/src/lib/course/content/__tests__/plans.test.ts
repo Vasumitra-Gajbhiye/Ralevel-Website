@@ -1,3 +1,5 @@
+import { actionSchema, checkBody, checkContext } from "../staff";
+import { listRows, unwrittenQuestions } from "../views";
 import { pointCoverage } from "../coverage";
 import { checkPlan } from "../plan-checks";
 import { describe, expect, it, vi } from "vitest";
@@ -12,6 +14,7 @@ import { approve, hideItem, submit } from "../workflow";
 import { at, reviewer, robot } from "./helpers";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/mongodb", () => ({ default: vi.fn() }));
 
 const key = courseSettings.key;
 const entry = findEntry(key)!;
@@ -35,6 +38,24 @@ describe("plan assembly", () => {
     expect(servedRevisions(model, true)).toEqual([]);
     expect(topicPlanSchema.parse(model.revisions[0].body).sections.flatMap((s) => s.parts)).toHaveLength(14);
     expect(live(model).banks[0].checks).toEqual(questionBanks(key)[0].checks);
+  });
+
+  it("offers a blank section to staff only while its plan is approved", () => {
+    const blank = newItem(key, "section", "forces", topic.id);
+    const row = (item: Item) => listRows(entry, [item, blank], new Map()).find((r) => r.kind === "section");
+    expect(row(plan)).toBeUndefined();
+    expect(row(approved)).toMatchObject({ status: "empty", sectionTitle: "Forces", revision: 0, live: false });
+    expect(row(hideItem(approved, reviewer, { reason: "Needs changes" }, at(3)))).toBeUndefined();
+  });
+
+  it("uses the planned check and reserve IDs until someone starts writing them", () => {
+    const bank = live(approved).banks.find((b) => b.topicId === topic.id)!;
+    const rows = listRows(entry, [...seed, approved], new Map()).filter((r) => r.status === "empty");
+    expect(rows.map((r) => [r.ref, r.section])).toEqual([["add", "forces"], ["later", "forces"]]);
+    expect(unwrittenQuestions(bank, new Set(["add"]))).toEqual([
+      { ref: "later", section: "forces", title: "Reserve · Add forces", skill: "add-forces" },
+    ]);
+    expect(unwrittenQuestions(bank, new Set(["add", "later"]))).toEqual([]);
   });
 
   it("counts separate checks, practice and reserves against the approved topic evidence", () => {
@@ -83,6 +104,32 @@ describe("checkPlan", () => {
     expect(checkPlan(plan, courseSettings.topics(entry.edition).find((t) => t.id === model.ref)!).filter((f) => f.level === "problem")).toEqual([]);
     expect(checkPlan(outline, topic)).toEqual([]);
   });
+  it("preserves the model and previously published IDs even after a withdrawal", () => {
+    const hidden = hideItem(approved, reviewer, { reason: "Incorrect" }, at(3));
+    for (const item of [model, hidden]) {
+      const context = checkContext(entry, [item], item.topicId, item.ref);
+      expect(context.plan).toBeUndefined();
+      const edited = topicPlanSchema.parse(item.revisions[0].body);
+      const old = edited.sections[0].parts[0].id;
+      edited.sections[0].parts[0].id = "renamed";
+      expect(checkBody("plan", item.ref, edited, context).some((f) => f.message.includes(`published part ${old}`))).toBe(true);
+    }
+  });
+
+  it("rejects question IDs claimed by another topic, even before its question is written", () => {
+    const context = checkContext(entry, [approved], model.topicId, model.ref);
+    const edited = topicPlanSchema.parse(model.revisions[0].body);
+    edited.checks.quantities[0].question = "later";
+    expect(checkBody("plan", model.ref, edited, context).some((f) => f.message.includes("question later"))).toBe(true);
+  });
+
+  it("checks IDs against page addresses and accepts a one-letter section in staff actions", () => {
+    const edited = structuredClone(outline);
+    edited.sections[0].parts[0].id = "end--point";
+    expect(checkPlan(edited, topic).some((f) => f.message.includes("single hyphens"))).toBe(true);
+    expect(actionSchema.safeParse({ action: "discard", course: key, topicId: topic.id, kind: "section", ref: "a", version: 1 }).success).toBe(true);
+  });
+
   it("reports independent problems together", () => {
     const p = structuredClone(outline);
     p.points[0].summary = "Different";
