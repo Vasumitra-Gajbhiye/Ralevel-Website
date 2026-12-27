@@ -14,6 +14,9 @@ import { asking, shownUnit, type Finding } from "./findings";
 import type { QuestionBody, SectionBody } from "./types";
 
 export type CheckContext = {
+  topic?: Pick<import("../types").SyllabusTopic, "id" | "points">;
+  plan?: import("./plan").TopicPlan;
+  otherSkills?: readonly string[];
   /** Syllabus point IDs of the topic. */ points: readonly string[];
   skills: readonly { id: string; section: string; title: string }[];
   misconceptions: readonly { id: string; label: string }[];
@@ -532,6 +535,18 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
       if (taken) findings.push({ level: "problem", field: `blocks.${i}.id`, message: `“${id}” is already used in this lesson or its address. Give the part “${b.title}” another ID.` });
     }
   });
+  if (context.plan) {
+    const expected = context.plan.sections.find((s) => s.id === ref)?.parts.map((p) => p.id);
+    const goals = body.blocks.flatMap((b) => b.kind === "goal" ? [b.id] : []);
+    if (!expected || expected.join() !== goals.join()) {
+      findings.push({ level: "problem", field: "blocks", message: `Use the parts in the approved plan, in order: ${expected?.join(", ") ?? "unknown section"}.` });
+    }
+    for (const check of context.plan.checks[ref] ?? []) {
+      if (!check.part && ![check.after, check.from?.after].some((id) => id && seenIds.has(id))) {
+        findings.push({ level: "problem", field: "blocks", message: `Add the block for check ${check.question}.` });
+      }
+    }
+  }
   const firstGoal = body.blocks.findIndex((b) => b.kind === "goal");
   if (firstGoal > 0) {
     findings.push({ level: "problem", field: `blocks.${firstGoal}`, message: "A section divided into parts must start with one, so nothing is left outside them." });
