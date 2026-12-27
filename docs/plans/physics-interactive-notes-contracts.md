@@ -24,6 +24,18 @@ Paths below start at `apps/website/src/lib/course`. [Topic 2.1](physics-interact
 - `content/figure.ts` separates `figureSourceSchema` from `figureRecordSchema`. The source contains the ID, brief, accessible description and ordered kit parts. The server derives Desk ink (`desk-ink`) for notes and Two-ink plate (`two-ink-plate`) for questions. Only it supplies SVG and the source revision. Keep the question brief's answer list private. A `picture` in `questions/types.ts` and `content/schema.ts` pins a question or choice to a figure item by `{ id, revision }`. Picture editing, rendering and resolution are pending.
 - `lessons/blocks/interactive/index.ts` defines the JSON envelope, prediction and widget contracts. The four kit widgets are registered through the block registry.
 
+## Authoring (Notes MCP)
+
+The route is `/api/agent/v1/courses/mcp` (stateless Streamable HTTP, bearer `COURSES_AGENT_KEY`). `content/mcp/server.ts` is transport only. Every rule is in `content/authoring/`, and the [owner's guide](../guides/notes-duet.md) covers setting it up.
+
+- `queue.ts` works out each topic's stage and tasks from the stored revisions: plan, a person's approval, sections, questions, blind checks. Leases and per-run limits are here.
+- `jobs.ts` keeps one queue record and one record per run in the `coursedraftjobs` collection. A run record holds its events, check tickets and receipts. The queue starts paused.
+- `validate.ts` is the dry run. It calls `bodySchema`, `checkBody` (which runs `checkPlan` for plans and the widget checks for sections), renders every formula with KaTeX and compares wording with `alike.ts`.
+- `widgets.ts` is the calculator (`lib/course/calc`, with data-sheet constants), the widget preview and the gallery samples.
+- `figures.ts` is the only unwired part. `figureKit()` must return `drawFigure(source) → { svg, png, findings }` and `saveFigure({ course, topicId, actor, source, version, note }) → Item<"figure">`, which stores a draft only. Until then both tools answer "Figures are not available yet".
+
+Saving goes through `changeItem` and `submit`, so an agent can only create a version waiting for review. Blind results are stored on the revision they checked.
+
 ## Add a block
 
 1. In `lessons/blocks/<kind>/index.ts`, export a default `defineBlock` with a strict object schema, literal kind and optional anchor ID. Give it an editor order, name, hint, partial draft reader, title, checks and revision fields. Reading an empty object must produce a fresh blank draft. Use `clean` and `previewGap` when needed. See `example`.
