@@ -70,6 +70,14 @@ describe("kit vocabulary", () => {
       { parts: [{ ...examples[1], dash: '" onload="alert(1)' }] },
     ]) expect(figureSourceSchema.safeParse({ ...question, ...extra }).success).toBe(false);
   });
+  it("bounds the combined marks and points before drawing", () => {
+    const ruler = { part: "ruler", at: [40, 240], width: 540, from: 0, to: 80, every: 1, number: 2 };
+    const plot = { ...examples[0], curves: Array(6).fill({ name: "decay" }) };
+    for (const parts of [[ruler, ruler], [plot, plot, plot]]) {
+      expect(figureSourceSchema.safeParse({ ...question, parts: parts.slice(0, 1) }).success).toBe(true);
+      expect(figureSourceSchema.safeParse({ ...question, parts }).success).toBe(false);
+    }
+  });
   it("fails closed even on tampered storage", () => {
     const { svg } = renderFigure(question);
     for (const html of ["<script/>", "<foreignObject/>", '<g onclick="x"/>', '<g href="//elsewhere"/>',
