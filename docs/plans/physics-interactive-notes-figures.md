@@ -85,7 +85,7 @@ This records what Phase 3 built for [Interactive notes at scale](physics-interac
 ## What is left
 
 - A person needs to review and approve the seven redraws, then switch the 2.1 lesson's figure blocks to the records.
-- **Not tested**: no production build, Docker build, browser check or database test was run. `Dockerfile.website` copies `tools/figures` into the image, and `next.config.mjs` keeps `@ralevel/figures` external and includes the glyph files. A Node file trace of `tools/figures/data.mjs` finds every kit file and both glyph sets, but how Next bundles the workspace package in the standalone output still needs a build. Check this before deploying: course pages load the kit when they load the seeds, so a missing file would break them, not only the figures.
+- **Checked by the exit check** ([report](physics-interactive-notes-exit-check.md)): the production build first failed, because the kit read its glyphs with `new URL`. They are now imported, so they are bundled into the server chunks. Next bundles `@ralevel/figures` even though `next.config.mjs` lists it as external, so the glyph tracing entry and the runner-stage copy of `tools/figures` in `Dockerfile.website` are probably no longer needed (not tried; both are left in place). The Docker image itself has not been built.
 - The answer check uses the figure's own `answer` list. It is not compared with the question that shows the figure, so a reviewer must still look.
 - There is no staff editor for a figure's JSON. Drawing comes from `saveFigure`, which the Notes MCP track will call.
 - The picture fields in the staff editors take a figure ID and version by hand.
