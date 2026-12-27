@@ -116,7 +116,8 @@ async function blind(run: Run, taskId: string, input: z.infer<typeof solution> |
     return { ...item, version: item.version + 1,
       revisions: item.revisions.map(r => r.revision === revision.revision ? { ...r, blind: result } : r),
       history: [...item.history, { type: "noted", revision: revision.revision, by: actor(run), at: new Date(),
-        note: result.agrees ? "Blind check passed" : "Blind check needs a person" }] };
+        // The history is where the owner reads why.
+        note: result.agrees ? "Blind check passed" : ["Blind check needs a person", "Checker’s answer — " + result.answer, ...result.concerns].join("\n") }] };
   });
   run.checks++;
   run.events.push({ action: result.agrees ? "agreed" : "escalated", at: new Date(), taskId, topicId: lease.topicId, ref: lease.ref });

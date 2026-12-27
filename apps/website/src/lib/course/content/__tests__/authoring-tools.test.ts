@@ -217,6 +217,7 @@ describe("the authoring loop", () => {
     expect(seen.filter(k => k === "question")).toHaveLength(written);
     expect(seen).toContain("plan");
     expect(seen).toContain("section");
+    expect(items().flatMap(i => i.history.map(e => e.note ?? "")).join()).toContain("Checker’s answer — 5 m");
     // Nothing an agent did approved anything.
     expect(items().flatMap(i => i.approvals.map(a => a.by.userId))).toEqual(["owner"]);
     const status = await call("run_status", { runId: checker }) as unknown as { events: { action: string }[] };
