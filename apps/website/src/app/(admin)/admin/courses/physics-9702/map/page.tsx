@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import type { CourseTree } from "@/lib/course/adapter";
 import { isPathway, type CourseKey, type Pathway } from "@/lib/course/ids";
@@ -12,9 +13,9 @@ import Link from "next/link";
 import { Disclosure, Section, StatusPill, linkClass, mutedLinkClass, plural } from "./parts";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Physics 9702 course map | Admin" };
+export const metadata = { title: `${courseSettings.name} course map | Admin` };
 
-const KEY: CourseKey = "cambridge/physics/9702/2025-2027";
+const KEY: CourseKey = courseSettings.key;
 
 const PATHWAYS: { id: Pathway; label: string }[] = [
   { id: "as", label: "AS Level" },
@@ -62,19 +63,13 @@ export default async function Physics9702CoursePage({
   const denied = await guardSection("courses");
   if (denied) return denied;
 
-  const pilotOn = physicsPilotEnabled({
-    board: "cambridge",
-    level: "as-level",
-    subject: "physics",
-    code: "9702",
-    examYear: 2027,
-  });
+  const pilotOn = physicsPilotEnabled(courseSettings.pilot);
   if (!pilotOn) {
     return (
       <div className="mx-auto max-w-4xl space-y-2 tracking-normal">
         <h1 className="text-xl font-semibold text-slate-900">Course map is off here</h1>
         <p className="text-sm text-slate-500">
-          Physics 9702 is switched off on this copy of the site. On a development copy, start it with PHYSICS_9702_PILOT=local.
+          {courseSettings.name} is switched off on this copy of the site. On a development copy, start it with {courseSettings.pilotSwitch}=local.
         </p>
       </div>
     );
@@ -94,21 +89,22 @@ export default async function Physics9702CoursePage({
   ]);
 
   const board = edition.board.charAt(0).toUpperCase() + edition.board.slice(1);
+  const { topicId, section } = courseSettings.model;
   const urlExamples = [
-    { label: "Lesson", href: lessonUrl(entry, "2.1"), link: true },
-    { label: "Quick revision at a section", href: lessonUrl(entry, "2.1", { view: "quick", section: "motion-graphs" }) },
-    { label: "Explicit edition", href: lessonUrl(entry, "2.1", { explicitEdition: true }) },
+    { label: "Lesson", href: lessonUrl(entry, topicId), link: true },
+    { label: "Quick revision at a section", href: lessonUrl(entry, topicId, { view: "quick", section }) },
+    { label: "Explicit edition", href: lessonUrl(entry, topicId, { explicitEdition: true }) },
     { label: "Course", href: courseUrl(entry), link: true },
-    { label: "Chapter", href: chapterUrl(entry, "2") },
+    { label: "Chapter", href: chapterUrl(entry, topicId.split(".")[0]) },
   ];
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 tracking-normal">
       <header className="space-y-1">
         <Link href={STAFF_BASE} className={`text-sm ${mutedLinkClass}`}>
-          Physics 9702
+          {courseSettings.name}
         </Link>
-        <h1 className="text-xl font-semibold text-slate-900">Physics 9702 course map</h1>
+        <h1 className="text-xl font-semibold text-slate-900">{courseSettings.name} course map</h1>
         <p className={muted}>
           {board} · {edition.years.replace("-", "–")} exam years · {edition.source.version}
         </p>
@@ -167,7 +163,7 @@ export default async function Physics9702CoursePage({
       </Section>
 
       <Section
-        title="2.1 lesson map"
+        title={report.lessons.length === 1 ? `${report.lessons[0].topicId} lesson map` : "Lesson maps"}
         intro="How the planned sections, syllabus points and legacy headings line up."
       >
         {report.lessons.length === 0 ? (
@@ -278,7 +274,7 @@ function Tree({ tree }: { tree: CourseTree }) {
               return (
                 <li key={chapter.id}>
                   <Disclosure
-                    open={chapter.id === "2"}
+                    open={chapter.topics.some((topic) => topic.id === courseSettings.model.topicId)}
                     summary={
                       <>
                         <span className="mr-2 text-slate-500 tabular-nums">{chapter.id.padStart(2, "0")}</span>

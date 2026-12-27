@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import Frame, { Filters } from "@/components/course/staff/Frame";
 import RefreshPages from "@/components/course/staff/RefreshPages";
 import { Pill, StatusPill, card, plural, secondary } from "@/components/course/staff/ui";
@@ -14,7 +15,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Review | Physics 9702" };
+export const metadata = { title: `Review | ${courseSettings.name}` };
 
 const SHOW: { id: string; label: string; has: (status: Status) => boolean; empty: string }[] = [
   { id: "review", label: "To review", has: (s) => s === "waiting", empty: "Nothing is waiting. New versions show up here when someone sends them." },
@@ -41,6 +42,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const shown = rows.filter((row) => current.has(row.status));
   const groups = Map.groupBy(shown, (row) => `${row.topicId} ${row.sectionTitle}`);
 
+  // TODO(phase-2): carry topicId on contentGaps and let staff choose a topic for new questions.
   return (
     <Frame
       tab="review"
@@ -48,7 +50,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       waiting={rows.filter((r) => r.status === "waiting").length}
       reports={[...reports.values()].reduce((a, b) => a + b, 0)}
       action={
-        <Link href={newQuestionHref("2.1")} className={secondary}>
+        <Link href={newQuestionHref(courseSettings.model.topicId)} className={secondary}>
           <Plus aria-hidden size={16} />
           New question
         </Link>
@@ -61,7 +63,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
             {gaps.map((gap) => (
               <li key={gap.skill} className="flex flex-wrap items-center gap-x-3">
                 {gap.title}, {plural(gap.students, "student")}
-                <Link href={newQuestionHref("2.1", gap.skill)} className="inline-flex min-h-11 items-center font-medium text-sky-800 underline underline-offset-2">
+                <Link href={newQuestionHref(courseSettings.model.topicId, gap.skill)} className="inline-flex min-h-11 items-center font-medium text-sky-800 underline underline-offset-2">
                   Write one
                 </Link>
               </li>

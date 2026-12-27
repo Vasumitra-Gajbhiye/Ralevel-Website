@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import { STAFF_BASE } from "@/lib/course/content/staff-urls";
 import Link from "next/link";
 import TabList from "./TabList";
@@ -34,7 +35,7 @@ export default function Frame({
     <div className="mx-auto max-w-4xl tracking-normal">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Physics 9702</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">{courseSettings.name}</h1>
           <p className="mt-1 text-sm text-slate-500">
             For {years.replace("-", "–")} exams ·{" "}
             <Link href={`${STAFF_BASE}/map`} className={`rounded-sm underline underline-offset-2 hover:text-sky-700 ${focus}`}>
@@ -44,7 +45,7 @@ export default function Frame({
         </div>
         {action}
       </header>
-      <TabList label="Physics 9702">
+      <TabList label={courseSettings.name}>
         {TABS.map(({ id, label, href }) => (
           <Link
             key={id}

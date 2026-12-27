@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import Frame, { Filters } from "@/components/course/staff/Frame";
 import { ReportActions, ReopenButton } from "@/components/course/staff/ReportActions";
 import { Pill, card, onDay } from "@/components/course/staff/ui";
@@ -12,7 +13,7 @@ import { listReports } from "@/lib/course/reports-server";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Reports | Physics 9702" };
+export const metadata = { title: `Reports | ${courseSettings.name}` };
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const denied = await guardSection("courses");

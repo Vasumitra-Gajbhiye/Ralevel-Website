@@ -1,0 +1,9 @@
+export { default as text } from "./text/View";
+export { default as formula } from "./formula/View";
+export { default as trap } from "./trap/View";
+export { default as steps } from "./steps/View";
+export { default as example } from "./example/View";
+export { default as figure } from "./figure/View";
+export { default as "motion-graph" } from "./motion-graph/View";
+export { default as goal } from "./goal/View";
+export { default as ask } from "./ask/View";

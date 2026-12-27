@@ -1,3 +1,5 @@
+import { definitionFor } from "../lessons/blocks";
+import { courseSettings } from "@/lib/course/settings";
 import katex from "katex";
 import { chartProblems, gradientAt, regions, type MotionChart } from "../chart";
 import { TAKEN_ADDRESSES } from "../lessons/pages";
@@ -121,7 +123,7 @@ function checkGraph(findings: Finding[], prefix: string, g: MotionGraph) {
 }
 
 const asQuestion = (ref: string, body: QuestionBody): Question =>
-  ({ ...body, id: ref, revision: 1, course: "cambridge/physics/9702/2025-2027", topicId: "0.0", review: { status: "unverified", note: "" } }) as Question;
+  ({ ...body, id: ref, revision: 1, course: courseSettings.key, topicId: body.points[0]?.split(".").slice(0, -1).join(".") ?? courseSettings.model.topicId, review: { status: "unverified", note: "" } }) as Question;
 
 /** What a drawn graph's highlight shows, worked out from the graph. */
 export function chartAnswer(chart: MotionChart, reveal: "area" | "gradient", prompt: string): { kind: string; value: number; unit: "m" | "m/s" | "m/s2" } | null {
@@ -497,113 +499,12 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
 
 function checkBlock(findings: Finding[], i: number, block: LessonBlock, context: CheckContext) {
   const prefix = `blocks.${i}`;
-  switch (block.kind) {
-    case "text":
-      checkMarkdown(findings, `${prefix}.md`, block.md, context);
-      break;
-    case "formula":
-      checkTex(findings, `${prefix}.tex`, block.tex, true);
-      checkMarkdown(findings, `${prefix}.condition`, block.condition, context);
-      break;
-    case "trap":
-      checkMarkdown(findings, `${prefix}.title`, block.title, context);
-      checkMarkdown(findings, `${prefix}.md`, block.md, context);
-      break;
-    case "steps":
-      checkMarkdown(findings, `${prefix}.title`, block.title, context);
-      if (block.md !== undefined) checkMarkdown(findings, `${prefix}.md`, block.md, context);
-      block.steps.forEach((s, j) => {
-        checkMarkdown(findings, `${prefix}.steps.${j}.title`, s.title, context);
-        checkMarkdown(findings, `${prefix}.steps.${j}.md`, s.md, context);
-      });
-      if (block.write) {
-        checkMarkdown(findings, `${prefix}.write.prompt`, block.write.prompt, context);
-        block.write.check.forEach((c, j) => checkMarkdown(findings, `${prefix}.write.check.${j}`, c, context));
-      }
-      break;
-    case "example":
-      if (block.graph) checkGraph(findings, `${prefix}.graph`, block.graph);
-      checkMarkdown(findings, `${prefix}.title`, block.title, context);
-      checkMarkdown(findings, `${prefix}.question`, block.question, context);
-      block.steps.forEach((s, j) => {
-        checkMarkdown(findings, `${prefix}.steps.${j}.title`, s.title, context);
-        checkMarkdown(findings, `${prefix}.steps.${j}.md`, s.md, context);
-      });
-      checkMarkdown(findings, `${prefix}.answer`, block.answer, context);
-      break;
-    case "figure":
-      checkMarkdown(findings, `${prefix}.caption`, block.caption, context);
-      break;
-    case "motion-graph": {
-      checkGraph(findings, `${prefix}.graph`, block.graph);
-      const { prediction } = block;
-      if (block.graph.duration > 0) {
-        const m = motion(block.graph);
-        if (Math.abs(prediction.answer - m.displacement) > EPSILON) {
-          findings.push({
-            level: "problem",
-            field: `${prefix}.prediction.answer`,
-            message: `Prediction answer (${prediction.answer}) doesn’t match the graph’s displacement (${m.displacement}).`,
-          });
-        }
-        if (!prediction.choices.some((c) => Math.abs(c.value - prediction.answer) <= EPSILON)) {
-          findings.push({
-            level: "problem",
-            field: `${prefix}.prediction.answer`,
-            message: "The prediction answer must be one of the choices.",
-          });
-        }
-        const seenValues = new Set<number>();
-        prediction.choices.forEach((c, j) => {
-          if (seenValues.has(c.value)) {
-            findings.push({
-              level: "problem",
-              field: `${prefix}.prediction.choices.${j}.value`,
-              message: `Two prediction choices have the same value (${c.value}).`,
-            });
-          } else {
-            seenValues.add(c.value);
-          }
-        });
-        if (!Number.isFinite(prediction.next.end) || Math.abs(prediction.next.end) > V_MAX) {
-          findings.push({
-            level: "problem",
-            field: `${prefix}.prediction.next.end`,
-            message: `Next end velocity must be between −${V_MAX} and ${V_MAX} m s⁻¹.`,
-          });
-        }
-        const next = motion({ ...block.graph, end: prediction.next.end });
-        if (Math.abs(next.distance - next.displacement) > EPSILON) {
-          findings.push({
-            level: "problem",
-            field: `${prefix}.prediction.next.end`,
-            message: `Setting the end velocity to ${prediction.next.end} doesn’t make distance equal displacement.`,
-          });
-        }
-      }
-      checkMarkdown(findings, `${prefix}.prediction.intro`, prediction.intro, context);
-      checkMarkdown(findings, `${prefix}.prediction.question`, prediction.question, context);
-      prediction.choices.forEach((c, j) => {
-        checkMarkdown(findings, `${prefix}.prediction.choices.${j}.reply`, c.reply, context);
-      });
-      checkMarkdown(findings, `${prefix}.prediction.next.prompt`, prediction.next.prompt, context);
-      checkMarkdown(findings, `${prefix}.prediction.next.done`, prediction.next.done, context);
-      if (prediction.working !== undefined) checkMarkdown(findings, `${prefix}.prediction.working`, prediction.working, context);
-      break;
-    }
-    case "goal":
-      if (!block.id) {
-        findings.push({ level: "problem", field: `${prefix}.id`, message: "A part of the section needs an ID, so the list of parts can link to it." });
-      }
-      checkMarkdown(findings, `${prefix}.title`, block.title, context);
-      if (block.scope !== undefined) checkMarkdown(findings, `${prefix}.scope`, block.scope, context);
-      if (block.done !== undefined) checkMarkdown(findings, `${prefix}.done`, block.done, context);
-      break;
-    case "ask":
-      checkMarkdown(findings, `${prefix}.prompt`, block.prompt, context);
-      checkMarkdown(findings, `${prefix}.answer`, block.answer, context);
-      break;
-  }
+  definitionFor(block).check({
+    markdown: (field, value) => checkMarkdown(findings, `${prefix}.${field}`, value, context),
+    maths: (field, tex) => checkTex(findings, `${prefix}.${field}`, tex, true),
+    graph: (field, value) => checkGraph(findings, `${prefix}.${field}`, value),
+    problem: (field, message) => findings.push({ level: "problem", field: `${prefix}.${field}`, message }),
+  });
 }
 
 export function checkSection(ref: string, body: SectionBody, context: CheckContext): Finding[] {

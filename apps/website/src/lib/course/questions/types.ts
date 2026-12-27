@@ -1,3 +1,4 @@
+import type { FigureRef } from "../content/figure";
 import type { MotionChart } from "../chart";
 import type { CourseKey } from "../ids";
 import type { MotionGraph } from "../lessons/types";
@@ -45,6 +46,7 @@ type Base = {
   graph?: MotionGraph;
   /** A graph with its own shape and scales, to read values from. Never together with `graph`. */
   chart?: MotionChart;
+  picture?: FigureRef;
   /** What to mark on the graph or chart once the question has been answered. */
   reveal?: "area" | "gradient";
   /** Points the way without giving the answer. */
@@ -64,6 +66,7 @@ export type Choice = {
   md: string;
   /** Shown instead of the words. All four choices have one, or none. */
   chart?: MotionChart;
+  picture?: FigureRef;
   /** What to say to a student who chose it. Missing on the right answer. */
   reply?: string;
   misconception?: string;

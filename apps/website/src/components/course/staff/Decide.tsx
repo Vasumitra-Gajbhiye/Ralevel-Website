@@ -1,6 +1,6 @@
 "use client";
 
-import { CHECKLIST, REASONS, type ItemKind, type Reason } from "@/lib/course/content/types";
+import { CHECKLIST, REASONS, type ActiveItemKind, type Reason } from "@/lib/course/content/types";
 import { itemHref } from "@/lib/course/content/staff-urls";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import ActionDialog, { NoteField } from "./ActionDialog";
 import { plural, primary, quiet, secondary } from "./ui";
 import { useActiveSeconds } from "./useActiveSeconds";
 
-export type Target = { course: string; kind: ItemKind; topicId: string; ref: string; version: number };
+export type Target = { course: string; kind: ActiveItemKind; topicId: string; ref: string; version: number };
 
 const box = "mt-0.5 size-5 shrink-0 rounded accent-sky-700";
 const row = "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg py-2 text-sm leading-relaxed text-slate-800";

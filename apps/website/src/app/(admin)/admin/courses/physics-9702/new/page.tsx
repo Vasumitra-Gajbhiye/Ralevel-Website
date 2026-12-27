@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import { COURSE_KEY, editorContext } from "@/components/course/staff/editor-data";
 import { blankQuestion, newRef, questionPrefix } from "@/components/course/staff/editor-model";
 import Editor from "@/components/course/staff/Editor";
@@ -11,7 +12,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "New question | Physics 9702 | Admin" };
+export const metadata = { title: `New question | ${courseSettings.name} | Admin` };
 
 export default async function NewQuestionPage({ searchParams }: { searchParams: Promise<{ topic?: string; skill?: string }> }) {
   const denied = await guardSection("courses");

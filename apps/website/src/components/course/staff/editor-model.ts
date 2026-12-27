@@ -3,11 +3,18 @@
 // test. A draft is loose on purpose: numbers a writer hasn't typed yet are
 // simply missing until validation asks for them.
 
+import { blocks, definitionFor, readBlock } from "@/lib/course/lessons/blocks";
+import { FIGURES } from "@/lib/course/lessons/blocks/figure";
+import { blankStep, graphGap, graphOf, isRecord, str, finite, readSteps } from "@/lib/course/lessons/blocks/shared";
 import { readChart } from "@/lib/course/content/schema";
-import type { Body, ItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
-import type { FigureId, LessonBlock, MotionGraph, WriteFirst } from "@/lib/course/lessons/types";
-import { T_MAX, V_MAX } from "@/lib/course/motion-graph";
+import type { Body, ActiveItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
+import type { FigureId, LessonBlock } from "@/lib/course/lessons/types";
 import { isUnitId } from "@/lib/course/practice/units";
+
+export { FIGURES, blankStep };
+export { blankGraph, firstWords } from "@/lib/course/lessons/blocks/shared";
+export { blankWrite } from "@/lib/course/lessons/blocks/steps";
+export { blankPredictionChoice } from "@/lib/course/lessons/blocks/motion-graph";
 
 export type ChoiceBody = Extract<QuestionBody, { format: "choice" }>;
 export type NumberBody = Extract<QuestionBody, { format: "number" }>;
@@ -15,36 +22,12 @@ export type Format = QuestionBody["format"];
 export type BlockKind = LessonBlock["kind"];
 export type Path = readonly (string | number)[];
 
-export const BLOCK_KINDS: { kind: BlockKind; name: string; hint: string }[] = [
-  { kind: "text", name: "Text", hint: "A few paragraphs of explanation." },
-  { kind: "formula", name: "Formula", hint: "A relationship and when it applies." },
-  { kind: "trap", name: "Watch out", hint: "A common mistake." },
-  { kind: "steps", name: "Steps", hint: "A method, one step at a time." },
-  { kind: "example", name: "Worked example", hint: "A question with its working." },
-  { kind: "figure", name: "Figure", hint: "One of our drawn figures." },
-  { kind: "motion-graph", name: "Interactive graph", hint: "A graph students can change." },
-  { kind: "goal", name: "Part of the section", hint: "A heading that starts something a student can do, then stop." },
-  { kind: "ask", name: "Think first", hint: "A question to think about before the notes answer it. Never marked." },
-];
+export const BLOCK_KINDS = blocks.map(({ schema, name, hint }) => ({ kind: schema.shape.kind.value, name, hint }));
 
 export const blockName = (kind: BlockKind) => BLOCK_KINDS.find((b) => b.kind === kind)?.name ?? kind;
 
-export const FIGURES: { id: FigureId; name: string }[] = [
-  { id: "journey", name: "A journey on a map" },
-  { id: "three-graphs", name: "Three motion graphs" },
-  { id: "secant-tangent", name: "Secant and tangent" },
-  { id: "free-fall-apparatus", name: "Free-fall apparatus" },
-  { id: "projectile", name: "A projectile" },
-  { id: "area-split", name: "Area as a rectangle and a triangle" },
-  { id: "launch", name: "A launch at an angle" },
-];
-
 export const CHOICE_IDS = ["a", "b", "c", "d"] as const;
 export const REVEALS = ["area", "gradient"] as const;
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const str = (v: unknown) => (typeof v === "string" ? v : "");
-const finite = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 /* --------------------------------- Numbers -------------------------------- */
 
@@ -108,18 +91,13 @@ export const questionPrefix = (topicId: string) => `q${topicId.replace(/\D/g, ""
 
 /** An ID for a new block, so questions can link to it later. */
 export function newBlockId(kind: BlockKind, taken: readonly string[], pick: (n: number) => number) {
-  const name = kind === "motion-graph" ? "graph" : kind;
+  const name = blocks.find((b) => b.schema.shape.kind.value === kind)?.idPrefix ?? kind;
   for (let i = 0; i < 20; i++) {
     const id = newRef(name, pick);
     if (!taken.includes(id)) return id;
   }
   return newRef(name, pick);
 }
-
-/** Numbers start empty, so a writer has to choose them. */
-export const blankGraph = (): MotionGraph => ({}) as MotionGraph;
-
-export const blankStep = () => ({ title: "", md: "" });
 
 const blankChoices = (): ChoiceBody["choices"] =>
   CHOICE_IDS.map((id) => ({ id, md: "", ...(id === "a" ? {} : { reply: "" }) })) as unknown as ChoiceBody["choices"];
@@ -150,41 +128,8 @@ export function blankQuestion(skill: string, points: readonly string[] = [], for
 }
 
 export function blankBlock(kind: BlockKind, id?: string): LessonBlock {
-  const at = id ? { id } : {};
-  switch (kind) {
-    case "text":
-      return { ...at, kind, md: "" };
-    case "formula":
-      return { ...at, kind, tex: "", condition: "" };
-    case "trap":
-      return { ...at, kind, title: "", md: "" };
-    case "steps":
-      return { ...at, kind, title: "", steps: [blankStep()] };
-    case "example":
-      return { ...at, kind, title: "", question: "", steps: [blankStep()], answer: "" };
-    case "figure":
-      return { ...at, kind, figure: "journey", caption: "" };
-    case "motion-graph":
-      return {
-        ...at,
-        kind,
-        graph: blankGraph(),
-        prediction: {
-          intro: "",
-          question: "",
-          answer: undefined as unknown as number,
-          choices: [blankPredictionChoice(), blankPredictionChoice()],
-          next: { end: undefined as unknown as number, prompt: "", done: "" },
-        },
-      };
-    case "goal":
-      return { ...at, kind, title: "" };
-    case "ask":
-      return { ...at, kind, prompt: "", answer: "" };
-  }
+  return readBlock(kind, { id })!;
 }
-
-export const blankPredictionChoice = () => ({ value: undefined as unknown as number, reply: "" });
 
 export const blankSlip = (): NumberBody["slips"][number] => ({ value: undefined as unknown as number, reply: "" });
 
@@ -196,7 +141,7 @@ export function blankSection({ opening = false }: { opening?: boolean } = {}): S
   };
 }
 
-export const blankBody = (kind: ItemKind, skill = "", points: readonly string[] = []): Body =>
+export const blankBody = (kind: ActiveItemKind, skill = "", points: readonly string[] = []): Body =>
   kind === "section" ? blankSection() : blankQuestion(skill, points);
 
 /* ------------------------------ Changing format ---------------------------- */
@@ -221,79 +166,8 @@ export function switchFormat(body: QuestionBody, format: Format, parked?: Questi
 
 /* ----------------------------- Reading a draft ----------------------------- */
 
-const steps = (v: unknown) => {
-  const list = Array.isArray(v) ? v.filter(isRecord).map((s) => ({ title: str(s.title), md: str(s.md) })) : [];
-  return list.length ? list : [blankStep()];
-};
-
-/** The task to do on paper first, if the block has one. */
-function writeOf(v: unknown): WriteFirst | undefined {
-  if (!isRecord(v)) return undefined;
-  const check = Array.isArray(v.check) ? v.check.map(str) : [];
-  return { prompt: str(v.prompt), check: check.length ? check : [""] };
-}
-
-export const blankWrite = (): WriteFirst => ({ prompt: "", check: [""] });
-
-function graphOf(v: unknown): MotionGraph | undefined {
-  if (!isRecord(v)) return undefined;
-  const { start, end, duration } = v;
-  return { start: finite(start), end: finite(end), duration: finite(duration) } as MotionGraph;
-}
-
 function blockOf(v: unknown): LessonBlock | null {
-  if (!isRecord(v)) return null;
-  const id = typeof v.id === "string" && v.id ? { id: v.id } : {};
-  switch (v.kind) {
-    case "text":
-      return { ...id, kind: "text", md: str(v.md) };
-    case "formula":
-      return { ...id, kind: "formula", tex: str(v.tex), condition: str(v.condition) };
-    case "trap":
-      return { ...id, kind: "trap", title: str(v.title), md: str(v.md) };
-    case "steps": {
-      const write = writeOf(v.write);
-      return { ...id, kind: "steps", title: str(v.title), ...(typeof v.md === "string" && { md: v.md }), steps: steps(v.steps), ...(write && { write }) };
-    }
-    case "example": {
-      const graph = graphOf(v.graph);
-      return { ...id, kind: "example", title: str(v.title), question: str(v.question), ...(graph && { graph }), steps: steps(v.steps), answer: str(v.answer) };
-    }
-    case "figure": {
-      const known = FIGURES.some((f) => f.id === v.figure);
-      return { ...id, kind: "figure", figure: known ? (v.figure as FigureId) : "journey", caption: str(v.caption) };
-    }
-    case "motion-graph": {
-      const p = isRecord(v.prediction) ? v.prediction : {};
-      const next = isRecord(p.next) ? p.next : {};
-      const choices = (Array.isArray(p.choices) ? p.choices : []).filter(isRecord).map((c) => ({ value: finite(c.value), reply: str(c.reply) }));
-      return {
-        ...id,
-        kind: "motion-graph",
-        graph: graphOf(v.graph) ?? blankGraph(),
-        prediction: {
-          intro: str(p.intro),
-          question: str(p.question),
-          answer: finite(p.answer),
-          choices: choices.length ? choices : [blankPredictionChoice(), blankPredictionChoice()],
-          next: { end: finite(next.end), prompt: str(next.prompt), done: str(next.done) },
-          ...(typeof p.working === "string" && p.working && { working: p.working }),
-        },
-      } as LessonBlock;
-    }
-    case "goal":
-      return {
-        ...id,
-        kind: "goal",
-        title: str(v.title),
-        ...(typeof v.scope === "string" && v.scope && { scope: v.scope }),
-        ...(typeof v.done === "string" && v.done && { done: v.done }),
-      };
-    case "ask":
-      return { ...id, kind: "ask", prompt: str(v.prompt), answer: str(v.answer) };
-    default:
-      return null;
-  }
+  return isRecord(v) ? readBlock(v.kind, v) : null;
 }
 
 function sectionOf(raw: unknown): SectionBody {
@@ -331,7 +205,7 @@ function questionOf(raw: unknown): QuestionBody {
     ...(reveal && { reveal }),
     hint: str(o.hint),
     right: str(o.right),
-    solution: steps(o.solution),
+    solution: readSteps(o.solution),
     explain: { section: str(explain.section), block: str(explain.block), title: str(explain.title) },
   };
   if (o.format === "number") {
@@ -383,7 +257,7 @@ function questionOf(raw: unknown): QuestionBody {
 }
 
 /** Whatever was saved, made safe to edit: every field the editor reads is there, and nothing unknown is kept. */
-export const normaliseDraft = (raw: unknown, kind: ItemKind): Body => (kind === "section" ? sectionOf(raw) : questionOf(raw));
+export const normaliseDraft = (raw: unknown, kind: ActiveItemKind): Body => (kind === "section" ? sectionOf(raw) : questionOf(raw));
 
 /* -------------------------------- Saving ---------------------------------- */
 
@@ -393,9 +267,9 @@ const emptyOptional = (v: unknown) => v === undefined || v === "";
 export function cleanBody(body: Body): Body {
   const copy = JSON.parse(JSON.stringify(body)) as Record<string, unknown>;
   if ("blocks" in copy) {
-    for (const block of copy.blocks as Record<string, unknown>[]) {
+    for (const block of copy.blocks as LessonBlock[]) {
       if (emptyOptional(block.id)) delete block.id;
-      if (block.kind === "steps" && emptyOptional(block.md)) delete block.md;
+      definitionFor(block).clean();
     }
     return copy as unknown as Body;
   }
@@ -418,33 +292,12 @@ export const bodyJson = (body: Body) => JSON.stringify(cleanBody(body));
 
 /* -------------------------------- Previewing ------------------------------- */
 
-const graphGap = (g: Partial<MotionGraph> | undefined, where: string): string | null => {
-  if (!g) return null;
-  const ok = (v: unknown, max: number) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= max;
-  if (!ok(g.start, V_MAX) || !ok(g.end, V_MAX) || !ok(g.duration, T_MAX) || (g.duration as number) <= 0) {
-    return `Fill in the start, end and duration of ${where} (velocities up to ${V_MAX} m s⁻¹, time up to ${T_MAX} s)`;
-  }
-  return null;
-};
-
 /** The first thing missing before a preview can be drawn, in words, or null. Not the same as a finished draft. */
 export function previewGap(body: Body): string | null {
   if ("blocks" in body) {
     for (const [i, b] of body.blocks.entries()) {
-      const at = `block ${i + 1}`;
-      if (b.kind === "example") {
-        const gap = graphGap(b.graph, `the graph in ${at}`);
-        if (gap) return gap;
-      }
-      if (b.kind === "motion-graph") {
-        const gap = graphGap(b.graph, `the graph in ${at}`);
-        if (gap) return gap;
-        const { prediction: p } = b;
-        const numbers = [p.answer, p.next.end, ...p.choices.map((c) => c.value)];
-        if (numbers.some((n) => typeof n !== "number" || !Number.isFinite(n))) {
-          return `Fill in the numbers in ${at}’s question, choices and next step`;
-        }
-      }
+      const gap = definitionFor(b).previewGap(`block ${i + 1}`);
+      if (gap) return gap;
     }
     return null;
   }
@@ -462,29 +315,6 @@ export function previewGap(body: Body): string | null {
 
 /* ------------------------------ Names for people ---------------------------- */
 
-/** The first few words of some text, for a card heading. Markdown and maths are trimmed to plain words. */
-export function firstWords(text: string, count = 6) {
-  const plain = text.replace(/\$+[^$]*\$+/g, " … ").replace(/[*_`#>\[\]()]/g, "").replace(/\s+/g, " ").trim();
-  const words = plain.split(" ").filter(Boolean);
-  return words.length > count ? `${words.slice(0, count).join(" ")}…` : words.join(" ");
-}
-
 export function blockTitle(block: LessonBlock): string {
-  switch (block.kind) {
-    case "text":
-      return firstWords(block.md);
-    case "formula":
-      return firstWords(block.tex.replace(/\\[a-z]+/g, " "), 4);
-    case "trap":
-    case "steps":
-    case "example":
-    case "goal":
-      return firstWords(block.title);
-    case "ask":
-      return firstWords(block.prompt);
-    case "figure":
-      return FIGURES.find((f) => f.id === block.figure)?.name ?? "";
-    case "motion-graph":
-      return firstWords(block.prediction.question);
-  }
+  return definitionFor(block).title();
 }

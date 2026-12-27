@@ -1,3 +1,5 @@
+import type { FigureRecord } from "./figure";
+import type { TopicPlan } from "./plan";
 import type { LessonBlock, QuickSection } from "../lessons/types";
 import type { ChoiceQuestion, NumberQuestion } from "../questions/types";
 
@@ -6,7 +8,12 @@ import type { ChoiceQuestion, NumberQuestion } from "../questions/types";
 // may receive them.
 
 export const ITEM_KINDS = ["section", "question"] as const;
-export type ItemKind = (typeof ITEM_KINDS)[number];
+export type ActiveItemKind = (typeof ITEM_KINDS)[number];
+
+// The store and workflow still accept only ITEM_KINDS. Later tracks can type
+// their records now without routing a plan or figure through question code.
+export type ItemBodies = { section: SectionBody; question: QuestionBody; plan: TopicPlan; figure: FigureRecord };
+export type ItemKind = keyof ItemBodies;
 
 export type SectionBody = {
   /** The question a whole lesson opens with. Only on its first section. */
@@ -15,7 +22,7 @@ export type SectionBody = {
   quick: { points: string[]; trap: string; recall: QuickSection["recall"]; figure?: QuickSection["figure"] };
 };
 
-type Written = "skill" | "points" | "difficulty" | "marks" | "prompt" | "graph" | "chart" | "reveal" | "hint" | "right" | "solution" | "explain";
+type Written = "skill" | "points" | "difficulty" | "marks" | "prompt" | "picture" | "graph" | "chart" | "reveal" | "hint" | "right" | "solution" | "explain";
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** A question without its identity, revision or review, which the item holds. */
@@ -27,7 +34,7 @@ export type QuestionBody = Mutable<
   sum?: string;
 };
 
-export type Body = SectionBody | QuestionBody;
+export type Body = ItemBodies[ActiveItemKind];
 
 export type Person = { userId: string; name: string };
 
@@ -44,9 +51,9 @@ export type BlindSolution = {
 /** How a revision was made. Never says whether it is right. */
 export type Origin = "code" | "person" | "ai";
 
-export type Revision = {
+export type Revision<K extends ItemKind = ActiveItemKind> = {
   revision: number;
-  body: Body;
+  body: ItemBodies[K];
   by: Person;
   at: Date;
   origin: Origin;
@@ -109,26 +116,26 @@ export type ItemEvent = {
   own?: boolean;
 };
 
-export type Draft = { body: Body; base: number; by: Person; at: Date; note: string; source: string; origin: Origin };
+export type Draft<K extends ItemKind = ActiveItemKind> = { body: ItemBodies[K]; base: number; by: Person; at: Date; note: string; source: string; origin: Origin };
 
 export type Approval = { revision: number; by: Person; at: Date };
 
 /** One item with everything that ever happened to it. Changed only through `workflow`. */
-export type Item = {
+export type Item<K extends ItemKind = ActiveItemKind> = {
   _id: string;
   course: string;
   topicId: string;
-  kind: ItemKind;
+  kind: K;
   /** Section or question ID. Never reused. */
   ref: string;
   /** Goes up with every change, so nobody acts on a page they opened earlier. */
   version: number;
-  revisions: Revision[];
+  revisions: Revision<K>[];
   /** The revision waiting for a decision, or sent back. */
   review: { revision: number; status: "waiting" | "sent_back" } | null;
   /** Every approval, oldest first. The last is what students get. */
   approvals: Approval[];
-  draft: Draft | null;
+  draft: Draft<K> | null;
   /** Taking out a revision takes out the ones before it too. */
   hidden: { revision: number; reason: string; by: Person; at: Date }[];
   history: ItemEvent[];
@@ -231,7 +238,7 @@ export const REASONS = {
 export type Reason = keyof typeof REASONS;
 
 /** What a reviewer confirms before approving. */
-export const CHECKLIST: Record<ItemKind, readonly string[]> = {
+export const CHECKLIST: Record<ActiveItemKind, readonly string[]> = {
   question: [
     "I worked it out myself and got the same answer",
     "Only one answer can be right, and any valid method reaches it",

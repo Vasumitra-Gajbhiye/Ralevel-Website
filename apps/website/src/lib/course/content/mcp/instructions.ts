@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 // What the drafting agent is told. Short on purpose: the site checks the
 // rules itself, so this only explains the loop and the standard to write to.
 
@@ -13,9 +14,9 @@ export const SERVER_INSTRUCTIONS = `You draft and check study material for a pil
 
 ## Writing a draft (work: "draft")
 
-- Write something original. Never copy Cambridge or any other exam question, or their wording.
+- Write something original. Never copy ${courseSettings.examBoard} or any other exam question, or their wording.
 - Use only the brief's source and the approved notes you were given.
-- SI units and signs, 9702 wording, UK English.
+- ${courseSettings.examWording}.
 - Plain, short sentences, for a 16-year-old whose first language may not be English.
 - Every wrong choice is a real mix-up, with a reply that explains the mistake without shaming the student.
 - Exactly one defensible answer.

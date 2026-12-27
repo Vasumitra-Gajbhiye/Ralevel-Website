@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import { QuestionView, SectionView } from "@/components/course/staff/BodyView";
 import { ConfirmButton, DecideBar, HideButton, ReasonButton, RestoreButton, ShowButton, type Target } from "@/components/course/staff/Decide";
 import Diff from "@/components/course/staff/Diff";
@@ -39,7 +40,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Review | Physics 9702" };
+export const metadata = { title: `Review | ${courseSettings.name}` };
 
 type Props = {
   params: Promise<{ kind: string; topicId: string; ref: string }>;
@@ -102,7 +103,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
   ]);
   const findings = checkBody(kind, ref, current.body, checkContext(entry, items, topicId, ref, glossary));
   const points = question ? question.points : (plan?.points ?? []);
-  const statements = entry.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId)?.points ?? [];
+  const statements = courseSettings.topics(entry.edition).find((t) => t.id === topicId)?.points ?? [];
   const rows = listRows(entry, items, new Map());
   const waiting = rows.filter((r) => r.status === "waiting" && r.id !== item._id);
   const here = rows.findIndex((r) => r.id === item._id);
@@ -306,7 +307,7 @@ function Evidence({ findings, current }: { findings: ReturnType<typeof checkBody
       <div>
         <h2 className="font-semibold text-slate-900">Automatic checks</h2>
         {findings.length === 0 ? (
-          <p className="mt-1">Nothing found. They check numbers, units, maths and links, not whether the Physics is right.</p>
+          <p className="mt-1">Nothing found. They check numbers, units, maths and links, not whether the {courseSettings.subjectName} is right.</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {findings.map((f) => (
