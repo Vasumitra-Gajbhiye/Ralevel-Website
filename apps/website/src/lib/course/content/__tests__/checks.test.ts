@@ -6,6 +6,10 @@ import { T_MAX, V_MAX } from "../../motion-graph";
 import { questionBanks } from "../../questions";
 import { findEntry } from "../../registry";
 import { checkQuestion, checkSection, problems, type CheckContext, type Finding } from "../checks";
+import { topicPlanSchema } from "../plan";
+import { figureRecordSchema, figureSourceSchema } from "../figure";
+import { questionSchema, sectionSchema } from "../schema";
+import { interactiveSchema, widgets } from "../../lessons/blocks/interactive";
 import { seedItems } from "../seeds";
 import type { QuestionBody, SectionBody } from "../types";
 
@@ -475,5 +479,47 @@ describe("checkSection", () => {
     const found = warnings(checkSection(ref, body, baseContext));
     expect(found.map((f) => f.field)).toEqual(expect.arrayContaining(["blocks", "quick.points"]));
     expect(found).toHaveLength(3);
+  });
+});
+
+describe("authoring contracts", () => {
+  it("fits the model lesson and bank, including older check placements and smaller steps", () => {
+    const plan = entry.associations.lessons.find((l) => l.topicId === topic.id)!;
+    const sections = plan.sections.map((section) => ({
+      ...section,
+      parts: sectionByRef(section.id).body.blocks.flatMap((b) =>
+        b.kind === "goal" ? [{ id: b.id, title: b.title, scope: b.scope, done: b.done }] : [],
+      ),
+    }));
+    const { skills, misconceptions, checks, reserves, smaller } = bank;
+    const data = { topicId: topic.id, points: topic.points, sections, evidence: plan.evidence, skills, misconceptions, checks, reserves, smaller };
+    expect(topicPlanSchema.parse(data)).toEqual(data);
+    expect(topicPlanSchema.safeParse({ ...data, questions: bank.questions }).success).toBe(false);
+  });
+
+  it("keeps style and generated SVG out of kit input and pins pictures to a revision", () => {
+    const source = {
+      use: "question", id: "q-force", subject: "Physics", recipe: "forces", point: "Find the force.", title: "Force",
+      desc: "A single arrow points horizontally to the right.", focus: "nothing", answer: ["3 N"], numbers: {},
+      parts: [{ part: "arrow", from: [100, 150], to: [400, 150], quantity: "force" }],
+    };
+    expect(figureRecordSchema.safeParse({ source, sourceRevision: 1, svg: "<svg/>" }).success).toBe(true);
+    for (const extra of [{ style: "desk-ink" }, { svg: "<svg/>" }, { parts: [{ part: "script" }] }]) {
+      expect(figureSourceSchema.safeParse({ ...source, ...extra }).success).toBe(false);
+    }
+    const { body } = firstChoice();
+    const picture = { id: source.id, revision: 1 };
+    body.picture = picture;
+    body.choices[0].picture = picture;
+    expect(questionSchema.parse(body)).toEqual(body);
+    expect(questionSchema.safeParse({ ...body, picture: { id: source.id } }).success).toBe(false);
+  });
+
+  it("describes interactive drafts without enabling a widget in saved sections", () => {
+    const block = { kind: "interactive", widget: "vector-board", settings: {}, caption: "Add the vectors." };
+    expect(interactiveSchema.parse(block)).toEqual(block);
+    expect(interactiveSchema.safeParse({ ...block, settings: { run: () => 1 } }).success).toBe(false);
+    expect(widgets).toEqual({});
+    expect(sectionSchema.safeParse({ ...sectionByRef("quantities").body, blocks: [block] }).success).toBe(false);
   });
 });
