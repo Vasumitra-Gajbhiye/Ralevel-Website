@@ -54,11 +54,18 @@ export function validate(slot: Slot, raw: unknown, topicId: string, items: Item[
   }
   if ("sections" in body) {
     errors.push(...planProblems(body, topicId, items));
+    if (Object.values(body.checks).flat().length < body.points.length) warnings.push("Plan a separate lesson check for each point.");
+    if (Object.keys(body.reserves).length < body.points.length) warnings.push("Plan enough skills for each point to have a reserve.");
+    for (const section of body.sections) {
+      if (section.points.length > 1 && section.points.some(id => !body.evidence?.[id])) {
+        warnings.push(`Name the explanation, example and quick revision evidence for each point in ${section.id}.`);
+      }
+    }
     if (Object.values(body.smaller ?? {}).some(s => s.review.status !== "unverified")) errors.push("Leave smaller steps unverified for a reviewer.");
   }
   if ("format" in body) {
     if (body.format === "number" && !body.sum) errors.push("Supply the sum behind the number answer.");
-    if (slot.point && !body.points.includes(slot.point)) errors.push(`Test ${slot.point}.`);
+    if (slot.point && body.points[0] !== slot.point) errors.push(`Test ${slot.point} and list it first in points.`);
     if (slot.skill && body.skill !== slot.skill) errors.push(`Use the assigned skill ${slot.skill}.`);
     if (slot.section && body.explain.section !== slot.section) errors.push(`Link to ${slot.section}.`);
   }

@@ -6,7 +6,7 @@ import { routeFor } from "../../urls";
 import { ContentError } from "../errors";
 import type { TopicPlan } from "../plan";
 import { checkContext } from "../staff";
-import { statusOf, type Item, type SectionBody } from "../types";
+import { statusOf, type Item, type QuestionBody, type SectionBody } from "../types";
 import { approved, current, planFor } from "./queue";
 
 // Plans are real course items. The edition supplies the independent syllabus,
@@ -54,6 +54,7 @@ export async function topicContext(topicId: string, items: Item[]) {
     topic, syllabusPoints: topic.points, approvedPlan: planFor(own) ?? null, olderNotes, tone,
     // Blank sections the plan names aren't work anyone has done.
     existing: own.filter(i => i.revisions.length || i.draft).map(i => ({ kind: i.kind, ref: i.ref, status: statusOf(i),
+      ...(i.kind === "question" && { primaryPoint: (current(i)?.body as QuestionBody | undefined)?.points[0] }),
       ...(i.kind === "section" && { anchors: (current(i)?.body as SectionBody | undefined)?.blocks.flatMap(b => b.id ?? []) }) })),
     sendBack: own.flatMap(i => i.history.filter(e => e.type === "changes_requested")
       .map(({ at, reasons, note }) => ({ ref: i.ref, at, reasons, note })))

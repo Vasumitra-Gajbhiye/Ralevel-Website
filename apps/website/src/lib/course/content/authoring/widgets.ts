@@ -6,6 +6,7 @@ import { WIDGET_SAMPLES } from "../../lessons/blocks/interactive/samples";
 import { stepThroughPredictionAnswer } from "../../lessons/blocks/interactive/step-through-figure";
 import { toVectorXY, vectorPredictionAnswer, vectorResultant } from "../../lessons/blocks/interactive/vector-board";
 import { ContentError } from "../errors";
+import { widgetImage } from "./widget-image";
 import { shapeProblems } from "../schema";
 
 // The widget kit and safe calculator as the authoring tools use them.
@@ -46,12 +47,12 @@ function values(block: InteractiveBlock) {
   }
 }
 
-export function preview(raw: unknown) {
+export async function preview(raw: unknown, runId: string) {
   const parsed = interactiveBlockSchema.safeParse(raw);
   if (!parsed.success) throw new ContentError(422, "Check the block against get_examples.", "problems", shapeProblems(parsed.error));
   const block = parsed.data as InteractiveBlock;
   const findings = checkInteractiveBlock(block);
   const errors = findings.filter(f => f.level === "problem").map(f => f.message);
   const warnings = findings.filter(f => f.level === "warning").map(f => f.message);
-  return { ok: !errors.length, errors, warnings, ...(!errors.length && { text: interactiveTextEquivalent(block), values: values(block) }) };
+  return { ok: !errors.length, errors, warnings, ...(!errors.length && { text: interactiveTextEquivalent(block), values: values(block), png: await widgetImage(block, runId, warnings) }) };
 }

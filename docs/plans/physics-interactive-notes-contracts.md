@@ -32,10 +32,14 @@ The route is `/api/agent/v1/courses/mcp` (stateless Streamable HTTP, bearer `COU
 - `queue.ts` works out each topic's stage and tasks from the stored revisions: plan, a person's approval, sections, questions, blind checks. Leases and per-run limits are here.
 - `jobs.ts` keeps one queue record and one record per run in the `coursedraftjobs` collection. A run record holds its events, check tickets and receipts. The queue starts paused.
 - `validate.ts` is the dry run. It calls `bodySchema`, `checkBody` (which runs `checkPlan` for plans and the widget checks for sections), renders every formula with KaTeX and compares wording with `alike.ts`.
-- `widgets.ts` is the calculator (`lib/course/calc`, with data-sheet constants), the widget preview and the gallery samples.
+- `widgets.ts` is the calculator (`lib/course/calc`, with data-sheet constants), the widget preview and the gallery samples. For a valid block, `widget-image.ts` draws the initial state using the kit’s calculations. The MCP reply includes a separate PNG content block alongside text and values. Step-through thumbnails use approved notes figures or the current run’s own draft. Missing thumbnails carry warnings.
 - `figures.ts` hands `draw_figure` and `submit_figure` to the figure kit ([Figures](#figures)). A submitted figure is a draft: staff send it for review from its page.
 
 Saving goes through `changeItem` and `submit`, so an agent can only create a version waiting for review. Blind results are stored on the revision they checked.
+
+- A task includes `expiresAt` in UTC and `until` in milliseconds since the Unix epoch. The server checks the 30-minute lease again at submission. A 45-minute check ID never extends the lease. Replaying a completed submission returns the stored receipt even after a pause or stop.
+- The first point in a question’s `points` list is the one credited by the coverage page and the practice queue. A practice draft must list its assigned point first.
+- During a blind question lease, `get_topic` and `get_examples` are unavailable because reviewer feedback or earlier versions could reveal an answer. The server releases the key only after storing the first valid answer.
 
 ## Figures
 

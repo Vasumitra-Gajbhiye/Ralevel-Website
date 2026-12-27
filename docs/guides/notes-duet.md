@@ -39,15 +39,15 @@ curl -s -o /dev/null -w "%{http_code}" -X POST https://ralevel.com/api/agent/v1/
 ### 3. Add the connector in Claude
 1. Go to **Customize → Connectors → Add → Custom → Web**.
 2. Name it `r/alevel Notes`, with the URL `https://ralevel.com/api/agent/v1/courses/mcp`.
-3. **Before connecting**, set sign-in to **API key**, paste the key, and send it as **Authorization: Bearer**. With the URL alone it fails with "Couldn't connect".
+3. **Before connecting**, set sign-in to **API key**, paste the key, and send it as **Authorization: Bearer**. If you connect with the URL alone, Claude looks for OAuth and reports “Couldn’t connect”.
 4. Allow all its tools without asking. Otherwise a routine stops and waits for you. Do this again when an update adds tools.
 
 Sign-in can't be changed later. To change the key, set the new one in Coolify, redeploy, then remove the connector and add it again.
 
 ### 4. Add the routine
-Make an hourly routine with this prompt:
+Select the r/alevel Notes connector for an hourly routine. Use this prompt.
 
-> Use the r/alevel Notes connector. Call start_run and follow what it returns.
+> Call start_run and follow what it returns.
 
 The full instructions are on the server, so the prompt never needs changing.
 
@@ -81,7 +81,7 @@ Each topic shows one of these:
 | **Waiting for owner** | Something needs a person, such as a hidden or unfinished item |
 
 ### Review the topic
-Read each section and question from the review list, then approve it or send it back. What you write when you send something back is given to the run that revises it.
+Check the coverage page before signing off. A question counts towards its first syllabus point only. Read each section and question from the review list, then approve it or send it back. What you write when you send something back is given to the run that revises it.
 
 A blind check is a second opinion, not proof. No Physics teacher has read the draft, so read every answer.
 
@@ -97,7 +97,11 @@ A blind check is a second opinion, not proof. No Physics teacher has read the dr
 
 **Figures** are drawn by the figure kit and saved as drafts. To publish one, open it from the review list, send it for review, then approve it. Approve a figure **before** the section or question that shows it.
 
-**Widgets** are settings for the kit's interactives. When none fits, Duet says which one it wanted, and these appear under **Widgets requested** on the queue page.
+**Widgets** are settings for the kit's interactives. The writer gets a picture of the starting values, a text description and the values table. The picture is a static preview. Try the controls yourself when reviewing a section.
+
+A step-through preview can show approved drawings and drafts made by the current run. A missing drawing gets a warning and a labelled space in the picture. Some gallery examples use sample references, so the writer must supply its own drawings before it submits the section.
+
+When no widget fits, Duet describes what it wanted. The queue page lists these notes under **Widgets requested**.
 
 ## Limits
 
@@ -107,7 +111,9 @@ A blind check is a second opinion, not proof. No Physics teacher has read the dr
 | Blind checks in one run | 30 |
 | Estimated tokens in one run | 160,000 |
 | How long a run holds a task | 30 minutes, then another run can take it |
-| How long a passed check can be submitted | 45 minutes |
+| How long a passed check is valid | 45 minutes, while the run still holds the task |
+
+Submit work within the 30-minute task lease. After a takeover, the new run must check its own draft. If the reply to a successful submission goes missing, repeating the same submission with the same run ID and check ID returns its receipt without creating a second version.
 
 There is no daily limit. A run that reaches a limit stops, and the next one carries on.
 
