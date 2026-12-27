@@ -21,6 +21,10 @@ const guides = {
 
 export function instructions(kind: Kind) {
   const schema = kind === "figure" ? figureSourceSchema : kind === "interactive" ? interactiveSchema : kind === "check" ? checks : bodySchema(kind);
+  if (kind === "check") {
+    return { guide: guides.check, schema: z.toJSONSchema(checks),
+      next: "For a question call submit_blind_answer. For a section or plan call record_check." };
+  }
   return { guide: "Write original material only. Never copy exam wording. Use SI units and UK English. Write short, plain sentences for a 16-year-old learning in a second language. Put inline maths between $ signs. " + guides[kind],
     schema: z.toJSONSchema(schema, { unrepresentable: "any" }), next: "Call get_examples if needed, then continue your task." };
 }

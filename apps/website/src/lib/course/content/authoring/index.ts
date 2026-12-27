@@ -31,7 +31,7 @@ async function nextTask(run: Run) {
   const { taskId, topicId, work, kind, ref, until, purpose, point, section, skill, part } = lease;
   const own = items.filter(i => i.topicId === topicId);
   const plan = planFor(own);
-  const task = { taskId, work, kind, ref, until, topicId, limits: LIMITS, minimum: MINIMUM };
+  const task = { taskId, work, kind, ref, until, expiresAt: new Date(until).toISOString(), topicId, limits: LIMITS, minimum: MINIMUM };
   if (work === "check") {
     const rev = current(itemFor(items, lease)!)!;
     return { ...task, syllabusPoints: syllabus(topicId).points, body: kind === "question" ? prompt(rev.body as QuestionBody) : rev.body,
@@ -93,6 +93,10 @@ async function save(run: Run, kind: ItemKind, args: z.infer<typeof submission>) 
     const { errors } = validate(lease, body, lease.topicId, items, await glossarySlugs(entry, lease.topicId));
     if (errors.length) throw new ContentError(409, "The topic changed. Check again.", "problems", errors);
   }
+  // Glossary lookup can outlast the lease. Re-read the switch and lease
+  // after validation, immediately before the version-checked write.
+  const queue = await board();
+  requireLease(queue, available(queue, items), run._id, ticket.taskId, Date.now());
   const item = kind === "figure"
     ? await saveFigure({ course, topicId: lease.topicId, actor: actor(run), source: (body as FigureRecord).source, version, note })
     : await changeItem(target(lease), version, i => submit(i, actor(run), { body, note, source }, new Date()), { create: true });
@@ -143,10 +147,14 @@ function tool<S extends z.ZodRawShape>(description: string, shape: S, call: (run
 export const tools = {
   start_run: { description: "Start once per session.", shape: {}, call: startRun },
   next_task: tool("Lease the next task or resume the current one.", {}, nextTask),
-  run_status: tool("See usage and activity for this run.", {}, async r => ({
-    paused: (await board()).paused, stopped: r.stopped, topics: r.topics, checks: r.checks, tokens: r.tokens, micros: r.micros,
-    events: r.events, receipts: r.receipts, limits: LIMITS, next: r.stopped ? "End the session." : next,
-  })),
+  run_status: tool("See usage and activity for this run.", {}, async r => {
+    const { paused } = await board();
+    return {
+      paused, stopped: r.stopped, topics: r.topics, checks: r.checks, tokens: r.tokens, micros: r.micros,
+      events: r.events, receipts: r.receipts, limits: LIMITS,
+      next: r.stopped || paused ? "End the session." : next,
+    };
+  }),
   stop_run: tool("Stop this run and release its work.", {}, async r => {
     if (!r.stopped) r.events.push({ at: new Date(), action: "stop_run" });
     r.stopped = true;

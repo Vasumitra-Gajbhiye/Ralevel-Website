@@ -144,6 +144,7 @@ describe("the authoring loop", () => {
   it("does nothing until a person un-pauses it, and a pause drops the work in hand", async () => {
     const runId = await start();
     await expect(call("next_task", { runId })).rejects.toThrow(/paused/);
+    expect((await call("run_status", { runId })).next).toMatch(/End/);
     await configure({ paused: false }, "owner");
     const task = await call("next_task", { runId });
     const checked = await call("check_plan", { runId, taskId: task.taskId, body: plan });
@@ -152,6 +153,20 @@ describe("the authoring loop", () => {
     await configure({ paused: false }, "owner");
     await expect(call("submit_plan", { runId, checkId: checked.checkId })).rejects.toThrow(/expired or changed/);
     expect(items()).toEqual([]);
+  });
+
+  it("replays only matching receipts after a stop or pause", async () => {
+    await configure({ paused: false }, "owner");
+    const runId = await start();
+    const saved = await write(runId, await call("next_task", { runId }), plan);
+    const args = { runId, checkId: saved.checkId };
+    await configure({ paused: true }, "owner");
+    expect((await call("submit_plan", args)).itemId).toBe(saved.itemId);
+    await expect(call("submit_section", args)).rejects.toThrow(/paused/);
+    await call("stop_run", { runId });
+    expect((await call("submit_plan", args)).itemId).toBe(saved.itemId);
+    await expect(call("submit_plan", { runId, checkId: "unknown" })).rejects.toThrow(/stopped/);
+    expect(items()[0].revisions).toHaveLength(1);
   });
 
   it("writes in order, waits for the owner and keeps the blind check apart", async () => {
@@ -213,10 +228,19 @@ describe("the authoring loop", () => {
         continue;
       }
       expect(JSON.stringify((task as unknown as { body: unknown }).body)).not.toMatch(/"(answer|sum|solution|hint|reply)"/);
+      if (!disagreed) {
+        await expect(call("get_topic", { runId: checker, topicId })).rejects.toThrow(/blind/);
+        await expect(call("get_examples", { runId: checker, kind: "question" })).rejects.toThrow(/blind/);
+        expect((await call("get_instructions", { runId: checker, kind: "check" })).next).toContain("submit_blind_answer");
+      }
       const text = disagreed ? "13" : "5";
       disagreed = true;
       const result = await call("submit_blind_answer", { runId: checker, taskId: task.taskId, answer: { text, unit: "m" }, working: "Worked alone." });
       expect(result.agrees).toBe(text === "13");
+      expect(result.key).toMatchObject({ value: 13 });
+      if (!result.agrees) {
+        await expect(call("submit_blind_answer", { runId: checker, taskId: task.taskId, answer: { text: "13", unit: "m" }, working: "Changed my mind." })).rejects.toThrow(/expired or changed/);
+      }
     }
     expect(seen.filter(k => k === "question")).toHaveLength(written);
     expect(seen).toContain("plan");

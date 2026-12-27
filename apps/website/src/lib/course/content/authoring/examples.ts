@@ -14,6 +14,8 @@ export function examples(kind: Kind, items: Item[]) {
   for (const item of model) {
     const revision = approved(item);
     if (!revision) continue;
+    // An early human approval must not expose a key before the blind check.
+    if (kind === "question" && revision.origin === "ai" && !revision.blind) continue;
     if (kind === "figure") result.push((revision.body as FigureRecord).source);
     else if (kind !== "check") {
       const { ref, topicId } = item;

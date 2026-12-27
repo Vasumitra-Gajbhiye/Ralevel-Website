@@ -117,11 +117,22 @@ export async function withRun<T extends { next: string }>(runId: string, action:
   const run = await collection.findOneAndUpdate({ _id: runId, queueFor: course, busyUntil: { $lte: Date.now() } },
     { $set: { busyUntil } }, { returnDocument: "after" });
   if (!run) throw new ContentError(409, "Check the runId from start_run. If a call is in progress, wait and try again.");
-  const control = action === "run_status" || action === "stop_run";
+  // A lost reply can be retried even after the run ended or the owner
+  // paused the queue. Only an exact, already recorded receipt is read.
+  const repeat = args && typeof args === "object" && "checkId" in args &&
+    run.receipts.some(r => r.checkId === args.checkId && action === "submit_" + r.kind);
+  const control = action === "run_status" || action === "stop_run" || repeat;
   try {
     if (!control) {
       if (run.stopped) throw new ContentError(409, "This run has stopped. End the session.");
-      assertRunning(await board());
+      const queue = await board();
+      assertRunning(queue);
+      // Reviewer notes can contain a corrected answer. The checker gets
+      // only the question, independent instructions and calculator.
+      if ((action === "get_topic" || action === "get_examples") &&
+        queue.leases.some(l => l.runId === runId && l.work === "check" && l.kind === "question" && l.until > Date.now())) {
+        throw new ContentError(409, "Solve the current question blind. Call submit_blind_answer before requesting writing material.");
+      }
       account(run, "", args);
     }
     const result = await fn(run);
