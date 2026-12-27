@@ -145,7 +145,7 @@ export function checkNumericPrediction(
     findings.push({
       level: "problem",
       field: "predict.choices",
-      message: `No prediction choice matches the computed ${label} (${Number(computed.toPrecision(sigFigs))}).`,
+      message: `No prediction choice matches the computed ${label} (${Number(computed.toPrecision(sigFigs))}). The widget answers predict from its starting values: ask about that value and give it as a choice, set predictTarget, or leave predict out.`,
     });
   }
 }

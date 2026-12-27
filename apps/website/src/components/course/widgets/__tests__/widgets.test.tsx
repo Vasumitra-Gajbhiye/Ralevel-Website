@@ -19,7 +19,8 @@ describe("widget components", () => {
       const html = renderToStaticMarkup(createElement(InteractiveWidget, { block: sample.block }));
       expect(html, `${sample.slug} aria-live`).toContain('aria-live="polite"');
       expect(html, `${sample.slug} caption`).toContain(sample.block.caption.slice(0, 25));
-      expect(html, `${sample.slug} table`).toMatch(/<table\b/);
+      // A predict-first widget keeps its values back until the guess is in.
+      if (!sample.block.predict) expect(html, `${sample.slug} table`).toMatch(/<table\b/);
     }
   });
 
@@ -31,6 +32,15 @@ describe("widget components", () => {
     expect(strip(html)).toContain("Predict first.");
     // Controls stay locked behind the prediction gate until answered or skipped.
     expect(html).not.toContain('type="range"');
+  });
+
+  it("never shows the predicted answer before the guess", () => {
+    for (const sample of WIDGET_SAMPLES.filter((s) => s.block.predict && s.block.widget !== "step-through-figure")) {
+      const html = renderToStaticMarkup(createElement(InteractiveWidget, { block: sample.block }));
+      // A graph's table only lists the line already drawn, so it stays.
+      if (sample.block.widget !== "graph-explorer") expect(html, `${sample.slug} table`).not.toMatch(/<table\b/);
+      expect(html, `${sample.slug} readouts`).not.toMatch(/Resultant \(R\)|Displacement \(0 to|Resultant force \(F\)|>Horizontal</);
+    }
   });
 
   it("renders FormulaExplorer sliders and +/− buttons when there is no prediction gate", () => {

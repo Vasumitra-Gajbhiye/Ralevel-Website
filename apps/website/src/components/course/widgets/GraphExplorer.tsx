@@ -144,8 +144,8 @@ export default function GraphExplorer({ block }: GraphBlockProps) {
   const zeroY = yRange.min <= 0 && yRange.max >= 0 ? py(0) : PLOT.bottom;
   const zeroX = xAxis.min <= 0 && xAxis.max >= 0 ? px(0) : PLOT.left;
 
-  const showArea = (overlay === "area" || overlay === "both") && Boolean(readouts.area);
-  const showGrad = (overlay === "gradient" || overlay === "both") && Boolean(readouts.gradient);
+  const showArea = unlocked && (overlay === "area" || overlay === "both") && Boolean(readouts.area);
+  const showGrad = unlocked && (overlay === "gradient" || overlay === "both") && Boolean(readouts.gradient);
 
   function updateParam(id: string, next: number) {
     setMoved(true);
@@ -157,7 +157,7 @@ export default function GraphExplorer({ block }: GraphBlockProps) {
       label={settings.title ? `Graph explorer: ${settings.title}` : "Graph explorer"}
       title={settings.title}
       caption={caption}
-      announcement={announcement}
+      announcement={unlocked ? announcement : ""}
     >
       {predict && (
         <WidgetPredictGate
@@ -197,7 +197,7 @@ export default function GraphExplorer({ block }: GraphBlockProps) {
         >
           <title id={`${uid}-title`}>{settings.title ?? "Graph explorer"}</title>
           <desc id={`${uid}-desc`}>
-            {`${settings.axes.y.label} against ${settings.axes.x.label}. ${liveSummary}`}
+            {`${settings.axes.y.label} against ${settings.axes.x.label}. ${unlocked ? liveSummary : ""}`}
           </desc>
           <defs>
             <pattern id={`${uid}-below`} width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -439,7 +439,7 @@ export default function GraphExplorer({ block }: GraphBlockProps) {
       )}
 
       {/* Server-computed live readouts */}
-      {(readouts.gradient || readouts.area || readouts.intercepts) && (
+      {unlocked && (readouts.gradient || readouts.area || readouts.intercepts) && (
         <dl className="grid grid-cols-1 gap-3 xs:grid-cols-2 sm:grid-cols-3">
           {readouts.gradient && (
             <div className="rounded-xl bg-[#ffd0b8]/35 px-3 py-2.5 dark:bg-[#87421f]/30">

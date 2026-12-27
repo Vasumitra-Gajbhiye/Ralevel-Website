@@ -165,7 +165,7 @@ Checks: at least 2 stages; unique optional stage IDs; warns on duplicate figure 
 
 ## What is left
 
-- **Browser verification:** The widgets have been unit- and SSR-tested only; they have not yet been inspected in a real browser at 390px or desktop widths, or in dark mode.
+- **Browser verification:** Done by the [exit check](physics-interactive-notes-exit-check.md) at 1440px and 390px. The site has no dark mode, so dark was only tried by forcing the class on the widget gallery.
 - **Stored SVG integration:** `StepThroughFigure` currently renders a labelled placeholder box showing the figure ID and revision. Once the figures track merges its SVG loader, pass `renderFigure` from `interactive/View.tsx` and the staff gallery.
 - **Replacing `MotionGraphExplorer`:** The live 2.1 `motion-graph` block is intentionally untouched. Migrating it onto `graph-explorer` waits for visual/browser sign-off and interactive draggable endpoints if desired.
 - **Staff gallery tab:** `/admin/courses/physics-9702/widgets` is linked directly by URL so we did not collide with the topics track editing `Frame.tsx`.

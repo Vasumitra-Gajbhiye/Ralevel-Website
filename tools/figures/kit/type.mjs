@@ -1,9 +1,9 @@
 // Text: markup, exact measuring and outlining. Letters become paths, so no font has to be installed.
-import fs from "node:fs";
+// Imported, not read from disk: a bundled server (the website's build) can't turn a file address into a path.
+import desk from "./glyphs/desk.json" with { type: "json" };
+import plate from "./glyphs/plate.json" with { type: "json" };
 
-const FACES = Object.fromEntries(
-  ["desk", "plate"].map((s) => [s, JSON.parse(fs.readFileSync(new URL(`./glyphs/${s}.json`, import.meta.url), "utf8"))]),
-);
+const FACES = { desk, plate };
 
 const SCRIPT = /([\^_])(\{[^}]*\}|[−+\-\d]+|[A-Za-zα-ωΔ])/;
 

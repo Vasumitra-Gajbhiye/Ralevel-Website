@@ -156,7 +156,7 @@ export default function VectorBoard({ block }: VectorBlockProps) {
       label={settings.title ? `Vector board: ${settings.title}` : "Vector board"}
       title={settings.title}
       caption={caption}
-      announcement={announcement}
+      announcement={unlocked ? announcement : ""}
     >
       {predict && (
         <WidgetPredictGate
@@ -181,7 +181,7 @@ export default function VectorBoard({ block }: VectorBlockProps) {
             className="mx-auto h-auto w-full max-w-[420px] select-none touch-none"
           >
             <title id={`${uid}-title`}>{settings.title ?? "Vector board"}</title>
-            <desc id={`${uid}-desc`}>{liveMessage}</desc>
+            <desc id={`${uid}-desc`}>{unlocked ? liveMessage : vectors.map((v) => v.label).join(", ")}</desc>
             <defs>
               {(["cyan", "indigo", "coral"] as const).map((role) => (
                 <marker
@@ -234,7 +234,7 @@ export default function VectorBoard({ block }: VectorBlockProps) {
               ))}
 
             {/* Resolution components */}
-            {settings.task === "resolve" && vectors[0] && (
+            {unlocked && settings.task === "resolve" && vectors[0] && (
               <g>
                 {/* Dashed projection guide from tip to parallel axis */}
                 <line
@@ -270,7 +270,7 @@ export default function VectorBoard({ block }: VectorBlockProps) {
             )}
 
             {/* Resultant arrow for add mode */}
-            {settings.task === "add" && resultant.magnitude > 0.01 && (
+            {unlocked && settings.task === "add" && resultant.magnitude > 0.01 && (
               <g>
                 <line
                   x1={px(0)}
@@ -312,26 +312,28 @@ export default function VectorBoard({ block }: VectorBlockProps) {
                   >
                     <SvgUnits>{v.label}</SvgUnits>
                   </text>
-                  {unlocked && (
-                    <g>
-                      <circle
-                        cx={px(tip.x)}
-                        cy={py(tip.y)}
-                        r={6}
-                        className={`fill-white ${ROLE_STYLE[v.colorRole].stroke} [stroke-width:2.5] dark:fill-[#0a2233]`}
-                      />
-                      <circle
-                        cx={px(tip.x)}
-                        cy={py(tip.y)}
-                        r={24}
-                        className="cursor-grab fill-transparent active:cursor-grabbing"
-                        onPointerDown={(e) => handleGrab(i, origin.x, origin.y, e)}
-                      />
-                    </g>
-                  )}
                 </g>
               );
             })}
+
+            {/* Drag handles go last, so the next arrow's line never covers one. */}
+            {unlocked && placed.map(({ v, origin, tip }, i) => (
+              <g key={v.id}>
+                <circle
+                  cx={px(tip.x)}
+                  cy={py(tip.y)}
+                  r={6}
+                  className={`fill-white ${ROLE_STYLE[v.colorRole].stroke} [stroke-width:2.5] dark:fill-[#0a2233]`}
+                />
+                <circle
+                  cx={px(tip.x)}
+                  cy={py(tip.y)}
+                  r={24}
+                  className="cursor-grab fill-transparent active:cursor-grabbing"
+                  onPointerDown={(e) => handleGrab(i, origin.x, origin.y, e)}
+                />
+              </g>
+            ))}
 
             <circle cx={px(0)} cy={py(0)} r={4} className="fill-slate-900 dark:fill-[#e6f7fb]" />
           </svg>
@@ -342,7 +344,7 @@ export default function VectorBoard({ block }: VectorBlockProps) {
 
         {/* Live readouts */}
         <div className="min-w-0 space-y-3">
-          {settings.task === "add" ? (
+          {!unlocked ? null : settings.task === "add" ? (
             <div className="rounded-xl border border-[#4f46e5]/25 bg-[#d3d4ff]/30 px-4 py-3 dark:border-[#7f7bf5]/40 dark:bg-[#3b3a94]/30">
               <p className="text-xs font-medium text-[#4338ca] dark:text-[#b0aeff]">Resultant (R)</p>
               <p className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900 dark:text-[#e6f7fb]">
@@ -417,34 +419,36 @@ export default function VectorBoard({ block }: VectorBlockProps) {
       </div>
 
       {/* Values table */}
-      <WidgetValuesTable
-        caption="Vector magnitudes, angles, and components"
-        headers={["Vector", `Mag / ${unit || "1"}`, "Angle / °", `${xLabel} / ${unit || "1"}`, `${yLabel} / ${unit || "1"}`]}
-        rows={[
-          ...vectors.map((v) => {
-            const p = resolveOntoAxes(v, axisAngle);
-            return [
-              v.label,
-              formatValue(vectorMagnitude(v)),
-              formatValue(vectorAngleDeg(v), { maxDecimals: 1 }),
-              formatValue(p.parallel),
-              formatValue(p.perpendicular),
-            ];
-          }),
-          ...(settings.task === "add"
-            ? (() => {
-                const rp = resolveOntoAxes(resultant, axisAngle);
-                return [[
-                  "Resultant R",
-                  formatValue(resultant.magnitude),
-                  formatValue(resultant.angleDeg, { maxDecimals: 1 }),
-                  formatValue(rp.parallel),
-                  formatValue(rp.perpendicular),
-                ]];
-              })()
-            : []),
-        ]}
-      />
+      {unlocked && (
+        <WidgetValuesTable
+          caption="Vector magnitudes, angles, and components"
+          headers={["Vector", `Mag / ${unit || "1"}`, "Angle / °", `${xLabel} / ${unit || "1"}`, `${yLabel} / ${unit || "1"}`]}
+          rows={[
+            ...vectors.map((v) => {
+              const p = resolveOntoAxes(v, axisAngle);
+              return [
+                v.label,
+                formatValue(vectorMagnitude(v)),
+                formatValue(vectorAngleDeg(v), { maxDecimals: 1 }),
+                formatValue(p.parallel),
+                formatValue(p.perpendicular),
+              ];
+            }),
+            ...(settings.task === "add"
+              ? (() => {
+                  const rp = resolveOntoAxes(resultant, axisAngle);
+                  return [[
+                    "Resultant R",
+                    formatValue(resultant.magnitude),
+                    formatValue(resultant.angleDeg, { maxDecimals: 1 }),
+                    formatValue(rp.parallel),
+                    formatValue(rp.perpendicular),
+                  ]];
+                })()
+              : []),
+          ]}
+        />
+      )}
     </WidgetShell>
   );
 }

@@ -464,7 +464,7 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
     if (!calc.ok) {
       findings.push({ level: "problem", field: "sum", message: "The sum can’t be calculated. Use only numbers, + - * / ^ √ and brackets, with no units." });
     } else if (body.format === "number" && !near(calc.value, body.answer.value, body.answer.marking?.rule === "measured" ? Math.max(0, body.answer.marking.range) : 0)) {
-      findings.push({ level: "problem", field: "sum", message: `The sum gives ${calc.value}, which doesn’t match the answer (${body.answer.value}).` });
+      findings.push({ level: "problem", field: "sum", message: `The sum gives ${calc.value}, which doesn’t match the answer (${body.answer.value}). Give the unrounded result as the value and set figures for the rounding.` });
     }
   }
 
