@@ -9,8 +9,8 @@ import { checkContext } from "../staff";
 import { statusOf, type Item, type SectionBody } from "../types";
 import { approved, current, planFor } from "./queue";
 
-// Phase 2 adapter. Plans are real course items. The edition supplies the
-// independent syllabus, even when a plan hasn't been written yet.
+// Plans are real course items. The edition supplies the independent syllabus,
+// even when a plan hasn't been written yet.
 export const course = courseSettings.key;
 export const entry = findEntry(course)!;
 export const topics = courseSettings.asTopics(entry.edition);
