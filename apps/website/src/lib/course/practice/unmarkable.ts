@@ -29,7 +29,7 @@ export function readNumber(units: readonly UnitId[], input: AnswerInput): ReadNu
   if (chosen && parsed.unit && chosen !== parsed.unit) {
     return { ok: false, field: "unit", message: "The unit you typed doesn’t match the one you chose." };
   }
-  const unit = (chosen as UnitId | null) ?? parsed.unit;
+  const unit = (chosen as UnitId | null) ?? parsed.unit ?? (units.length === 1 && units[0] === "unitless" ? "unitless" : null);
   if (!unit) return { ok: false, field: "unit", message: "Choose a unit too." };
   if (!units.includes(unit)) return { ok: false, field: "unit", message: "Choose one of these units." };
   return { ok: true, parsed, unit };

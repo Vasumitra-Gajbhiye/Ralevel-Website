@@ -78,7 +78,7 @@ describe("parseNumber", () => {
   });
 
   it("rejects a unit it doesn't know, without guessing", () => {
-    for (const text of ["5 kg", "5 abc", "5 min", "5 x", "5 m/s/s/s"]) rejected(text);
+    for (const text of ["5 lb", "5 abc", "5 min", "5 x", "5 m/s/s/s"]) rejected(text);
   });
 
   it("rejects commas, even as thousands separators", () => {

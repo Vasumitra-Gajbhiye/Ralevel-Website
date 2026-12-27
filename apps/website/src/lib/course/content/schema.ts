@@ -86,7 +86,7 @@ export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("for
           md: text(200),
         })
         .strict(),
-      units: z.array(unit).min(2).max(8),
+      units: z.array(unit).min(1).max(8).refine((units) => units.length > 1 || units[0] === "unitless", "Offer at least two units or just no unit."),
       slips: z
         .array(z.object({ value: finite, tolerance: z.number().positive().finite().optional(), reply: text(2000), misconception: id.optional() }).strict())
         .max(8),

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 // The site font draws ⁻¹ too small to read, so powers in units are set as
 // real superscripts.
 
-const POWER = /⁻([¹²])/;
-const digit = (power: string) => (power === "¹" ? "−1" : "−2");
+const POWER = /(⁻[¹²³]|³)/;
+const digit = (power: string) => power.normalize("NFKC");
 
 function split(text: string, render: (power: string, key: number) => ReactNode) {
   // A number and its whole unit stay on one line.
