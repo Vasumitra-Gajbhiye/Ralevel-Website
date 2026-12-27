@@ -13,7 +13,9 @@ This records what Phase 3 built for [Interactive notes at scale](physics-interac
 
 ## Part vocabulary
 
-`parts` is a list of 1 to 64 objects, drawn back to front on a 640 wide canvas (`height` 200 to 660, default 400). The schema is `figures/parts.ts`; unknown parts and unknown fields are rejected. The examples below are also in [parts.json](physics-interactive-notes-figures/parts.json), and a test draws each one.
+`parts` is a list of 1 to 64 objects, drawn back to front on a canvas 640 units wide. The kit accepts heights of 260–660 for notes and 200–660 for questions. The default is 400. Across the drawing, allow up to 128 ruler and axis marks and 4,096 points in point lists, graph lines, areas, guides, dots and curves. Each named curve uses 241 points. These limits keep the checker from comparing thousands of labels against one another.
+
+The schema in `figures/parts.ts` rejects unknown parts and fields. The examples below are also in [parts.json](physics-interactive-notes-figures/parts.json), and a test draws each one. Arrow quantities are `displacement`, `velocity`, `acceleration`, `force`, `current`, `flow`, `field`, `change` and `plain`.
 
 | Part | Example |
 | --- | --- |
@@ -72,6 +74,8 @@ This records what Phase 3 built for [Interactive notes at scale](physics-interac
 
 ## Before and after
 
+The left column of pictures comes from the old React components rendered to static markup and rasterised with Sharp. The type may differ slightly from a browser's fonts. The right column comes from the kit. Both use the original lesson's physics.
+
 | Figure | Before | After |
 | --- | --- | --- |
 | `journey` | ![before](physics-interactive-notes-figures/journey-before.png) | ![after](physics-interactive-notes-figures/journey-after.png) |
@@ -82,12 +86,28 @@ This records what Phase 3 built for [Interactive notes at scale](physics-interac
 | `area-split` | ![before](physics-interactive-notes-figures/area-split-before.png) | ![after](physics-interactive-notes-figures/area-split-after.png) |
 | `launch` | ![before](physics-interactive-notes-figures/launch-before.png) | ![after](physics-interactive-notes-figures/launch-after.png) |
 
+## Review of the seven proofs
+
+I checked each [kit proof](../../tools/figures/README.md) at full size, at phone size and in grey. The first sentence in each middle cell is the point I could see with the caption covered. The last column gives a suggested caption for the owner. The figures are all notes, so the question about revealing a practice answer does not apply.
+
+| Figure | What I saw and checked against the description | Suggested caption |
+| --- | --- | --- |
+| Journey | The two legs together are longer than the displacement. The arrows above the ruler go from 0 to 12 m and back to 8 m. The arrow below it ends at the same 8 m mark. The original 12 m and 4 m give 16 m by addition and 8 m by subtraction. The separate rows keep both directions clear in grey. | Add both lengths for distance. For displacement, draw one arrow from the start to the finish. |
+| Three graphs | Each change of slope lines up with a change on the graph below. The guides at 2 s and 4 s divide the original six seconds into equal intervals. Acceleration of 2, 0 and −2 m s⁻² gives a peak speed of 4 m s⁻¹. Areas of 4, 8 and 4 m give displacements of 4, 12 and 16 m at successive boundaries. The short axis label *a* fits on a phone. The separate axes and shading work in grey. | Read down the guides to see how velocity and acceleration change together. The area under the velocity graph gives the displacement. |
+| Secant and tangent | The dashed line joins two points and the solid line touches the curve at the marked instant. For the lesson's *s* = *t*²/2, the secant rises 8 m in 4 s. The tangent at 3 s touches at 4.5 m and has gradient 3 m s⁻¹. The two pointers now end on distinct lines, clear even in grey. | The secant gives the average velocity of 2 m s⁻¹. At 3 s the tangent gives the instantaneous velocity of 3 m s⁻¹. |
+| Free fall | The height runs from the underside of the ball to the top of the trapdoor. The wire from the magnet reaches the timer above and the wire from the trapdoor reaches it below. The wires clear the labels. The dashed fall line and downward *g* arrow remain distinct. The timer shows the quantity and unit without inventing a reading. | Measure the distance the bottom of the ball falls. Time it from release until the ball hits the trapdoor. |
+| Projectile | Equal horizontal steps accompany progressively larger drops. The original model uses a 5 m fall, 4 m s⁻¹ across and *g* = 10 m s⁻². Five positions a quarter of a second apart cover one second. Halfway through, the horizontal and downward arrows have lengths in the ratio 4 to 5. Their labels sit beside the two arrows, separate from the dashed steps. | In equal times the ball travels equal distances across, but falls further each time. |
+| Area split | The rising velocity line encloses a rectangle and a triangle. The dashed boundary at *u* separates them in grey. The pointer identifies the gradient and the dimension marks the rise *at*. The area labels fit inside their regions. The axes are symbolic. | The rectangle gives *ut*. The triangle adds half the base *t* times the height *at*, giving a total displacement of *ut* + ½*at*². |
+| Launch | Only the horizontal velocity remains at the top. Both horizontal arrows have the same length and label. Their lengths and the vertical component come from one velocity scale at the original sketch's 40° angle, shown symbolically as θ. The dashed trajectory ends at launch height. The range lies below the ground line, clear of the component labels. | The vertical component falls to zero at the top. The horizontal component stays at *u* cos θ throughout the flight. |
+
+The descriptions match the objects, measurements and directions in these proofs. The labels remain readable at phone size. The three graphs are the densest drawing, so they share one time axis. The outlined lettering, guide lines, pointers and arrows match the Desk ink examples. The apparatus uses a rod and winding lines for the electromagnet and a hinged block for the trapdoor. Neither needs a new kit part.
+
 ## What is left
 
 - A person needs to review and approve the seven redraws, then switch the 2.1 lesson's figure blocks to the records.
 - **Checked by the exit check** ([report](physics-interactive-notes-exit-check.md)): the production build first failed, because the kit read its glyphs with `new URL`. They are now imported, so they are bundled into the server chunks. Next bundles `@ralevel/figures` even though `next.config.mjs` lists it as external, so the glyph tracing entry and the runner-stage copy of `tools/figures` in `Dockerfile.website` are probably no longer needed (not tried; both are left in place). The Docker image itself has not been built.
-- The answer check uses the figure's own `answer` list. It is not compared with the question that shows the figure, so a reviewer must still look.
-- There is no staff editor for a figure's JSON. Drawing comes from `saveFigure`, which the Notes MCP track will call.
+- Check for clues in the geometry, paraphrases and alternative units by eye. The kit checks the brief's `answer` list when drawing. A question also checks its prompt picture against the correct choice text or numerical answer, including the displayed rounding. This is a literal text check. A choice picture can itself show the right option.
+- There is no staff editor for a figure's JSON. The Notes MCP calls `drawFigure` and `saveFigure`.
 - The picture fields in the staff editors take a figure ID and version by hand.
 - The widget gallery keeps the placeholder for step-through stages, because its sample figures don't exist.
 - The flashcard agent's drawing rules have not been changed (optional in the plan).

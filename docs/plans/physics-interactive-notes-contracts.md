@@ -57,6 +57,8 @@ saveFigure(args: {
 - A drawing fault is a finding with `level: "problem"`; `svg` is then empty only if nothing could be drawn, and `png` is null when `svg` is empty.
 - `saveFigure` saves a draft and does not send it for review. It throws `ContentError` 422 when there are problems and 409 when `version` is stale or the ID belongs to another topic. The caller checks access and supplies the actor.
 - `resolveFigure` and `checkPicture` (`figures/references.ts`) resolve a pinned `{ id, revision }` and check it.
+- `checkQuestion` passes answer text to `checkPicture` for the prompt picture. The kit checks labels, title and description again when a picture is reused. A matching tick is a warning. The choice pictures may illustrate the answers themselves.
+- Student course reads skip figure seeds and stored figure bodies. The picture route checks the requested revision's approval and withdrawal state on each request.
 - Browsers read one drawing from `GET /api/courses/figure?id=&revision=&use=` (approved only) or, for staff, `POST /api/admin/courses/figure`. Both return `{ svg, desc }`, never the source or its answer list.
 
 ## Add a block
