@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import { CancelButton, PauseButton, RetryButton, StartJob } from "@/components/course/staff/DraftJobs";
 import Frame from "@/components/course/staff/Frame";
 import { Pill, card, onDay, plural } from "@/components/course/staff/ui";
@@ -16,7 +17,7 @@ import { countOpenReports } from "@/lib/course/reports-server";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "AI drafts | Physics 9702" };
+export const metadata = { title: `AI drafts | ${courseSettings.name}` };
 
 const STATE: Record<TaskState, { label: string; tone?: string }> = {
   draft: { label: "Being written" },
@@ -34,7 +35,8 @@ export default async function DraftsPage() {
   const { entry, actor, course } = page;
   const [items, reports, jobs, control] = await Promise.all([listItems(course), countOpenReports(course), listJobs(course), draftControl()]);
   const backlog = items.filter((i) => i.review?.status === "waiting" && revisionOf(i, i.review.revision)?.origin === "ai").length;
-  const topicId = "2.1";
+  // TODO(phase-2): choose a planned topic here and only offer RECORDED rehearsals on the model topic.
+  const { topicId } = courseSettings.model;
   const bank = questionBanks(course).find((b) => b.topicId === topicId)!;
   const sections = entry.associations.lessons
     .find((l) => l.topicId === topicId)!

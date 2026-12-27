@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import Frame from "@/components/course/staff/Frame";
 import { DecisionPanel, Problems } from "@/components/course/staff/PilotStudy";
 import Students from "@/components/course/staff/PilotStudents";
@@ -9,7 +10,7 @@ import { courseReadiness, readStudy } from "@/lib/course/pilot-study-server";
 import { Check, Minus } from "lucide-react";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Student test | Physics 9702" };
+export const metadata = { title: `Student test | ${courseSettings.name}` };
 
 export default async function PilotPage() {
   const denied = await guardSection("courses");

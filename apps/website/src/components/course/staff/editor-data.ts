@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import "server-only";
 
 // What the editor pages hand to the editor: the topic's syllabus points,
@@ -11,7 +12,7 @@ import { questionBanks } from "@/lib/course/questions";
 import type { CourseEntry } from "@/lib/course/registry";
 import { blockName, blockTitle } from "./editor-model";
 
-export const COURSE_KEY: CourseKey = "cambridge/physics/9702/2025-2027";
+export const COURSE_KEY: CourseKey = courseSettings.key;
 
 const bodyOf = (item: Item) => revisionOf(item, shownRevision(item) ?? latestRevision(item))?.body;
 
@@ -20,7 +21,7 @@ export const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export async function editorContext(entry: CourseEntry, topicId: string, ref: string) {
   const course = entry.edition.key;
-  const topic = entry.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId);
+  const topic = courseSettings.topics(entry.edition).find((t) => t.id === topicId);
   if (!topic) return null;
 
   const items = await listItems(course);

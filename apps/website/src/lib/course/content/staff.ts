@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import "server-only";
 
 // What staff pages and routes do with items. Access: `courses` can write and
@@ -75,7 +76,7 @@ export function checkContext(entry: CourseEntry, items: readonly Item[], topicId
     return body ? [{ ref: item.ref, body: body as QuestionBody }] : [];
   });
   return {
-    points: entry.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId)?.points.map((p) => p.id) ?? [],
+    points: courseSettings.topics(entry.edition).find((t) => t.id === topicId)?.points.map((p) => p.id) ?? [],
     skills: bank?.skills ?? [],
     misconceptions: bank?.misconceptions ?? [],
     sections: own

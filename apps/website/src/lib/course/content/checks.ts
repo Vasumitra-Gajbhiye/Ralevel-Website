@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import katex from "katex";
 import { chartProblems, gradientAt, regions, type MotionChart } from "../chart";
 import { TAKEN_ADDRESSES } from "../lessons/pages";
@@ -121,7 +122,7 @@ function checkGraph(findings: Finding[], prefix: string, g: MotionGraph) {
 }
 
 const asQuestion = (ref: string, body: QuestionBody): Question =>
-  ({ ...body, id: ref, revision: 1, course: "cambridge/physics/9702/2025-2027", topicId: "0.0", review: { status: "unverified", note: "" } }) as Question;
+  ({ ...body, id: ref, revision: 1, course: courseSettings.key, topicId: body.points[0]?.split(".").slice(0, -1).join(".") ?? courseSettings.model.topicId, review: { status: "unverified", note: "" } }) as Question;
 
 /** What a drawn graph's highlight shows, worked out from the graph. */
 export function chartAnswer(chart: MotionChart, reveal: "area" | "gradient", prompt: string): { kind: string; value: number; unit: "m" | "m/s" | "m/s2" } | null {

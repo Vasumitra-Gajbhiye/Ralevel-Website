@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import { COURSE_KEY, editorContext, plain } from "@/components/course/staff/editor-data";
 import { blankQuestion, blankSection } from "@/components/course/staff/editor-model";
 import Editor from "@/components/course/staff/Editor";
@@ -13,7 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Edit | Physics 9702 | Admin" };
+export const metadata = { title: `Edit | ${courseSettings.name} | Admin` };
 
 type Params = { kind: string; topicId: string; ref: string };
 
