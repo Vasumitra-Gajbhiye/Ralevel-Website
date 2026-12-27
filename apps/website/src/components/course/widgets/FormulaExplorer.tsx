@@ -110,7 +110,7 @@ export default function FormulaExplorer({ block }: FormulaBlockProps) {
       label={settings.title ? `Explore formula: ${settings.title}` : "Formula explorer"}
       title={settings.title}
       caption={caption}
-      announcement={announcement}
+      announcement={unlocked ? announcement : ""}
     >
       {/* Display equation and condition */}
       <div className="rounded-xl bg-slate-50 px-4 py-3 dark:bg-[#103044]">
@@ -141,24 +141,26 @@ export default function FormulaExplorer({ block }: FormulaBlockProps) {
         />
       )}
 
-      {/* Live result + substituted working line */}
-      <div className="rounded-xl border border-[#0891b2]/25 bg-[#a5e8f4]/20 px-4 py-3 dark:border-[#06a5c4]/40 dark:bg-[#0d5f75]/25">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span className="text-sm font-medium text-slate-700 dark:text-[#cceaf2]">
-            {settings.result.name} ({settings.result.symbol})
-          </span>
-          <span className="text-2xl font-semibold tabular-nums text-[#0e7490] dark:text-[#5fdcf2]">
-            {outcome.ok ? (
-              <UnitText>{formatWithUnit(outcome.value, resultUnit, { sigFigs })}</UnitText>
-            ) : (
-              "—"
-            )}
-          </span>
+      {/* Live result + substituted working line. Hidden until the guess is in: it is the answer. */}
+      {unlocked && (
+        <div className="rounded-xl border border-[#0891b2]/25 bg-[#a5e8f4]/20 px-4 py-3 dark:border-[#06a5c4]/40 dark:bg-[#0d5f75]/25">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span className="text-sm font-medium text-slate-700 dark:text-[#cceaf2]">
+              {settings.result.name} ({settings.result.symbol})
+            </span>
+            <span className="text-2xl font-semibold tabular-nums text-[#0e7490] dark:text-[#5fdcf2]">
+              {outcome.ok ? (
+                <UnitText>{formatWithUnit(outcome.value, resultUnit, { sigFigs })}</UnitText>
+              ) : (
+                "—"
+              )}
+            </span>
+          </div>
+          <p className="mt-2 overflow-x-auto font-mono text-xs leading-relaxed text-slate-700 tabular-nums dark:text-[#cceaf2] sm:text-sm">
+            <UnitText>{working}</UnitText>
+          </p>
         </div>
-        <p className="mt-2 overflow-x-auto font-mono text-xs leading-relaxed text-slate-700 tabular-nums dark:text-[#cceaf2] sm:text-sm">
-          <UnitText>{working}</UnitText>
-        </p>
-      </div>
+      )}
 
       {/* Controls */}
       {unlocked && (
@@ -230,14 +232,16 @@ export default function FormulaExplorer({ block }: FormulaBlockProps) {
             ))}
           </div>
         )}
-        <WidgetValuesTable
-          caption={`${settings.result.name} as ${tableQty?.name ?? "input"} varies with other quantities fixed`}
-          headers={[
-            `${tableQty?.symbol ?? "Input"} / ${displayUnit(tableQty?.unit ?? "") || "1"}`,
-            `${settings.result.symbol} / ${resultUnit || "1"}`,
-          ]}
-          rows={tableRows.map((row) => row)}
-        />
+        {unlocked && (
+          <WidgetValuesTable
+            caption={`${settings.result.name} as ${tableQty?.name ?? "input"} varies with other quantities fixed`}
+            headers={[
+              `${tableQty?.symbol ?? "Input"} / ${displayUnit(tableQty?.unit ?? "") || "1"}`,
+              `${settings.result.symbol} / ${resultUnit || "1"}`,
+            ]}
+            rows={tableRows.map((row) => row)}
+          />
+        )}
         <p className="sr-only">
           Current inputs:{" "}
           {settings.quantities.map((q) => `${q.name} ${formatValue(values[q.id] ?? q.start)} ${q.unit}`).join(", ")}.
