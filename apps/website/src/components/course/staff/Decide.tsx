@@ -141,11 +141,11 @@ export function HideButton({ target, answers }: { target: Target; answers: numbe
     <ActionDialog
       trigger="Hide from students"
       triggerClass={quiet}
-      title={question ? "Hide this question?" : "Hide this section?"}
+      title={question ? "Hide this question?" : `Hide this ${target.kind}?`}
       intro={
         question
           ? `It disappears now, and answers to it stop counting for or against anyone. ${answers ? `${plural(answers, "saved answer")} will change.` : "No saved answers use it."}`
-          : "It disappears from the lesson now. Questions that link to it stay."
+          : target.kind === "plan" ? "Students will see the older notes and lose access to this topic’s questions." : "Students will see the older notes. Questions that link to this section stay."
       }
       confirm="Hide it"
       done="Students can’t see it any more."

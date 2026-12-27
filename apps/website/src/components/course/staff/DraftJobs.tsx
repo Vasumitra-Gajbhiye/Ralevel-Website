@@ -25,14 +25,14 @@ export function StartJob({
   course: string;
   topicId: string;
   sections: Section[];
-  recorded: Recorded;
+  recorded?: Recorded;
   busy: boolean;
   full: boolean;
   /** False until the owner sets a spending limit. Then only a practice run can start. */
   paid: boolean;
 }) {
   const [chosenRehearsal, setRehearsal] = useState(false);
-  const rehearsal = chosenRehearsal || !paid;
+  const rehearsal = !!recorded && (chosenRehearsal || !paid);
   const [kind, setKind] = useState<"questions" | "notes">("questions");
   const [id, setId] = useState(sections.find((s) => s.approved)?.id ?? sections[0].id);
   const [skills, setSkills] = useState<string[]>([]);
@@ -68,7 +68,7 @@ export function StartJob({
         brief: { task, mistake, source },
       })}
     >
-      <label className={row}>
+      {recorded && <label className={row}>
         <input type="checkbox" className={box} checked={rehearsal} disabled={!paid} onChange={() => setRehearsal(!rehearsal)} />
         <span>
           Practice run
@@ -76,7 +76,7 @@ export function StartJob({
             Plays recorded drafts, some with mistakes, through the real checks. No AI is used.{!paid && " Paid drafting is switched off, so this is the only kind that can start."}
           </span>
         </span>
-      </label>
+      </label>}
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium text-slate-900">What to write</legend>
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">

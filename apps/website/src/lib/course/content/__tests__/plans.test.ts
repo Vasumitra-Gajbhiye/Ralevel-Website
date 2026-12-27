@@ -1,3 +1,4 @@
+import { pointCoverage } from "../coverage";
 import { checkPlan } from "../plan-checks";
 import { describe, expect, it, vi } from "vitest";
 import { questionBanks } from "../../questions";
@@ -6,7 +7,7 @@ import { courseSettings } from "../../settings";
 import { buildLive, servedRevisions } from "../build";
 import { topicPlanSchema, type TopicPlan } from "../plan";
 import { newItem, seedItems } from "../seeds";
-import { revisionOf, type Item, type SectionBody } from "../types";
+import { revisionOf, type Item, type QuestionBody, type SectionBody } from "../types";
 import { approve, hideItem, submit } from "../workflow";
 import { at, reviewer, robot } from "./helpers";
 
@@ -34,6 +35,31 @@ describe("plan assembly", () => {
     expect(servedRevisions(model, true)).toEqual([]);
     expect(topicPlanSchema.parse(model.revisions[0].body).sections.flatMap((s) => s.parts)).toHaveLength(14);
     expect(live(model).banks[0].checks).toEqual(questionBanks(key)[0].checks);
+  });
+
+  it("counts separate checks, practice and reserves against the approved topic evidence", () => {
+    const id = topic.points[0].id;
+    const body = seed.find((i) => i.kind === "section")!.revisions.at(-1)!.body as SectionBody;
+    const example = body.blocks.find((b) => b.kind === "example")!;
+    const sectionBody: SectionBody = {
+      blocks: [{ kind: "goal", id: "push", title: "A push" }, { kind: "text", id: "mass", md: "Mass resists acceleration." }, { ...example, id: "show" }],
+      quick: { ...body.quick, points: ["Mass resists acceleration."] },
+    };
+    const evidence = { [id]: { section: "forces", explain: "mass", example: "show", quick: ["mass"] } };
+    const outlineItem = approve(submit(plan, robot, { body: { ...outline, evidence } }, at(3)), reviewer, { revision: 2 }, at(4));
+    const notes = approve(submit(newItem(key, "section", "forces", topic.id), robot, { body: sectionBody }, at(4)), reviewer, { revision: 1 }, at(5));
+    const question = seed.find((i) => i.kind === "question")!.revisions[0].body as QuestionBody;
+    const questions = ["add", "first", "second", "later"].map((ref) => {
+      const body: QuestionBody = { ...question, skill: "add-forces", points: [id], prompt: ref, explain: { section: "forces", block: "mass", title: "Mass" } };
+      return approve(submit(newItem(key, "question", ref, topic.id), robot, { body }, at(6)), reviewer, { revision: 1 }, at(7));
+    });
+    const items = [outlineItem, notes, ...questions];
+    const course = live(...items);
+    const points = pointCoverage(course, course.banks.find((b) => b.topicId === topic.id), items, topic.id);
+    expect(points).toHaveLength(topic.points.length);
+    expect(points[0].approved).toBe(true);
+    expect(points[0].parts.filter((p) => p.key !== "cards").map((p) => p.have)).toEqual([1, 1, 1, 1, 2, 1]);
+    expect(points[1].parts.every((part) => !part.have)).toBe(true);
   });
 
   it("uses the last approval for both the lesson and bank until hidden", () => {
