@@ -26,6 +26,7 @@ const schema = z
   .strict();
 
 export default defineBlock(schema, {
+  order: 60,
   name: "Figure",
   hint: "One of our drawn figures.",
   read(v) {

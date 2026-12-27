@@ -5,6 +5,7 @@ import { id, text, str, firstWords } from "../shared";
 const schema = z.object({ id: id.optional(), kind: z.literal("formula"), tex: text(2000), condition: text(2000) }).strict();
 
 export default defineBlock(schema, {
+  order: 20,
   name: "Formula",
   hint: "A relationship and when it applies.",
   read(v) {

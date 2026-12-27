@@ -5,6 +5,7 @@ import { id, text, str, firstWords } from "../shared";
 const schema = z.object({ id: id.optional(), kind: z.literal("ask"), prompt: text(2000), answer: text(4000) }).strict();
 
 export default defineBlock(schema, {
+  order: 90,
   name: "Think first",
   hint: "A question to think about before the notes answer it. Never marked.",
   read(v) {

@@ -28,6 +28,7 @@ const schema = z
 export type GraphPrediction = BlockData<z.infer<typeof schema>>["prediction"];
 
 export default defineBlock(schema, {
+  order: 70,
   name: "Interactive graph",
   hint: "A graph students can change.",
   idPrefix: "graph",

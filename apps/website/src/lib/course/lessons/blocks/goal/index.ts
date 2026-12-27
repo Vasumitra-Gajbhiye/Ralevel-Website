@@ -6,6 +6,7 @@ import { id, text, str, firstWords } from "../shared";
 const schema = z.object({ id: id.optional(), kind: z.literal("goal"), title: text(120), scope: text(200).optional(), done: text(400).optional() }).strict();
 
 export default defineBlock(schema, {
+  order: 80,
   name: "Part of the section",
   hint: "A heading that starts something a student can do, then stop.",
   read(v) {

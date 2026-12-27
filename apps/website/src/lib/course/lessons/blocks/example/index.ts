@@ -7,6 +7,7 @@ const schema = z
   .strict();
 
 export default defineBlock(schema, {
+  order: 50,
   name: "Worked example",
   hint: "A question with its working.",
   read(v) {

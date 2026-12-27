@@ -5,6 +5,7 @@ import { id, text, str, firstWords } from "../shared";
 const schema = z.object({ id: id.optional(), kind: z.literal("text"), md: text(8000) }).strict();
 
 export default defineBlock(schema, {
+  order: 10,
   name: "Text",
   hint: "A few paragraphs of explanation.",
   read(v) {

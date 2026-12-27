@@ -18,6 +18,7 @@ export const blankWrite = (): WriteFirst => ({ prompt: "", check: [""] });
 const schema = z.object({ id: id.optional(), kind: z.literal("steps"), title: text(200), md: text(4000).optional(), steps, write: write.optional() }).strict();
 
 export default defineBlock(schema, {
+  order: 40,
   name: "Steps",
   hint: "A method, one step at a time.",
   read(v) {

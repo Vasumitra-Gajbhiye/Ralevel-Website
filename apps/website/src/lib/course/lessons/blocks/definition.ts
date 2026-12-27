@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { Finding } from "../../content/findings";
 import type { Field } from "../../content/diff";
 import type { MotionGraph } from "./shared";
 
@@ -21,6 +20,8 @@ type Diff = {
 };
 
 export type BlockOptions<B> = {
+  /** Position in the staff block picker. */
+  order: number;
   name: string;
   hint: string;
   idPrefix?: string;
