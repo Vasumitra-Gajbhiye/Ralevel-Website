@@ -89,7 +89,7 @@ async function save(run: Run, kind: ItemKind, args: z.infer<typeof submission>) 
   if (lease.work !== "write" || (kind !== "figure" && kind !== lease.kind)) throw wrong();
   const { body, version } = ticket;
   if (kind !== "figure") {
-    const { errors } = validate(lease, body, lease.topicId, items);
+    const { errors } = validate(lease, body, lease.topicId, items, await glossarySlugs(entry, lease.topicId));
     if (errors.length) throw new ContentError(409, "The topic changed. Check again.", "problems", errors);
   }
   const item = kind === "figure"
@@ -157,14 +157,15 @@ export const tools = {
   get_topic: tool("Read the syllabus, plan, older notes and reviewer feedback.", { topicId: z.string() }, async (_, a) => ({
     ...await topicContext(a.topicId, await listItems(course)), next: "Continue the assigned task.",
   })),
-  calculate: tool("Evaluate a sum without units.", { sum: z.string().max(80) }, async (_, a) => {
+  calculate: tool("Evaluate a sum without units. Data-sheet constants are known by name.", { sum: z.string().max(200) }, async (_, a) => {
     const result = calculate(a.sum);
     return { ...result, next: result.ok ? "Check the unit and continue." : "Fix the sum and call calculate again." };
   }),
   draw_figure: tool("Draw and check a kit figure for this task.", { taskId, source: object }, (r, a) => draw(r, a.taskId, a.source)),
-  preview_interactive: tool("Preview a widget and its values table.", { block: object }, async (_, a) => ({
-    ...await preview(a.block), next: "Check the picture and table before adding this block.",
-  })),
+  preview_interactive: tool("Check a widget block and read its text equivalent and values.", { block: object }, async (_, a) => {
+    const result = preview(a.block);
+    return { ...result, next: result.ok ? "Check the text and values before adding this block." : "Fix every error and preview it again." };
+  }),
   check_plan: tool("Check a topic plan.", draft, (r, a) => check(r, "plan", a.taskId, a.body)),
   check_section: tool("Check a section and quick revision.", draft, (r, a) => check(r, "section", a.taskId, a.body)),
   check_question: tool("Check one question and its answer.", draft, (r, a) => check(r, "question", a.taskId, a.body)),

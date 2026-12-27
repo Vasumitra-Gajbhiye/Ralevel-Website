@@ -1,10 +1,11 @@
 import katex from "katex";
+import { checkInteractiveBlock, type InteractiveBlock } from "../../lessons/blocks/interactive";
 import { alike, wordOverlap, WORDS_ALONE } from "../alike";
 import { fieldName } from "../findings";
 import { bodySchema, shapeProblems } from "../schema";
 import { checkBody } from "../staff";
 import type { Item, QuestionBody, SectionBody } from "../types";
-import { current,  type Slot } from "./queue";
+import { current, type Slot } from "./queue";
 import { context, planProblems } from "./topics";
 
 // Include nested fields outside the editor's Markdown checks, such as plan
@@ -43,6 +44,20 @@ export function validate(slot: Slot, raw: unknown, topicId: string, items: Item[
   const body = parsed.data;
   for (const finding of checkBody(kind, ref, body, context(items, topicId, ref, glossary))) {
     (finding.level === "problem" ? errors : warnings).push(fieldName(finding));
+  }
+  // The section checks report widget problems only, and can't see figures.
+  for (const block of "blocks" in body ? body.blocks : []) {
+    if (block.kind !== "interactive") continue;
+    const widget = block as InteractiveBlock;
+    for (const finding of checkInteractiveBlock(widget)) {
+      if (finding.level === "warning") warnings.push(finding.message);
+    }
+    for (const { figure } of widget.widget === "step-through-figure" ? widget.settings.stages : []) {
+      const stored = items.find(i => i.kind === "figure" && i.ref === figure.id);
+      if (!stored?.revisions.some(r => r.revision === figure.revision)) {
+        errors.push(`No figure called ${figure.id} at revision ${figure.revision}. Use another widget and describe the figure in wanted.`);
+      }
+    }
   }
   if ("sections" in body) {
     errors.push(...planProblems(body, topicId, items));
