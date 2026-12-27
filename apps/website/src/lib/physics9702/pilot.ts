@@ -26,7 +26,6 @@ function switchedOn() {
 }
 
 /**
- * The tools for running a rehearsal: the test clock, the rehearsal check and
- * the AI drafting address. Never on the live site, whether or not the course is.
+ * The tools for running a rehearsal: the test clock and the rehearsal check. Never on the live site, whether or not the course is.
  */
 export const localPilotTools = () => process.env.NODE_ENV === "development" && switchedOn();

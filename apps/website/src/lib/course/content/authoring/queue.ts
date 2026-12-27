@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { approvedPlan } from "../store";
 import { ContentError } from "../errors";
 import type { TopicPlan } from "../plan";
 import { isHidden, liveRevision, revisionOf, type Item, type QuestionBody } from "../types";
@@ -34,7 +35,10 @@ export function approved(item?: Item) {
 }
 
 export const current = (item: Item) => item.review ? revisionOf(item, item.review.revision) : approved(item);
-export const planFor = (own: Item[]) => approved(own.find(i => i.kind === "plan"))?.body as TopicPlan | undefined;
+export function planFor(own: Item[]) {
+  const item = own.find(i => i.kind === "plan");
+  return approved(item) ? approvedPlan(item) : undefined;
+}
 
 export function questions(plan: TopicPlan, own: Item[]): Slot[] {
   const slots: Slot[] = [];
@@ -70,7 +74,7 @@ export function progress(topicId: string, items: Item[]) {
     const item = own.find(i => i.kind === slot.kind && i.ref === slot.ref);
     if (item?.draft) return true;
     if (item && item.review?.status !== "sent_back" && current(item)) return false;
-    if (!item || item.review?.status === "sent_back") {
+    if (!item || !item.revisions.length || item.review?.status === "sent_back") {
       tasks.push({ ...slot, work: "write", topicId, version: item?.version ?? 0, planRevision });
     }
     return true;

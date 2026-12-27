@@ -4,7 +4,7 @@ import { fieldName } from "../findings";
 import { bodySchema, shapeProblems } from "../schema";
 import { checkBody } from "../staff";
 import type { Item, QuestionBody, SectionBody } from "../types";
-import { current, planFor, type Slot } from "./queue";
+import { current,  type Slot } from "./queue";
 import { context, planProblems } from "./topics";
 
 // Include nested fields outside the editor's Markdown checks, such as plan
@@ -47,15 +47,6 @@ export function validate(slot: Slot, raw: unknown, topicId: string, items: Item[
   if ("sections" in body) {
     errors.push(...planProblems(body, topicId, items));
     if (Object.values(body.smaller ?? {}).some(s => s.review.status !== "unverified")) errors.push("Leave smaller steps unverified for a reviewer.");
-  }
-  const plan = planFor(items.filter(i => i.topicId === topicId));
-  if ("blocks" in body && plan) {
-    const expected = plan.sections.find(s => s.id === ref)?.parts.map(p => p.id);
-    const goals = body.blocks.filter(b => b.kind === "goal").map(b => b.id);
-    if (!expected || expected.join() !== goals.join()) errors.push("Use all the planned goal IDs in order.");
-    for (const c of plan.checks[ref] ?? []) {
-      if (c.after && !body.blocks.some(b => b.id === c.after)) errors.push(`Add the planned anchor ${c.after}.`);
-    }
   }
   if ("format" in body) {
     if (body.format === "number" && !body.sum) errors.push("Supply the sum behind the number answer.");

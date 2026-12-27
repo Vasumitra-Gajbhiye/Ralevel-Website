@@ -13,7 +13,7 @@ import { approved, current, planFor } from "./queue";
 // independent syllabus, even when a plan hasn't been written yet.
 export const course = courseSettings.key;
 export const entry = findEntry(course)!;
-export const topics = courseSettings.topics(entry.edition);
+export const topics = courseSettings.asTopics(entry.edition);
 
 export function syllabus(topicId: string) {
   const topic = topics.find(t => t.id === topicId);
@@ -22,44 +22,15 @@ export function syllabus(topicId: string) {
 }
 
 export function context(items: Item[], topicId: string, ref: string, glossary?: readonly string[]) {
-  const base = checkContext(entry, items, topicId, ref, glossary);
-  const plan = planFor(items.filter(i => i.topicId === topicId));
-  return plan ? { ...base, skills: plan.skills, misconceptions: plan.misconceptions, points: plan.points.map(p => p.id) } : base;
+  return checkContext(entry, items, topicId, ref, glossary);
 }
 
 export function planProblems(plan: TopicPlan, topicId: string, items: Item[]) {
   const errors: string[] = [];
-  const ids = syllabus(topicId).points.map(p => p.id);
-  const sections = plan.sections.map(s => s.id);
-  const skills = plan.skills.map(s => s.id);
-  const parts = plan.sections.flatMap(s => s.parts.map(p => p.id));
   const refs = [...Object.values(plan.checks).flat().map(c => c.question), ...Object.values(plan.reserves)];
-  for (const group of [sections, skills, parts, refs, plan.misconceptions.map(m => m.id)]) {
-    if (new Set(group).size !== group.length) errors.push("Use distinct IDs within each list. Check " + group.join(", ") + ".");
-  }
-  if (plan.topicId !== topicId || plan.points.length !== ids.length || ids.some(id => !plan.points.some(p => p.id === id))) {
-    errors.push("Match the topic and all its syllabus point IDs.");
-  }
-  for (const id of ids) {
-    if (!plan.sections.some(s => s.points.includes(id))) errors.push(`Give ${id} a section.`);
-  }
   for (const s of plan.sections) {
-    if (s.points.some(id => !ids.includes(id))) errors.push(`Use only this topic’s points in ${s.id}.`);
     if (!plan.skills.some(skill => skill.section === s.id)) errors.push(`Give ${s.id} a skill.`);
     if (!plan.checks[s.id]?.length) errors.push(`Add a check in ${s.id}.`);
-  }
-  for (const [section, checks] of Object.entries(plan.checks)) {
-    const s = plan.sections.find(s => s.id === section);
-    if (!s) errors.push(`Remove unknown section ${section} from checks.`);
-    for (const c of checks) {
-      if (c.part ? !s?.parts.some(p => p.id === c.part) : !c.after) errors.push(`Place ${c.question} after a part in ${section}.`);
-    }
-  }
-  for (const skill of plan.skills) {
-    if (!sections.includes(skill.section) || !plan.reserves[skill.id]) errors.push(`Give ${skill.id} a section and reserve.`);
-  }
-  for (const skill of [...Object.keys(plan.reserves), ...Object.keys(plan.smaller ?? {})]) {
-    if (!skills.includes(skill)) errors.push(`Use a planned skill instead of ${skill}.`);
   }
   for (const ref of refs) {
     if (ref.startsWith("practice-") || items.some(i => i.kind === "question" && i.topicId !== topicId && i.ref === ref)) errors.push(`Choose another question ID for ${ref}.`);
