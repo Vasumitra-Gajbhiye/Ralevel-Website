@@ -1,3 +1,6 @@
+import { blockSchema } from "../lessons/blocks";
+import { figure } from "../lessons/blocks/figure";
+import { text, id, finiteNumber as finite, graph, steps } from "../lessons/blocks/shared";
 import { z } from "zod";
 import { UNITS, type UnitId } from "../practice/units";
 import type { ItemKind, QuestionBody, SectionBody } from "./types";
@@ -5,11 +8,6 @@ import type { ItemKind, QuestionBody, SectionBody } from "./types";
 // The exact shape a lesson section or question may have. Unknown fields are
 // refused, so nothing unexpected is stored. Client-safe.
 
-const text = (max: number) => z.string().trim().min(1).max(max);
-const id = z.string().regex(/^[a-z][a-z0-9-]{0,47}$/, "Use lowercase letters, numbers and hyphens");
-const finite = z.number().finite();
-
-const graph = z.object({ start: finite, end: finite, duration: finite }).strict();
 const chart = z
   .object({
     shows: z.enum(["displacement", "velocity", "acceleration"]),
@@ -19,53 +17,11 @@ const chart = z
     tangent: z.object({ at: finite, from: finite, to: finite }).strict().optional(),
   })
   .strict();
-const step = z.object({ title: text(200), md: text(4000) }).strict();
-const steps = z.array(step).min(1).max(12);
-const write = z.object({ prompt: text(2000), check: z.array(text(400)).min(1).max(8) }).strict();
-
-const figure = z.enum(["journey", "three-graphs", "secant-tangent", "free-fall-apparatus", "projectile", "area-split", "launch"]);
-
-const block = z.discriminatedUnion("kind", [
-  z.object({ id: id.optional(), kind: z.literal("text"), md: text(8000) }).strict(),
-  z.object({ id: id.optional(), kind: z.literal("formula"), tex: text(2000), condition: text(2000) }).strict(),
-  z.object({ id: id.optional(), kind: z.literal("trap"), title: text(200), md: text(4000) }).strict(),
-  z.object({ id: id.optional(), kind: z.literal("steps"), title: text(200), md: text(4000).optional(), steps, write: write.optional() }).strict(),
-  z
-    .object({ id: id.optional(), kind: z.literal("example"), title: text(200), question: text(4000), graph: graph.optional(), steps, answer: text(2000) })
-    .strict(),
-  z
-    .object({
-      id: id.optional(),
-      kind: z.literal("figure"),
-      figure,
-      caption: text(1000),
-    })
-    .strict(),
-  z
-    .object({
-      id: id.optional(),
-      kind: z.literal("motion-graph"),
-      graph,
-      prediction: z
-        .object({
-          intro: text(1000),
-          question: text(500),
-          answer: finite,
-          choices: z.array(z.object({ value: finite, reply: text(1000) }).strict()).min(2).max(6),
-          next: z.object({ end: finite, prompt: text(1000), done: text(1000) }).strict(),
-          working: text(200).optional(),
-        })
-        .strict(),
-    })
-    .strict(),
-  z.object({ id: id.optional(), kind: z.literal("goal"), title: text(120), scope: text(200).optional(), done: text(400).optional() }).strict(),
-  z.object({ id: id.optional(), kind: z.literal("ask"), prompt: text(2000), answer: text(4000) }).strict(),
-]);
 
 export const sectionSchema: z.ZodType<SectionBody> = z
   .object({
     opening: text(1000).optional(),
-    blocks: z.array(block).min(1).max(40),
+    blocks: z.array(blockSchema).min(1).max(40),
     quick: z
       .object({
         points: z.array(text(1000)).min(1).max(12),
