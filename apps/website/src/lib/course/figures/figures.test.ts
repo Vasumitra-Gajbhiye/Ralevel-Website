@@ -10,6 +10,7 @@ import { drawFigure, renderFigure, saveFigure } from "./index";
 import { componentName, curveName, figurePart } from "./parts";
 import { cleanFigure } from "./sanitize";
 import { checkPicture, resolveFigure } from "./references";
+import { checkSection } from "../content/checks";
 import type { Item } from "../content/types";
 
 vi.mock("server-only", () => ({}));
@@ -30,7 +31,7 @@ const render = (part: unknown) => renderFigure({ ...question, parts: [figurePart
 
 describe("kit vocabulary", () => {
   it("documents every registered part once", () => {
-    const kinds = figurePart.options.flatMap((o) => [...o.shape.part.values]);
+    const kinds = figurePart.options.flatMap((o) => "options" in o.shape.part ? o.shape.part.options : [...o.shape.part.values]);
     expect(examples.map((p) => p.part).sort()).toEqual(kinds.sort());
   });
   // Isolated marks need not fill the canvas or land on another object.
@@ -43,7 +44,7 @@ describe("kit vocabulary", () => {
     expect(render({ part: "comp", at: [200, 180], kind }).svg).toContain("<path");
   });
   it.each(curveName.options)("plots %s", (name) => {
-    const { svg, findings } = render({ ...examples[0], y: [-100, 110], curves: [{ name }] });
+    const { svg, findings } = render({ ...examples[0], y: [-100, 110], grid: undefined, curves: [{ name }] });
     expect(svg, JSON.stringify(findings)).toContain("<path");
   });
   it("derives style from use and returns an actual PNG", async () => {
@@ -106,5 +107,16 @@ describe("figure records", () => {
     expect(resolveFigure(live, { ...ref, revision: 2 }, false)).toBeUndefined();
     const hidden = hideItem(live, reviewer, { reason: "Wrong scale" }, new Date()) as Item<"figure">;
     expect(resolveFigure(hidden, ref, false)).toBeUndefined();
+  });
+  it("checks the figures a step-through block names", () => {
+    const stage = (title: string, id: string) => ({ title, explanation: "Look.", figure: { id, revision: 1 } });
+    const body = {
+      blocks: [{ kind: "interactive", widget: "step-through-figure", caption: "Steps.",
+        settings: { stages: [stage("One", "p21-missing"), stage("Two", question.id)] } }],
+      quick: { points: ["A point."], trap: "A trap.", recall: { prompt: "What?", answer: "That." } },
+    } as unknown as Parameters<typeof checkSection>[1];
+    const context = { figures: [], points: [], skills: [], misconceptions: [], sections: [], prompts: [], linked: [] };
+    const fields = checkSection("a-section", body, context).filter((f) => f.message.startsWith("Figure ")).map((f) => f.field);
+    expect(fields).toEqual(["blocks.0.settings.stages.0.figure", "blocks.0.settings.stages.1.figure"]);
   });
 });
