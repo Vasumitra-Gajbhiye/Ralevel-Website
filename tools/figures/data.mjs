@@ -1,5 +1,4 @@
-// Node entry point for validated course data. Keep import.meta.url in the kit
-// intact so the same glyph files are used here and by fig.mjs.
+// Node entry point for validated course data. Use the same kit as fig.mjs.
 import { figure } from "./kit/index.mjs";
 import { compile } from "./kit/compile.mjs";
 import { check } from "./kit/check.mjs";
@@ -92,6 +91,13 @@ function draw(k, parts) {
 
 export function dataFigure({ parts, height = 400, ...brief }) {
   return figure({ ...brief, size: [640, height], draw: (kit) => draw(kit, parts) });
+}
+
+// A reused drawing can give away a different answer. Check the labels before
+// outlining, without compiling another SVG or changing the saved brief.
+export function checkSourceAnswers(source, answer) {
+  const { errors, notes } = check(dataFigure({ ...source, answer }));
+  return { errors: errors.filter((s) => /^(answer|drawing):/.test(s)), notes };
 }
 
 export function renderSource(source) {

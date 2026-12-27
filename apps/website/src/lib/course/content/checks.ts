@@ -426,6 +426,20 @@ function checkNumberQuestion(
   }
 }
 
+// Keep units beside values so, for instance, a given time of 4 s doesn't
+// disclose a distance of 4 m. Choice letters are keys, never answer text.
+function pictureAnswers(body: QuestionBody): string[] {
+  const md = (body.format === "number" ? body.answer.md : body.choices.find((c) => c.id === body.answer)?.md ?? "").trim();
+  const shown = parseShownNumber(md);
+  const unit = body.format === "number" ? body.answer.unit : shownUnit(md);
+  if (!unit || !shown) return md.length > 1 ? [md] : [];
+  const values = [shown.raw, String(shown.value)];
+  if (body.format === "number") values.push(String(body.answer.value));
+  const { label, spoken } = UNITS[unit];
+  const units = unit === "unitless" ? [""] : [label, label.normalize("NFKC"), spoken];
+  return [...new Set(values.flatMap((value) => units.map((suffix) => (value + " " + suffix).trim())))];
+}
+
 export function checkQuestion(ref: string, body: QuestionBody, context: CheckContext): Finding[] {
   const findings: Finding[] = [];
   const misconceptions = new Set(context.misconceptions.map((m) => m.id));
@@ -474,7 +488,9 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
     checkNumberQuestion(findings, ref, body, misconceptions);
   }
 
-  findings.push(...checkPicture(context, "picture", body.picture, "question"));
+  // A choice's picture can itself be the right answer. Only compare the
+  // question's own picture with the mark scheme.
+  if (body.picture) findings.push(...checkPicture(context, "picture", body.picture, "question", pictureAnswers(body)));
   if (body.format === "choice") body.choices.forEach((c, i) => {
     findings.push(...checkPicture(context, `choices.${i}.picture`, c.picture, "question"));
   });
