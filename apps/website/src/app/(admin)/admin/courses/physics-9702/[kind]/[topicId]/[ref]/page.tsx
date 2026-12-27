@@ -1,3 +1,4 @@
+import FigureReview from "@/components/course/staff/FigureReview";
 import { courseSettings } from "@/lib/course/settings";
 import { QuestionView, SectionView } from "@/components/course/staff/BodyView";
 import { ConfirmButton, DecideBar, HideButton, ReasonButton, RestoreButton, ShowButton, type Target } from "@/components/course/staff/Decide";
@@ -56,6 +57,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
   if (page.off) return page.off;
   const { entry, actor, course } = page;
   const { kind, topicId, ref } = await params;
+  if (kind === "figure") return <FigureReview course={course} actor={actor} topicId={topicId} id={ref} revision={num((await searchParams).revision)} />;
   if (kind !== "section" && kind !== "question") notFound();
   const [item, items, query] = await Promise.all([getItem({ course, kind, topicId, ref }), listItems(course), searchParams]);
   if (!item) notFound();
