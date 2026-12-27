@@ -14,7 +14,7 @@ import { z } from "zod";
 import type { CourseKey } from "../ids";
 import { grade } from "../practice/grade";
 import { UNITS, type UnitId } from "../practice/units";
-import { questionBanks } from "../questions";
+import { courseSettings } from "../settings";
 import type { Question } from "../questions/types";
 import type { CourseEntry } from "../registry";
 import { charge, DAY_MS, isClosed, isSpent, lapse, newBudget, parseBudget, parseDayLimit, PRACTICE_RATES, readBudget, reserveOf, spentSince, tokensOf, validRates, type Budget, type LapsedEntry, type Rates, type Usage } from "./budget";
@@ -24,7 +24,7 @@ import { ContentError } from "./errors";
 import { RECORDED } from "./recordings";
 import { bodySchema, shapeProblems } from "./schema";
 import { checkBody, checkContext, glossarySlugs, staffCourse } from "./staff";
-import { changeItem, getItem, listItems, type ItemRef } from "./store";
+import { plannedCourse, changeItem, getItem, listItems, type ItemRef } from "./store";
 import { liveRevision, isHidden, revisionOf, type BlindSolution, type Body, type Item, type QuestionBody, type SectionBody } from "./types";
 import { submit, type Actor } from "./workflow";
 
@@ -214,12 +214,13 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
   if (!rates) throw new ContentError(409, `${OFF} Nothing was saved.`);
   const budget = validRates(rates) ? readBudget(newBudget(rates, { limitMicros: input.budgetMicros, madeUp: rehearsal })) : null;
   if (!budget) throw new ContentError(409, "The spending limit or prices aren’t usable, so no job was started. Nothing was saved.");
-  const plan = entry.associations.lessons.find((l) => l.topicId === topicId)?.sections.find((s) => s.id === section);
-  const bank = questionBanks(course).find((b) => b.topicId === topicId);
+  const items = await listItems(course);
+  const planned = plannedCourse(entry, items);
+  const plan = planned.associations.lessons.find((l) => l.topicId === topicId)?.sections.find((s) => s.id === section);
+  const bank = planned.banks.find((b) => b.topicId === topicId);
   if (!plan || !bank) throw new ContentError(400, "Choose a lesson section.");
   await refuseWhilePaused();
 
-  const items = await listItems(course);
   const notes = items.find((i) => i.kind === "section" && i.topicId === topicId && i.ref === section)!;
   if (kind === "questions" && (!liveRevision(notes) || isHidden(notes))) {
     throw new ContentError(409, `Approve the “${plan.title}” notes first. Questions are drafted from notes a person has checked.`);
@@ -238,7 +239,7 @@ export async function startJob(entry: CourseEntry, actor: Actor, input: z.infer<
   }
 
   const recorded = RECORDED[kind];
-  if (rehearsal && (recorded.section !== section || input.skills.some((s) => !recorded.skills.includes(s)))) {
+  if (rehearsal && (topicId !== courseSettings.model.topicId || recorded.section !== section || input.skills.some((s) => !recorded.skills.includes(s)))) {
     throw new ContentError(400, "There’s no recording for that section.");
   }
   const skills = kind === "notes" ? [undefined] : input.skills;
@@ -441,7 +442,8 @@ async function describe(entry: CourseEntry, job: DraftJob, task: DraftTask): Pro
     };
   }
   const items = await listItems(course);
-  const bank = questionBanks(course).find((b) => b.topicId === job.topicId)!;
+  const bank = plannedCourse(entry, items).banks.find((b) => b.topicId === job.topicId);
+  if (!bank) throw new ContentError(409, "This topic no longer has a plan.");
   const notes = items.find((i) => i.kind === "section" && i.topicId === job.topicId && i.ref === job.section)!;
   const live = liveRevision(notes);
   return {

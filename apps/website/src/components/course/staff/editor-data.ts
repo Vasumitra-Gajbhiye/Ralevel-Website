@@ -5,10 +5,9 @@ import "server-only";
 // skills, mix-ups and the sections a question can link to. Plain data only.
 
 import { checkContext } from "@/lib/course/content/staff";
-import { listItems } from "@/lib/course/content/store";
+import { listItems, plannedCourse } from "@/lib/course/content/store";
 import { latestRevision, revisionOf, shownRevision, type Item, type SectionBody } from "@/lib/course/content/types";
 import type { CourseKey } from "@/lib/course/ids";
-import { questionBanks } from "@/lib/course/questions";
 import type { CourseEntry } from "@/lib/course/registry";
 import { blockName, blockTitle } from "./editor-model";
 
@@ -25,8 +24,9 @@ export async function editorContext(entry: CourseEntry, topicId: string, ref: st
   if (!topic) return null;
 
   const items = await listItems(course);
-  const bank = questionBanks(course).find((b) => b.topicId === topicId);
-  const plan = entry.associations.lessons.find((l) => l.topicId === topicId);
+  const planned = plannedCourse(entry, items);
+  const bank = planned.banks.find((b) => b.topicId === topicId);
+  const plan = planned.associations.lessons.find((l) => l.topicId === topicId);
 
   const sections = (plan?.sections ?? []).map((s) => {
     const item = items.find((i) => i.kind === "section" && i.topicId === topicId && i.ref === s.id);

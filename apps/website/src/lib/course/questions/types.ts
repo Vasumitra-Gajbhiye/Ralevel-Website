@@ -127,6 +127,8 @@ export type Question = ChoiceQuestion | NumberQuestion;
 
 /** One question placed in a lesson, straight after the part it checks. */
 export type LessonCheck = {
+  /** Page to end when no exact block is named. */
+  part?: string;
   question: string;
   /** The block it follows. Without one, or if that block has gone, it ends the section. */
   after?: string;

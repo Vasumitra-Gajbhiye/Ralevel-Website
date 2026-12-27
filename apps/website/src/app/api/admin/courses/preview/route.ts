@@ -1,11 +1,10 @@
 import { ContentError } from "@/lib/course/content/errors";
 import { questionSchema } from "@/lib/course/content/schema";
 import { courseStaffRoute } from "@/lib/course/content/staff";
-import { getItem } from "@/lib/course/content/store";
+import { getItem, listItems, plannedCourse } from "@/lib/course/content/store";
 import { revisionOf, type QuestionBody } from "@/lib/course/content/types";
 import type { CourseKey } from "@/lib/course/ids";
 import { respondTo } from "@/lib/course/practice/bank";
-import { questionBanks } from "@/lib/course/questions";
 import type { Question } from "@/lib/course/questions/types";
 import { z } from "zod";
 
@@ -26,8 +25,8 @@ export const POST = courseStaffRoute(schema, { routeKey: "preview" }, async (ent
   const item = await getItem({ course, kind: "question", topicId, ref });
   const draft = revision === 0 ? questionSchema.safeParse(item?.draft?.body).data : undefined;
   const body = draft ?? (item && (revisionOf(item, revision)?.body as QuestionBody | undefined));
-  const bank = questionBanks(course).find((b) => b.topicId === topicId);
-  if (!body || !bank) throw new ContentError(404, "That revision doesn’t exist.");
+  const bank = plannedCourse(entry, await listItems(course)).banks.find((b) => b.topicId === topicId);
+  if (!body || item?.topicId !== topicId || !bank) throw new ContentError(404, "That revision doesn’t exist.");
   const question = { ...body, id: ref, revision, course, topicId, review: { status: "unverified" } } as Question;
   return respondTo(entry, { bank, question }, { answer, submission: "preview", seen: [], current: [] }, []);
 });

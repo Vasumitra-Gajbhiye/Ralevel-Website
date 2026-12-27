@@ -515,11 +515,32 @@ describe("authoring contracts", () => {
     expect(questionSchema.safeParse({ ...body, picture: { id: source.id } }).success).toBe(false);
   });
 
-  it("describes interactive drafts without enabling a widget in saved sections", () => {
-    const block = { kind: "interactive", widget: "vector-board", settings: {}, caption: "Add the vectors." };
-    expect(interactiveSchema.parse(block)).toEqual(block);
-    expect(interactiveSchema.safeParse({ ...block, settings: { run: () => 1 } }).success).toBe(false);
-    expect(widgets).toEqual({});
-    expect(sectionSchema.safeParse({ ...sectionByRef("quantities").body, blocks: [block] }).success).toBe(false);
+  it("validates registered interactive widgets strictly in saved sections", () => {
+    expect(Object.keys(widgets).sort()).toEqual([
+      "formula-explorer",
+      "graph-explorer",
+      "step-through-figure",
+      "vector-board",
+    ]);
+    const empty = { kind: "interactive", widget: "vector-board", settings: {}, caption: "Add the vectors." };
+    expect(interactiveSchema.safeParse(empty).success).toBe(false);
+    expect(interactiveSchema.safeParse({ ...empty, settings: { run: () => 1 } }).success).toBe(false);
+    expect(sectionSchema.safeParse({ ...sectionByRef("quantities").body, blocks: [empty] }).success).toBe(false);
+
+    const valid = {
+      kind: "interactive",
+      widget: "vector-board",
+      caption: "Add the two perpendicular forces.",
+      settings: {
+        task: "add",
+        scale: { maxMagnitude: 10, unit: "N", tickStep: 2 },
+        vectors: [
+          { id: "f1", label: "F₁", x: 6, y: 0 },
+          { id: "f2", label: "F₂", x: 0, y: 8 },
+        ],
+      },
+    };
+    expect(interactiveSchema.safeParse(valid).success).toBe(true);
+    expect(sectionSchema.safeParse({ ...sectionByRef("quantities").body, blocks: [valid] }).success).toBe(true);
   });
 });

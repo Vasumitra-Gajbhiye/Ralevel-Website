@@ -8,7 +8,6 @@ import { liveCourse, type LiveCourse } from "../content/live";
 import { explanationUrl } from "../lessons/pages";
 import { pilotEntry } from "../pilot";
 import { COURSE_ENTRIES, findEntry, type CourseEntry } from "../registry";
-import { questionBanks } from "../questions";
 import { checkRefs } from "../questions/placed";
 import type { Question, QuestionBank } from "../questions/types";
 import { lessonUrl } from "../urls";
@@ -35,7 +34,7 @@ import type {
 /** An edition that has practice, or null. */
 export function practiceEntry(key: string): CourseEntry | null {
   const entry = findEntry(key);
-  return entry && pilotEntry(entry.edition) && questionBanks(entry.edition.key).length ? entry : null;
+  return entry && pilotEntry(entry.edition) ? entry : null;
 }
 
 /** An edition's practice with the questions students may use now, or null. */
