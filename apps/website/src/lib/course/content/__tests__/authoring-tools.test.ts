@@ -1,5 +1,8 @@
 // The whole loop through the real tools, with the two collections held in
 // memory. No database, network or model.
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { buildCoursesMcpServer } from "../mcp/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tools } from "../authoring";
 import { samples } from "../authoring/widgets";
@@ -242,12 +245,31 @@ describe("helper tools", () => {
     const served = await call("get_examples", { runId, kind: "interactive" }) as unknown as { examples: unknown[] };
     expect(served.examples).toEqual(samples);
     for (const block of samples) {
-      const result = await call("preview_interactive", { runId, block }) as unknown as { ok: boolean; text: string; values: unknown };
+      const result = await call("preview_interactive", { runId, block }) as unknown as { ok: boolean; text: string; values: unknown; png: Buffer };
       expect(result.ok, block.id).toBe(true);
       expect(result.text).toBeTruthy();
       expect(result.values).toBeTruthy();
+      expect(result.png.subarray(1, 4).toString()).toBe("PNG");
     }
     await expect(call("preview_interactive", { runId, block: { kind: "interactive" } })).rejects.toThrow(/get_examples/);
+  });
+
+  it("sends a PNG content block alongside the values in an MCP reply", async () => {
+    const server = buildCoursesMcpServer();
+    const client = new Client({ name: "test", version: "1" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    await client.connect(b);
+    try {
+      const result = await client.callTool({ name: "preview_interactive", arguments: { runId: await start(), block: samples[0] } });
+      expect(result.content).toEqual([
+        { type: "text", text: expect.stringContaining('"values"') },
+        { type: "image", mimeType: "image/png", data: expect.stringMatching(/^iVBOR/) },
+      ]);
+    } finally {
+      await client.close();
+      await server.close();
+    }
   });
 
   it("checks widgets inside a section and refuses figures that don't exist", () => {
@@ -276,6 +298,12 @@ describe("helper tools", () => {
     const figure = items().find(i => i.kind === "figure")!;
     expect([saved.revision, figure.revisions.length, !!figure.draft, figure.approvals]).toEqual([1, 0, true, []]);
     const block = { kind: "figure", figure: { id: "ripple-shape", revision: saved.revision }, caption: "One ripple." };
+    const stages = ["Start", "End"].map(title => ({ title, figure: block.figure, explanation: "Track the ripple." }));
+    const steps = { kind: "interactive", widget: "step-through-figure", caption: "A wave", settings: { stages } };
+    const own = await call("preview_interactive", { runId, block: steps });
+    const other = await call("preview_interactive", { runId: await start(), block: steps });
+    expect(own.warnings).not.toContainEqual(expect.stringContaining("needs an approved notes figure"));
+    expect(other.warnings).toContainEqual(expect.stringContaining("needs an approved notes figure"));
     await write(runId, task, { ...section, blocks: [...section.blocks, block] });
 
     // A checker is told what the figure shows, and nothing from its source.

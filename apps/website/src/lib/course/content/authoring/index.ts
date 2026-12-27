@@ -166,9 +166,9 @@ export const tools = {
     return { ...result, next: result.ok ? "Check the unit and continue." : "Fix the sum and call calculate again." };
   }),
   draw_figure: tool("Draw and check a kit figure for this task.", { taskId, source: object }, (r, a) => draw(r, a.taskId, a.source)),
-  preview_interactive: tool("Check a widget block and read its text equivalent and values.", { block: object }, async (_, a) => {
-    const result = preview(a.block);
-    return { ...result, next: result.ok ? "Check the text and values before adding this block." : "Fix every error and preview it again." };
+  preview_interactive: tool("Inspect a widget at its starting values, with a picture and tables.", { block: object }, async (run, a) => {
+    const result = await preview(a.block, run._id);
+    return { ...result, next: result.ok ? "Check the picture, text and values before adding this block." : "Fix every error and preview it again." };
   }),
   check_plan: tool("Check a topic plan.", draft, (r, a) => check(r, "plan", a.taskId, a.body)),
   check_section: tool("Check a section and quick revision.", draft, (r, a) => check(r, "section", a.taskId, a.body)),
