@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 import { canEnterAdmin, canOpenAdminPath, sectionsForRoles } from "@/lib/admin-access/resolve";
 import { getAdminSection, matchAdminSection } from "@/lib/admin-access/sections";
 import { getAdminAccessMap } from "@/lib/admin-access/server";
@@ -13,9 +14,8 @@ import { redirect } from "next/navigation";
 import React from "react";
 import AdminLayoutShell from "./AdminLayoutShell";
 
-const PHYSICS_9702 = { board: "cambridge", level: "as-level", subject: "physics", code: "9702", examYear: 2027 };
 const countWaiting = async () =>
-  (await listItems("cambridge/physics/9702/2025-2027")).filter((item) => item.review?.status === "waiting").length;
+  (await listItems(courseSettings.key)).filter((item) => item.review?.status === "waiting").length;
 
 export default async function AdminLayout({
   children,
@@ -44,8 +44,8 @@ export default async function AdminLayout({
     if (badge > 0 && index >= 0) nav[index] = { ...nav[index], badge };
   };
 
-  // The link is there only while the Physics course is switched on.
-  const course = sections.includes("courses") && physicsPilotEnabled(PHYSICS_9702);
+  // The link is there only while the course is switched on.
+  const course = sections.includes("courses") && physicsPilotEnabled(courseSettings.pilot);
   if (course) {
     const after = nav.findIndex((link) => link.href === "/admin/flashcards");
     nav.splice(after < 0 ? nav.length : after + 1, 0, { href: STAFF_BASE, label: "Courses" });
