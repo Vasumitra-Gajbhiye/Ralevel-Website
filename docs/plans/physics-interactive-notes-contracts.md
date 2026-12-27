@@ -26,7 +26,7 @@ In the interactive folder, add a strict settings schema to `widgetSettings` and 
 | --- | --- | --- |
 | Topics | Plan, settings, staff topic selection, units, approved plan lookup and shared storage dispatch | Figure drawing, widget code and MCP tools |
 | Figures | Figure source and records, kit adapter, existing figure folder, question and choice picture support | Plan loading, widget registration and MCP tools |
-| Widgets | Interactive folder, calculator, gallery and the three block registration lines | Existing figure contract, item storage and MCP transport |
+| Widgets | Interactive folder (`formula-explorer`, `graph-explorer`, `vector-board`, `step-through-figure`, `samples.ts`), calculator (`lib/course/calc`), gallery (`/admin/courses/physics-9702/widgets`) and the three block registration lines | Existing figure contract, item storage and MCP transport |
 | Notes MCP | Agent routes, queue, instructions and calls to the other tracks' exported contracts | Block registries, schema copies, storage rules and publication |
 
 Coordinate activation of new item kinds through the topics track so only one branch changes shared store and workflow dispatch. Keep the current graph available until its replacement covers its behaviour. Draft lesson and question modules stay server-only.

@@ -219,7 +219,12 @@ export function computeAreaBetween(
     const x = from + ((to - from) * i) / grid;
     const y = f(x);
     if (y === null) return null;
-    if (prevY * y < 0) {
+    if (Math.abs(y) < 1e-12) {
+      if (i < grid) {
+        const z = cleanFloat(x);
+        if (!zeroCrossings.some((r) => Math.abs(r - z) < 1e-6)) zeroCrossings.push(z);
+      }
+    } else if (Math.abs(prevY) >= 1e-12 && prevY * y < 0) {
       let lo = prevX;
       let hi = x;
       let fLo = prevY;
@@ -237,7 +242,8 @@ export function computeAreaBetween(
           fLo = fMid;
         }
       }
-      zeroCrossings.push(cleanFloat((lo + hi) / 2));
+      const z = cleanFloat((lo + hi) / 2);
+      if (!zeroCrossings.some((r) => Math.abs(r - z) < 1e-6)) zeroCrossings.push(z);
     }
     prevX = x;
     prevY = y;
@@ -546,9 +552,15 @@ export function checkGraphBlock(block: GraphBlock): Finding[] {
         findings.push({ level: "problem", field: `settings.curves.${i}.xMax`, message: `Curve “${curve.label}” domain [${formatValue(domain.from)}, ${formatValue(domain.to)}] extends outside the x-axis.` });
         break;
       }
-      const steps = 40;
+      const xs: number[] = [];
+      const steps = 120;
       for (let s = 0; s <= steps; s++) {
-        const x = domain.from + ((domain.to - domain.from) * s) / steps;
+        xs.push(domain.from + ((domain.to - domain.from) * s) / steps);
+      }
+      for (let intX = Math.ceil(domain.from); intX <= Math.floor(domain.to); intX++) {
+        xs.push(intX);
+      }
+      for (const x of xs) {
         const res = parsed.expr.eval({ ...params, x });
         if (!res.ok) {
           if (!finiteProblem) {
