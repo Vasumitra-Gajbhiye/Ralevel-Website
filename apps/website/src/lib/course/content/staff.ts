@@ -24,7 +24,7 @@ import { fieldName, type Finding } from "./findings";
 import { ContentError } from "./errors";
 import { bodySchema, shapeProblems } from "./schema";
 import { quickRef } from "./coverage";
-import { approvedPlan, plannedCourse, changeItem, listItems, type ItemRef } from "./store";
+import { approvedPlan, plannedCourse, changeItem, getItem, listItems, type ItemRef } from "./store";
 import { ITEM_KINDS, latestRevision, liveRevision, NOTE_KINDS, REASONS, revisionOf, shownRevision, type Body, type Item, type QuestionBody, type Reason, type SectionBody } from "./types";
 import { addNote, approve, discardDraft, hideItem, requestChanges, restore, saveDraft, showItem, submit, type Actor } from "./workflow";
 
@@ -78,6 +78,7 @@ export function checkContext(entry: CourseEntry, items: readonly Item[], topicId
     return body ? [{ ref: item.ref, body: body as QuestionBody }] : [];
   });
   return {
+    figures: items.filter((i): i is Item<"figure"> => i.kind === "figure"),
     topic: courseSettings.asTopics(entry.edition).find((t) => t.id === topicId),
     plan: approvedPlan(own.find((item) => item.kind === "plan")),
     otherSkills: banks.filter((b) => b.topicId !== topicId).flatMap((b) => b.skills.map((s) => s.id)),
@@ -129,7 +130,7 @@ async function stillPasses(entry: CourseEntry, target: ItemRef, revision: number
   const body = item && revisionOf(item, revision)?.body;
   // A version that isn't there gets a better message from the change itself.
   if (!body) return;
-  const stop = problems(checkBody(target.kind, target.ref, body, checkContext(entry, items, target.topicId, target.ref, glossary)));
+  const stop = problems(checkBody(target.kind, target.ref, body, { ...checkContext(entry, items, target.topicId, target.ref, glossary), publishing: true }));
   if (stop.length) throw new ContentError(422, "Students can’t get this version until these are fixed.", "problems", stop.map(fieldName));
 }
 
@@ -152,6 +153,7 @@ const loose = z.record(z.string(), z.unknown()).refine((body) => JSON.stringify(
 const reasons = z.array(z.enum(Object.keys(REASONS) as [Reason, ...Reason[]])).min(1, "Choose at least one reason").max(8);
 
 export const actionSchema = z.discriminatedUnion("action", [
+  z.object({ ...target, kind: z.literal("figure"), action: z.literal("submit_figure") }).strict(),
   z.object({ ...target, action: z.literal("save"), body: loose, note: words(500).default(""), source: words(300).default("") }).strict(),
   z.object({ ...target, action: z.literal("discard") }).strict(),
   z.object({ ...target, action: z.literal("submit"), body: loose, note: said("Say what you changed"), source: words(300).default("") }).strict(),
@@ -191,6 +193,14 @@ export async function runAction(entry: CourseEntry, actor: Actor, input: ItemAct
     ? courseSettings.asTopics(entry.edition).some((t) => t.id === topicId)
     : kind === "question" && plannedCourse(entry, await listItems(course)).banks.some((b) => b.topicId === topicId));
   switch (input.action) {
+    case "submit_figure":
+      // The request names a saved draft by version. Only the server supplies the drawing.
+      return changeItem(at, version, (item) => {
+        if (!item.draft) throw new ContentError(409, "There is no figure draft.");
+        const { by, origin, body, note } = item.draft;
+        if (origin === "code") throw new ContentError(409, "Seed figures already have a revision.");
+        return submit(item, { ...by, origin, canReview: false }, { body, note }, now);
+      });
     case "save":
       return changeItem(at, version, (item) => saveDraft(item, actor, { ...input, body: input.body as unknown as Body }, now), { create });
     case "submit": {
@@ -210,6 +220,7 @@ export async function runAction(entry: CourseEntry, actor: Actor, input: ItemAct
     case "hide":
       return changeItem(at, version, (item) => hideItem(item, actor, input, now));
     case "show":
+      if (actor.canReview) await stillPasses(entry, at, (await getItem(at))?.approvals.at(-1)?.revision ?? 0);
       return changeItem(at, version, (item) => showItem(item, actor, input, now));
     case "note": {
       // A question is only "different from" one that exists, and the note is tied to the version of it students get.

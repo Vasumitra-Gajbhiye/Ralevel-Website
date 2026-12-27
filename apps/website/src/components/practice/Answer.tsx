@@ -1,5 +1,6 @@
 "use client";
 
+import Picture from "@/components/course/figures/Picture";
 import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart";
 import { Units } from "@/components/course/lesson/Units";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
@@ -35,7 +36,7 @@ export function ChoiceAnswer({ question, answer, locked, held, feedback, invalid
   return (
     <fieldset aria-labelledby={labelledBy} aria-describedby={invalid ? errorId : undefined}>
       <div className={charts.length ? "grid gap-2 sm:grid-cols-2" : "space-y-2"}>
-        {question.choices.map(({ id, html, chart }, index) => {
+        {question.choices.map(({ id, html, chart, picture }, index) => {
           const chosen = answer.choice === id;
           const right = feedback?.answerChoice === id;
           const wrong = chosen && !!feedback && !feedback.correct;
@@ -68,6 +69,7 @@ export function ChoiceAnswer({ question, answer, locked, held, feedback, invalid
                 {"ABCDEF"[index]}
               </span>
               <span className="min-w-0 flex-1">
+                {picture && <Picture picture={picture} />}
                 {chart ? (
                   <>
                     <MotionChart id={`${name.replace(/[^a-zA-Z0-9]/g, "")}${id}`} chart={chart} size="choice" decorative />

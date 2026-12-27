@@ -147,6 +147,7 @@ export function toPublic(bank: QuestionBank, q: Question, order?: string[]): Pub
     skill: q.skill,
     prompt: toHtml(q.prompt),
     hint: toHtml(q.hint),
+    ...(q.picture && { picture: q.picture }),
     ...(q.graph && { graph: q.graph }),
     ...(q.chart && { chart: q.chart }),
     approved: isApproved(q.review),
@@ -161,8 +162,8 @@ export function toPublic(bank: QuestionBank, q: Question, order?: string[]): Pub
     format: "choice",
     order: shown,
     choices: shown.map((id) => {
-      const { md, chart } = q.choices.find((c) => c.id === id)!;
-      return { id, html: toHtml(md), ...(chart && { chart }) };
+      const { md, chart, picture } = q.choices.find((c) => c.id === id)!;
+      return { id, html: toHtml(md), ...(picture && { picture }), ...(chart && { chart }) };
     }),
   };
 }

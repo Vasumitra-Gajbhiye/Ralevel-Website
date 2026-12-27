@@ -1,5 +1,6 @@
 "use client";
 
+import Picture from "@/components/course/figures/Picture";
 import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart";
 import MotionReadings from "@/components/course/lesson/MotionReadings";
 import VelocityTimeChart from "@/components/course/lesson/VelocityTimeChart";
@@ -140,6 +141,7 @@ export default function Question({
         <div id={`${uid}-prompt`} className="text-[17px] leading-[1.7] text-slate-900">
           <Html html={question.prompt} />
         </div>
+        {question.picture && <Picture picture={question.picture} />}
         {question.graph && (
           <figure className="mt-4 max-w-[480px]">
             <VelocityTimeChart

@@ -4,11 +4,12 @@
 // simply missing until validation asks for them.
 
 import { blocks, definitionFor, readBlock } from "@/lib/course/lessons/blocks";
-import { FIGURES } from "@/lib/course/lessons/blocks/figure";
+import { figureRefSchema } from "@/lib/course/content/figure";
+import { FIGURES, figure } from "@/lib/course/lessons/blocks/figure";
 import { blankStep, graphGap, graphOf, isRecord, str, finite, readSteps } from "@/lib/course/lessons/blocks/shared";
 import { readChart } from "@/lib/course/content/schema";
 import type { Body, ActiveItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
-import type { FigureId, LessonBlock } from "@/lib/course/lessons/types";
+import type { LessonBlock } from "@/lib/course/lessons/types";
 import { isUnitId } from "@/lib/course/practice/units";
 
 export { FIGURES, blankStep };
@@ -146,7 +147,7 @@ export const blankBody = (kind: ActiveItemKind, skill = "", points: readonly str
 
 /* ------------------------------ Changing format ---------------------------- */
 
-const SHARED = ["skill", "points", "difficulty", "marks", "prompt", "graph", "chart", "reveal", "hint", "right", "solution", "explain"] as const;
+const SHARED = ["skill", "points", "difficulty", "marks", "prompt", "picture", "graph", "chart", "reveal", "hint", "right", "solution", "explain"] as const;
 
 /**
  * Switches between choice and number. What both share stays. What belongs to
@@ -175,7 +176,7 @@ function sectionOf(raw: unknown): SectionBody {
   const quick = isRecord(o.quick) ? o.quick : {};
   const recall = isRecord(quick.recall) ? quick.recall : {};
   const points = Array.isArray(quick.points) ? quick.points.map(str) : [];
-  const shown = isRecord(quick.figure) && FIGURES.some((f) => f.id === (quick.figure as Record<string, unknown>).figure) ? quick.figure : null;
+  const shown = isRecord(quick.figure) ? figure.safeParse(quick.figure.figure).data : null;
   return {
     ...(typeof o.opening === "string" && { opening: o.opening }),
     blocks: (Array.isArray(o.blocks) ? o.blocks : []).flatMap((b) => blockOf(b) ?? []),
@@ -183,7 +184,7 @@ function sectionOf(raw: unknown): SectionBody {
       points: points.length ? points : [""],
       trap: str(quick.trap),
       recall: { prompt: str(recall.prompt), answer: str(recall.answer) },
-      ...(shown && { figure: { figure: shown.figure as FigureId, caption: str(shown.caption) } }),
+      ...(shown && { figure: { figure: shown, caption: str(isRecord(quick.figure) && quick.figure.caption) } }),
     },
   };
 }
@@ -200,6 +201,7 @@ function questionOf(raw: unknown): QuestionBody {
     difficulty: ([1, 2, 3].includes(o.difficulty as number) ? o.difficulty : 1) as 1 | 2 | 3,
     marks: finite(o.marks) as number,
     prompt: str(o.prompt),
+    ...(o.picture !== undefined && { picture: figureRefSchema.safeParse(o.picture).data }),
     ...(graph && { graph }),
     ...(chart && { chart }),
     ...(reveal && { reveal }),
@@ -242,6 +244,7 @@ function questionOf(raw: unknown): QuestionBody {
     return {
       id,
       md: str(c.md),
+      ...(c.picture !== undefined && { picture: figureRefSchema.safeParse(c.picture).data }),
       ...(chart && { chart }),
       ...(typeof c.reply === "string" && { reply: c.reply }),
       ...(typeof c.misconception === "string" && c.misconception && { misconception: c.misconception }),

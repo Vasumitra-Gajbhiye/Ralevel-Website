@@ -1,3 +1,4 @@
+import FigureReview from "@/components/course/staff/FigureReview";
 import { courseSettings } from "@/lib/course/settings";
 import { QuestionView, SectionView } from "@/components/course/staff/BodyView";
 import { ConfirmButton, DecideBar, HideButton, ReasonButton, RestoreButton, ShowButton, type Target } from "@/components/course/staff/Decide";
@@ -56,10 +57,12 @@ export default async function ItemPage({ params, searchParams }: Props) {
   if (page.off) return page.off;
   const { entry, actor, course } = page;
   const { kind, topicId, ref } = await params;
-  if (kind !== "section" && kind !== "question" && kind !== "plan" && kind !== "figure") notFound();
+  if (kind === "figure") return <FigureReview course={course} actor={actor} topicId={topicId} id={ref} revision={num((await searchParams).revision)} />;
+  if (kind !== "section" && kind !== "question" && kind !== "plan") notFound();
   const [item, items, query] = await Promise.all([getItem({ course, kind, topicId, ref }), listItems(course), searchParams]);
   if (!item || item.topicId !== topicId) notFound();
-  const record = kind === "plan" || kind === "figure";
+  // Plans are reviewed as data. Figures have their own page, above.
+  const record = kind === "plan";
   const planned = plannedCourse(entry, items);
   const target: Target = { course, kind, topicId, ref, version: item.version };
 
@@ -74,7 +77,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
   const section = kind === "section" ? ref : bank?.skills.find((s) => s.id === question?.skill)?.section;
   const plan = section ? planSection(planned, topicId, section) : undefined;
   const skill = bank?.skills.find((s) => s.id === question?.skill)?.title;
-  const title = record ? (kind === "plan" ? `Topic ${topicId} plan` : `Figure ${ref}`) : kind === "question" ? (skill ? skill[0].toUpperCase() + skill.slice(1) : "New question") : (plan?.title ?? ref);
+  const title = record ? `Topic ${topicId} plan` : kind === "question" ? (skill ? skill[0].toUpperCase() + skill.slice(1) : "New question") : (plan?.title ?? ref);
 
   const planEditor = kind === "plan" && (
     <PlanEditor key={item.version} target={target} initial={JSON.stringify(item.draft?.body ?? item.revisions.at(-1)?.body, null, 2)} />

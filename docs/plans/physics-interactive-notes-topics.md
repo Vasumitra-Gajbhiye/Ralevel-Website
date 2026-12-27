@@ -28,7 +28,7 @@ This records what Phase 2 built for [Interactive notes at scale](physics-interac
 - A person still needs to verify the 31 AI-transcribed AS topics (145 points total across AS) against the official 2025–2027 syllabus PDF and its update notice, then update their `pointsReview` status.
 - A2 chapters (12–25) have no syllabus points yet (out of scope for Phase 2).
 - `PlanEditor` submits directly (`action: "submit"`); adding a separate save-draft control is optional later.
-- Figure drawing, storage writes from the kit, and picture rendering belong to the Figures track.
+- Figure drawing, storage and picture rendering are built: see [Figures as data](physics-interactive-notes-figures.md).
 - The Notes MCP tools (`check_plan`, `submit_plan`, queue, etc.) belong to the Notes MCP track and can call `checkPlan`, `readyBody`, `changeItem` and `plannedCourse` directly.
 - Rehearsal scripts under `lib/physics9702/rehearsal/` remain tied to the 2.1 pilot by design.
 
