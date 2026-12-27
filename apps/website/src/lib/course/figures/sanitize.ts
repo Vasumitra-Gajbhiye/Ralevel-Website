@@ -24,7 +24,9 @@ export function cleanFigure(svg: string) {
   const parser = new SaxesParser();
   const stack: string[] = [];
   let out = "";
-  parser.on("doctype", refuse).on("processinginstruction", refuse).on("cdata", refuse);
+  parser.on("doctype", refuse);
+  parser.on("processinginstruction", refuse);
+  parser.on("cdata", refuse);
   parser.on("opentag", ({ name, attributes }) => {
     if (!elements.has(name) || (name === "svg") !== !stack.length || stack.length > 12) refuse();
     if (name === "svg" && !attributes.viewBox) refuse();

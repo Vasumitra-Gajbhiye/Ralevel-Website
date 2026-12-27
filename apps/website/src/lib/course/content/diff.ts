@@ -1,3 +1,4 @@
+import { figureTitle } from "../lessons/blocks/figure";
 import { definitionFor } from "../lessons/blocks";
 import { graphText, stepFields } from "../lessons/blocks/shared";
 // What changed between two revisions, field by field, for a reviewer. Text is
@@ -38,7 +39,7 @@ function sectionFields({ opening, blocks, quick }: SectionBody): Field[] {
     ...quick.points.map((md, i) => ({ key: `quick.${i}`, label: `Quick revision, point ${i + 1}`, md })),
     { key: "quick.trap", label: "Quick revision, watch out", md: quick.trap },
     { key: "quick.recall", label: "Quick revision, recall", md: `${quick.recall.prompt}\n\n${quick.recall.answer}` },
-    ...(quick.figure ? [{ key: "quick.figure", label: "Quick revision, figure", md: `Figure “${quick.figure.figure}”. ${quick.figure.caption}` }] : []),
+    ...(quick.figure ? [{ key: "quick.figure", label: "Quick revision, figure", md: `Figure “${figureTitle(quick.figure.figure)}”. ${quick.figure.caption}` }] : []),
   ];
 }
 
@@ -48,6 +49,7 @@ function questionFields(q: QuestionBody): Field[] {
   const mixUp = (id?: string) => (id ? `\n\nMix-up: ${id}` : "");
   return [
     { key: "prompt", label: "Question", md: q.prompt },
+    ...(q.picture ? [{ key: "picture", label: "Picture", md: figureTitle(q.picture) }] : []),
     ...(q.graph ? [{ key: "graph", label: "Graph", md: `${graphText(q.graph)}. Marks the ${q.reveal ?? "line"} afterwards.` }] : []),
     ...(q.chart ? [{ key: "chart", label: "Graph", md: `${describeChart(q.chart)} Marks the ${q.reveal ?? "line"} afterwards.` }] : []),
     ...(q.format === "choice"
@@ -56,7 +58,7 @@ function questionFields(q: QuestionBody): Field[] {
           ...q.choices.map((c) => ({
             key: `choice.${c.id}`,
             label: `Choice ${c.id.toUpperCase()}`,
-            md: `${c.md}${c.chart ? `\n\nGraph: ${describeChart(c.chart)}` : ""}${c.reply ? `\n\n${c.reply}` : ""}${mixUp(c.misconception)}`,
+            md: `${c.md}${c.picture ? "\n\nPicture " + figureTitle(c.picture) : ""}${c.chart ? `\n\nGraph: ${describeChart(c.chart)}` : ""}${c.reply ? `\n\n${c.reply}` : ""}${mixUp(c.misconception)}`,
           })),
         ]
       : [

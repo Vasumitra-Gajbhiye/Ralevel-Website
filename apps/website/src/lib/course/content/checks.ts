@@ -1,3 +1,4 @@
+import { checkPicture, type FigureContext } from "../figures/references";
 import { definitionFor } from "../lessons/blocks";
 import { courseSettings } from "@/lib/course/settings";
 import katex from "katex";
@@ -13,7 +14,7 @@ import type { Question } from "../questions/types";
 import { asking, shownUnit, type Finding } from "./findings";
 import type { QuestionBody, SectionBody } from "./types";
 
-export type CheckContext = {
+export type CheckContext = FigureContext & {
   /** Syllabus point IDs of the topic. */ points: readonly string[];
   skills: readonly { id: string; section: string; title: string }[];
   misconceptions: readonly { id: string; label: string }[];
@@ -469,6 +470,10 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
     checkNumberQuestion(findings, ref, body, misconceptions);
   }
 
+  findings.push(...checkPicture(context, "picture", body.picture, "question"));
+  if (body.format === "choice") body.choices.forEach((c, i) => {
+    findings.push(...checkPicture(context, `choices.${i}.picture`, c.picture, "question"));
+  });
   checkQuestionGraph(findings, body);
   checkCharts(findings, body);
 
@@ -519,6 +524,7 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
         seenIds.add(b.id);
       }
     }
+    if (b.kind === "figure") findings.push(...checkPicture(context, `blocks.${i}.figure`, b.figure, "notes"));
     checkBlock(findings, i, b, context);
     // A part with nothing in it would be a heading followed straight away by “a good place to stop”.
     const following = body.blocks[i + 1];
@@ -565,6 +571,7 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
   checkMarkdown(findings, "quick.trap", body.quick.trap, context);
   checkMarkdown(findings, "quick.recall.prompt", body.quick.recall.prompt, context);
   checkMarkdown(findings, "quick.recall.answer", body.quick.recall.answer, context);
+  findings.push(...checkPicture(context, "quick.figure", body.quick.figure?.figure, "notes"));
   if (body.quick.figure) checkMarkdown(findings, "quick.figure.caption", body.quick.figure.caption, context);
 
   return findings;

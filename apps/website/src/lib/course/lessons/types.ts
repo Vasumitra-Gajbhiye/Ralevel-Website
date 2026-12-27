@@ -1,6 +1,6 @@
 import type { CourseKey } from "../ids";
 import type { Review } from "../types";
-import type { FigureId } from "./blocks/figure";
+import type { FigureId, LessonDrawing } from "./blocks/figure";
 import type { LessonBlock } from "./blocks";
 
 // A lesson revision: ordered sections of typed blocks, written once and shown
@@ -42,7 +42,7 @@ export type QuickSection = {
   trap: string;
   recall: { prompt: string; answer: string };
   /** One figure to revise from, so a relationship that is really a picture doesn't need the full notes. */
-  figure?: { figure: FigureId; caption: string };
+  figure?: { figure: LessonDrawing; caption: string };
 };
 
 export type LessonRevisionSection = {

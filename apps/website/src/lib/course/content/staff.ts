@@ -76,6 +76,7 @@ export function checkContext(entry: CourseEntry, items: readonly Item[], topicId
     return body ? [{ ref: item.ref, body: body as QuestionBody }] : [];
   });
   return {
+    figures: items.filter((i): i is Item<"figure"> => i.kind === "figure"),
     points: courseSettings.topics(entry.edition).find((t) => t.id === topicId)?.points.map((p) => p.id) ?? [],
     skills: bank?.skills ?? [],
     misconceptions: bank?.misconceptions ?? [],
@@ -113,7 +114,7 @@ async function stillPasses(entry: CourseEntry, target: ItemRef, revision: number
   const body = item && revisionOf(item, revision)?.body;
   // A version that isn't there gets a better message from the change itself.
   if (!body) return;
-  const stop = problems(checkBody(target.kind, target.ref, body, checkContext(entry, items, target.topicId, target.ref, glossary)));
+  const stop = problems(checkBody(target.kind, target.ref, body, { ...checkContext(entry, items, target.topicId, target.ref, glossary), publishing: true }));
   if (stop.length) throw new ContentError(422, "Students can’t get this version until these are fixed.", "problems", stop.map(fieldName));
 }
 

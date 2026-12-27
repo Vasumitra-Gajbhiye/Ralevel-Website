@@ -75,7 +75,7 @@ export function buildNotebook(
   return { today, items, evidence };
 }
 
-const mineOf = ({ md, chart }: Choice) => ({ html: toHtml(md), ...(chart && { chart }) });
+const mineOf = ({ md, chart, picture }: Choice) => ({ html: toHtml(md), ...(picture && { picture }), ...(chart && { chart }) });
 
 function describe(entry: LiveCourse, a: StoredAttempt, explicitEdition: boolean): NotebookAnswer[] {
   const found = find(entry.banks, a.question, a.revision);
@@ -89,6 +89,7 @@ function describe(entry: LiveCourse, a: StoredAttempt, explicitEdition: boolean)
     {
       question: a.question,
       prompt: toHtml(question.prompt),
+      ...(question.picture && { picture: question.picture }),
       ...(question.graph && { graph: question.graph }),
       ...(question.chart && { chart: question.chart }),
       mine:

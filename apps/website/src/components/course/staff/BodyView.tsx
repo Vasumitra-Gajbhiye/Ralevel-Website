@@ -1,3 +1,4 @@
+import Picture from "@/components/course/figures/Picture";
 import { markingWords } from "@/lib/course/content/marking-words";
 import { FullSection, QuickSectionBody } from "@/components/course/lesson/LessonBlocks";
 import { Units } from "@/components/course/lesson/Units";
@@ -28,6 +29,7 @@ export function QuestionView({ body: q, mixUps = {} }: { body: QuestionBody; mix
     <div className="space-y-6 text-[15px] text-slate-700">
       <Part title="Question">
         <Md>{q.prompt}</Md>
+        {q.picture && <Picture picture={q.picture} />}
         {q.graph && (
           <figure className="max-w-[420px]">
             <VelocityTimeChart id="staff-graph" graph={q.graph} show={q.reveal ?? null} label="Velocity–time graph" description={describeMotion(q.graph)} />
@@ -51,6 +53,7 @@ export function QuestionView({ body: q, mixUps = {} }: { body: QuestionBody; mix
                   <div className="flex gap-3">
                     <span className="font-semibold text-slate-900">{c.id.toUpperCase()}</span>
                     <div className="min-w-0 flex-1 text-slate-900">
+                      {c.picture && <Picture picture={c.picture} />}
                       {c.chart && (
                         <div className="mb-1 max-w-[280px]">
                           <MotionChart id={`staff-choice-${c.id}`} chart={c.chart} size="choice" decorative />

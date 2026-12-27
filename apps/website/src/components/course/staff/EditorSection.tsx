@@ -1,12 +1,12 @@
 "use client";
 
 import type { SectionBody } from "@/lib/course/content/types";
-import type { FigureId, LessonBlock } from "@/lib/course/lessons/types";
+import { FigurePicker } from "@/lib/course/lessons/blocks/figure/Form";
+import type { LessonBlock } from "@/lib/course/lessons/types";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import {
   BLOCK_KINDS,
-  FIGURES,
   blankBlock,
   blockName,
   blockTitle,
@@ -16,7 +16,7 @@ import {
   removeAt,
   type BlockKind,
 } from "./editor-model";
-import { CheckField, Confirm, Fieldset, Group, Items, Moves, Note, SelectField, TextField, useFocusAfter } from "./EditorFields";
+import { CheckField, Confirm, Fieldset, Group, Items, Moves, Note, TextField, useFocusAfter } from "./EditorFields";
 import { secondary } from "./ui";
 
 import { BlockFields } from "@/lib/course/lessons/blocks/forms";
@@ -191,12 +191,8 @@ export default function EditorSection({
         />
         {body.quick.figure && (
           <Fieldset legend="Figure" hint="One picture to revise from. It mustn’t show the answer to the recall question.">
-            <SelectField
-              label="Figure"
-              value={body.quick.figure.figure}
-              onChange={(figure) => onChange({ ...body, quick: { ...body.quick, figure: { ...body.quick.figure!, figure: figure as FigureId } } })}
-              options={FIGURES.map((f) => ({ value: f.id, label: f.name }))}
-            />
+            <FigurePicker value={body.quick.figure.figure}
+              change={(figure) => onChange({ ...body, quick: { ...body.quick, figure: { ...body.quick.figure!, figure } } })} />
             <TextField
               label="Caption"
               hint="Says what to notice in the figure."
