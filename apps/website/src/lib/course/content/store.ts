@@ -40,7 +40,10 @@ export async function listItems(course: CourseKey): Promise<Item[]> {
   for (const item of stored) {
     for (const section of approvedPlan(item)?.sections ?? []) {
       const blank = newItem(course, "section", section.id, item.topicId);
-      if (!ids.has(blank._id)) items.push(blank);
+      if (!ids.has(blank._id)) {
+        ids.add(blank._id);
+        items.push(blank);
+      }
     }
   }
   return items;

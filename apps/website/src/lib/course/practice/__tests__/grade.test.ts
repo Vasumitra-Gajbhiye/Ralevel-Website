@@ -287,8 +287,9 @@ describe("what the student is told, without changing the mark", () => {
 describe("AS quantities", () => {
   it.each([
     ["kg", 2, "2000 g"], ["J", 1500, "1.5 kJ"], ["kW", 3, "3000 W"], ["Pa", 4500, "4.5 kPa"],
+    ["N", 12, "12 N"], ["Hz", 50, "50 Hz"], ["m3", 2, "2 m^3"], ["kg/m3", 1000, "1000 kg m^-3"],
     ["N s", 3, "3 kg m s⁻¹"], ["kg m/s", 4, "4 N s"], ["m", 5e-7, "500 nm"], ["nm", 550, "0.55 μm"],
-    ["mm", 0.4, "400 µm"], ["rad", Math.PI, "180°"], ["°", 90, "1.57 rad"],
+    ["cm", 5, "50 mm"], ["mm", 0.4, "400 µm"], ["rad", Math.PI, "180°"], ["°", 90, "1.57 rad"],
     ["V", 2, "2000 mV"], ["mA", 200, "0.20 A"], ["Ω", 2000, "2 kΩ"], ["kΩ", 2, "2000 ohms"],
     ["unitless", 0.8, "80%"], ["%", 25, "0.25 unitless"],
   ] as const)("marks %s in an equivalent unit", (unit, value, typed) => {

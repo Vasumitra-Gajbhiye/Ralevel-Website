@@ -204,7 +204,9 @@ export async function applyOps(userId: string, ops: readonly SyncOp[], timeZone:
     } else if (op.type === "save") {
       const { item } = op;
       const at = stamp(op.at);
-      const plan = findEntry(item.course)?.associations.lessons.find((l) => l.topicId === item.topicId);
+      const entry = findEntry(item.course);
+      const live = entry && (await liveCourse(entry));
+      const plan = live?.associations.lessons.find((l) => l.topicId === item.topicId);
       if (!plan) continue;
       if (!plan.sections.some((s) => s.id === item.section) && !(await knownPage(item.course, item.topicId, item.section))) continue;
       const { revision, title, lesson } = item;

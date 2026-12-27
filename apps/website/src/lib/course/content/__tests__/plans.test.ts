@@ -86,12 +86,13 @@ describe("checkPlan", () => {
   it("reports independent problems together", () => {
     const p = structuredClone(outline);
     p.points[0].summary = "Different";
+    p.points.pop();
     p.sections[0].points.pop();
     p.sections[0].parts = [{ id: "diagrams", title: "Calculate one force. Then add them." }, { id: "forces", title: "Sum" }];
     p.skills[0].section = "absent";
     delete p.checks.forces[0].part;
     p.reserves = {};
     const found = checkPlan(p, topic, outline).map((f) => f.message).join(" ");
-    for (const word of ["Copy", "covers", "taken", "one idea", "only once", "Choose a section", "part or block", "reserve", "published part"]) expect(found).toContain(word);
+    for (const word of ["Copy", "Include", "covers", "taken", "one idea", "only once", "Choose a section", "part or block", "reserve", "published part"]) expect(found).toContain(word);
   });
 });
