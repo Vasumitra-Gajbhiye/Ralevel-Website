@@ -3,6 +3,7 @@
 import type { LessonRevision, LessonRevisionSection } from "../lessons/types";
 import type { Question, QuestionBank } from "../questions/types";
 import type { CourseEntry } from "../registry";
+import type { TopicPlan } from "./plan";
 import type { Review } from "../types";
 import {
   hiddenUpTo,
@@ -32,6 +33,7 @@ export type ItemState = Pick<Item, "_id" | "topicId" | "kind" | "ref" | "approva
  */
 export function servedRevisions(item: ItemState, drafts: boolean): number[] {
   const approved = item.approvals.map((a) => a.revision);
+  if (item.kind === "plan") return approved.slice(-1).filter((n) => n > hiddenUpTo(item));
   const first = drafts ? item.revisions.filter((r) => r.origin === "code").map((r) => r.revision) : [];
   return [...new Set([...first, ...approved])].sort((a, b) => a - b);
 }
@@ -40,6 +42,32 @@ const reviewOf = (approval: Approval | undefined): Review =>
   approval
     ? { status: "approved", reviewer: approval.by.name, at: approval.at.toISOString(), reference: `Revision ${approval.revision}` }
     : { status: "unverified", note: "Draft. Awaiting a Physics reviewer." };
+
+/** Use only the signed plan. Until the first approval the model retains its code frame. */
+export function withPlans(
+  entry: CourseEntry,
+  frames: readonly QuestionBank[],
+  items: readonly ItemState[],
+  body: (item: ItemState, revision: number) => Body,
+) {
+  const lessons = new Map(entry.associations.lessons.map((l) => [l.topicId, l]));
+  const banks = new Map(frames.map((b) => [b.topicId, b]));
+  for (const item of items) {
+    if (item.kind !== "plan") continue;
+    const { topicId } = item;
+    const approval = item.approvals.at(-1);
+    if (!approval && !item.hidden.length) continue;
+    if (!approval || approval.revision <= hiddenUpTo(item)) {
+      lessons.delete(topicId);
+      banks.delete(topicId);
+      continue;
+    }
+    const { sections, evidence, skills, misconceptions, checks, reserves, smaller } = body(item, approval.revision) as TopicPlan;
+    lessons.set(topicId, { topicId, sections, evidence, review: reviewOf(approval) });
+    banks.set(topicId, { course: entry.edition.key, topicId, skills, misconceptions, checks, reserves, smaller, questions: [] });
+  }
+  return { ...entry, associations: { ...entry.associations, lessons: [...lessons.values()] }, banks: [...banks.values()] };
+}
 
 export function buildLive(
   entry: CourseEntry,
@@ -52,7 +80,8 @@ export function buildLive(
   const { key } = entry.edition;
   const approval = (item: ItemState, revision: number) => item.approvals.find((a) => a.revision === revision);
 
-  const banks = frames.map((frame): QuestionBank => {
+  const planned = withPlans(entry, frames, items, body);
+  const banks = planned.banks.map((frame): QuestionBank => {
     const questions = items
       .filter((item) => item.kind === "question" && item.topicId === frame.topicId)
       .flatMap((item) => {
@@ -76,7 +105,7 @@ export function buildLive(
     return { ...frame, smaller, questions };
   });
 
-  const lessons = entry.associations.lessons.flatMap((plan): LessonRevision[] => {
+  const lessons = planned.associations.lessons.flatMap((plan): LessonRevision[] => {
     let opening = "";
     const sections = plan.sections.flatMap(({ id }): LessonRevisionSection[] => {
       const item = items.find((i) => i.kind === "section" && i.topicId === plan.topicId && i.ref === id);
@@ -86,7 +115,7 @@ export function buildLive(
       opening ||= section.opening ?? "";
       return [{ id, blocks: section.blocks, quick: section.quick, revision, review: reviewOf(approval(item, revision)) }];
     });
-    if (!sections.length) return [];
+    if (!sections.length || ((!drafts || plan.review.status === "approved") && sections.length !== plan.sections.length)) return [];
     const unchecked = sections.find((s) => s.review!.status !== "approved");
     return [
       {
@@ -99,5 +128,5 @@ export function buildLive(
       },
     ];
   });
-  return { ...entry, banks, lessons };
+  return { ...planned, banks, lessons };
 }

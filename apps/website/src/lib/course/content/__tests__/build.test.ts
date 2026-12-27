@@ -172,12 +172,9 @@ describe("lessons", () => {
     expect(found.review?.status).toBe("approved");
   });
 
-  it("serves only an approved section with drafts off, as approved", () => {
+  it("keeps the older notes until all sections have been approved in production", () => {
     const live = course({ approvals: ok(1) }, { base: firstSection });
-    expect(live.lessons).toHaveLength(1);
-    expect(live.lessons[0].sections.map((s) => s.id)).toEqual([firstSection.ref]);
-    expect(live.lessons[0].review.status).toBe("approved");
-    expect(live.lessons[0].revision).toBe(1);
+    expect(live.lessons).toEqual([]);
   });
 
   it("is not approved while any section in it isn't", () => {

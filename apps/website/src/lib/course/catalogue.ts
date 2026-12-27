@@ -95,9 +95,10 @@ export async function getCourses(): Promise<CourseSummary[]> {
 
 /** Sections that really exist: in a structured lesson, or as headings in the older notes. */
 async function anchoredSections(entry: CourseEntry): Promise<AnchoredSections> {
-  const { lessons: written } = await liveCourse(entry);
+  const live = await liveCourse(entry);
+  const written = live.lessons;
   const lessons = await Promise.all(
-    entry.associations.lessons.map((plan) => getLesson(entry.edition.key, plan.topicId)),
+    live.associations.lessons.map((plan) => getLesson(entry.edition.key, plan.topicId)),
   );
   return Object.fromEntries(
     lessons.flatMap((read) =>
@@ -180,7 +181,7 @@ export async function readCourse(route: CourseRoute, searchParams?: SearchParams
     liveCourse(entry),
   ]);
   const interactive = live.lessons.map((lesson) => lesson.topicId);
-  return { kind: "course", view: editionView(entry, tree, anchored, { explicitEdition, interactive }), entry, explicitEdition };
+  return { kind: "course", view: editionView(live, tree, anchored, { explicitEdition, interactive }), entry, explicitEdition };
 }
 
 /** Lessons with named sections, for resolving saved sections. Pilot editions only. */
@@ -272,7 +273,7 @@ export async function getRevisionNotes(): Promise<RevisionCourse[]> {
       const chapters = viewChapters(editionView(entry, tree)).flatMap(({ id, title, topics }) => {
         const own = publishedLessons(topics).flatMap((topic) => {
           const lesson = live.lessons.find((l) => l.topicId === topic.id);
-          const plan = entry.associations.lessons.find((l) => l.topicId === topic.id);
+          const plan = live.associations.lessons.find((l) => l.topicId === topic.id);
           const href = lessonUrl(entry, topic.id, { view: "quick" });
           if (!lesson || !plan || !href) return [];
           const sections = plan.sections.filter((s) => lesson.sections.some((x) => x.id === s.id)).map((s) => s.title);
@@ -372,8 +373,9 @@ export async function getCourseLinks(): Promise<{ courses: StudyLink[]; topics: 
 async function sectionLinks(entry: CourseEntry): Promise<StudyLink[]> {
   const { subject, code, board, key } = entry.edition;
   const anchored = await anchoredSections(entry);
+  const live = await liveCourse(entry);
   const links = await Promise.all(
-    entry.associations.lessons.map(async (plan) => {
+    live.associations.lessons.map(async (plan) => {
       const lesson = (await getLesson(key, plan.topicId))?.lesson;
       return (lesson?.sections ?? [])
         .filter((section) => anchored[plan.topicId]?.some((s) => s.id === section.id))
@@ -383,7 +385,7 @@ async function sectionLinks(entry: CourseEntry): Promise<StudyLink[]> {
           title: section.title,
           ...(planned?.purpose && { purpose: planned.purpose }),
           detail: [`In ${plan.topicId} ${lesson!.title}`, `${formatSubjectLabel(subject)} ${code}`, formatBoardLabel(board), "AS Level"].join(" · "),
-          href: lessonUrl(entry, plan.topicId, { section: section.id })!,
+          href: lessonUrl(live, plan.topicId, { section: section.id })!,
           keywords: [
             ...section.points.flatMap((point) => [point.id, point.summary]),
             ...(planned?.searchTerms ?? []),
@@ -391,7 +393,7 @@ async function sectionLinks(entry: CourseEntry): Promise<StudyLink[]> {
         }));
     }),
   );
-  return [...links.flat(), ...practiceLinks(await liveCourse(entry))];
+  return [...links.flat(), ...practiceLinks(live)];
 }
 
 /** "2.1 practice", "9702 questions" and "Physics questions" open practice with the topic chosen. */

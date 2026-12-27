@@ -85,7 +85,7 @@ export async function readTopic(route: TopicParams, searchParams: TopicSearch, p
     return sectionChecks(live, topicId, section.id).map((check) => {
       const after = placeOf(check, section.revision ?? revision.revision, ids);
       // Without a place it ends the section, which is the end of its last page.
-      const on = own.find((p) => after && p.blocks.some(({ block }) => block.id === after)) ?? own.at(-1)!;
+      const on = own.find((p) => after && p.blocks.some(({ block }) => block.id === after)) ?? own.find((p) => p.id === check.part) ?? own.at(-1)!;
       return { check, after, page: on.id };
     });
   });

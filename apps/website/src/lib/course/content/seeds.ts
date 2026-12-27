@@ -10,7 +10,8 @@ import { lessonHistory } from "../lessons";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import { findEntry } from "../registry";
-import type { Body, Item, ActiveItemKind, QuestionBody } from "./types";
+import { topicPlanSchema } from "./plan";
+import type { SectionBody, Body, Item, ActiveItemKind, QuestionBody } from "./types";
 
 export const itemId = (course: string, kind: ActiveItemKind, ref: string, topicId: string) =>
   `${course}:${kind === "section" ? `section:${topicId}` : kind}:${ref}`;
@@ -80,7 +81,20 @@ export function seedItems(course: CourseKey): Item[] {
         return seeded(newItem(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: bank.notes?.[`${r.id}@${r.revision}`] ?? NOTES[r.revision] ?? "" })));
       }),
   );
-  return [...sections, ...questions];
+  const outlines = plans.map(({ topicId, sections: planned, evidence }) => {
+    const topic = findEntry(course)!.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId)!;
+    const { skills, misconceptions, checks, reserves, smaller } = questionBanks(course).find((b) => b.topicId === topicId)!;
+    const body = topicPlanSchema.parse({
+      topicId, points: topic.points, evidence, skills, misconceptions, checks, reserves, smaller,
+      sections: planned.map((section) => {
+        const last = sections.find((i) => i.topicId === topicId && i.ref === section.id)?.revisions.at(-1)?.body as SectionBody;
+        const parts = last.blocks.flatMap((b) => b.kind === "goal" ? [{ id: b.id, title: b.title, scope: b.scope, done: b.done }] : []);
+        return { ...section, parts };
+      }),
+    });
+    return seeded(newItem(course, "plan", topicId, topicId), { body, note: "" });
+  });
+  return [...sections, ...questions, ...outlines];
 }
 
 /** A question nobody has written yet. */

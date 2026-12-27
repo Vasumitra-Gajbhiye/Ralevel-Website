@@ -9,6 +9,9 @@ import { courseTag } from "../cache";
 import connectDB from "@/lib/mongodb";
 import CourseItem from "@/models/courseItem";
 import type { CourseKey } from "../ids";
+import { questionBanks } from "../questions";
+import type { CourseEntry } from "../registry";
+import { withPlans } from "./build";
 import { ContentError } from "./errors";
 import { itemId, newItem, seedItems } from "./seeds";
 import { hiddenUpTo, liveRevision, type Item, type ActiveItemKind } from "./types";
@@ -26,6 +29,13 @@ export async function listItems(course: CourseKey): Promise<Item[]> {
     return item;
   });
   return [...seeds, ...byId.values()];
+}
+
+/** Staff read the same approved outline while working with drafts of its content. */
+export function plannedCourse(entry: CourseEntry, items: readonly Item[]) {
+  const plans = items.filter((i) => i.kind === "plan");
+  return withPlans(entry, questionBanks(entry.edition.key), plans, (item, n) =>
+    plans.find((i) => i._id === item._id)!.revisions.find((r) => r.revision === n)!.body);
 }
 
 export type ItemRef = { course: CourseKey; kind: ActiveItemKind; topicId: string; ref: string };
