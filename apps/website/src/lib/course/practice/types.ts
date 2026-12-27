@@ -1,3 +1,4 @@
+import type { FigureRef } from "../content/figure";
 import type { MotionChart } from "../chart";
 import type { MotionGraph } from "../lessons/types";
 import type { UnitId } from "./units";
@@ -21,13 +22,14 @@ export type PublicQuestion = QuestionRef & {
   prompt: string;
   hint: string;
   graph?: MotionGraph;
+  picture?: FigureRef;
   chart?: MotionChart;
   /** False until a Physics reviewer has approved this revision. */
   approved: boolean;
-} & ({ format: "choice"; choices: { id: string; html: string; chart?: MotionChart }[] } | { format: "number"; units: UnitId[] });
+} & ({ format: "choice"; choices: { id: string; html: string; picture?: FigureRef; chart?: MotionChart }[] } | { format: "number"; units: UnitId[] });
 
 /** A question inside a lesson, and the block it follows. */
-export type PlacedCheck = { question: PublicQuestion; after?: string; from?: { revision: number; after: string }; title: string; invite?: string };
+export type PlacedCheck = { question: PublicQuestion; part?: string; after?: string; from?: { revision: number; after: string }; title: string; invite?: string };
 
 /** A question taken out after a set was made. */
 export type WithdrawnQuestion = { id: string; revision: number; withdrawn: true };

@@ -1,10 +1,11 @@
-import type { ItemKind } from "./types";
+import { courseSettings } from "@/lib/course/settings";
+import type { ActiveItemKind } from "./types";
 
 // Links between the staff pages. Client-safe.
 
-export const STAFF_BASE = "/admin/courses/physics-9702";
+export const STAFF_BASE = `/admin/courses/${courseSettings.staffSlug}`;
 
-type Ref = { kind: ItemKind; topicId: string; ref: string };
+type Ref = { kind: ActiveItemKind; topicId: string; ref: string };
 const path = ({ kind, topicId, ref }: Ref) => `${kind}/${topicId}/${ref}`;
 
 /** One lesson section or question. `revision` opens an older one. */

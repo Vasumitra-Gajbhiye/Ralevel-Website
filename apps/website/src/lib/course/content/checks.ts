@@ -1,3 +1,7 @@
+import { checkPicture, type FigureContext } from "../figures/references";
+import { definitionFor } from "../lessons/blocks";
+import { stepThroughSettingsSchema } from "../lessons/blocks/interactive/step-through-figure";
+import { courseSettings } from "@/lib/course/settings";
 import katex from "katex";
 import { chartProblems, gradientAt, regions, type MotionChart } from "../chart";
 import { TAKEN_ADDRESSES } from "../lessons/pages";
@@ -9,9 +13,16 @@ import { parseNumber } from "../practice/number";
 import { UNITS } from "../practice/units";
 import type { Question } from "../questions/types";
 import { asking, shownUnit, type Finding } from "./findings";
+import type { TopicPlan } from "./plan";
 import type { QuestionBody, SectionBody } from "./types";
 
-export type CheckContext = {
+export type CheckContext = FigureContext & {
+  topic?: Pick<import("../types").SyllabusTopic, "id" | "points">;
+  plan?: TopicPlan;
+  /** A hidden approval or the model seed still owns its saved page and skill IDs. */
+  previousPlan?: TopicPlan;
+  otherQuestions?: ReadonlySet<string>;
+  otherSkills?: readonly string[];
   /** Syllabus point IDs of the topic. */ points: readonly string[];
   skills: readonly { id: string; section: string; title: string }[];
   misconceptions: readonly { id: string; label: string }[];
@@ -31,7 +42,7 @@ const EPSILON = 1e-9;
 const MIN_REASON = 20;
 
 const near = (a: number, b: number, tolerance = 0) =>
-  Math.abs(a - b) <= tolerance + EPSILON * Math.max(1, Math.abs(b));
+  Math.abs(a - b) <= tolerance + EPSILON * Math.max(tolerance, Math.abs(b));
 
 const squash = (md: string) => md.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -121,7 +132,7 @@ function checkGraph(findings: Finding[], prefix: string, g: MotionGraph) {
 }
 
 const asQuestion = (ref: string, body: QuestionBody): Question =>
-  ({ ...body, id: ref, revision: 1, course: "cambridge/physics/9702/2025-2027", topicId: "0.0", review: { status: "unverified", note: "" } }) as Question;
+  ({ ...body, id: ref, revision: 1, course: courseSettings.key, topicId: body.points[0]?.split(".").slice(0, -1).join(".") ?? courseSettings.model.topicId, review: { status: "unverified", note: "" } }) as Question;
 
 /** What a drawn graph's highlight shows, worked out from the graph. */
 export function chartAnswer(chart: MotionChart, reveal: "area" | "gradient", prompt: string): { kind: string; value: number; unit: "m" | "m/s" | "m/s2" } | null {
@@ -268,7 +279,7 @@ function checkChoiceQuestion(findings: Finding[], body: Extract<QuestionBody, { 
     findings.push({ level: "problem", field: "answer", message: "The answer must match one of the choice IDs." });
   } else {
     const shown = parseShownNumber(body.choices[answerIdx].md);
-    if (shown && extractNumbers(body.hint).some((n) => Math.abs(n - shown.value) <= EPSILON)) {
+    if (shown && extractNumbers(body.hint).some((n) => near(n, shown.value))) {
       findings.push({ level: "warning", field: "hint", message: "The hint seems to give away the answer’s number." });
     }
   }
@@ -352,7 +363,7 @@ function checkNumberQuestion(
     } else {
       seenSlipValues.add(slip.value);
     }
-    if (marked && Math.abs(slip.value - answer.value) <= span + EPSILON) {
+    if (marked && near(slip.value, answer.value, span)) {
       valueProblem = true;
       findings.push({
         level: "problem",
@@ -412,7 +423,7 @@ function checkNumberQuestion(
 
   if (
     extractNumbers(body.hint).some(
-      (n) => Math.abs(n - answer.value) <= span + EPSILON || (shown !== null && Math.abs(n - shown.value) <= EPSILON),
+      (n) => near(n, answer.value, span) || (shown !== null && near(n, shown.value)),
     )
   ) {
     findings.push({ level: "warning", field: "hint", message: "The hint seems to give away the answer’s number." });
@@ -425,6 +436,17 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
 
   if (!context.skills.some((s) => s.id === body.skill)) {
     findings.push({ level: "problem", field: "skill", message: `Skill “${body.skill}” isn’t in this topic.` });
+  }
+
+  if (context.plan) {
+    const reserve = Object.entries(context.plan.reserves).find(([, question]) => question === ref);
+    if (reserve && reserve[0] !== body.skill) {
+      findings.push({ level: "problem", field: "skill", message: `This question is held in reserve for ${reserve[0]}. Choose that skill.` });
+    }
+    const check = Object.entries(context.plan.checks).find(([, list]) => list.some((c) => c.question === ref));
+    if (check && check[0] !== body.explain.section) {
+      findings.push({ level: "problem", field: "explain.section", message: `This check belongs to ${check[0]}. Link to that section.` });
+    }
   }
 
   const seenPoints = new Set<string>();
@@ -457,7 +479,7 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
     if (!calc.ok) {
       findings.push({ level: "problem", field: "sum", message: "The sum can’t be calculated. Use only numbers, + - * / ^ √ and brackets, with no units." });
     } else if (body.format === "number" && !near(calc.value, body.answer.value, body.answer.marking?.rule === "measured" ? Math.max(0, body.answer.marking.range) : 0)) {
-      findings.push({ level: "problem", field: "sum", message: `The sum gives ${calc.value}, which doesn’t match the answer (${body.answer.value}).` });
+      findings.push({ level: "problem", field: "sum", message: `The sum gives ${calc.value}, which doesn’t match the answer (${body.answer.value}). Give the unrounded result as the value and set figures for the rounding.` });
     }
   }
 
@@ -467,6 +489,10 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
     checkNumberQuestion(findings, ref, body, misconceptions);
   }
 
+  findings.push(...checkPicture(context, "picture", body.picture, "question"));
+  if (body.format === "choice") body.choices.forEach((c, i) => {
+    findings.push(...checkPicture(context, `choices.${i}.picture`, c.picture, "question"));
+  });
   checkQuestionGraph(findings, body);
   checkCharts(findings, body);
 
@@ -497,113 +523,12 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
 
 function checkBlock(findings: Finding[], i: number, block: LessonBlock, context: CheckContext) {
   const prefix = `blocks.${i}`;
-  switch (block.kind) {
-    case "text":
-      checkMarkdown(findings, `${prefix}.md`, block.md, context);
-      break;
-    case "formula":
-      checkTex(findings, `${prefix}.tex`, block.tex, true);
-      checkMarkdown(findings, `${prefix}.condition`, block.condition, context);
-      break;
-    case "trap":
-      checkMarkdown(findings, `${prefix}.title`, block.title, context);
-      checkMarkdown(findings, `${prefix}.md`, block.md, context);
-      break;
-    case "steps":
-      checkMarkdown(findings, `${prefix}.title`, block.title, context);
-      if (block.md !== undefined) checkMarkdown(findings, `${prefix}.md`, block.md, context);
-      block.steps.forEach((s, j) => {
-        checkMarkdown(findings, `${prefix}.steps.${j}.title`, s.title, context);
-        checkMarkdown(findings, `${prefix}.steps.${j}.md`, s.md, context);
-      });
-      if (block.write) {
-        checkMarkdown(findings, `${prefix}.write.prompt`, block.write.prompt, context);
-        block.write.check.forEach((c, j) => checkMarkdown(findings, `${prefix}.write.check.${j}`, c, context));
-      }
-      break;
-    case "example":
-      if (block.graph) checkGraph(findings, `${prefix}.graph`, block.graph);
-      checkMarkdown(findings, `${prefix}.title`, block.title, context);
-      checkMarkdown(findings, `${prefix}.question`, block.question, context);
-      block.steps.forEach((s, j) => {
-        checkMarkdown(findings, `${prefix}.steps.${j}.title`, s.title, context);
-        checkMarkdown(findings, `${prefix}.steps.${j}.md`, s.md, context);
-      });
-      checkMarkdown(findings, `${prefix}.answer`, block.answer, context);
-      break;
-    case "figure":
-      checkMarkdown(findings, `${prefix}.caption`, block.caption, context);
-      break;
-    case "motion-graph": {
-      checkGraph(findings, `${prefix}.graph`, block.graph);
-      const { prediction } = block;
-      if (block.graph.duration > 0) {
-        const m = motion(block.graph);
-        if (Math.abs(prediction.answer - m.displacement) > EPSILON) {
-          findings.push({
-            level: "problem",
-            field: `${prefix}.prediction.answer`,
-            message: `Prediction answer (${prediction.answer}) doesn’t match the graph’s displacement (${m.displacement}).`,
-          });
-        }
-        if (!prediction.choices.some((c) => Math.abs(c.value - prediction.answer) <= EPSILON)) {
-          findings.push({
-            level: "problem",
-            field: `${prefix}.prediction.answer`,
-            message: "The prediction answer must be one of the choices.",
-          });
-        }
-        const seenValues = new Set<number>();
-        prediction.choices.forEach((c, j) => {
-          if (seenValues.has(c.value)) {
-            findings.push({
-              level: "problem",
-              field: `${prefix}.prediction.choices.${j}.value`,
-              message: `Two prediction choices have the same value (${c.value}).`,
-            });
-          } else {
-            seenValues.add(c.value);
-          }
-        });
-        if (!Number.isFinite(prediction.next.end) || Math.abs(prediction.next.end) > V_MAX) {
-          findings.push({
-            level: "problem",
-            field: `${prefix}.prediction.next.end`,
-            message: `Next end velocity must be between −${V_MAX} and ${V_MAX} m s⁻¹.`,
-          });
-        }
-        const next = motion({ ...block.graph, end: prediction.next.end });
-        if (Math.abs(next.distance - next.displacement) > EPSILON) {
-          findings.push({
-            level: "problem",
-            field: `${prefix}.prediction.next.end`,
-            message: `Setting the end velocity to ${prediction.next.end} doesn’t make distance equal displacement.`,
-          });
-        }
-      }
-      checkMarkdown(findings, `${prefix}.prediction.intro`, prediction.intro, context);
-      checkMarkdown(findings, `${prefix}.prediction.question`, prediction.question, context);
-      prediction.choices.forEach((c, j) => {
-        checkMarkdown(findings, `${prefix}.prediction.choices.${j}.reply`, c.reply, context);
-      });
-      checkMarkdown(findings, `${prefix}.prediction.next.prompt`, prediction.next.prompt, context);
-      checkMarkdown(findings, `${prefix}.prediction.next.done`, prediction.next.done, context);
-      if (prediction.working !== undefined) checkMarkdown(findings, `${prefix}.prediction.working`, prediction.working, context);
-      break;
-    }
-    case "goal":
-      if (!block.id) {
-        findings.push({ level: "problem", field: `${prefix}.id`, message: "A part of the section needs an ID, so the list of parts can link to it." });
-      }
-      checkMarkdown(findings, `${prefix}.title`, block.title, context);
-      if (block.scope !== undefined) checkMarkdown(findings, `${prefix}.scope`, block.scope, context);
-      if (block.done !== undefined) checkMarkdown(findings, `${prefix}.done`, block.done, context);
-      break;
-    case "ask":
-      checkMarkdown(findings, `${prefix}.prompt`, block.prompt, context);
-      checkMarkdown(findings, `${prefix}.answer`, block.answer, context);
-      break;
-  }
+  definitionFor(block).check({
+    markdown: (field, value) => checkMarkdown(findings, `${prefix}.${field}`, value, context),
+    maths: (field, tex) => checkTex(findings, `${prefix}.${field}`, tex, true),
+    graph: (field, value) => checkGraph(findings, `${prefix}.${field}`, value),
+    problem: (field, message) => findings.push({ level: "problem", field: `${prefix}.${field}`, message }),
+  });
 }
 
 export function checkSection(ref: string, body: SectionBody, context: CheckContext): Finding[] {
@@ -618,6 +543,12 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
         seenIds.add(b.id);
       }
     }
+    if (b.kind === "figure") findings.push(...checkPicture(context, `blocks.${i}.figure`, b.figure, "notes"));
+    if (b.kind === "interactive" && b.widget === "step-through-figure") {
+      // The settings may be half written; checkBlock reports their shape.
+      const stages = stepThroughSettingsSchema.safeParse(b.settings).data?.stages ?? [];
+      stages.forEach((s, n) => findings.push(...checkPicture(context, `blocks.${i}.settings.stages.${n}.figure`, s.figure, "notes")));
+    }
     checkBlock(findings, i, b, context);
     // A part with nothing in it would be a heading followed straight away by “a good place to stop”.
     const following = body.blocks[i + 1];
@@ -631,6 +562,18 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
       if (taken) findings.push({ level: "problem", field: `blocks.${i}.id`, message: `“${id}” is already used in this lesson or its address. Give the part “${b.title}” another ID.` });
     }
   });
+  if (context.plan) {
+    const expected = context.plan.sections.find((s) => s.id === ref)?.parts.map((p) => p.id);
+    const goals = body.blocks.flatMap((b) => b.kind === "goal" ? [b.id] : []);
+    if (!expected || expected.join() !== goals.join()) {
+      findings.push({ level: "problem", field: "blocks", message: `Use the parts in the approved plan, in order: ${expected?.join(", ") ?? "unknown section"}.` });
+    }
+    for (const check of context.plan.checks[ref] ?? []) {
+      if (!check.part && ![check.after, check.from?.after].some((id) => id && seenIds.has(id))) {
+        findings.push({ level: "problem", field: "blocks", message: `Add the block for check ${check.question}.` });
+      }
+    }
+  }
   const firstGoal = body.blocks.findIndex((b) => b.kind === "goal");
   if (firstGoal > 0) {
     findings.push({ level: "problem", field: `blocks.${firstGoal}`, message: "A section divided into parts must start with one, so nothing is left outside them." });
@@ -664,6 +607,7 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
   checkMarkdown(findings, "quick.trap", body.quick.trap, context);
   checkMarkdown(findings, "quick.recall.prompt", body.quick.recall.prompt, context);
   checkMarkdown(findings, "quick.recall.answer", body.quick.recall.answer, context);
+  findings.push(...checkPicture(context, "quick.figure", body.quick.figure?.figure, "notes"));
   if (body.quick.figure) checkMarkdown(findings, "quick.figure.caption", body.quick.figure.caption, context);
 
   return findings;

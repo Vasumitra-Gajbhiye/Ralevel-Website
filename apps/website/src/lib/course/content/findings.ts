@@ -31,11 +31,15 @@ export function fieldName({ field = "", message }: Pick<Finding, "field" | "mess
 /** The unit after a shown number, such as `$5.0\ \text{m s}^{-1}$`, when it is one we know. */
 export function shownUnit(md: string): UnitId | null {
   const plain = md
-    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\(?:mathrm|text)\{([^}]*)\}/g, "$1")
     .replace(/\\[ ,;]/g, " ")
+    .replace(/\\Omega/g, "Ω")
+    .replace(/\\mu/g, "μ")
+    .replace(/\^\{?\\circ\}?/g, "°")
+    .replace(/\\%/g, "%")
     .replace(/[${}]/g, "")
     .trim();
-  const unit = /\d\s*([a-z][a-z0-9 /^⁻¹²-]*)\.?$/i.exec(plain);
+  const unit = /\d\s*([a-zμµΩ°%][a-zμµΩ0-9 /^⁻¹²³·-]*)\.?$/i.exec(plain);
   return unit ? parseUnit(unit[1]) : null;
 }
 

@@ -56,8 +56,16 @@ describe("staff mapping report", () => {
   });
 
   it("says what still needs review and transcription", () => {
-    expect(refs(report, "review-pending")).toEqual(["cambridge/physics/9702/2025-2027", "2.1", "2.1"]);
-    expect(report.counts["points-not-transcribed"]).toBe(75);
+    const asTopicIds = entry.edition.chapters
+      .filter((c) => c.stage === "as")
+      .flatMap((c) => c.topics.map((t) => t.id));
+    // All 32 AS topics now have unapproved points; 2.1 also has a proposed lesson plan.
+    const expectedReviewPending = [
+      "cambridge/physics/9702/2025-2027",
+      ...asTopicIds.flatMap((id) => (id === "2.1" ? ["2.1", "2.1"] : [id])),
+    ];
+    expect(refs(report, "review-pending")).toEqual(expectedReviewPending);
+    expect(report.counts["points-not-transcribed"]).toBe(44);
     expect(report.counts["topic-without-lesson"]).toBe(44);
     expect(report.counts["route-without-lesson"]).toBe(0);
     expect(report.counts["point-uncovered"]).toBe(0);

@@ -1,3 +1,5 @@
+import { localPilotTools } from "@/lib/physics9702/pilot";
+import { ContentError } from "@/lib/course/content/errors";
 import type { CourseKey } from "@/lib/course/ids";
 import { cancelJob, pauseDrafts, retryTask, startJob, startSchema } from "@/lib/course/content/drafts";
 import { rehearse } from "@/lib/course/content/rehearsal";
@@ -17,6 +19,9 @@ const schema = z.discriminatedUnion("action", [
 
 /** Starts, pauses and stops AI drafting. Never approves anything. */
 export const POST = courseStaffRoute(schema, { section: "course-review", routeKey: "drafts" }, async (entry, input, actor) => {
+  if (!localPilotTools() || (input.action === "start" && !input.rehearsal)) {
+    throw new ContentError(403, "Use the writing queue. Recorded rehearsals are only available in local development.");
+  }
   switch (input.action) {
     case "start": {
       const { action: _, ...rest } = input;

@@ -5,21 +5,25 @@ import "server-only";
 // anyone acts on one, and from then on the database is what counts. Editing
 // the files later changes nothing that already has a record.
 
+import { courseSettings } from "../settings";
+import { kinematicsFigures } from "../figures/kinematics";
+import { renderFigure } from "../figures/draw";
 import type { CourseKey } from "../ids";
 import { lessonHistory } from "../lessons";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import { findEntry } from "../registry";
-import type { Body, Item, ItemKind, QuestionBody } from "./types";
+import { topicPlanSchema } from "./plan";
+import type { SectionBody, Body, Item, ActiveItemKind, QuestionBody } from "./types";
 
-export const itemId = (course: string, kind: ItemKind, ref: string, topicId: string) =>
-  `${course}:${kind === "section" ? `section:${topicId}` : "question"}:${ref}`;
+export const itemId = (course: string, kind: ActiveItemKind, ref: string, topicId: string) =>
+  `${course}:${kind === "section" ? `section:${topicId}` : kind}:${ref}`;
 
 const SEED_AUTHOR = { userId: "code", name: "First draft" };
 /** Fixed, so a seed reads the same every time. */
 const SEED_DATE = new Date("2026-12-21T00:00:00Z");
 
-const blank = (course: string, kind: ItemKind, ref: string, topicId: string): Item => ({
+export const newItem = (course: string, kind: ActiveItemKind, ref: string, topicId: string): Item => ({
   _id: itemId(course, kind, ref, topicId),
   course,
   topicId,
@@ -59,7 +63,7 @@ export function seedItems(course: CourseKey): Item[] {
   const plans = findEntry(course)?.associations.lessons ?? [];
   const sections = plans.flatMap((plan) =>
     plan.sections.map(({ id }, i) => {
-      const item = blank(course, "section", id, plan.topicId);
+      const item = newItem(course, "section", id, plan.topicId);
       // A lesson revision that left this section alone adds nothing to its history.
       const drafts: Draft[] = [];
       for (const lesson of lessons.filter((l) => l.topicId === plan.topicId)) {
@@ -77,11 +81,38 @@ export function seedItems(course: CourseKey): Item[] {
       .filter((q) => q.revision === 1)
       .map((q) => {
         const later = bank.questions.filter((r) => r.id === q.id && r.revision > 1).sort((a, b) => a.revision - b.revision);
-        return seeded(blank(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: bank.notes?.[`${r.id}@${r.revision}`] ?? NOTES[r.revision] ?? "" })));
+        return seeded(newItem(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: bank.notes?.[`${r.id}@${r.revision}`] ?? NOTES[r.revision] ?? "" })));
       }),
   );
-  return [...sections, ...questions];
+  const figures = course === courseSettings.key ? figureSeeds(course) : [];
+  const outlines = plans.map(({ topicId, sections: planned, evidence }) => {
+    const topic = findEntry(course)!.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId)!;
+    const { skills, misconceptions, checks, reserves, smaller } = questionBanks(course).find((b) => b.topicId === topicId)!;
+    const body = topicPlanSchema.parse({
+      topicId, points: topic.points, evidence, skills, misconceptions, checks, reserves, smaller,
+      sections: planned.map((section) => {
+        const last = sections.find((i) => i.topicId === topicId && i.ref === section.id)?.revisions.at(-1)?.body as SectionBody;
+        const parts = last.blocks.flatMap((b) => b.kind === "goal" ? [{ id: b.id, title: b.title, scope: b.scope, done: b.done }] : []);
+        return { ...section, parts };
+      }),
+    });
+    return seeded(newItem(course, "plan", topicId, topicId), { body, note: "" });
+  });
+  return [...sections, ...questions, ...outlines, ...figures];
 }
 
 /** A question nobody has written yet. */
-export const newQuestionItem = (course: string, topicId: string, ref: string) => blank(course, "question", ref, topicId);
+export const newQuestionItem = (course: string, topicId: string, ref: string) => newItem(course, "question", ref, topicId);
+
+// Compile once per Node process. Each caller gets a fresh item as for the
+// other seeds. The seven candidates start in review with no approvals.
+let drawings: Item[] | undefined;
+function figureSeeds(course: CourseKey) {
+  drawings ??= kinematicsFigures.map((source) => {
+    const { svg, findings } = renderFigure(source);
+    if (findings.some((f) => f.level === "problem")) throw new Error("Check figure " + source.id);
+    const item = newItem(course, "figure", source.id, courseSettings.model.topicId);
+    return seeded(item, { body: { source, sourceRevision: 1, svg }, note: "" });
+  });
+  return structuredClone(drawings);
+}

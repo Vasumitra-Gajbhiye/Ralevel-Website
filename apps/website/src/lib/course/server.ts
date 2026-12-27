@@ -75,7 +75,7 @@ export function getLesson(key: CourseKey, topicId: string): Promise<LessonRead |
     ["course", "lesson", key, topicId],
     async () => {
       const body = await loadLessonBody(entry, topicId);
-      const lesson = resolveLesson(entry, topicId, body);
+      const lesson = resolveLesson(await liveCourse(entry), topicId, body);
       return lesson && { lesson, body };
     },
     { revalidate: REVALIDATE, tags: tags(key) },
@@ -165,7 +165,7 @@ export function getAvailability(key: CourseKey): Promise<Availability> {
       return {
         lessons: tree.counts.lessons,
         topics: tree.counts.topics,
-        plannedSections: entry.associations.lessons.reduce((n, l) => n + l.sections.length, 0),
+        plannedSections: (await liveCourse(entry)).associations.lessons.reduce((n, l) => n + l.sections.length, 0),
         transcribedPoints: entry.edition.chapters.reduce(
           (n, c) => n + c.topics.reduce((m, t) => m + t.points.length, 0),
           0,
@@ -183,7 +183,7 @@ type OutlineDoc = { _id: unknown; board: string; level: string; code: string; ye
 
 /** Staff only. Uncached, so it always reflects the database. Callers check access. */
 export async function getCourseReport(key: CourseKey): Promise<CourseReport> {
-  const entry = entryOrThrow(key);
+  const entry = await liveCourse(entryOrThrow(key));
   const { subject, code } = entry.edition;
   const [legacyTopics, guides, mcqs, outlines] = await Promise.all([
     loadLegacyTopics(entry),

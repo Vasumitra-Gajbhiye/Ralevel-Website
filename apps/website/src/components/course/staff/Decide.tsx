@@ -1,6 +1,6 @@
 "use client";
 
-import { CHECKLIST, REASONS, type ItemKind, type Reason } from "@/lib/course/content/types";
+import { CHECKLIST, REASONS, type ActiveItemKind, type Reason } from "@/lib/course/content/types";
 import { itemHref } from "@/lib/course/content/staff-urls";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import ActionDialog, { NoteField } from "./ActionDialog";
 import { plural, primary, quiet, secondary } from "./ui";
 import { useActiveSeconds } from "./useActiveSeconds";
 
-export type Target = { course: string; kind: ItemKind; topicId: string; ref: string; version: number };
+export type Target = { course: string; kind: ActiveItemKind; topicId: string; ref: string; version: number };
 
 const box = "mt-0.5 size-5 shrink-0 rounded accent-sky-700";
 const row = "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg py-2 text-sm leading-relaxed text-slate-800";
@@ -141,11 +141,11 @@ export function HideButton({ target, answers }: { target: Target; answers: numbe
     <ActionDialog
       trigger="Hide from students"
       triggerClass={quiet}
-      title={question ? "Hide this question?" : "Hide this section?"}
+      title={question ? "Hide this question?" : `Hide this ${target.kind}?`}
       intro={
         question
           ? `It disappears now, and answers to it stop counting for or against anyone. ${answers ? `${plural(answers, "saved answer")} will change.` : "No saved answers use it."}`
-          : "It disappears from the lesson now. Questions that link to it stay."
+          : target.kind === "plan" ? "Students will see the older notes and lose access to this topic’s questions." : "Students will see the older notes. Questions that link to this section stay."
       }
       confirm="Hide it"
       done="Students can’t see it any more."
@@ -245,4 +245,9 @@ export function ReasonButton({
       <NoteField label="Why?" hint="A sentence the next reviewer can judge." value={note} onChange={setNote} rows={3} />
     </ActionDialog>
   );
+}
+
+export function SubmitFigure({ target }: { target: Target }) {
+  return <ActionDialog trigger="Send for review" title="Send this figure for review?" confirm="Send" done="Sent for review."
+    body={() => ({ ...target, action: "submit_figure" })} />;
 }

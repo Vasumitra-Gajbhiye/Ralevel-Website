@@ -67,7 +67,9 @@ const nextConfig = {
   // Bypass dev bundles that older builds marked immutable for a year.
   deploymentId: process.env.NODE_ENV === "development" ? "local" : undefined,
   outputFileTracingRoot: path.join(__dirname, "../.."),
+  outputFileTracingIncludes: { "/*": ["../../tools/figures/kit/glyphs/*.json"] },
   serverExternalPackages: [
+    "@ralevel/figures",
     "@blocknote/core",
     "@blocknote/react",
     "@blocknote/mantine",

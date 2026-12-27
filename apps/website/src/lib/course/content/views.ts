@@ -5,7 +5,8 @@ import "server-only";
 import type { CourseEntry } from "../registry";
 import type { QuestionBank } from "../questions/types";
 import { checkRefs } from "../questions/placed";
-import { questionBanks } from "../questions";
+import { itemId } from "./seeds";
+import { plannedCourse } from "./store";
 import { latestRevision, revisionOf, shownRevision, statusOf, type Item, type Origin, type QuestionBody, type Status } from "./types";
 
 import { plainLine } from "./plain";
@@ -40,26 +41,36 @@ export type Row = {
 const sectionOf = (item: Item, body: QuestionBody | undefined, bank: QuestionBank | undefined) =>
   item.kind === "section" ? item.ref : (bank?.skills.find((s) => s.id === body?.skill)?.section ?? "");
 
-/** Everything someone has written, in lesson order with each section before its questions. */
+/** Planned IDs stay fixed when a person writes a question before the agent does. */
+export function unwrittenQuestions(bank: QuestionBank, existing: ReadonlySet<string>) {
+  const checks = Object.entries(bank.checks).flatMap(([section, list]) =>
+    list.map(({ question, title }) => ({ ref: question, section, title: `Check · ${title}`, skill: "" })));
+  const reserves = bank.skills.flatMap(({ id, section, title }) =>
+    bank.reserves[id] ? [{ ref: bank.reserves[id], section, title: `Reserve · ${title}`, skill: id }] : []);
+  return [...checks, ...reserves].filter((slot) => !existing.has(slot.ref));
+}
+
+/** Planned sections and written items, in lesson order with each section before its questions. */
 export function listRows(entry: CourseEntry, items: readonly Item[], reports: ReadonlyMap<string, number>): Row[] {
-  const banks = questionBanks(entry.edition.key);
+  const planned = plannedCourse(entry, items);
+  const { banks } = planned;
   const rows = items
-    .filter((item) => item.revisions.length || item.draft)
+    .filter((item) => item.revisions.length || item.draft || (item.kind === "section" && planSection(planned, item.topicId, item.ref)))
     .map((item): Row => {
       const bank = banks.find((b) => b.topicId === item.topicId);
       const latest = revisionOf(item, latestRevision(item));
       const body = (item.draft?.body ?? latest?.body) as QuestionBody | undefined;
       const section = sectionOf(item, body, bank);
-      const plan = planSection(entry, item.topicId, section);
+      const plan = planSection(planned, item.topicId, section);
       const question = item.kind === "question";
       return {
         id: item._id,
         kind: item.kind,
         topicId: item.topicId,
         ref: item.ref,
-        title: question ? plainLine(typeof body?.prompt === "string" ? body.prompt : "") || "New question" : (plan?.title ?? item.ref),
+        title: item.kind === "plan" ? "Topic plan" : question ? plainLine(typeof body?.prompt === "string" ? body.prompt : "") || "New question" : (plan?.title ?? item.ref),
         section,
-        sectionTitle: plan?.title ?? "Other",
+        sectionTitle: item.kind === "plan" ? "Plan" : plan?.title ?? "Other",
         // A draft can be half written, so nothing in it is certain.
         points: question ? (Array.isArray(body?.points) ? body.points.map(String) : []) : (plan?.points ?? []),
         ...(question && bank && checkRefs(bank).includes(item.ref) && { use: "In the lesson" }),
@@ -72,8 +83,21 @@ export function listRows(entry: CourseEntry, items: readonly Item[], reports: Re
         reports: reports.get(reportKey(item)) ?? 0,
       };
     });
-  const order = entry.associations.lessons.flatMap((l) => l.sections.map((s) => `${l.topicId}/${s.id}`));
+  const existing = new Set(items.filter((i) => i.kind === "question").map((i) => i.ref));
+  for (const bank of banks) {
+    const { topicId } = bank;
+    for (const { ref, title, section } of unwrittenQuestions(bank, existing)) {
+      const plan = planSection(planned, topicId, section);
+      rows.push({
+        id: itemId(bank.course, "question", ref, topicId), kind: "question", topicId, ref, title, section,
+        sectionTitle: plan?.title ?? section, points: plan?.points ?? [], status: "empty",
+        revision: 0, made: "", live: false, reports: 0,
+      });
+    }
+  }
+  const order = planned.associations.lessons.flatMap((l) => l.sections.map((s) => `${l.topicId}/${s.id}`));
   const at = (row: Row) => {
+    if (row.kind === "plan") return -1;
     const i = order.indexOf(`${row.topicId}/${row.section}`);
     return (i < 0 ? order.length : i) * 2 + Number(row.kind === "question");
   };

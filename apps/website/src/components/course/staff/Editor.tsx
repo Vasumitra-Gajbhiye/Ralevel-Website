@@ -4,7 +4,7 @@
 // it asks for words and numbers in boxes and never shows the stored format.
 
 import { STAFF_BASE, editHref, itemHref } from "@/lib/course/content/staff-urls";
-import type { Body, ItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
+import type { Body, ActiveItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
 import { useRouter } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { bodyJson, normaliseDraft } from "./editor-model";
@@ -19,7 +19,7 @@ import { Problem, input, primary, quiet, secondary } from "./ui";
 
 export type EditorProps = {
   course: string;
-  kind: ItemKind;
+  kind: ActiveItemKind;
   topicId: string;
   itemRef: string;
   version: number;
@@ -40,6 +40,7 @@ export type EditorProps = {
   sections: SectionOption[];
   /** For a section: the questions that link to each of its blocks. */
   linked: Record<string, string[]>;
+  anchors?: string[];
 };
 
 type Trouble = { error: string; problems?: string[]; stale?: boolean };
@@ -280,7 +281,7 @@ export default function Editor(props: EditorProps) {
                 context={{ skills: props.skills, misconceptions: props.misconceptions, points: props.points, sections: props.sections }}
               />
             ) : (
-              <EditorSection body={body as SectionBody} onChange={setBody} linked={props.linked} />
+              <EditorSection body={body as SectionBody} onChange={setBody} linked={props.linked} anchors={props.anchors} />
             )}
 
             <div ref={troubleRef} tabIndex={-1} className="scroll-mb-48 space-y-3 outline-none">

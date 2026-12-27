@@ -1,10 +1,13 @@
+import { figureTitle } from "../lessons/blocks/figure";
+import { definitionFor } from "../lessons/blocks";
+import { graphText, stepFields } from "../lessons/blocks/shared";
 // What changed between two revisions, field by field, for a reviewer. Text is
 // cut so that maths, bold and links stay whole and can be shown as a student
 // sees them. Pure and client-safe.
 
 import { markingWords } from "./marking-words";
 import { describeChart } from "../chart";
-import type { LessonBlock, Step } from "../lessons/types";
+import type { LessonBlock } from "../lessons/types";
 import { UNITS, type UnitId } from "../practice/units";
 import type { Body, QuestionBody, SectionBody } from "./types";
 
@@ -14,67 +17,13 @@ export type Field = { key: string; label: string; md: string };
 export type DiffPart = { kind: "same" | "removed" | "added"; md: string; /** Stands on its own line. */ block?: boolean };
 export type FieldDiff = { key: string; label: string; change: "added" | "removed" | "changed"; parts: DiffPart[] };
 
-const stepFields = (key: string, label: string, steps: readonly Step[]): Field[] =>
-  steps.map((step, i) => ({ key: `${key}.${i}`, label: `${label}, step ${i + 1}`, md: `**${step.title}**\n\n${step.md}` }));
-
-const graphText = (g: { start: number; end: number; duration: number }) => `${g.start} to ${g.end} m/s over ${g.duration} s`;
-
-const BLOCK_NAMES: Record<LessonBlock["kind"], string> = {
-  text: "Text",
-  formula: "Formula",
-  trap: "Watch out",
-  steps: "Steps",
-  example: "Worked example",
-  figure: "Figure",
-  "motion-graph": "Interactive graph",
-  goal: "Part of the section",
-  ask: "Think first",
-};
-
 function blockFields(block: LessonBlock, key: string): Field[] {
-  const name = BLOCK_NAMES[block.kind];
-  const at = (part: string, label: string, md: string | undefined): Field[] => (md ? [{ key: `${key}.${part}`, label, md }] : []);
-  switch (block.kind) {
-    case "text":
-      return at("md", name, block.md);
-    case "formula":
-      return [...at("tex", name, `$$${block.tex}$$`), ...at("condition", `${name}, when it applies`, block.condition)];
-    case "trap":
-      return at("md", `${name}: ${block.title}`, `**${block.title}**\n\n${block.md}`);
-    case "steps":
-      return [
-        ...at("md", `${name}: ${block.title}`, `**${block.title}**\n\n${block.md ?? ""}`),
-        ...at("write", `${block.title}, to write first`, block.write?.prompt),
-        ...stepFields(`${key}.steps`, block.title, block.steps),
-        ...at("check", `${block.title}, what to check`, block.write?.check.map((c) => `- ${c}`).join("\n")),
-      ];
-    case "example":
-      return [
-        ...at("question", `${name}: ${block.title}`, `**${block.title}**\n\n${block.question}`),
-        ...at("graph", `${block.title}, graph`, block.graph && graphText(block.graph)),
-        ...stepFields(`${key}.steps`, block.title, block.steps),
-        ...at("answer", `${block.title}, answer`, block.answer),
-      ];
-    case "figure":
-      return at("figure", name, `Figure “${block.figure}”. ${block.caption}`);
-    case "motion-graph": {
-      const { prediction: p } = block;
-      return [
-        ...at("graph", name, graphText(block.graph)),
-        ...at("prediction", `${name}, prediction`, `${p.intro}\n\n${p.question}\n\nAnswer: ${p.answer} m`),
-        ...p.choices.flatMap((c, i) => at(`choice-${i}`, `${name}, reply to ${c.value} m`, c.reply)),
-        ...at("next", `${name}, what to try next`, `${p.next.prompt}\n\nAt ${p.next.end} m/s: ${p.next.done}`),
-        ...at("working", `${name}, calculation offered`, p.working),
-      ];
-    }
-    case "goal":
-      return [
-        ...at("title", `${name}: ${block.title}`, `**${block.title}**${block.scope ? `\n\n${block.scope}` : ""}`),
-        ...at("done", `${block.title}, where it ends`, block.done),
-      ];
-    case "ask":
-      return [...at("prompt", name, block.prompt), ...at("answer", `${name}, answer`, block.answer)];
-  }
+  const { name, fields } = definitionFor(block);
+  return fields({
+    key,
+    name,
+    at: (part, label, md) => md ? [{ key: `${key}.${part}`, label, md }] : [],
+  });
 }
 
 function sectionFields({ opening, blocks, quick }: SectionBody): Field[] {
@@ -90,7 +39,7 @@ function sectionFields({ opening, blocks, quick }: SectionBody): Field[] {
     ...quick.points.map((md, i) => ({ key: `quick.${i}`, label: `Quick revision, point ${i + 1}`, md })),
     { key: "quick.trap", label: "Quick revision, watch out", md: quick.trap },
     { key: "quick.recall", label: "Quick revision, recall", md: `${quick.recall.prompt}\n\n${quick.recall.answer}` },
-    ...(quick.figure ? [{ key: "quick.figure", label: "Quick revision, figure", md: `Figure “${quick.figure.figure}”. ${quick.figure.caption}` }] : []),
+    ...(quick.figure ? [{ key: "quick.figure", label: "Quick revision, figure", md: `Figure “${figureTitle(quick.figure.figure)}”. ${quick.figure.caption}` }] : []),
   ];
 }
 
@@ -100,6 +49,7 @@ function questionFields(q: QuestionBody): Field[] {
   const mixUp = (id?: string) => (id ? `\n\nMix-up: ${id}` : "");
   return [
     { key: "prompt", label: "Question", md: q.prompt },
+    ...(q.picture ? [{ key: "picture", label: "Picture", md: figureTitle(q.picture) }] : []),
     ...(q.graph ? [{ key: "graph", label: "Graph", md: `${graphText(q.graph)}. Marks the ${q.reveal ?? "line"} afterwards.` }] : []),
     ...(q.chart ? [{ key: "chart", label: "Graph", md: `${describeChart(q.chart)} Marks the ${q.reveal ?? "line"} afterwards.` }] : []),
     ...(q.format === "choice"
@@ -108,7 +58,7 @@ function questionFields(q: QuestionBody): Field[] {
           ...q.choices.map((c) => ({
             key: `choice.${c.id}`,
             label: `Choice ${c.id.toUpperCase()}`,
-            md: `${c.md}${c.chart ? `\n\nGraph: ${describeChart(c.chart)}` : ""}${c.reply ? `\n\n${c.reply}` : ""}${mixUp(c.misconception)}`,
+            md: `${c.md}${c.picture ? "\n\nPicture " + figureTitle(c.picture) : ""}${c.chart ? `\n\nGraph: ${describeChart(c.chart)}` : ""}${c.reply ? `\n\n${c.reply}` : ""}${mixUp(c.misconception)}`,
           })),
         ]
       : [
@@ -130,7 +80,7 @@ function questionFields(q: QuestionBody): Field[] {
   ];
 }
 
-export const fieldsOf = (body: Body): Field[] => ("blocks" in body ? sectionFields(body) : questionFields(body));
+export const fieldsOf = (body: Body): Field[] => ("blocks" in body ? sectionFields(body) : "format" in body ? questionFields(body) : [{ key: "record", label: "Record", md: JSON.stringify(body, null, 2) }]);
 
 /* ---------------------------------- Text ---------------------------------- */
 

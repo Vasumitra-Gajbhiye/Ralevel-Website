@@ -1,3 +1,4 @@
+import { courseSettings } from "@/lib/course/settings";
 // Server-only switch for the Physics 9702 course.
 //
 // Live on ralevel.com, where students get only what a reviewer has approved.
@@ -11,20 +12,20 @@ export function physicsPilotEnabled(course: {
   code: string;
   examYear: number;
 }) {
+  const { board, level, subject, code, examYear } = courseSettings.pilot;
   return switchedOn() &&
-    course.board === "cambridge" && course.level === "as-level" &&
-    course.subject === "physics" && course.code === "9702" &&
-    course.examYear === 2027;
+    course.board === board && course.level === level &&
+    course.subject === subject && course.code === code &&
+    course.examYear === examYear;
 }
 
 function switchedOn() {
-  const choice = process.env.PHYSICS_9702_PILOT?.trim();
+  const choice = process.env[courseSettings.pilotSwitch]?.trim();
   if (process.env.NODE_ENV === "production") return choice !== "off";
   return process.env.NODE_ENV === "development" && !process.env.VERCEL && choice === "local";
 }
 
 /**
- * The tools for running a rehearsal: the test clock, the rehearsal check and
- * the AI drafting address. Never on the live site, whether or not the course is.
+ * The tools for running a rehearsal: the test clock and the rehearsal check. Never on the live site, whether or not the course is.
  */
 export const localPilotTools = () => process.env.NODE_ENV === "development" && switchedOn();

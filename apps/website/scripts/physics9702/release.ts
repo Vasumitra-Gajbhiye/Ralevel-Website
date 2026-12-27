@@ -94,7 +94,7 @@ async function main() {
     if (!actor.canReview) throw new Error("That account can't approve lessons.");
 
     /* What is waiting, and whether each would pass. */
-    const items = (await listItems(KEY)).filter((i) => i.topicId === TOPIC);
+    const items = (await listItems(KEY)).filter((i) => i.topicId === TOPIC && (i.kind === "section" || i.kind === "question"));
     const waiting = items.filter((i) => i.review?.status === "waiting");
     const glossary = await staff.glossarySlugs(entry, TOPIC);
     if (!glossary) throw new Error("The glossary couldn't be read.");

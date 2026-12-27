@@ -1,7 +1,10 @@
+import { courseSettings } from "@/lib/course/settings";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import type { CourseTree } from "@/lib/course/adapter";
 import { isPathway, type CourseKey, type Pathway } from "@/lib/course/ids";
 import { LEGACY_ROUTES, type RouteDecision } from "@/lib/course/legacy-routes";
+import TopicPicker from "../coverage/TopicPicker";
+import { liveCourse } from "@/lib/course/content/live";
 import { findEntry } from "@/lib/course/registry";
 import type { CourseReport, IssueKind } from "@/lib/course/report";
 import { getAvailability, getCourseReport, getCourseTree } from "@/lib/course/server";
@@ -12,9 +15,9 @@ import Link from "next/link";
 import { Disclosure, Section, StatusPill, linkClass, mutedLinkClass, plural } from "./parts";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Physics 9702 course map | Admin" };
+export const metadata = { title: `${courseSettings.name} course map | Admin` };
 
-const KEY: CourseKey = "cambridge/physics/9702/2025-2027";
+const KEY: CourseKey = courseSettings.key;
 
 const PATHWAYS: { id: Pathway; label: string }[] = [
   { id: "as", label: "AS Level" },
@@ -57,34 +60,29 @@ const muted = "text-sm text-slate-500";
 export default async function Physics9702CoursePage({
   searchParams,
 }: {
-  searchParams: Promise<{ pathway?: string }>;
+  searchParams: Promise<{ pathway?: string; topic?: string }>;
 }) {
   const denied = await guardSection("courses");
   if (denied) return denied;
 
-  const pilotOn = physicsPilotEnabled({
-    board: "cambridge",
-    level: "as-level",
-    subject: "physics",
-    code: "9702",
-    examYear: 2027,
-  });
+  const pilotOn = physicsPilotEnabled(courseSettings.pilot);
   if (!pilotOn) {
     return (
       <div className="mx-auto max-w-4xl space-y-2 tracking-normal">
         <h1 className="text-xl font-semibold text-slate-900">Course map is off here</h1>
         <p className="text-sm text-slate-500">
-          Physics 9702 is switched off on this copy of the site. On a development copy, start it with PHYSICS_9702_PILOT=local.
+          {courseSettings.name} is switched off on this copy of the site. On a development copy, start it with {courseSettings.pilotSwitch}=local.
         </p>
       </div>
     );
   }
 
-  const entry = findEntry(KEY);
-  if (!entry) throw new Error(`Unknown course edition ${KEY}`);
+  const base = findEntry(KEY);
+  if (!base) throw new Error(`Unknown course edition ${KEY}`);
+  const entry = await liveCourse(base);
   const { edition } = entry;
 
-  const { pathway: raw } = await searchParams;
+  const { pathway: raw, topic } = await searchParams;
   const pathway: Pathway = isPathway(raw) ? raw : "as";
 
   const [availability, tree, report] = await Promise.all([
@@ -94,21 +92,25 @@ export default async function Physics9702CoursePage({
   ]);
 
   const board = edition.board.charAt(0).toUpperCase() + edition.board.slice(1);
+  const topics = courseSettings.asTopics(edition);
+  const topicId = topics.find((t) => t.id === topic)?.id ?? courseSettings.model.topicId;
+  const lessons = report.lessons.filter((l) => l.topicId === topicId);
+  const section = lessons[0]?.sections[0]?.id;
   const urlExamples = [
-    { label: "Lesson", href: lessonUrl(entry, "2.1"), link: true },
-    { label: "Quick revision at a section", href: lessonUrl(entry, "2.1", { view: "quick", section: "motion-graphs" }) },
-    { label: "Explicit edition", href: lessonUrl(entry, "2.1", { explicitEdition: true }) },
+    { label: "Lesson", href: lessonUrl(entry, topicId), link: true },
+    { label: "Quick revision at a section", href: lessonUrl(entry, topicId, { view: "quick", section }) },
+    { label: "Explicit edition", href: lessonUrl(entry, topicId, { explicitEdition: true }) },
     { label: "Course", href: courseUrl(entry), link: true },
-    { label: "Chapter", href: chapterUrl(entry, "2") },
+    { label: "Chapter", href: chapterUrl(entry, topicId.split(".")[0]) },
   ];
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 tracking-normal">
       <header className="space-y-1">
         <Link href={STAFF_BASE} className={`text-sm ${mutedLinkClass}`}>
-          Physics 9702
+          {courseSettings.name}
         </Link>
-        <h1 className="text-xl font-semibold text-slate-900">Physics 9702 course map</h1>
+        <h1 className="text-xl font-semibold text-slate-900">{courseSettings.name} course map</h1>
         <p className={muted}>
           {board} · {edition.years.replace("-", "–")} exam years · {edition.source.version}
         </p>
@@ -150,7 +152,7 @@ export default async function Physics9702CoursePage({
             return (
               <Link
                 key={p.id}
-                href={`?pathway=${p.id}`}
+                href={`?pathway=${p.id}&topic=${topicId}`}
                 aria-current={active ? "page" : undefined}
                 className={`rounded-lg px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2 ${
                   active
@@ -163,18 +165,19 @@ export default async function Physics9702CoursePage({
             );
           })}
         </nav>
-        <Tree tree={tree} />
+        <TopicPicker current={topicId} stages={[{ label: "AS Level", topics: topics.map((t) => ({ id: t.id, label: `${t.id} ${t.title}` })) }]} />
+        <Tree tree={tree} topicId={topicId} />
       </Section>
 
       <Section
-        title="2.1 lesson map"
+        title={`${topicId} lesson map`}
         intro="How the planned sections, syllabus points and legacy headings line up."
       >
-        {report.lessons.length === 0 ? (
-          <p className={muted}>No lesson plans yet.</p>
+        {lessons.length === 0 ? (
+          <p className={muted}>No plan for this topic yet.</p>
         ) : (
           <div className="space-y-6">
-            {report.lessons.map((lesson) => (
+            {lessons.map((lesson) => (
               <LessonMap key={lesson.topicId} lesson={lesson} />
             ))}
           </div>
@@ -261,7 +264,7 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
   );
 }
 
-function Tree({ tree }: { tree: CourseTree }) {
+function Tree({ tree, topicId }: { tree: CourseTree; topicId: string }) {
   return (
     <div className="space-y-6">
       {tree.stages.map((stage) => (
@@ -278,7 +281,7 @@ function Tree({ tree }: { tree: CourseTree }) {
               return (
                 <li key={chapter.id}>
                   <Disclosure
-                    open={chapter.id === "2"}
+                    open={chapter.topics.some((topic) => topic.id === topicId)}
                     summary={
                       <>
                         <span className="mr-2 text-slate-500 tabular-nums">{chapter.id.padStart(2, "0")}</span>

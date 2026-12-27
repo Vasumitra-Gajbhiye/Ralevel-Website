@@ -1,12 +1,17 @@
+import type { FigureRecord } from "./figure";
+import type { TopicPlan } from "./plan";
 import type { LessonBlock, QuickSection } from "../lessons/types";
 import type { ChoiceQuestion, NumberQuestion } from "../questions/types";
 
-// One piece of a course that a reviewer approves by itself: a lesson section
-// or a question. Client-safe, but the bodies hold answers, so only staff pages
+// One piece of a course that a reviewer approves by itself: a plan, section,
+// question or figure. Client-safe, but the bodies hold answers, so only staff pages
 // may receive them.
 
-export const ITEM_KINDS = ["section", "question"] as const;
-export type ItemKind = (typeof ITEM_KINDS)[number];
+export const ITEM_KINDS = ["section", "question", "plan", "figure"] as const;
+export type ActiveItemKind = (typeof ITEM_KINDS)[number];
+
+export type ItemBodies = { section: SectionBody; question: QuestionBody; plan: TopicPlan; figure: FigureRecord };
+export type ItemKind = keyof ItemBodies;
 
 export type SectionBody = {
   /** The question a whole lesson opens with. Only on its first section. */
@@ -15,7 +20,7 @@ export type SectionBody = {
   quick: { points: string[]; trap: string; recall: QuickSection["recall"]; figure?: QuickSection["figure"] };
 };
 
-type Written = "skill" | "points" | "difficulty" | "marks" | "prompt" | "graph" | "chart" | "reveal" | "hint" | "right" | "solution" | "explain";
+type Written = "skill" | "points" | "difficulty" | "marks" | "prompt" | "picture" | "graph" | "chart" | "reveal" | "hint" | "right" | "solution" | "explain";
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** A question without its identity, revision or review, which the item holds. */
@@ -27,7 +32,7 @@ export type QuestionBody = Mutable<
   sum?: string;
 };
 
-export type Body = SectionBody | QuestionBody;
+export type Body = ItemBodies[ActiveItemKind];
 
 export type Person = { userId: string; name: string };
 
@@ -44,9 +49,9 @@ export type BlindSolution = {
 /** How a revision was made. Never says whether it is right. */
 export type Origin = "code" | "person" | "ai";
 
-export type Revision = {
+export type Revision<K extends ItemKind = ActiveItemKind> = {
   revision: number;
-  body: Body;
+  body: ItemBodies[K];
   by: Person;
   at: Date;
   origin: Origin;
@@ -109,26 +114,26 @@ export type ItemEvent = {
   own?: boolean;
 };
 
-export type Draft = { body: Body; base: number; by: Person; at: Date; note: string; source: string; origin: Origin };
+export type Draft<K extends ItemKind = ActiveItemKind> = { body: ItemBodies[K]; base: number; by: Person; at: Date; note: string; source: string; origin: Origin };
 
 export type Approval = { revision: number; by: Person; at: Date };
 
 /** One item with everything that ever happened to it. Changed only through `workflow`. */
-export type Item = {
+export type Item<K extends ItemKind = ActiveItemKind> = {
   _id: string;
   course: string;
   topicId: string;
-  kind: ItemKind;
-  /** Section or question ID. Never reused. */
+  kind: K;
+  /** Topic ID for a plan, otherwise the item’s ID. Never reused. */
   ref: string;
   /** Goes up with every change, so nobody acts on a page they opened earlier. */
   version: number;
-  revisions: Revision[];
+  revisions: Revision<K>[];
   /** The revision waiting for a decision, or sent back. */
   review: { revision: number; status: "waiting" | "sent_back" } | null;
   /** Every approval, oldest first. The last is what students get. */
   approvals: Approval[];
-  draft: Draft | null;
+  draft: Draft<K> | null;
   /** Taking out a revision takes out the ones before it too. */
   hidden: { revision: number; reason: string; by: Person; at: Date }[];
   history: ItemEvent[];
@@ -136,7 +141,7 @@ export type Item = {
   notes?: ReviewNote[];
 };
 
-export type Status = "hidden" | "sent_back" | "waiting" | "draft" | "approved";
+export type Status = "hidden" | "sent_back" | "waiting" | "draft" | "approved" | "empty";
 
 export const latestRevision = (item: Pick<Item, "revisions">) => Math.max(0, ...item.revisions.map((r) => r.revision));
 export const liveRevision = (item: Pick<Item, "approvals">) => item.approvals.at(-1)?.revision ?? null;
@@ -203,6 +208,8 @@ export const hasPendingEdit = (item: Pick<Item, "draft" | "review">) => !!item.d
 
 /** The one thing staff most need to know about an item. */
 export function statusOf(item: Item): Status {
+  // A section named by an approved plan exists before anyone has written in it.
+  if (!item.revisions.length && !item.draft) return "empty";
   if (item.review?.status === "sent_back" && !item.draft) return "sent_back";
   if (item.review?.status === "waiting") return "waiting";
   if (item.draft) return "draft";
@@ -216,6 +223,7 @@ export const STATUS_LABELS: Record<Status, string> = {
   waiting: "Waiting for review",
   draft: "Draft",
   approved: "Approved",
+  empty: "Not written",
 };
 
 export const REASONS = {
@@ -231,7 +239,9 @@ export const REASONS = {
 export type Reason = keyof typeof REASONS;
 
 /** What a reviewer confirms before approving. */
-export const CHECKLIST: Record<ItemKind, readonly string[]> = {
+export const CHECKLIST: Record<ActiveItemKind, readonly string[]> = {
+  plan: ["The sections cover the syllabus and each part teaches one idea", "The checks and reserves match the skills"],
+  figure: ["The drawing matches the Physics and its description", "Labels and units are clear and correct"],
   question: [
     "I worked it out myself and got the same answer",
     "Only one answer can be right, and any valid method reaches it",

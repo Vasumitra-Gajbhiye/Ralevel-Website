@@ -1,3 +1,5 @@
+import FigureReview from "@/components/course/staff/FigureReview";
+import { courseSettings } from "@/lib/course/settings";
 import { QuestionView, SectionView } from "@/components/course/staff/BodyView";
 import { ConfirmButton, DecideBar, HideButton, ReasonButton, RestoreButton, ShowButton, type Target } from "@/components/course/staff/Decide";
 import Diff from "@/components/course/staff/Diff";
@@ -10,7 +12,7 @@ import { fieldName } from "@/lib/course/content/findings";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE, editHref, itemHref, previewHref } from "@/lib/course/content/staff-urls";
-import { getItem, listItems } from "@/lib/course/content/store";
+import { getItem, listItems, plannedCourse } from "@/lib/course/content/store";
 import {
   REASONS,
   hiddenUpTo,
@@ -29,7 +31,7 @@ import {
   type SectionBody,
 } from "@/lib/course/content/types";
 import { listRows, madeBy, planSection } from "@/lib/course/content/views";
-import { questionBanks } from "@/lib/course/questions";
+import PlanEditor from "@/components/course/staff/PlanEditor";
 import { REPORT_LABELS } from "@/lib/course/reports";
 import { listReports } from "@/lib/course/reports-server";
 import PracticeAttempt from "@/models/practiceAttempt";
@@ -39,7 +41,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Review | Physics 9702" };
+export const metadata = { title: `Review | ${courseSettings.name}` };
 
 type Props = {
   params: Promise<{ kind: string; topicId: string; ref: string }>;
@@ -55,32 +57,40 @@ export default async function ItemPage({ params, searchParams }: Props) {
   if (page.off) return page.off;
   const { entry, actor, course } = page;
   const { kind, topicId, ref } = await params;
-  if (kind !== "section" && kind !== "question") notFound();
+  if (kind === "figure") return <FigureReview course={course} actor={actor} topicId={topicId} id={ref} revision={num((await searchParams).revision)} />;
+  if (kind !== "section" && kind !== "question" && kind !== "plan") notFound();
   const [item, items, query] = await Promise.all([getItem({ course, kind, topicId, ref }), listItems(course), searchParams]);
-  if (!item) notFound();
+  if (!item || item.topicId !== topicId) notFound();
+  // Plans are reviewed as data. Figures have their own page, above.
+  const record = kind === "plan";
+  const planned = plannedCourse(entry, items);
+  const target: Target = { course, kind, topicId, ref, version: item.version };
 
   const status = statusOf(item);
   const latest = latestRevision(item);
   const live = liveRevision(item);
-  const shown = shownRevision(item);
+  const shown = record ? live : shownRevision(item);
   const hidden = isHidden(item);
   const current = revisionOf(item, num(query.revision) ?? latest);
-  const bank = questionBanks(course).find((b) => b.topicId === topicId);
+  const bank = planned.banks.find((b) => b.topicId === topicId);
   const question = kind === "question" ? ((current?.body ?? item.draft?.body) as QuestionBody | undefined) : undefined;
   const section = kind === "section" ? ref : bank?.skills.find((s) => s.id === question?.skill)?.section;
-  const plan = section ? planSection(entry, topicId, section) : undefined;
+  const plan = section ? planSection(planned, topicId, section) : undefined;
   const skill = bank?.skills.find((s) => s.id === question?.skill)?.title;
-  const title = kind === "question" ? (skill ? skill[0].toUpperCase() + skill.slice(1) : "New question") : (plan?.title ?? ref);
+  const title = record ? `Topic ${topicId} plan` : kind === "question" ? (skill ? skill[0].toUpperCase() + skill.slice(1) : "New question") : (plan?.title ?? ref);
 
+  const planEditor = kind === "plan" && (
+    <PlanEditor key={item.version} target={target} initial={JSON.stringify(item.draft?.body ?? item.revisions.at(-1)?.body, null, 2)} />
+  );
   if (!current) {
     return (
       <Shell title={title} item={item} status={<StatusPill status={status} />}>
         <div className={`${card} px-5 py-8 text-center`}>
           <p className="text-slate-700">{item.draft ? `${item.draft.by.name} has started this, but it hasn’t been sent for review.` : "Nothing has been written here yet."}</p>
-          <Link href={editHref(item)} className={`${primary} mt-5`}>
+          {record ? planEditor : <Link href={editHref(item)} className={`${primary} mt-5`}>
             <PencilLine aria-hidden size={16} />
             {item.draft ? "Continue writing" : "Write it"}
-          </Link>
+          </Link>}
         </div>
       </Shell>
     );
@@ -97,21 +107,20 @@ export default async function ItemPage({ params, searchParams }: Props) {
 
   const [glossary, reports, answers] = await Promise.all([
     glossarySlugs(entry, topicId),
-    listReports(course, kind === "question" ? { topicId, question: ref } : { topicId, section: ref }).catch(() => []),
+    record ? [] : listReports(course, kind === "question" ? { topicId, question: ref } : { topicId, section: ref }).catch(() => []),
     kind === "question" ? PracticeAttempt.countDocuments({ course, question: ref }).catch(() => 0) : 0,
   ]);
   const findings = checkBody(kind, ref, current.body, checkContext(entry, items, topicId, ref, glossary));
-  const points = question ? question.points : (plan?.points ?? []);
-  const statements = entry.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId)?.points ?? [];
-  const rows = listRows(entry, items, new Map());
+  const points = kind === "plan" ? courseSettings.asTopics(entry.edition).find((t) => t.id === topicId)?.points.map((p) => p.id) ?? [] : question ? question.points : (plan?.points ?? []);
+  const statements = courseSettings.topics(entry.edition).find((t) => t.id === topicId)?.points ?? [];
+  const rows = listRows(entry, items, new Map()).filter((row) => row.topicId === topicId);
   const waiting = rows.filter((r) => r.status === "waiting" && r.id !== item._id);
   const here = rows.findIndex((r) => r.id === item._id);
   const nextRow = rows.slice(here + 1).find((r) => waiting.includes(r)) ?? waiting[0];
-  const target: Target = { course, kind, topicId, ref, version: item.version };
   const lastRequest = status === "sent_back" || status === "draft" ? item.history.findLast((h) => h.type === "changes_requested") : undefined;
   const mixUps = Object.fromEntries((bank?.misconceptions ?? []).map((m) => [m.id, m.label]));
   // What stops this item counting towards a syllabus point, as the coverage page works it out.
-  const parts = pointCoverage(entry, bank, items, topicId).flatMap((p) => p.parts);
+  const parts = record ? [] : pointCoverage(planned, bank, items, topicId).flatMap((p) => p.parts);
   const repeats =
     kind === "question"
       ? [...new Set(parts.flatMap((p) => p.items.flatMap((i) => (i.repeats && i.ref === ref ? [i.repeats.of] : i.repeats?.of === ref ? [i.ref] : []))))].map((about) => ({ about, label: about }))
@@ -131,11 +140,11 @@ export default async function ItemPage({ params, searchParams }: Props) {
         </>
       }
       meta={[
-        kind === "question" ? `Question ${ref}` : "Notes and quick revision",
+        record ? title : kind === "question" ? `Question ${ref}` : "Notes and quick revision",
         `Version ${revision}`,
         `${madeBy(current.origin, current.by.name)}, ${onDay(current.at)}`,
       ].join(" · ")}
-      action={
+      action={record ? planEditor :
         <Link href={editHref(item)} className={status === "sent_back" || status === "draft" ? primary : secondary}>
           <PencilLine aria-hidden size={16} />
           {item.draft ? "Continue editing" : status === "sent_back" ? "Fix it" : "Edit"}
@@ -197,8 +206,8 @@ export default async function ItemPage({ params, searchParams }: Props) {
               <Diff before={base.body} after={current.body} />
             </section>
           )}
-          <Fold title={kind === "question" ? "Question, answers and solution" : "Notes and quick revision"} open={!base || !deciding}>
-            {kind === "question" ? <QuestionView body={current.body as QuestionBody} mixUps={mixUps} /> : <SectionView id={ref} body={current.body as SectionBody} />}
+          <Fold title={record ? title : kind === "question" ? "Question, answers and solution" : "Notes and quick revision"} open={record || !base || !deciding}>
+            {record ? <pre className="whitespace-pre-wrap break-words text-sm">{JSON.stringify(current.body, null, 2)}</pre> : kind === "question" ? <QuestionView body={current.body as QuestionBody} mixUps={mixUps} /> : <SectionView id={ref} body={current.body as SectionBody} />}
           </Fold>
           <Fold title="History">
             <History item={item} target={target} canReview={actor.canReview} />
@@ -210,7 +219,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
           )}
         </div>
         <aside className="space-y-6">
-          <PhonePreview full={previewHref(item, revision)} quick={kind === "section" ? previewHref(item, revision, "quick") : undefined} title={title} />
+          {!record && <PhonePreview full={previewHref(item, revision)} quick={kind === "section" ? previewHref(item, revision, "quick") : undefined} title={title} />}
           <section className="space-y-4 text-sm leading-relaxed text-slate-700">
             <h2 className="font-semibold text-slate-900">Check it against</h2>
             <ul className="space-y-2">
@@ -251,7 +260,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
             revision={revision}
             own={current.by.userId === actor.userId}
             visible={shown !== null && !hidden}
-            next={nextRow ? itemHref(nextRow) : STAFF_BASE}
+            next={nextRow ? itemHref(nextRow) : `${STAFF_BASE}?topic=${topicId}`}
           />
         ) : (
           <p className="mt-8 rounded-2xl border border-slate-200 px-5 py-4 text-sm text-slate-600">Someone who can approve lessons decides on this version.</p>
@@ -263,7 +272,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
 function Shell({ title, item, status, meta, action, children }: { title: string; item: Item; status: ReactNode; meta?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-6xl tracking-normal">
-      <Link href={STAFF_BASE} className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-slate-600 hover:text-sky-700">
+      <Link href={`${STAFF_BASE}?topic=${item.topicId}`} className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-slate-600 hover:text-sky-700">
         <ChevronLeft aria-hidden size={16} />
         Review
       </Link>
@@ -306,7 +315,7 @@ function Evidence({ findings, current }: { findings: ReturnType<typeof checkBody
       <div>
         <h2 className="font-semibold text-slate-900">Automatic checks</h2>
         {findings.length === 0 ? (
-          <p className="mt-1">Nothing found. They check numbers, units, maths and links, not whether the Physics is right.</p>
+          <p className="mt-1">Nothing found. They check numbers, units, maths and links, not whether the {courseSettings.subjectName} is right.</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {findings.map((f) => (

@@ -8,12 +8,11 @@ import connectDB from "@/lib/mongodb";
 import CoursePilotStudy from "@/models/coursePilotStudy";
 import { coverageTotals, pointCoverage, type PointCoverage } from "./content/coverage";
 import { ContentError } from "./content/errors";
-import { listItems } from "./content/store";
+import { plannedCourse, listItems } from "./content/store";
 import type { Item } from "./content/types";
 import type { Actor } from "./content/workflow";
 import type { CourseKey } from "./ids";
 import { emptyStudy, MAX_ENTRIES, pilotGates, type GateInput, type PilotAction, type Problem, type Student, type StudyDoc } from "./pilot-study";
-import { questionBanks } from "./questions";
 import type { CourseEntry } from "./registry";
 import { countOpenReports } from "./reports-server";
 
@@ -44,10 +43,11 @@ export type CourseReadiness = Pick<GateInput, "coverage" | "openReports"> & {
 export async function courseReadiness(entry: CourseEntry, items?: readonly Item[]): Promise<CourseReadiness> {
   const course = entry.edition.key as CourseKey;
   const [all, reports] = await Promise.all([items ?? listItems(course), countOpenReports(course)]);
+  const planned = plannedCourse(entry, all);
   const points = entry.edition.chapters
     .flatMap((c) => c.topics)
     .filter((t) => t.points.length > 0)
-    .flatMap((t) => pointCoverage(entry, questionBanks(course).find((b) => b.topicId === t.id), all, t.id, { reports }));
+    .flatMap((t) => pointCoverage(planned, planned.banks.find((b) => b.topicId === t.id), all, t.id, { reports }));
   return {
     // Approved is not enough to grow: each part must have been checked by someone who didn't write it,
     // with nothing being changed and no student report open.
