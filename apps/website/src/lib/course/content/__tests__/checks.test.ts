@@ -11,7 +11,7 @@ import { figureRecordSchema, figureSourceSchema } from "../figure";
 import { questionSchema, sectionSchema } from "../schema";
 import { interactiveSchema, widgets } from "../../lessons/blocks/interactive";
 import { seedItems } from "../seeds";
-import type { QuestionBody, SectionBody } from "../types";
+import type { Item, QuestionBody, SectionBody } from "../types";
 
 const KEY = "cambridge/physics/9702/2025-2027";
 const entry = findEntry(KEY)!;
@@ -77,6 +77,61 @@ describe("seed content", () => {
       const found = problems(checkQuestion(item.ref, item.revisions.at(-1)!.body as QuestionBody, baseContext));
       expect(found, `question ${item.ref}`).toEqual([]);
     }
+  });
+});
+
+describe("pinned figures", () => {
+  const notes = items.find((item): item is Item<"figure"> => item.kind === "figure")!;
+  const picture = { id: notes.ref, revision: 1 };
+  const withPlate = () => {
+    const plate = clone(notes);
+    plate.revisions[0].body.source = {
+      id: plate.ref, use: "question", subject: "Physics", recipe: "practical set-up",
+      title: "A measured rod", point: "Find the mass.", numbers: { "24 m": "given" },
+      desc: "A steel rod stretches across the bench with its length marked above it.",
+      focus: "nothing", answer: ["12 kg"],
+      parts: [{ part: "text", at: [50, 100], label: "24 m" }],
+    };
+    return { ...baseContext, figures: [plate] };
+  };
+
+  it("checks a reused prompt picture against the displayed answer, keeping units distinct", () => {
+    const { ref, body } = firstNumber();
+    body.picture = picture;
+    body.answer = { value: 24.012, unit: "m", md: "24 m", marking: { rule: "exact" } };
+    const check = () => problems(checkQuestion(ref, body, withPlate())).filter((f) => f.field === "picture");
+    expect(check()).toContainEqual(expect.objectContaining({ message: expect.stringContaining('shows the answer "24 m"') }));
+    body.answer = { ...body.answer, unit: "s", md: "24 s" };
+    expect(check()).toEqual([]);
+  });
+
+  it("checks a right choice against the prompt, allowing the option to illustrate itself", () => {
+    const { ref, body } = firstChoice();
+    const right = body.choices.find((c) => c.id === body.answer)!;
+    right.md = "steel rod";
+    right.picture = picture;
+    body.picture = picture;
+    const fields = (context: CheckContext) => problems(checkQuestion(ref, body, context))
+      .map((f) => f.field).filter((field) => field?.endsWith("picture"));
+    const both = ["picture", `choices.${body.choices.indexOf(right)}.picture`];
+    expect(fields(baseContext)).toEqual(both);
+    expect(fields({ ...baseContext, figures: [notes] })).toEqual(both);
+    expect(fields(withPlate())).toEqual(["picture"]);
+    expect(fields({ ...withPlate(), publishing: true })).toEqual(both);
+  });
+
+  it("checks both the lesson block and quick revision before publication", () => {
+    const { ref, body } = sectionByRef("quantities");
+    const figure = { figure: picture, caption: "Distance and displacement." };
+    const i = body.blocks.push({ kind: "figure", ...figure }) - 1;
+    body.quick.figure = figure;
+    const fields = (context: CheckContext) => problems(checkSection(ref, body, context))
+      .map((f) => f.field).filter((field) => field?.endsWith(".figure"));
+    const both = [`blocks.${i}.figure`, "quick.figure"];
+    expect(fields(baseContext)).toEqual(both);
+    expect(fields(withPlate())).toEqual(both);
+    expect(fields({ ...baseContext, figures: [notes] })).toEqual([]);
+    expect(fields({ ...baseContext, figures: [notes], publishing: true })).toEqual(both);
   });
 });
 

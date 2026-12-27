@@ -1,7 +1,7 @@
 import "server-only";
 
 // The only way a student page or route gets lessons and questions. It reads
-// the state of every item on each request, so something hidden is gone at
+// the state of each plan, section and question, so something hidden is gone at
 // once on every server, and keeps only the text, which never changes for a
 // given revision. Neither read grows with edits that students can't meet.
 
@@ -27,7 +27,7 @@ export type { LiveCourse } from "./build";
  */
 export function readStates(course: string): Promise<ItemState[]> {
   return CourseItem.aggregate<ItemState>([
-    { $match: { course } },
+    { $match: { course, kind: { $ne: "figure" } } },
     {
       $project: {
         topicId: 1,
@@ -104,7 +104,9 @@ async function load(entry: CourseEntry): Promise<LiveCourse> {
   await connectDB();
   const stored = await readStates(course);
   const known = new Set(stored.map((item) => item._id));
-  const seeds = seedItems(course).filter((item) => !known.has(item._id));
+  // Picture requests check approval separately. Don't draw the candidates
+  // here or fill the course text cache with SVGs and private figure briefs.
+  const seeds = seedItems(course, { includeFigures: false }).filter((item) => !known.has(item._id));
   cost.loads++;
   cost.states += stored.length;
 

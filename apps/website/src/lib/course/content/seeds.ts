@@ -58,7 +58,7 @@ function questionBody(q: Question): QuestionBody {
 }
 
 /** Every item the code and lesson plans know, including planned sections with nothing written yet. */
-export function seedItems(course: CourseKey): Item[] {
+export function seedItems(course: CourseKey, { includeFigures = true } = {}): Item[] {
   const lessons = lessonHistory(course);
   const plans = findEntry(course)?.associations.lessons ?? [];
   const sections = plans.flatMap((plan) =>
@@ -84,7 +84,7 @@ export function seedItems(course: CourseKey): Item[] {
         return seeded(newItem(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: bank.notes?.[`${r.id}@${r.revision}`] ?? NOTES[r.revision] ?? "" })));
       }),
   );
-  const figures = course === courseSettings.key ? figureSeeds(course) : [];
+  const figures = includeFigures && course === courseSettings.key ? figureSeeds(course) : [];
   const outlines = plans.map(({ topicId, sections: planned, evidence }) => {
     const topic = findEntry(course)!.edition.chapters.flatMap((c) => c.topics).find((t) => t.id === topicId)!;
     const { skills, misconceptions, checks, reserves, smaller } = questionBanks(course).find((b) => b.topicId === topicId)!;
