@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype A · Single column + Contents drawer · r/alevel Reader</title>
+<style>
+  :root {
+    --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Site & reader palette (light) */
+    --bg: #ffffff;
+    --bg-subtle: #f8fafc;
+    --surface: #f0f9ff;
+    --surface-card: #ffffff;
+    --text: #334155;
+    --text-strong: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    /* Brand cyan + sky action tokens */
+    --cy-500: #22b8cf;
+    --cy-700: #1098ad;
+    --cy-100: #e3fafc;
+    --sky-50: #f0f9ff;
+    --sky-600: #0284c7;
+    --sky-700: #0369a1;
+    --sky-800: #075985;
+    --emerald-600: #059669;
+    --emerald-700: #047857;
+    --emerald-800: #065f46;
+    --emerald-soft: #ecfdf5;
+    --amber-400: #fbbf24;
+    --amber-600: #d97706;
+    --amber-soft: #fffbeb;
+    --red-700: #b91c1c;
+    --red-soft: #fef2f2;
+    --topbar-bg: rgba(255, 255, 255, 0.92);
+    --shadow-drawer: 0 20px 50px rgba(15, 23, 42, 0.14);
+    /* Desk ink tokens (light) from tools/figures/kit/tokens.mjs */
+    --fig-page: #ffffff;
+    --fig-paper: #ffffff;
+    --fig-ink: #0b2b45;
+    --fig-soft: #6b93a8;
+    --fig-grid: #dcf1f6;
+    --fig-desk: #e6f6fa;
+    --fig-sky: #d5ecf2;
+    --fig-yellow: #ffe08a;
+    --fig-cyan: #0891b2;
+    --fig-cyan-tint: #a5e8f4;
+    --fig-cyan-text: #0e7490;
+    --fig-coral: #e2571e;
+    --fig-coral-tint: #ffd0b8;
+    --fig-coral-text: #b9430f;
+  }
+
+  html[data-theme="dark"] {
+    /* Reader palette (dark, aligned with Desk ink dark ground) */
+    --bg: #081824;
+    --bg-subtle: #0d2434;
+    --surface: #0e2d40;
+    --surface-card: #0c2231;
+    --text: #cbdce6;
+    --text-strong: #eaf6fa;
+    --text-muted: #88a8ba;
+    --border: #1d3c50;
+    --border-strong: #2c5169;
+    --cy-500: #22b8cf;
+    --cy-700: #38d9a9;
+    --cy-100: #0c3b4a;
+    --sky-50: #0f3247;
+    --sky-600: #38bdf8;
+    --sky-700: #0ea5c6;
+    --sky-800: #0891b2;
+    --emerald-600: #10b981;
+    --emerald-700: #059669;
+    --emerald-800: #6ee7b7;
+    --emerald-soft: #0b3329;
+    --amber-400: #f59e0b;
+    --amber-600: #fbbf24;
+    --amber-soft: #2a210d;
+    --red-700: #fca5a5;
+    --red-soft: #3a1618;
+    --topbar-bg: rgba(8, 24, 36, 0.9);
+    --shadow-drawer: 0 20px 50px rgba(0, 0, 0, 0.55);
+    /* Desk ink tokens (dark) from tools/figures/kit/tokens.mjs */
+    --fig-page: #0a2233;
+    --fig-paper: #123347;
+    --fig-ink: #e6f7fb;
+    --fig-soft: #7aa5b8;
+    --fig-grid: #143a4e;
+    --fig-desk: #103044;
+    --fig-sky: #255468;
+    --fig-yellow: #8a6a1a;
+    --fig-cyan: #06a5c4;
+    --fig-cyan-tint: #0d5f75;
+    --fig-cyan-text: #5fdcf2;
+    --fig-coral: #ee7340;
+    --fig-coral-tint: #87421f;
+    --fig-coral-text: #ffab86;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    font-size: 17.5px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  @media (min-width: 768px) {
+    body { font-size: 19px; line-height: 1.8; }
+  }
+
+  a { color: var(--sky-700); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font-family: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--sky-600); outline-offset: 3px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  /* Quiet single sticky top bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 58px;
+    background: var(--topbar-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1120px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-left, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+    color: var(--text-strong);
+    padding-right: 10px;
+    border-right: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .brand svg { width: 24px; height: 18px; display: block; flex-shrink: 0; }
+  .brand-label { display: none; }
+  @media (min-width: 480px) { .brand-label { display: inline; } }
+
+  .contents-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-card);
+    color: var(--text-strong);
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .contents-btn:hover { border-color: var(--cy-500); background: var(--sky-50); }
+  .contents-count {
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding-left: 6px;
+    border-left: 1px solid var(--border);
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .icon-btn:hover { background: var(--bg-subtle); color: var(--text-strong); }
+  .icon-btn[aria-pressed="true"] { color: var(--sky-700); }
+  .proto-tag {
+    display: none;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+  @media (min-width: 720px) { .proto-tag { display: inline-flex; } }
+
+  /* Thin page-progress track along topbar bottom */
+  .read-track {
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 2px;
+    pointer-events: none;
+  }
+  .read-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--cy-500);
+    transition: width 0.08s linear;
+  }
+
+  /* Main reading column */
+  .page {
+    padding: 44px 20px 96px;
+  }
+  @media (min-width: 768px) {
+    .page { padding: 68px 24px 120px; }
+  }
+  .col {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  /* Subtle editorial breakout for figures & interactive widgets */
+  .wide {
+    max-width: 780px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .eyebrow {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .eyebrow .sep { opacity: 0.45; }
+  .eyebrow .course-chip {
+    color: var(--fig-cyan-text);
+    font-weight: 600;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 4.5vw, 2.65rem);
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    color: var(--text-strong);
+  }
+  .standfirst {
+    margin: 14px 0 0;
+    font-size: 1.05em;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+  .meta-links {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 20px;
+    font-size: 14px;
+  }
+  .meta-links a, .meta-links button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .meta-links a:hover, .meta-links button:hover {
+    color: var(--sky-700);
+    text-decoration: underline;
+  }
+
+  .prose {
+    margin-top: 40px;
+  }
+  .prose p {
+    margin: 0 0 1.4em;
+  }
+  .prose strong { color: var(--text-strong); font-weight: 600; }
+  .math {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    white-space: nowrap;
+    color: var(--text-strong);
+    padding: 0 1px;
+  }
+  .math sub, .math sup { font-style: normal; font-size: 0.72em; }
+  .unit {
+    font-family: var(--font-sans);
+    font-style: normal;
+    white-space: nowrap;
+    font-size: 0.96em;
+  }
+  .unit sup { font-size: 0.72em; }
+
+  /* Block spacing */
+  .block { margin: 44px 0; }
+  @media (min-width: 768px) { .block { margin: 54px 0; } }
+
+  /* Formula card */
+  .formula-card {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 28px 24px;
+    border: 1px solid color-mix(in srgb, var(--cy-500) 22%, transparent);
+  }
+  @media (min-width: 640px) { .formula-card { padding: 32px 34px; } }
+  .formula-eq {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.7rem, 4vw, 2.15rem);
+    color: var(--text-strong);
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px 26px;
+  }
+  .formula-alt {
+    font-size: 0.6em;
+    color: var(--text-muted);
+    font-style: normal;
+  }
+  .formula-cond {
+    margin: 18px 0 0;
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  .formula-cond strong { color: var(--text-strong); }
+
+  /* Common mistake callout */
+  .mistake {
+    border-left: 4px solid var(--amber-400);
+    padding: 4px 0 4px 20px;
+  }
+  @media (min-width: 640px) { .mistake { padding-left: 24px; } }
+  .mistake-head {
+    margin: 0 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+  .mistake-head svg { color: var(--amber-600); flex-shrink: 0; }
+  .mistake p { margin: 0; font-size: 0.94em; line-height: 1.7; }
+
+  /* Figure (Desk ink) */
+  figure.desk-fig {
+    margin: 0;
+  }
+  .desk-frame {
+    background: var(--fig-page);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 14px 14px;
+    overflow: hidden;
+  }
+  @media (min-width: 640px) { .desk-frame { padding: 24px 26px 18px; } }
+  .desk-frame svg { width: 100%; height: auto; display: block; }
+  figcaption {
+    max-width: 680px;
+    margin: 14px auto 0;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+
+  /* Check question (multiple choice) */
+  .check-card {
+    border: 1px solid var(--border);
+    background: var(--surface-card);
+    border-radius: 18px;
+    padding: 24px 20px;
+  }
+  @media (min-width: 640px) { .check-card { padding: 28px 30px; } }
+  .kicker {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sky-700);
+    letter-spacing: 0.01em;
+  }
+  .check-q {
+    margin: 0 0 18px;
+    font-size: 1em;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--text-strong);
+  }
+  .choices {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--text-strong);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .choice:hover { border-color: var(--cy-500); background: var(--sky-50); }
+  .choice input { accent-color: var(--sky-700); width: 17px; height: 17px; margin: 0; flex-shrink: 0; }
+  .choice.is-correct { border-color: var(--emerald-600); background: var(--emerald-soft); }
+  .choice.is-wrong { border-color: var(--red-700); background: var(--red-soft); }
+  .choice-key {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    width: 20px;
+    flex-shrink: 0;
+  }
+  .check-actions {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 12px;
+    border: 0;
+    background: var(--sky-700);
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    transition: background-color 0.15s ease;
+  }
+  .btn-primary:hover { background: var(--sky-800); }
+  .btn-quiet {
+    background: none;
+    border: 0;
+    padding: 8px 4px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .btn-quiet:hover { color: var(--sky-700); text-decoration: underline; }
+  .feedback {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.6;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--emerald-soft); color: var(--emerald-800); border: 1px solid color-mix(in srgb, var(--emerald-600) 35%, transparent); }
+  .feedback.no { background: var(--red-soft); color: var(--red-700); border: 1px solid color-mix(in srgb, var(--red-700) 30%, transparent); }
+
+  /* Interactive formula widget */
+  .widget {
+    border: 1px solid var(--border);
+    background: var(--surface-card);
+    border-radius: 20px;
+    padding: 24px 20px;
+  }
+  @media (min-width: 640px) { .widget { padding: 30px 32px; } }
+  .widget-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .widget-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+  .widget-sub {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+  .widget-visual {
+    background: var(--fig-page);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .widget-visual svg { width: 100%; height: auto; display: block; }
+  .sliders {
+    display: grid;
+    gap: 18px;
+  }
+  @media (min-width: 640px) {
+    .sliders { grid-template-columns: 1fr 1fr; gap: 24px; }
+  }
+  .slider-row label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--text-strong);
+    margin-bottom: 8px;
+  }
+  .slider-val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--fig-cyan-text);
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 28px;
+    accent-color: var(--cy-700);
+    cursor: pointer;
+    margin: 0;
+  }
+  .slider-bounds {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .readout {
+    margin-top: 20px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .readout-main {
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--text-strong);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .readout-work {
+    font-size: 14.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .widget-details {
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .widget-details summary {
+    cursor: pointer;
+    color: var(--sky-700);
+    font-weight: 500;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .val-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+  }
+  .val-table th, .val-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .val-table th { color: var(--text-muted); font-weight: 500; }
+
+  /* In short summary */
+  .in-short {
+    margin-top: 44px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 16.5px;
+    color: var(--text);
+  }
+  .in-short strong { color: var(--text-strong); }
+
+  /* Done, next footer */
+  .lesson-footer {
+    margin-top: 44px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+  .done-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .done-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 24px;
+    border-radius: 14px;
+    border: 0;
+    background: var(--sky-700);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+  }
+  .done-btn:hover { background: var(--sky-800); }
+  .done-btn:active { transform: translateY(1px); }
+  .done-btn.is-ticked { background: var(--emerald-700); }
+  .done-status {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--emerald-800);
+  }
+  .done-status.show { display: inline-flex; }
+  .next-caption {
+    margin: 12px 0 0;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .prev-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 22px;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .prev-link:hover { color: var(--sky-700); }
+  .foot-utils {
+    margin-top: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 24px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .foot-utils summary {
+    cursor: pointer;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    color: var(--text-muted);
+  }
+  .foot-utils summary::-webkit-details-marker { display: none; }
+  .foot-utils summary:hover { color: var(--sky-700); }
+  .syllabus-list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .syllabus-list li { display: flex; gap: 10px; margin-bottom: 6px; }
+  .report-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .report-trigger:hover { color: var(--sky-700); text-decoration: underline; }
+
+  /* Drawer for Prototype A */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(15, 23, 42, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 70;
+    width: min(336px, calc(100% - 40px));
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    box-shadow: var(--shadow-drawer);
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 18px 24px;
+    overflow-y: auto;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .drawer-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-strong); }
+  .topic-name { margin: 0 0 10px; font-size: 17px; font-weight: 600; color: var(--text-strong); line-height: 1.3; }
+  .prog-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .prog-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    width: 16.66%;
+    background: var(--emerald-600);
+    transition: width 0.25s ease;
+  }
+  .prog-text {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .part-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .part-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--text);
+  }
+  .part-link:hover { background: var(--bg-subtle); color: var(--sky-700); text-decoration: none; }
+  .part-link[aria-current="page"] {
+    background: var(--sky-50);
+    color: var(--sky-700);
+    font-weight: 600;
+  }
+  .tick {
+    width: 20px; height: 20px;
+    border-radius: 999px;
+    border: 2px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--bg);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .tick svg { width: 12px; height: 12px; display: none; color: #fff; }
+  .tick.current { border-color: var(--sky-600); }
+  .tick.current::after {
+    content: "";
+    width: 7px; height: 7px;
+    border-radius: 999px;
+    background: var(--sky-600);
+  }
+  .tick.done {
+    border-color: var(--emerald-600);
+    background: var(--emerald-600);
+  }
+  .tick.done::after { display: none; }
+  .tick.done svg { display: block; }
+  .drawer-links {
+    margin-top: auto;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 2px;
+  }
+  .drawer-links a, .drawer-links button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: none;
+    border: 0;
+    color: var(--sky-700);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+  }
+  .drawer-links a:hover, .drawer-links button:hover { background: var(--bg-subtle); text-decoration: none; }
+
+  /* Lightweight report modal */
+  dialog.modal {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface-card);
+    color: var(--text);
+    padding: 24px;
+    width: min(440px, calc(100% - 32px));
+    box-shadow: var(--shadow-drawer);
+  }
+  dialog.modal::backdrop { background: rgba(15, 23, 42, 0.45); }
+  dialog.modal h2 { margin: 0 0 6px; font-size: 19px; color: var(--text-strong); }
+  dialog.modal p { margin: 0 0 14px; font-size: 14px; color: var(--text-muted); }
+  .modal-radios { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; border: 0; }
+  .modal-radios label {
+    display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--text-strong); cursor: pointer;
+    padding: 6px 0;
+  }
+  .modal textarea {
+    width: 100%; border-radius: 10px; border: 1px solid var(--border-strong);
+    background: var(--bg); color: var(--text-strong); padding: 10px; font-family: inherit; font-size: 14px;
+  }
+  .modal-actions {
+    margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--text-strong);
+    color: var(--bg);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 90;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="brand" href="#top" aria-label="r/alevel home">
+        <svg viewBox="0 0 247.5 185.8" aria-hidden="true">
+          <g fill="#1da8a6">
+            <path d="M370.65,327.6l-72.6,17.3-73.8-17.3c.1,45.4-.1,90.7,0,136a93.49,93.49,0,0,1,42.2,9.2,89.49,89.49,0,0,1,31.6,25.8,89.35,89.35,0,0,1,31.7-26.3,83.25,83.25,0,0,1,41-8.7Zm-73.2,137.7a22.4,22.4,0,1,1,22.4-22.4A22.36,22.36,0,0,1,297.45,465.3Z" transform="translate(-173.75 -327.6)"/>
+            <path d="M192.85,335.3l24,8.7V473a77.8,77.8,0,0,1,30.6,7.8,78.85,78.85,0,0,1,31.6,28.4,119.35,119.35,0,0,0-86.2-26.8Z" transform="translate(-173.75 -327.6)"/>
+          </g>
+        </svg>
+        <span class="brand-label">r/alevel</span>
+      </a>
+      <button type="button" class="contents-btn" id="openDrawer" aria-haspopup="dialog" aria-expanded="false" aria-controls="contentsDrawer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        Contents
+        <span class="contents-count" id="topbarCount">1/6</span>
+      </button>
+    </div>
+    <div class="topbar-right">
+      <span class="proto-tag">Prototype A · Single column</span>
+      <button type="button" class="icon-btn" id="saveBtn" aria-pressed="false" aria-label="Save this part" title="Save this part">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4V4z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Switch light or dark theme">
+        <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="read-track" aria-hidden="true"><div class="read-fill" id="readFill"></div></div>
+</header>
+
+<div class="backdrop" id="backdrop"></div>
+<aside class="drawer" id="contentsDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="drawer-head">
+    <h2 class="drawer-title" id="drawerTitle">3.1 Dynamics</h2>
+    <button type="button" class="icon-btn" id="closeDrawer" aria-label="Close contents">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <p class="topic-name">Newton’s second law</p>
+  <div class="prog-row">
+    <div class="prog-bar" aria-hidden="true"><div class="prog-fill" id="progFill"></div></div>
+    <span class="prog-text" id="progText">1 of 6 done</span>
+  </div>
+  <nav aria-label="Topic parts">
+    <ol class="part-list" id="partList">
+      <li><a class="part-link" href="#part-1" data-demo="Part 1 (placeholder)"><span class="tick done" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span>1. Forces in balance</span></a></li>
+      <li><a class="part-link" href="#top" aria-current="page" data-part="2"><span class="tick current" id="currentTick" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span>2. Resultant force and acceleration</span></a></li>
+      <li><a class="part-link" href="#part-3" data-demo="Part 3 (placeholder)"><span class="tick" aria-hidden="true"></span><span>3. Mass and weight</span></a></li>
+      <li><a class="part-link" href="#part-4" data-demo="Part 4 (placeholder)"><span class="tick" aria-hidden="true"></span><span>4. Momentum and impulse</span></a></li>
+      <li><a class="part-link" href="#part-5" data-demo="Part 5 (placeholder)"><span class="tick" aria-hidden="true"></span><span>5. Falling through air</span></a></li>
+      <li><a class="part-link" href="#part-6" data-demo="Part 6 (placeholder)"><span class="tick" aria-hidden="true"></span><span>6. Friction and drag on a slope</span></a></li>
+    </ol>
+  </nav>
+  <div class="drawer-links">
+    <a href="#quick" data-demo="Opens Quick revision for 3.1">Quick revision</a>
+    <a href="#practice" data-demo="Opens Practice questions for 3.1">Practice questions</a>
+    <button type="button" data-open-report>Report a problem</button>
+    <a href="#course" data-demo="Opens all Physics 9702 topics">All of Physics 9702</a>
+  </div>
+</aside>
+
+<main id="top" class="page">
+  <article>
+    <header class="col">
+      <p class="eyebrow">
+        <span class="course-chip">Physics 9702</span>
+        <span class="sep">·</span>
+        <span>3.1 Newton’s second law</span>
+        <span class="sep">·</span>
+        <span>Part 2 of 6</span>
+      </p>
+      <h1>Resultant force and acceleration</h1>
+      <p class="standfirst">How an unbalanced force changes velocity, and why you must combine every force on an object before dividing by its mass.</p>
+      <nav class="meta-links" aria-label="More for this topic">
+        <a href="#quick" data-demo="Opens Quick revision for 3.1">Quick revision</a>
+        <a href="#practice" data-demo="Opens Practice questions for 3.1">Practice</a>
+        <button type="button" data-open-report>Report a problem</button>
+      </nav>
+    </header>
+
+    <section class="col prose" aria-label="Explanation">
+      <p>When the forces acting on an object do not cancel out, they leave a single <strong>resultant force</strong> <span class="math">F<sub>net</sub></span>. It points in the direction of the stronger pull or push and changes the object’s velocity. How quickly the velocity changes depends on two things: the size of the resultant force, and how much mass you are trying to speed up.</p>
+      <p>For an object of constant mass <span class="math">m</span>, the acceleration is directly proportional to the resultant force and inversely proportional to the mass: <span class="math">a ∝ F<sub>net</sub> / m</span>. The newton is defined so that <span class="unit">1 N</span> gives a <span class="unit">1 kg</span> mass an acceleration of <span class="unit">1 m s<sup>−2</sup></span>. That removes the constant of proportionality and shows that <span class="unit">1 N = 1 kg m s<sup>−2</sup></span>.</p>
+      <p>Always combine the forces as vectors before using the formula. If a crate on a flat track is pulled forwards with <span class="unit">18 N</span> while <span class="unit">6 N</span> of friction resists it, the resultant force is <span class="unit">18 N − 6 N = 12 N</span> forwards. Dividing by the crate’s mass gives its true acceleration.</p>
+    </section>
+
+    <div class="col block">
+      <div class="formula-card" role="region" aria-label="Formula">
+        <div class="formula-eq">
+          <span><i>F</i><sub>net</sub> = <i>m</i> <i>a</i></span>
+          <span class="formula-alt">or &nbsp;<i>a</i> = <i>F</i><sub>net</sub> / <i>m</i></span>
+        </div>
+        <p class="formula-cond"><strong>When it applies.</strong> The object has constant mass, <i>F</i><sub>net</sub> is the vector sum of all external forces acting on that one object, and every quantity is in SI units (N, kg, m s<sup>−2</sup>).</p>
+      </div>
+    </div>
+
+    <div class="wide block">
+      <figure class="desk-fig">
+        <div class="desk-frame">
+          <!-- Desk ink style placeholder figure (light & dark via CSS vars) -->
+          <svg viewBox="0 0 640 270" role="img" aria-labelledby="fig-a-title fig-a-desc">
+            <title id="fig-a-title">Forces and acceleration on a 4.0 kg crate</title>
+            <desc id="fig-a-desc">A 4.0 kg crate rests on a flat track. A 18 N coral force arrow pulls right and a 6 N coral friction arrow pulls left. Above the crate, a double-headed coral acceleration arrow labelled 3.0 m s to the minus 2 points right. Dashed guide lines mark the resultant force of 12 N.</desc>
+            <!-- Faint notebook grid -->
+            <path d="M40 20v180M80 20v180M120 20v180M160 20v180M200 20v180M240 20v180M280 20v180M320 20v180M360 20v180M400 20v180M440 20v180M480 20v180M520 20v180M560 20v180M600 20v180M20 50h600M20 90h600M20 130h600M20 170h600" stroke="var(--fig-grid)" stroke-width="1"/>
+            <!-- Ground hatch strip -->
+            <rect x="20" y="200" width="600" height="24" fill="var(--fig-desk)"/>
+            <path d="M20 200Q160 198 320 200T620 200" fill="none" stroke="var(--fig-ink)" stroke-width="3" stroke-linecap="round"/>
+            <path d="M40 222l14-20M95 222l14-20M150 222l14-20M205 222l14-20M260 222l14-20M315 222l14-20M370 222l14-20M425 222l14-20M480 222l14-20M535 222l14-20M590 222l14-20" stroke="var(--fig-soft)" stroke-width="1.6" stroke-linecap="round"/>
+            <!-- Crate: offset flat fill + navy ink outline -->
+            <rect x="234" y="122" width="128" height="80" rx="5" fill="var(--fig-yellow)"/>
+            <rect x="230" y="118" width="128" height="80" rx="5" fill="none" stroke="var(--fig-ink)" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M242 132h22M242 184h14" stroke="var(--fig-ink)" stroke-width="1.6" stroke-linecap="round" opacity="0.35"/>
+            <text x="294" y="166" text-anchor="middle" font-size="23" font-weight="700" fill="var(--fig-ink)">4.0 kg</text>
+            <!-- Double-headed acceleration arrow (Desk ink: coral, 2 heads) -->
+            <path d="M234 72Q290 70 350 72" fill="none" stroke="var(--fig-coral)" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M332 61l19 11-19 11M348 61l19 11-19 11" fill="none" stroke="var(--fig-coral)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Torn-tape tag for acceleration -->
+            <rect x="220" y="24" width="150" height="32" rx="3" fill="var(--fig-coral-tint)" transform="rotate(-0.8 295 40)"/>
+            <text x="295" y="47" text-anchor="middle" font-size="20" font-weight="700" fill="var(--fig-coral-text)"><tspan font-style="italic">a</tspan> = 3.0 m s<tspan dy="-6" font-size="14">−2</tspan></text>
+            <!-- Driving force arrow right (18 N = 180 units) -->
+            <path d="M358 158Q440 156 534 158" fill="none" stroke="var(--fig-coral)" stroke-width="5" stroke-linecap="round"/>
+            <path d="M518 145l20 13-20 13" fill="none" stroke="var(--fig-coral)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="404" y="114" width="118" height="31" rx="3" fill="var(--fig-paper)" stroke="var(--fig-soft)" stroke-width="1" transform="rotate(0.6 463 129)"/>
+            <text x="463" y="136" text-anchor="middle" font-size="20" font-weight="700" fill="var(--fig-ink)">pull 18 N</text>
+            <!-- Friction arrow left (6 N = 60 units) -->
+            <path d="M230 158Q198 159 172 158" fill="none" stroke="var(--fig-coral)" stroke-width="5" stroke-linecap="round"/>
+            <path d="M188 146l-19 12 19 12" fill="none" stroke="var(--fig-coral)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="74" y="114" width="132" height="31" rx="3" fill="var(--fig-sky)" transform="rotate(-0.7 140 129)"/>
+            <text x="140" y="136" text-anchor="middle" font-size="20" font-weight="700" fill="var(--fig-ink)">friction 6 N</text>
+            <!-- Quiet guide showing resultant -->
+            <path d="M358 238h120" stroke="var(--fig-soft)" stroke-width="2" stroke-dasharray="6 6"/>
+            <path d="M358 230v16M478 230v16" stroke="var(--fig-soft)" stroke-width="2"/>
+            <text x="418" y="259" text-anchor="middle" font-size="18" font-weight="600" fill="var(--fig-ink)">net force = 12 N right</text>
+          </svg>
+        </div>
+        <figcaption>A 4.0 kg crate pulled right by 18 N while 6 N of friction opposes it. Arrow lengths are to scale (10 units per newton), leaving a resultant force of 12 N to the right and an acceleration of 3.0 m s<sup>−2</sup>.</figcaption>
+      </figure>
+    </div>
+
+    <div class="col block">
+      <div class="mistake" role="note" aria-label="Common mistake">
+        <h2 class="mistake-head">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          Using one force instead of the resultant
+        </h2>
+        <p>Do not plug the forward pull straight into <span class="math">F = m a</span>. Any resistive force such as friction or air resistance acts against the motion and must be subtracted first. In the crate diagram above, dividing <span class="unit">18 N</span> by <span class="unit">4.0 kg</span> gives <span class="unit">4.5 m s<sup>−2</sup></span> — too high because the <span class="unit">6 N</span> of friction was left out.</p>
+      </div>
+    </div>
+
+    <div class="col block">
+      <section class="check-card" aria-labelledby="check-title">
+        <p class="kicker" id="check-title">Check yourself</p>
+        <p class="check-q">A <span class="unit">5.0 kg</span> trolley is pushed forwards with <span class="unit">24 N</span> while <span class="unit">9.0 N</span> of friction opposes its motion. What is its acceleration?</p>
+        <fieldset class="choices" id="checkForm">
+          <legend class="sr-only">Choose one answer</legend>
+          <label class="choice"><input type="radio" name="mcq" value="a"><span class="choice-key">A</span><span>1.8 m s<sup>−2</sup></span></label>
+          <label class="choice"><input type="radio" name="mcq" value="b"><span class="choice-key">B</span><span>3.0 m s<sup>−2</sup></span></label>
+          <label class="choice"><input type="radio" name="mcq" value="c"><span class="choice-key">C</span><span>4.8 m s<sup>−2</sup></span></label>
+          <label class="choice"><input type="radio" name="mcq" value="d"><span class="choice-key">D</span><span>6.6 m s<sup>−2</sup></span></label>
+        </fieldset>
+        <div class="check-actions">
+          <button type="button" class="btn-primary" id="checkBtn">Check answer</button>
+          <button type="button" class="btn-quiet" id="checkReset" hidden>Try again</button>
+        </div>
+        <div class="feedback" id="checkFeedback" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="wide block">
+      <section class="widget" aria-labelledby="widget-title">
+        <div class="widget-head">
+          <div>
+            <h2 class="widget-title" id="widget-title">Try the formula: resultant force and mass</h2>
+            <p class="widget-sub">Move either slider to see how acceleration responds.</p>
+          </div>
+          <button type="button" class="btn-quiet" id="resetWidget">Reset</button>
+        </div>
+        <div class="widget-visual">
+          <svg viewBox="0 0 600 112" role="img" aria-label="Live force and acceleration arrows">
+            <rect x="20" y="34" width="66" height="44" rx="5" fill="var(--fig-yellow)" stroke="var(--fig-ink)" stroke-width="2.5"/>
+            <text x="53" y="61" text-anchor="middle" font-size="15" font-weight="700" fill="var(--fig-ink)" id="wMassLabel">4.0 kg</text>
+            <!-- Net force arrow -->
+            <line x1="88" y1="45" x2="210" y2="45" stroke="var(--fig-coral)" stroke-width="4.5" stroke-linecap="round" id="wForceLine"/>
+            <polyline points="198,36 212,45 198,54" fill="none" stroke="var(--fig-coral)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" id="wForceHead"/>
+            <text x="224" y="50" font-size="14" font-weight="600" fill="var(--fig-ink)" id="wForceText">F = 12 N</text>
+            <!-- Acceleration double-headed arrow -->
+            <line x1="88" y1="74" x2="178" y2="74" stroke="var(--fig-cyan)" stroke-width="4" stroke-linecap="round" id="wAccLine"/>
+            <polyline points="160,66 172,74 160,82" fill="none" stroke="var(--fig-cyan)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" id="wAccHead1"/>
+            <polyline points="172,66 184,74 172,82" fill="none" stroke="var(--fig-cyan)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" id="wAccHead2"/>
+            <text x="196" y="79" font-size="14" font-weight="600" fill="var(--fig-cyan-text)" id="wAccText">a = 3.00 m s⁻²</text>
+          </svg>
+        </div>
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="forceRange">Resultant force <i>F</i><sub>net</sub> <span class="slider-val" id="forceVal">12 N</span></label>
+            <input type="range" id="forceRange" min="2" max="40" step="2" value="12">
+            <div class="slider-bounds"><span>2 N</span><span>40 N</span></div>
+          </div>
+          <div class="slider-row">
+            <label for="massRange">Mass <i>m</i> <span class="slider-val" id="massVal">4.0 kg</span></label>
+            <input type="range" id="massRange" min="1" max="10" step="0.5" value="4">
+            <div class="slider-bounds"><span>1.0 kg</span><span>10.0 kg</span></div>
+          </div>
+        </div>
+        <div class="readout" aria-live="polite">
+          <div>
+            <div class="readout-main" id="accReadout">a = 3.00 m s<sup>−2</sup></div>
+            <div class="readout-work" id="accWork">a = 12 N ÷ 4.0 kg = 3.00 m s⁻²</div>
+          </div>
+        </div>
+        <details class="widget-details">
+          <summary>Values table for this mass</summary>
+          <table class="val-table">
+            <thead><tr><th>Resultant force <i>F</i><sub>net</sub></th><th>Mass <i>m</i></th><th>Acceleration <i>a</i></th></tr></thead>
+            <tbody id="valRows"></tbody>
+          </table>
+        </details>
+      </section>
+    </div>
+
+    <div class="col in-short">
+      <p><strong>In short.</strong> Subtract opposing forces first to find the resultant force <span class="math">F<sub>net</sub></span>, then use <span class="math">a = F<sub>net</sub> / m</span> in SI units.</p>
+    </div>
+
+    <footer class="col lesson-footer">
+      <div class="done-row">
+        <button type="button" class="done-btn" id="doneBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+          <span id="doneLabel">Done, next</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <span class="done-status" id="doneStatus" role="status">
+          <span>✓ Done</span>
+          <button type="button" class="btn-quiet" id="undoBtn">Undo</button>
+        </span>
+      </div>
+      <p class="next-caption">Next: Mass and weight</p>
+      <a class="prev-link" href="#part-1" data-demo="Opens Part 1: Forces in balance">← Back to Forces in balance</a>
+
+      <div class="foot-utils">
+        <details>
+          <summary>Syllabus points ▾</summary>
+          <ul class="syllabus-list">
+            <li><span>3.1.2</span><span>Understand that a resultant force produces an acceleration in the same direction.</span></li>
+            <li><span>3.1.3</span><span>Recall and apply <i>F</i> = <i>m</i> <i>a</i> for objects of constant mass.</span></li>
+          </ul>
+        </details>
+        <button type="button" class="report-trigger" data-open-report>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 1-1h10l-1.5 4.5L15 12H4"/></svg>
+          Report a problem
+        </button>
+      </div>
+    </footer>
+  </article>
+</main>
+
+<dialog class="modal" id="reportModal" aria-labelledby="reportHeading">
+  <h2 id="reportHeading">Report a problem</h2>
+  <p>Resultant force and acceleration · Physics 9702 (placeholder dialog)</p>
+  <form method="dialog" id="reportForm">
+    <fieldset class="modal-radios">
+      <legend class="sr-only">What is wrong?</legend>
+      <label><input type="radio" name="rcat" value="wrong" required> Mistake in the physics or maths</label>
+      <label><input type="radio" name="rcat" value="unclear"> Hard to follow</label>
+      <label><input type="radio" name="rcat" value="typo"> Typo or broken layout</label>
+    </fieldset>
+    <textarea rows="3" placeholder="Tell us more (optional)"></textarea>
+    <div class="modal-actions">
+      <button type="button" class="btn-quiet" id="cancelReport">Cancel</button>
+      <button type="submit" class="btn-primary">Send report</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const TOTAL = 6;
+  let partDone = false;
+
+  // Theme
+  const root = document.documentElement;
+  const savedTheme = (() => { try { return localStorage.getItem("reader-proto-theme"); } catch { return null; } })();
+  if (savedTheme === "dark" || (!savedTheme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+    root.setAttribute("data-theme", "dark");
+  }
+  const themeBtn = document.getElementById("themeBtn");
+  const themeIcon = document.getElementById("themeIcon");
+  function syncThemeIcon() {
+    const dark = root.getAttribute("data-theme") === "dark";
+    themeIcon.innerHTML = dark
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+      : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+    themeBtn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+  }
+  syncThemeIcon();
+  themeBtn.addEventListener("click", () => {
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("reader-proto-theme", next); } catch {}
+    syncThemeIcon();
+  });
+
+  // Toast helper
+  const toastEl = document.getElementById("toast");
+  let toastTimer;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+  document.querySelectorAll("[data-demo]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      showToast(el.getAttribute("data-demo"));
+      closeDrawer();
+    });
+  });
+
+  // Save bookmark
+  const saveBtn = document.getElementById("saveBtn");
+  saveBtn.addEventListener("click", () => {
+    const on = saveBtn.getAttribute("aria-pressed") === "true";
+    saveBtn.setAttribute("aria-pressed", String(!on));
+    saveBtn.querySelector("path").setAttribute("fill", on ? "none" : "currentColor");
+    showToast(on ? "Removed from saved sections" : "Saved for later");
+  });
+
+  // Drawer
+  const drawer = document.getElementById("contentsDrawer");
+  const backdrop = document.getElementById("backdrop");
+  const openBtn = document.getElementById("openDrawer");
+  const closeBtn = document.getElementById("closeDrawer");
+  function openDrawer() {
+    drawer.classList.add("open");
+    backdrop.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+    openBtn.setAttribute("aria-expanded", "true");
+    closeBtn.focus();
+  }
+  function closeDrawer() {
+    drawer.classList.remove("open");
+    backdrop.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+    openBtn.setAttribute("aria-expanded", "false");
+  }
+  openBtn.addEventListener("click", openDrawer);
+  closeBtn.addEventListener("click", closeDrawer);
+  backdrop.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && drawer.classList.contains("open")) { closeDrawer(); openBtn.focus(); }
+  });
+
+  // Scroll progress
+  const readFill = document.getElementById("readFill");
+  function updateScroll() {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    readFill.style.width = Math.min(100, (window.scrollY / max) * 100) + "%";
+  }
+  window.addEventListener("scroll", updateScroll, { passive: true });
+  updateScroll();
+
+  // Check MCQ
+  const checkBtn = document.getElementById("checkBtn");
+  const checkReset = document.getElementById("checkReset");
+  const checkFeedback = document.getElementById("checkFeedback");
+  const labels = Array.from(document.querySelectorAll("#checkForm .choice"));
+  const explanations = {
+    a: "Not quite. That divides the friction (9.0 N) alone by 5.0 kg. Find the resultant force first: 24 N − 9.0 N = 15 N.",
+    b: "Right. Resultant force = 24 N − 9.0 N = 15 N forwards, so a = 15 ÷ 5.0 = 3.0 m s⁻².",
+    c: "Not quite. That ignores friction and divides 24 N by 5.0 kg. Subtract the 9.0 N opposing force first.",
+    d: "Not quite. Friction opposes the push, so subtract it instead of adding: 24 N − 9.0 N = 15 N."
+  };
+  checkBtn.addEventListener("click", () => {
+    const picked = document.querySelector('input[name="mcq"]:checked');
+    if (!picked) {
+      checkFeedback.className = "feedback no show";
+      checkFeedback.textContent = "Choose an answer first.";
+      return;
+    }
+    labels.forEach((l) => l.classList.remove("is-correct", "is-wrong"));
+    const ok = picked.value === "b";
+    picked.closest(".choice").classList.add(ok ? "is-correct" : "is-wrong");
+    checkFeedback.className = "feedback show " + (ok ? "ok" : "no");
+    checkFeedback.textContent = explanations[picked.value];
+    checkReset.hidden = false;
+  });
+  checkReset.addEventListener("click", () => {
+    labels.forEach((l) => { l.classList.remove("is-correct", "is-wrong"); l.querySelector("input").checked = false; });
+    checkFeedback.className = "feedback";
+    checkFeedback.textContent = "";
+    checkReset.hidden = true;
+  });
+
+  // Interactive formula explorer
+  const forceRange = document.getElementById("forceRange");
+  const massRange = document.getElementById("massRange");
+  const forceVal = document.getElementById("forceVal");
+  const massVal = document.getElementById("massVal");
+  const accReadout = document.getElementById("accReadout");
+  const accWork = document.getElementById("accWork");
+  const valRows = document.getElementById("valRows");
+  const wMassLabel = document.getElementById("wMassLabel");
+  const wForceLine = document.getElementById("wForceLine");
+  const wForceHead = document.getElementById("wForceHead");
+  const wForceText = document.getElementById("wForceText");
+  const wAccLine = document.getElementById("wAccLine");
+  const wAccHead1 = document.getElementById("wAccHead1");
+  const wAccHead2 = document.getElementById("wAccHead2");
+  const wAccText = document.getElementById("wAccText");
+
+  function updateWidget() {
+    const F = Number(forceRange.value);
+    const m = Number(massRange.value);
+    const a = F / m;
+    forceVal.textContent = F + " N";
+    massVal.textContent = m.toFixed(1) + " kg";
+    accReadout.innerHTML = "a = " + a.toFixed(2) + " m s<sup>−2</sup>";
+    accWork.textContent = "a = " + F + " N ÷ " + m.toFixed(1) + " kg = " + a.toFixed(2) + " m s⁻²";
+    wMassLabel.textContent = m.toFixed(1) + " kg";
+
+    const fLen = 40 + (F / 40) * 320;
+    const fx = 88 + fLen;
+    wForceLine.setAttribute("x2", fx);
+    wForceHead.setAttribute("points", `${fx - 12},36 ${fx + 2},45 ${fx - 12},54`);
+    wForceText.setAttribute("x", fx + 14);
+    wForceText.textContent = "F = " + F + " N";
+
+    const aLen = Math.min(340, 26 + a * 18);
+    const ax = 88 + aLen;
+    wAccLine.setAttribute("x2", ax);
+    wAccHead1.setAttribute("points", `${ax - 18},66 ${ax - 6},74 ${ax - 18},82`);
+    wAccHead2.setAttribute("points", `${ax - 6},66 ${ax + 6},74 ${ax - 6},82`);
+    wAccText.setAttribute("x", ax + 18);
+    wAccText.textContent = "a = " + a.toFixed(2) + " m s⁻²";
+
+    valRows.innerHTML = [10, 20, 30, 40].map((fv) =>
+      `<tr><td>${fv} N</td><td>${m.toFixed(1)} kg</td><td>${(fv / m).toFixed(2)} m s⁻²</td></tr>`
+    ).join("");
+  }
+  forceRange.addEventListener("input", updateWidget);
+  massRange.addEventListener("input", updateWidget);
+  document.getElementById("resetWidget").addEventListener("click", () => {
+    forceRange.value = 12;
+    massRange.value = 4;
+    updateWidget();
+  });
+  updateWidget();
+
+  // Done, next tick behaviour
+  const doneBtn = document.getElementById("doneBtn");
+  const doneLabel = document.getElementById("doneLabel");
+  const doneStatus = document.getElementById("doneStatus");
+  const undoBtn = document.getElementById("undoBtn");
+  const currentTick = document.getElementById("currentTick");
+  const progFill = document.getElementById("progFill");
+  const progText = document.getElementById("progText");
+  const topbarCount = document.getElementById("topbarCount");
+
+  function renderDone() {
+    const count = partDone ? 2 : 1;
+    doneBtn.classList.toggle("is-ticked", partDone);
+    doneLabel.textContent = partDone ? "Next" : "Done, next";
+    doneStatus.classList.toggle("show", partDone);
+    currentTick.classList.toggle("done", partDone);
+    currentTick.classList.toggle("current", !partDone);
+    progFill.style.width = (count / TOTAL) * 100 + "%";
+    progText.textContent = count + " of " + TOTAL + " done";
+    topbarCount.textContent = count + "/" + TOTAL;
+  }
+  doneBtn.addEventListener("click", () => {
+    if (!partDone) {
+      partDone = true;
+      renderDone();
+      showToast("Ticked off. Next: Mass and weight");
+    } else {
+      showToast("Would open next part: Mass and weight");
+    }
+  });
+  undoBtn.addEventListener("click", () => {
+    partDone = false;
+    renderDone();
+    showToast("Tick removed");
+  });
+
+  // Report modal
+  const reportModal = document.getElementById("reportModal");
+  document.querySelectorAll("[data-open-report]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      closeDrawer();
+      reportModal.showModal();
+    });
+  });
+  document.getElementById("cancelReport").addEventListener("click", () => reportModal.close());
+  document.getElementById("reportForm").addEventListener("submit", () => {
+    showToast("Report noted (demo only — nothing sent)");
+  });
+})();
+</script>
+</body>
+</html>
