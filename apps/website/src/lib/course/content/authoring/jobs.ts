@@ -95,7 +95,7 @@ export async function startRun() {
   return { runId, paused, limits: LIMITS, next: paused ? "Drafting is paused. Stop here." : "Call next_task with this runId." };
 }
 
-export function account(run: Usage, input: unknown, output: unknown) {
+export function account(run: Usage, input: unknown, output: unknown, enforce = true) {
   const inputTokens = tokensOf(JSON.stringify(input).length);
   const outputTokens = tokensOf(JSON.stringify(output).length);
   run.tokens += inputTokens + outputTokens;
@@ -103,6 +103,7 @@ export function account(run: Usage, input: unknown, output: unknown) {
   const rates = parseBudget(raw);
   if (raw && !rates) throw new ContentError(409, "Ask the owner to correct COURSE_DRAFT_BUDGET. Stop here.");
   if (rates) run.micros += priceOf({ inputTokens, outputTokens }, rates);
+  if (!enforce) return;
   if (run.tokens >= LIMITS.tokens || (rates && run.micros >= rates.limitMicros)) {
     throw new ContentError(409, "This run reached its limit. Call stop_run.");
   }
@@ -126,7 +127,9 @@ export async function withRun<T extends { next: string }>(runId: string, action:
     const result = await fn(run);
     if (!control) {
       run.events.push({ at: new Date(), action });
-      account(run, result, "");
+      // The work is already done, so the next call is the one refused. A
+      // picture's bytes are not text, so they are left out of the estimate.
+      account(run, { ...result, png: undefined }, "", false);
     }
     return result;
   } finally {
