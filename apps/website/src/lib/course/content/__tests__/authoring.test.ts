@@ -48,13 +48,28 @@ describe("authoring queue", () => {
     const slots = questions(plan, []);
     expect(slots).toHaveLength(points.length * 2 + 2);
     expect(progress(topicId, [signed, section]).tasks.map(t => t.ref)).toEqual(slots.map(t => t.ref));
-    const items = [signed, section, ...slots.map(s => submit(newItem(course, "question", s.ref, topicId), writer, { body: question }, now))];
+    const items = [signed, section, ...slots.map(s => submit(newItem(course, "question", s.ref, topicId), writer,
+      { body: { ...question, points: [s.point ?? points[0].id] } }, now))];
     const queue = { paused: false, topics: [topicId], leases: [] };
     const tasks = available(queue, items);
     expect(tasks.every(t => t.work === "check")).toBe(true);
     expect(claim(queue, tasks, "one", usage(), 0)).toBeNull();
     expect(claim(queue, tasks, "two", { ...usage(), checks: LIMITS.checks }, 0)).toBeNull();
     expect(claim(queue, tasks, "two", usage(), 0)?.work).toBe("check");
+  });
+
+  it("counts a practice question for its primary point, matching the coverage page", () => {
+    const [first, second] = points;
+    const body: QuestionBody = { ...question, points: [first.id, second.id] };
+    const existing = submit(newItem(course, "question", "two-points", topicId), writer, { body }, now);
+    const slots = questions(plan, [existing]);
+    expect(slots.filter(s => s.ref === existing.ref).map(s => s.point)).toEqual([first.id]);
+    const forSecond = slots.filter(s => s.point === second.id);
+    expect(forSecond.map(s => s.ref)).toEqual(["practice-7-1-2-1", "practice-7-1-2-2"]);
+    expect(validate(forSecond[0], body, topicId, [signed]).errors.join()).toContain("list it first");
+    const later = submit(newItem(course, "question", forSecond[1].ref, topicId), writer,
+      { body: { ...question, points: [second.id] } }, now);
+    expect(questions(plan, [existing, later]).filter(s => s.point === second.id)).toEqual(expect.arrayContaining(forSecond));
   });
 
   it("keeps parallel claims apart, rejects a late hand-in and permits takeover", () => {

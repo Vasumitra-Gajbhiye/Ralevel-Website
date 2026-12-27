@@ -48,16 +48,18 @@ export function questions(plan: TopicPlan, own: Item[]): Slot[] {
   for (const [skill, ref] of Object.entries(plan.reserves)) {
     slots.push({ kind: "question", purpose: "reserve", ref, skill, section: plan.skills.find(s => s.id === skill)?.section });
   }
-  // Existing bank questions count too. Keep deterministic refs across retries.
+  // Coverage credits a question only to its first point. In particular, a
+  // second point on an existing question never fills another practice slot.
   const bank = own.filter(i => i.kind === "question" && !slots.some(s => s.ref === i.ref));
+  const taken = new Set([...slots, ...bank].map(i => i.ref));
   for (const { id } of plan.points) {
-    const prefix = "practice-" + id.replaceAll(".", "-") + "-";
-    const existing = bank.filter(i => !i.ref.startsWith("practice-") && (current(i)?.body as QuestionBody | undefined)?.points.includes(id));
-    for (let n = 1; n <= 2; n++) {
-      const ref = prefix + n;
-      slots.push({ kind: "question", purpose: "practice", point: id,
-        ref: bank.some(i => i.ref === ref) ? ref : existing[n - 1]?.ref ?? ref });
+    const refs = bank.filter(i => (current(i)?.body as QuestionBody | undefined)?.points[0] === id)
+      .slice(0, 2).map(i => i.ref);
+    for (let n = 1; refs.length < 2; n++) {
+      const ref = "practice-" + id.replaceAll(".", "-") + "-" + n;
+      if (!taken.has(ref)) refs.push(ref);
     }
+    for (const ref of refs) slots.push({ kind: "question", purpose: "practice", point: id, ref });
   }
   return slots;
 }
@@ -83,10 +85,12 @@ export function progress(topicId: string, items: Item[]) {
   if (!plan || planItem?.review) return stage("Plan drafted");
   const remaining = plan.sections.filter(s => needs({ kind: "section", ref: s.id, section: s.id })).length;
   const done = plan.sections.length - remaining;
+  if (remaining && !tasks.length) return stage("Waiting for owner");
   if (remaining) return stage(`Plan approved · Sections ${done} of ${plan.sections.length}`);
   const slots = questions(plan, own);
   const missing = slots.filter(needs).length;
   const count = slots.length - missing;
+  if (missing && !tasks.length) return stage("Waiting for owner");
   if (missing) return stage(`Sections ${done} of ${done} · Questions ${count} of ${slots.length}`);
 
   let failed = false;
