@@ -7,7 +7,7 @@ import { guardSection } from "@/lib/admin-access/page-guard";
 import { staffCourse } from "@/lib/course/content/staff";
 import { itemHref } from "@/lib/course/content/staff-urls";
 import { getItem } from "@/lib/course/content/store";
-import { REASONS, isHidden, latestRevision, revisionOf, shownRevision, type Body, type ItemKind, type QuestionBody } from "@/lib/course/content/types";
+import { REASONS, isHidden, latestRevision, revisionOf, shownRevision, type Body, type ActiveItemKind, type QuestionBody } from "@/lib/course/content/types";
 import { getAuthSession } from "@/lib/getAuthSession";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
@@ -28,7 +28,7 @@ export default async function EditCourseItemPage({ params }: { params: Promise<P
   const { kind: rawKind, topicId, ref } = await params;
   if (rawKind !== "section" && rawKind !== "question") notFound();
   if (!/^\d+(\.\d+)+$/.test(topicId) || !/^[a-z][a-z0-9-]{1,47}$/.test(ref)) notFound();
-  const kind: ItemKind = rawKind;
+  const kind: ActiveItemKind = rawKind;
 
   const item = await getItem({ course: COURSE_KEY, kind, topicId, ref });
   if (!item) notFound();

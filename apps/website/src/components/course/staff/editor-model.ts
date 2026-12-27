@@ -7,7 +7,7 @@ import { blocks, definitionFor, readBlock } from "@/lib/course/lessons/blocks";
 import { FIGURES } from "@/lib/course/lessons/blocks/figure";
 import { blankStep, graphGap, graphOf, isRecord, str, finite, readSteps } from "@/lib/course/lessons/blocks/shared";
 import { readChart } from "@/lib/course/content/schema";
-import type { Body, ItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
+import type { Body, ActiveItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
 import type { FigureId, LessonBlock } from "@/lib/course/lessons/types";
 import { isUnitId } from "@/lib/course/practice/units";
 
@@ -141,7 +141,7 @@ export function blankSection({ opening = false }: { opening?: boolean } = {}): S
   };
 }
 
-export const blankBody = (kind: ItemKind, skill = "", points: readonly string[] = []): Body =>
+export const blankBody = (kind: ActiveItemKind, skill = "", points: readonly string[] = []): Body =>
   kind === "section" ? blankSection() : blankQuestion(skill, points);
 
 /* ------------------------------ Changing format ---------------------------- */
@@ -257,7 +257,7 @@ function questionOf(raw: unknown): QuestionBody {
 }
 
 /** Whatever was saved, made safe to edit: every field the editor reads is there, and nothing unknown is kept. */
-export const normaliseDraft = (raw: unknown, kind: ItemKind): Body => (kind === "section" ? sectionOf(raw) : questionOf(raw));
+export const normaliseDraft = (raw: unknown, kind: ActiveItemKind): Body => (kind === "section" ? sectionOf(raw) : questionOf(raw));
 
 /* -------------------------------- Saving ---------------------------------- */
 

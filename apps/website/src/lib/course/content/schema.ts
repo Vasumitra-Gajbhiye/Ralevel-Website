@@ -1,9 +1,10 @@
+import { figureRefSchema } from "./figure";
 import { blockSchema } from "../lessons/blocks";
 import { figure } from "../lessons/blocks/figure";
 import { text, id, finiteNumber as finite, graph, steps } from "../lessons/blocks/shared";
 import { z } from "zod";
 import { UNITS, type UnitId } from "../practice/units";
-import type { ItemKind, QuestionBody, SectionBody } from "./types";
+import type { ActiveItemKind, QuestionBody, SectionBody } from "./types";
 
 // The exact shape a lesson section or question may have. Unknown fields are
 // refused, so nothing unexpected is stored. Client-safe.
@@ -39,6 +40,7 @@ const written = {
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   marks: z.number().int().min(1).max(20),
   prompt: text(4000),
+  picture: figureRefSchema.optional(),
   graph: graph.optional(),
   chart: chart.optional(),
   reveal: z.enum(["area", "gradient"]).optional(),
@@ -50,7 +52,7 @@ const written = {
 };
 const unit = z.enum(Object.keys(UNITS) as [UnitId, ...UnitId[]]);
 const choiceId = z.enum(["a", "b", "c", "d"]);
-const choice = z.object({ id: choiceId, md: text(1000), chart: chart.optional(), reply: text(2000).optional(), misconception: id.optional() }).strict();
+const choice = z.object({ id: choiceId, md: text(1000), picture: figureRefSchema.optional(), chart: chart.optional(), reply: text(2000).optional(), misconception: id.optional() }).strict();
 
 export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("format", [
   z
@@ -95,7 +97,7 @@ export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("for
 /** A graph in a half-written draft, kept only when it is whole. */
 export const readChart = (value: unknown) => chart.safeParse(value).data;
 
-export const bodySchema = (kind: ItemKind) => (kind === "section" ? sectionSchema : questionSchema);
+export const bodySchema = (kind: ActiveItemKind) => (kind === "section" ? sectionSchema : questionSchema);
 
 /** The first problem in words, such as "Solution 2, title: is empty". */
 export function shapeProblems(error: z.ZodError): string[] {

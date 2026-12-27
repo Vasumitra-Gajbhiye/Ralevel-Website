@@ -11,7 +11,7 @@ import CourseItem from "@/models/courseItem";
 import type { CourseKey } from "../ids";
 import { ContentError } from "./errors";
 import { itemId, newQuestionItem, seedItems } from "./seeds";
-import { hiddenUpTo, liveRevision, type Item, type ItemKind } from "./types";
+import { hiddenUpTo, liveRevision, type Item, type ActiveItemKind } from "./types";
 
 const stale = () =>
   new ContentError(409, "Someone else changed this while you had it open. Reload to see the latest.", "stale");
@@ -28,7 +28,7 @@ export async function listItems(course: CourseKey): Promise<Item[]> {
   return [...seeds, ...byId.values()];
 }
 
-export type ItemRef = { course: CourseKey; kind: ItemKind; topicId: string; ref: string };
+export type ItemRef = { course: CourseKey; kind: ActiveItemKind; topicId: string; ref: string };
 
 export async function getItem({ course, kind, topicId, ref }: ItemRef): Promise<Item | null> {
   await connectDB();

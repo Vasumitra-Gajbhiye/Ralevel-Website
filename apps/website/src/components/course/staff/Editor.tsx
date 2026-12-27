@@ -4,7 +4,7 @@
 // it asks for words and numbers in boxes and never shows the stored format.
 
 import { STAFF_BASE, editHref, itemHref } from "@/lib/course/content/staff-urls";
-import type { Body, ItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
+import type { Body, ActiveItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
 import { useRouter } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { bodyJson, normaliseDraft } from "./editor-model";
@@ -19,7 +19,7 @@ import { Problem, input, primary, quiet, secondary } from "./ui";
 
 export type EditorProps = {
   course: string;
-  kind: ItemKind;
+  kind: ActiveItemKind;
   topicId: string;
   itemRef: string;
   version: number;

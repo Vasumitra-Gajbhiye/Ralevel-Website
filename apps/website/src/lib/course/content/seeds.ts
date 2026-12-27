@@ -10,16 +10,16 @@ import { lessonHistory } from "../lessons";
 import { questionBanks } from "../questions";
 import type { Question } from "../questions/types";
 import { findEntry } from "../registry";
-import type { Body, Item, ItemKind, QuestionBody } from "./types";
+import type { Body, Item, ActiveItemKind, QuestionBody } from "./types";
 
-export const itemId = (course: string, kind: ItemKind, ref: string, topicId: string) =>
+export const itemId = (course: string, kind: ActiveItemKind, ref: string, topicId: string) =>
   `${course}:${kind === "section" ? `section:${topicId}` : "question"}:${ref}`;
 
 const SEED_AUTHOR = { userId: "code", name: "First draft" };
 /** Fixed, so a seed reads the same every time. */
 const SEED_DATE = new Date("2026-12-21T00:00:00Z");
 
-const blank = (course: string, kind: ItemKind, ref: string, topicId: string): Item => ({
+const blank = (course: string, kind: ActiveItemKind, ref: string, topicId: string): Item => ({
   _id: itemId(course, kind, ref, topicId),
   course,
   topicId,
