@@ -1,0 +1,74 @@
+import katex from "katex";
+import { alike, wordOverlap, WORDS_ALONE } from "../alike";
+import { fieldName } from "../findings";
+import { bodySchema, shapeProblems } from "../schema";
+import { checkBody } from "../staff";
+import type { Item, QuestionBody, SectionBody } from "../types";
+import { current, planFor, type Slot } from "./queue";
+import { context, planProblems } from "./topics";
+
+// Include nested fields outside the editor's Markdown checks, such as plan
+// summaries and labels. Only a formula's tex field is bare display maths.
+export function maths(value: unknown, path = "body", errors: string[] = []) {
+  if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) maths(child, path + "." + key, errors);
+  } else if (typeof value === "string") {
+    function render(tex: string, displayMode: boolean) {
+      try {
+        katex.renderToString(tex, { displayMode, strict: "error", throwOnError: true, trust: false });
+      } catch {
+        errors.push(`Fix the maths in ${path} (${tex.slice(0, 80)}).`);
+      }
+    }
+    if (path.endsWith(".tex")) render(value, true);
+    else {
+      const plain = value.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g, (_, display, inline) => {
+        render(display ?? inline, display !== undefined);
+        return " ";
+      });
+      if (plain.includes("$") || /\\[a-zA-Z()[\]{}]|[_^]\{/.test(plain)) errors.push(`Enclose maths in matching $ signs in ${path}.`);
+    }
+  }
+  return errors;
+}
+
+const prose = (s: SectionBody) => s.blocks.flatMap(b => b.kind === "text" ? [b.md] : []).join(" ");
+
+export function validate(slot: Slot, raw: unknown, topicId: string, items: Item[], glossary?: readonly string[]) {
+  const { kind, ref } = slot;
+  const parsed = bodySchema(kind).safeParse(raw);
+  const errors = maths(raw);
+  const warnings: string[] = [];
+  if (!parsed.success) return { errors: [...errors, ...shapeProblems(parsed.error)], warnings };
+  const body = parsed.data;
+  for (const finding of checkBody(kind, ref, body, context(items, topicId, ref, glossary))) {
+    (finding.level === "problem" ? errors : warnings).push(fieldName(finding));
+  }
+  if ("sections" in body) {
+    errors.push(...planProblems(body, topicId, items));
+    if (Object.values(body.smaller ?? {}).some(s => s.review.status !== "unverified")) errors.push("Leave smaller steps unverified for a reviewer.");
+  }
+  const plan = planFor(items.filter(i => i.topicId === topicId));
+  if ("blocks" in body && plan) {
+    const expected = plan.sections.find(s => s.id === ref)?.parts.map(p => p.id);
+    const goals = body.blocks.filter(b => b.kind === "goal").map(b => b.id);
+    if (!expected || expected.join() !== goals.join()) errors.push("Use all the planned goal IDs in order.");
+    for (const c of plan.checks[ref] ?? []) {
+      if (c.after && !body.blocks.some(b => b.id === c.after)) errors.push(`Add the planned anchor ${c.after}.`);
+    }
+  }
+  if ("format" in body) {
+    if (body.format === "number" && !body.sum) errors.push("Supply the sum behind the number answer.");
+    if (slot.point && !body.points.includes(slot.point)) errors.push(`Test ${slot.point}.`);
+    if (slot.skill && body.skill !== slot.skill) errors.push(`Use the assigned skill ${slot.skill}.`);
+    if (slot.section && body.explain.section !== slot.section) errors.push(`Link to ${slot.section}.`);
+  }
+  for (const item of items) {
+    if (item.kind !== kind || (item.ref === ref && item.topicId === topicId)) continue;
+    const other = current(item)?.body;
+    if (!other) continue;
+    if ("format" in body && alike(body, other as QuestionBody)) warnings.push(`Compare the question with ${item.ref}. They look alike.`);
+    if ("blocks" in body && wordOverlap(prose(body), prose(other as SectionBody)) >= WORDS_ALONE) warnings.push(`Check for repeated wording from ${item.ref}.`);
+  }
+  return { body, errors, warnings };
+}
