@@ -5,5 +5,6 @@ export { default as steps } from "./steps/View";
 export { default as example } from "./example/View";
 export { default as figure } from "./figure/View";
 export { default as "motion-graph" } from "./motion-graph/View";
+export { default as interactive } from "./interactive/View";
 export { default as goal } from "./goal/View";
 export { default as ask } from "./ask/View";
