@@ -1,5 +1,5 @@
 import "server-only";
-import Topic from "@/models/topic";
+import Topic from "@/models/Topic";
 import { findEntry } from "../../registry";
 import { courseSettings } from "../../settings";
 import { routeFor } from "../../urls";
