@@ -1,3 +1,4 @@
+import { checkPlan } from "../plan-checks";
 import { describe, expect, it, vi } from "vitest";
 import { questionBanks } from "../../questions";
 import { findEntry } from "../../registry";
@@ -47,5 +48,24 @@ describe("plan assembly", () => {
     expect(course.associations.lessons.at(-1)?.sections).toEqual(outline.sections);
     expect(course.lessons[0].topicId).toBe(topic.id);
     expect(live(hideItem(edited, reviewer, { reason: "Incorrect" }, at(6)), ready).lessons).toEqual([]);
+  });
+});
+
+describe("checkPlan", () => {
+  it("accepts the model including checks placed by revision", () => {
+    const plan = topicPlanSchema.parse(model.revisions[0].body);
+    expect(checkPlan(plan, courseSettings.topics(entry.edition).find((t) => t.id === model.ref)!).filter((f) => f.level === "problem")).toEqual([]);
+    expect(checkPlan(outline, topic)).toEqual([]);
+  });
+  it("reports independent problems together", () => {
+    const p = structuredClone(outline);
+    p.points[0].summary = "Different";
+    p.sections[0].points.pop();
+    p.sections[0].parts = [{ id: "diagrams", title: "Calculate one force. Then add them." }, { id: "forces", title: "Sum" }];
+    p.skills[0].section = "absent";
+    delete p.checks.forces[0].part;
+    p.reserves = {};
+    const found = checkPlan(p, topic, outline).map((f) => f.message).join(" ");
+    for (const word of ["Copy", "covers", "taken", "one idea", "only once", "Choose a section", "part or block", "reserve", "published part"]) expect(found).toContain(word);
   });
 });
