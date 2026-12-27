@@ -4,6 +4,7 @@ import "server-only";
 // What the editor pages hand to the editor: the topic's syllabus points,
 // skills, mix-ups and the sections a question can link to. Plain data only.
 
+import { unwrittenQuestions } from "@/lib/course/content/views";
 import { checkContext } from "@/lib/course/content/staff";
 import { listItems, plannedCourse } from "@/lib/course/content/store";
 import { latestRevision, revisionOf, shownRevision, type Item, type SectionBody } from "@/lib/course/content/types";
@@ -63,5 +64,6 @@ export async function editorContext(entry: CourseEntry, topicId: string, ref: st
     linked,
     syllabusUrl: entry.edition.source.syllabusUrl,
     canAddQuestions: !!bank,
+    slots: bank ? unwrittenQuestions(bank, new Set(items.filter((i) => i.kind === "question").map((i) => i.ref))) : [],
   };
 }

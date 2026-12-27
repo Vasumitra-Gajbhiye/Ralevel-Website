@@ -1,4 +1,4 @@
-import { listRows } from "../views";
+import { listRows, unwrittenQuestions } from "../views";
 import { pointCoverage } from "../coverage";
 import { checkPlan } from "../plan-checks";
 import { describe, expect, it, vi } from "vitest";
@@ -45,6 +45,16 @@ describe("plan assembly", () => {
     expect(row(plan)).toBeUndefined();
     expect(row(approved)).toMatchObject({ status: "empty", sectionTitle: "Forces", revision: 0, live: false });
     expect(row(hideItem(approved, reviewer, { reason: "Needs changes" }, at(3)))).toBeUndefined();
+  });
+
+  it("uses the planned check and reserve IDs until someone starts writing them", () => {
+    const bank = live(approved).banks.find((b) => b.topicId === topic.id)!;
+    const rows = listRows(entry, [...seed, approved], new Map()).filter((r) => r.status === "empty");
+    expect(rows.map((r) => [r.ref, r.section])).toEqual([["add", "forces"], ["later", "forces"]]);
+    expect(unwrittenQuestions(bank, new Set(["add"]))).toEqual([
+      { ref: "later", section: "forces", title: "Reserve · Add forces", skill: "add-forces" },
+    ]);
+    expect(unwrittenQuestions(bank, new Set(["add", "later"]))).toEqual([]);
   });
 
   it("counts separate checks, practice and reserves against the approved topic evidence", () => {

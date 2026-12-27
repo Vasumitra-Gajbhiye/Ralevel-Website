@@ -434,6 +434,17 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
     findings.push({ level: "problem", field: "skill", message: `Skill “${body.skill}” isn’t in this topic.` });
   }
 
+  if (context.plan) {
+    const reserve = Object.entries(context.plan.reserves).find(([, question]) => question === ref);
+    if (reserve && reserve[0] !== body.skill) {
+      findings.push({ level: "problem", field: "skill", message: `This question is held in reserve for ${reserve[0]}. Choose that skill.` });
+    }
+    const check = Object.entries(context.plan.checks).find(([, list]) => list.some((c) => c.question === ref));
+    if (check && check[0] !== body.explain.section) {
+      findings.push({ level: "problem", field: "explain.section", message: `This check belongs to ${check[0]}. Link to that section.` });
+    }
+  }
+
   const seenPoints = new Set<string>();
   body.points.forEach((p, i) => {
     if (!context.points.includes(p)) {

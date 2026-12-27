@@ -81,6 +81,19 @@ describe("seed content", () => {
 });
 
 describe("checkQuestion problems", () => {
+  it("keeps a reserve on its skill and a check in its planned section", () => {
+    const plan = topicPlanSchema.parse(items.find((i) => i.kind === "plan")!.revisions[0].body);
+    const context = { ...baseContext, plan };
+    for (const item of questionItems) {
+      expect(problems(checkQuestion(item.ref, item.revisions.at(-1)!.body as QuestionBody, context)), item.ref).toEqual([]);
+    }
+    const { body } = firstChoice();
+    const reserve = Object.entries(plan.reserves).find(([skill]) => skill !== body.skill)![1];
+    const check = Object.entries(plan.checks).find(([section]) => section !== body.explain.section)![1][0];
+    expect(problems(checkQuestion(reserve, body, context)).map((f) => f.field)).toContain("skill");
+    expect(problems(checkQuestion(check.question, body, context)).map((f) => f.field)).toContain("explain.section");
+  });
+
   it("flags unknown skill, syllabus point, repeated point, misconception, and explain target", () => {
     const { ref, body } = firstChoice();
     body.skill = "missing-skill";
