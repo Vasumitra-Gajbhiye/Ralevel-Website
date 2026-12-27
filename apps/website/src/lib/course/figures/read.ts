@@ -3,6 +3,7 @@ import { z } from "zod";
 import connectDB from "@/lib/mongodb";
 import CourseItem from "@/models/courseItem";
 import { figureRefSchema } from "../content/figure";
+import { itemId } from "../content/seeds";
 import { getItem } from "../content/store";
 import type { Item } from "../content/types";
 import type { CourseKey } from "../ids";
@@ -18,7 +19,7 @@ export async function readPicture(course: CourseKey, ref: z.infer<typeof picture
   const item = preview
     ? await getItem({ course, kind: "figure", topicId: "", ref: ref.id })
     : await CourseItem.findOne(
-        { course, kind: "figure", ref: ref.id, "approvals.revision": ref.revision },
+        { _id: itemId(course, "figure", ref.id, ""), course, kind: "figure", "approvals.revision": ref.revision },
         { kind: 1, ref: 1, approvals: 1, hidden: 1, revisions: { $elemMatch: { revision: ref.revision } } },
       ).lean<Item<"figure"> | null>();
   if (!item || item.kind !== "figure") return null;

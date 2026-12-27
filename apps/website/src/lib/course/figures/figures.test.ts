@@ -80,6 +80,9 @@ describe("kit vocabulary", () => {
 });
 
 describe("figure records", () => {
+  it("leaves the drawings out of student course text without dropping other seeds", () => {
+    expect(seedItems(course, { includeFigures: false })).toEqual(seedItems(course).filter((i) => i.kind !== "figure"));
+  });
   it("keeps all seven redraws in review even in the pilot", () => {
     const seeds = seedItems(course).filter((i) => i.kind === "figure");
     expect(seeds).toHaveLength(7);

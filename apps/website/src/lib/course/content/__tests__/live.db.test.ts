@@ -28,6 +28,8 @@ let tick = 0;
 const now = () => at(5000 + ++tick);
 const { BSON } = mongoose.mongo;
 const bytes = (rows: readonly object[]) => rows.reduce((sum, row) => sum + BSON.calculateObjectSize(row), 0);
+const isText = (item: Item) => item.kind === "section" || item.kind === "question";
+const codeCount = (items: Item[]) => items.reduce((n, item) => n + item.revisions.filter((r) => r.origin === "code").length, 0);
 
 describe.skipIf(!enabled)("what reading the course costs (test database)", () => {
   let store: typeof import("../store");
@@ -115,12 +117,13 @@ describe.skipIf(!enabled)("what reading the course costs (test database)", () =>
 
   it("reads each text students can meet once, and none of the edits they can't", async () => {
     const docs = await storeWithHistory(10);
-    const served = docs.reduce((n, item) => n + item.revisions.filter((r) => r.origin === "code").length, 0);
     const old = await oldRead();
-    expect(old.revisions).toBe(served + docs.length * 10);
+    expect(old.revisions).toBe(codeCount(docs) + docs.length * 10);
 
+    // The pilot serves code text. Plans require approval and pictures have their own route.
+    const text = docs.filter(isText);
     const cold = await costOf(() => live.liveCourse(entry));
-    expect(cold).toMatchObject({ fetches: 1, items: docs.length, revisions: served });
+    expect(cold).toMatchObject({ fetches: 1, items: text.length, revisions: codeCount(text) });
     // The same course as the code alone gives: an unapproved edit changes nothing students get.
     expect(strip(cold.value)).toEqual(strip(seedCourse(KEY)));
 
@@ -178,7 +181,8 @@ describe.skipIf(!enabled)("what reading the course costs (test database)", () =>
     await store.changeItem(ref, edited.version, (item) => approve(item, reviewer, { revision: approvedRevision }, now()));
 
     const states = await live.readStates(KEY);
-    expect(states).toHaveLength(await items.countDocuments({ course: KEY }));
+    expect(states).toHaveLength(await items.countDocuments({ course: KEY, kind: { $ne: "figure" } }));
+    expect(states.some((item) => item.kind === "figure")).toBe(false);
     for (const state of states) {
       expect(Object.keys(state).sort()).toEqual(["_id", "approvals", "hidden", "kind", "ref", "revisions", "topicId"]);
       for (const r of state.revisions) expect(Object.keys(r).sort()).toEqual(["at", "origin", "revision"]);
@@ -216,7 +220,11 @@ describe.skipIf(!enabled)("what reading the course costs (test database)", () =>
   it("starts again cleanly when it holds too many texts, and still gives the whole course", async () => {
     // 36 approved versions of every item is more than the server keeps (2,000).
     const docs = await storeWithHistory(36, { approved: true });
-    const served = docs.reduce((n, item) => n + item.revisions.filter((r) => r.origin === "code").length + 36, 0);
+    const served = docs.reduce((n, item) => {
+      if (item.kind === "figure") return n;
+      if (item.kind === "plan") return n + 1; // Only the latest approved outline.
+      return n + item.revisions.filter((r) => r.origin === "code").length + 36;
+    }, 0);
     expect(served).toBeGreaterThan(2000);
     const cold = await costOf(() => live.liveCourse(entry));
     expect(cold.revisions).toBe(served);
@@ -245,7 +253,7 @@ describe.skipIf(!enabled)("what reading the course costs (test database)", () =>
       await coldStart();
       const docs = await storeWithHistory(edits);
       const old = await oldRead();
-      const wanted = docs.flatMap((item) => item.revisions.filter((r) => r.origin === "code").map((r) => ({ id: item._id, revision: r.revision })));
+      const wanted = docs.filter(isText).flatMap((item) => item.revisions.filter((r) => r.origin === "code").map((r) => ({ id: item._id, revision: r.revision })));
       const started = performance.now();
       const rows = await live.readBodies(wanted);
       const newMs = performance.now() - started;
@@ -256,7 +264,7 @@ describe.skipIf(!enabled)("what reading the course costs (test database)", () =>
         .find({ course: KEY }, { projection: { topicId: 1, kind: 1, ref: 1, approvals: 1, hidden: 1, "revisions.revision": 1, "revisions.at": 1, "revisions.origin": 1 } })
         .toArray();
       const state = await live.readStates(KEY);
-      expect(state.reduce((n, item) => n + item.revisions.length, 0)).toBe(wanted.length);
+      expect(state.reduce((n, item) => n + item.revisions.length, 0)).toBe(codeCount(docs.filter((item) => item.kind !== "figure")));
 
       const stored = (await store.getItem(ref))!;
       const body = { ...(stored.revisions[0].body as QuestionBody), prompt: `Edit after ${edits}.` };
@@ -285,7 +293,7 @@ describe.skipIf(!enabled)("what reading the course costs (test database)", () =>
       });
       // The new read does not grow with edits students can't meet. The old one did.
       expect(cold.revisions).toBe(wanted.length);
-      expect(old.revisions).toBe(wanted.length + docs.length * edits);
+      expect(old.revisions).toBe(codeCount(docs) + docs.length * edits);
       expect(warm.revisions).toBe(0);
       expect(afterEdit.revisions).toBe(1);
       expect(oldAfterEdit.revisions).toBe(old.revisions + 1);
