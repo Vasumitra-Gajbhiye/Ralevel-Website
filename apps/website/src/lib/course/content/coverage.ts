@@ -166,9 +166,11 @@ export function pointCoverage(
     const notes = section ? notesOf(section.id) : undefined;
     const notesState = stateOf(notes);
     const body = notes && bodyFor<SectionBody>(notes);
-    const explains = !named || !!body?.blocks.some((b) => b.id === named.explain);
-    const shows = !!body?.blocks.some((b) => TEACHES_BY_SHOWING.has(b.kind) && (!named || b.id === named.example));
-    const statement = body ? quickStatement(body.quick.points, named?.quick) : -1;
+    // Without explicit evidence we can only attribute blocks to a single-point section.
+    const single = section?.points.length === 1;
+    const explains = !!body?.blocks.some((b) => named ? b.id === named.explain : single && b.kind === "text");
+    const shows = !!body?.blocks.some((b) => TEACHES_BY_SHOWING.has(b.kind) && (named ? b.id === named.example : single));
+    const statement = !body ? -1 : !named && single && body.quick.points.length ? 0 : quickStatement(body.quick.points, named?.quick);
     const writes = !!named?.write && !!body?.blocks.some((b) => b.id === named.write && b.kind === "steps" && !!b.write);
     const mine = questions.filter((q) => q.body.points[0] === point.id);
     const noteItems: PartItem[] = section ? [{ kind: "section", ref: section.id, state: notesState }] : [];

@@ -1,3 +1,4 @@
+import TopicPicker from "../coverage/TopicPicker";
 import { courseSettings } from "@/lib/course/settings";
 import { CancelButton, PauseButton, RetryButton, StartJob } from "@/components/course/staff/DraftJobs";
 import Frame from "@/components/course/staff/Frame";
@@ -9,10 +10,9 @@ import { RECORDED } from "@/lib/course/content/recordings";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
-import { listItems } from "@/lib/course/content/store";
+import { listItems, plannedCourse } from "@/lib/course/content/store";
 import { isHidden, liveRevision, revisionOf } from "@/lib/course/content/types";
 import { planSection } from "@/lib/course/content/views";
-import { questionBanks } from "@/lib/course/questions";
 import { countOpenReports } from "@/lib/course/reports-server";
 import Link from "next/link";
 
@@ -27,7 +27,7 @@ const STATE: Record<TaskState, { label: string; tone?: string }> = {
   cancelled: { label: "Stopped" },
 };
 
-export default async function DraftsPage() {
+export default async function DraftsPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   const denied = await guardSection("courses");
   if (denied) return denied;
   const page = await openStaffPage();
@@ -35,31 +35,35 @@ export default async function DraftsPage() {
   const { entry, actor, course } = page;
   const [items, reports, jobs, control] = await Promise.all([listItems(course), countOpenReports(course), listJobs(course), draftControl()]);
   const backlog = items.filter((i) => i.review?.status === "waiting" && revisionOf(i, i.review.revision)?.origin === "ai").length;
-  // TODO(phase-2): choose a planned topic here and only offer RECORDED rehearsals on the model topic.
-  const { topicId } = courseSettings.model;
-  const bank = questionBanks(course).find((b) => b.topicId === topicId)!;
-  const sections = entry.associations.lessons
-    .find((l) => l.topicId === topicId)!
-    .sections.map(({ id, title }) => {
+  const planned = plannedCourse(entry, items);
+  const topics = courseSettings.asTopics(entry.edition);
+  const { topic } = await searchParams;
+  const topicId = topics.find((t) => t.id === topic)?.id ?? courseSettings.model.topicId;
+  const selected = jobs.filter((job) => job.topicId === topicId);
+  const bank = planned.banks.find((b) => b.topicId === topicId);
+  const model = topicId === courseSettings.model.topicId;
+  const sections = (planned.associations.lessons.find((l) => l.topicId === topicId)?.sections ?? []).map(({ id, title }) => {
       const notes = items.find((i) => i.kind === "section" && i.topicId === topicId && i.ref === id);
       return {
         id,
         title,
         approved: !!notes && !!liveRevision(notes) && !isHidden(notes),
-        skills: bank.skills.filter((s) => s.section === id).map((s) => ({ id: s.id, title: s.title })),
+        skills: (bank?.skills ?? []).filter((s) => s.section === id).map((s) => ({ id: s.id, title: s.title })),
       };
     });
-  const skillTitle = (id?: string) => bank.skills.find((s) => s.id === id)?.title;
+  const skillTitle = (id?: string) => bank?.skills.find((s) => s.id === id)?.title;
   const rates = paidRates();
   const day = paidDayLimit();
 
   return (
     <Frame
       tab="drafts"
+      topicId={topicId}
       years={entry.edition.years}
       waiting={items.filter((i) => i.review?.status === "waiting").length}
       reports={[...reports.values()].reduce((a, b) => a + b, 0)}
     >
+      <TopicPicker current={topicId} stages={[{ label: "AS Level", topics: topics.map((t) => ({ id: t.id, label: `${t.id} ${t.title}` })) }]} />
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <p className="max-w-xl text-sm leading-relaxed text-slate-600">
           AI writes a draft, our checks look at it, then a second AI solves it without seeing the answer. A person always decides what students get.
@@ -73,14 +77,17 @@ export default async function DraftsPage() {
           {control.reason && `. ${control.reason}`}
         </p>
       )}
-      {actor.canReview ? (
+      {!bank || !sections.length ? <p className="mt-6">Approve a plan for this topic first.</p> :
+        !model && !rates ? <p className="mt-6">Paid drafting is off. Recorded practice runs are available for {courseSettings.model.topicId}.</p> :
+        actor.canReview ? (
         !control.paused && (
           <div className="mt-6">
             <StartJob
               course={course}
               topicId={topicId}
               sections={sections}
-              recorded={RECORDED}
+              key={topicId}
+              recorded={model ? RECORDED : undefined}
               busy={jobs.some((j) => j.status === "running")}
               full={backlog >= MAX_WAITING}
               paid={rates !== null}
@@ -99,16 +106,16 @@ export default async function DraftsPage() {
       <h2 className="mb-3 mt-10 font-semibold text-slate-900">
         Jobs{backlog > 0 && <span className="ml-2 text-sm font-normal text-slate-500">{plural(backlog, "AI draft")} waiting for a reviewer</span>}
       </h2>
-      {jobs.length === 0 ? (
+      {selected.length === 0 ? (
         <p className="text-sm text-slate-600">None yet.</p>
       ) : (
         <ul className="space-y-4">
-          {jobs.map((job) => (
+          {selected.map((job) => (
             <li key={job._id} className={`${card} px-5 py-4`}>
               <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
                 <div className="min-w-0">
                   <h3 className="font-semibold text-slate-900">
-                    {job.kind === "notes" ? "New notes" : plural(job.tasks.length, "question")} for {planSection(entry, job.topicId, job.section)?.title}
+                    {job.kind === "notes" ? "New notes" : plural(job.tasks.length, "question")} for {planSection(planned, job.topicId, job.section)?.title}
                   </h3>
                   <p className="mt-0.5 text-sm text-slate-500">
                     {job.rehearsal ? "Practice run, no AI used" : "Claude Duet"} · {onDay(job.at)} · {job.steps} of {plural(job.maxSteps, "step")} used

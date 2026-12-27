@@ -18,6 +18,7 @@ const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 export default function Frame({
   tab,
   years,
+  topicId,
   waiting = 0,
   reports = 0,
   action,
@@ -25,11 +26,13 @@ export default function Frame({
 }: {
   tab: (typeof TABS)[number]["id"];
   years: string;
+  topicId?: string;
   waiting?: number;
   reports?: number;
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const topic = topicId ? `?topic=${topicId}` : "";
   const counts: Record<string, number> = { review: waiting, reports };
   return (
     <div className="mx-auto max-w-4xl tracking-normal">
@@ -38,7 +41,7 @@ export default function Frame({
           <h1 className="text-2xl font-semibold text-slate-900">{courseSettings.name}</h1>
           <p className="mt-1 text-sm text-slate-500">
             For {years.replace("-", "–")} exams ·{" "}
-            <Link href={`${STAFF_BASE}/map`} className={`rounded-sm underline underline-offset-2 hover:text-sky-700 ${focus}`}>
+            <Link href={`${STAFF_BASE}/map${topic}`} className={`rounded-sm underline underline-offset-2 hover:text-sky-700 ${focus}`}>
               Course map
             </Link>
           </p>
@@ -49,7 +52,7 @@ export default function Frame({
         {TABS.map(({ id, label, href }) => (
           <Link
             key={id}
-            href={href}
+            href={["review", "coverage", "drafts"].includes(id) ? href + topic : href}
             aria-current={id === tab ? "page" : undefined}
             className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-1.5 text-sm sm:px-3 font-medium ${focus} focus-visible:ring-inset ${
               id === tab ? "border-sky-700 text-sky-800" : "border-transparent text-slate-600 hover:text-slate-900"

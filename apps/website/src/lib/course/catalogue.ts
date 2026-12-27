@@ -212,7 +212,7 @@ export async function getSavedLessons(): Promise<SavedLesson[]> {
                 ...Object.fromEntries(pages.map(({ id, title }) => [id, { title, href: lessonUrl(entry, topicId, { page: id })! }])),
                 ...Object.fromEntries(
                   sections.flatMap(({ id, title }) => {
-                    const sectionHref = lessonUrl(entry, topicId, { section: id });
+                    const sectionHref = lessonUrl(live, topicId, { section: id });
                     return sectionHref ? [[id, { title, href: sectionHref }]] : [];
                   }),
                 ),
