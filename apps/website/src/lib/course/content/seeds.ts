@@ -5,6 +5,9 @@ import "server-only";
 // anyone acts on one, and from then on the database is what counts. Editing
 // the files later changes nothing that already has a record.
 
+import { courseSettings } from "../settings";
+import { kinematicsFigures } from "../figures/kinematics";
+import { renderFigure } from "../figures/draw";
 import type { CourseKey } from "../ids";
 import { lessonHistory } from "../lessons";
 import { questionBanks } from "../questions";
@@ -80,8 +83,22 @@ export function seedItems(course: CourseKey): Item[] {
         return seeded(newItem(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: bank.notes?.[`${r.id}@${r.revision}`] ?? NOTES[r.revision] ?? "" })));
       }),
   );
-  return [...sections, ...questions];
+  const figures = course === courseSettings.key ? figureSeeds(course) : [];
+  return [...sections, ...questions, ...figures];
 }
 
 /** A question nobody has written yet. */
 export const newQuestionItem = (course: string, topicId: string, ref: string) => newItem(course, "question", ref, topicId);
+
+// Compile once per Node process. Each caller gets a fresh item as for the
+// other seeds. The seven candidates start in review with no approvals.
+let drawings: Item[] | undefined;
+function figureSeeds(course: CourseKey) {
+  drawings ??= kinematicsFigures.map((source) => {
+    const { svg, findings } = renderFigure(source);
+    if (findings.some((f) => f.level === "problem")) throw new Error("Check figure " + source.id);
+    const item = newItem(course, "figure", source.id, courseSettings.model.topicId);
+    return seeded(item, { body: { source, sourceRevision: 1, svg }, note: "" });
+  });
+  return structuredClone(drawings);
+}

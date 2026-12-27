@@ -90,8 +90,12 @@ function draw(k, parts) {
   });
 }
 
-export function renderSource({ parts, height = 400, ...brief }) {
-  const fig = figure({ ...brief, size: [640, height], draw: (kit) => draw(kit, parts) });
+export function dataFigure({ parts, height = 400, ...brief }) {
+  return figure({ ...brief, size: [640, height], draw: (kit) => draw(kit, parts) });
+}
+
+export function renderSource(source) {
+  const fig = dataFigure(source);
   let svg = "";
   try { svg = compile(fig); } catch { /* check reports the drawing fault with context */ }
   const kb = Math.ceil(Buffer.byteLength(svg) / 1024);
