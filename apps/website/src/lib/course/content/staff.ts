@@ -24,7 +24,7 @@ import { ContentError } from "./errors";
 import { bodySchema, shapeProblems } from "./schema";
 import { quickRef } from "./coverage";
 import { changeItem, listItems, type ItemRef } from "./store";
-import { latestRevision, liveRevision, NOTE_KINDS, REASONS, revisionOf, shownRevision, type Body, type Item, type QuestionBody, type Reason, type SectionBody } from "./types";
+import { ITEM_KINDS, latestRevision, liveRevision, NOTE_KINDS, REASONS, revisionOf, shownRevision, type Body, type Item, type QuestionBody, type Reason, type SectionBody } from "./types";
 import { addNote, approve, discardDraft, hideItem, requestChanges, restore, saveDraft, showItem, submit, type Actor } from "./workflow";
 
 /** The edition staff may work on, or null while its pilot is off. */
@@ -89,7 +89,7 @@ export function checkContext(entry: CourseEntry, items: readonly Item[], topicId
 }
 
 export const checkBody = (kind: Item["kind"], ref: string, body: Body, context: CheckContext): Finding[] =>
-  kind === "section" ? checkSection(ref, body as SectionBody, context) : checkQuestion(ref, body as QuestionBody, context);
+  kind === "plan" || kind === "figure" ? [] : kind === "section" ? checkSection(ref, body as SectionBody, context) : checkQuestion(ref, body as QuestionBody, context);
 
 /** Reads a body someone sent and stops anything that mustn't reach a reviewer. */
 export async function readyBody(entry: CourseEntry, target: ItemRef, raw: unknown): Promise<{ body: Body; findings: Finding[] }> {
@@ -121,9 +121,9 @@ async function stillPasses(entry: CourseEntry, target: ItemRef, revision: number
 
 const target = {
   course: z.string().min(1).max(100),
-  kind: z.enum(["section", "question"]),
+  kind: z.enum(ITEM_KINDS),
   topicId: z.string().regex(/^\d+(\.\d+)+$/).max(16),
-  ref: z.string().regex(/^[a-z][a-z0-9-]{1,47}$/, "Use lowercase letters, numbers and hyphens"),
+  ref: z.string().regex(/^(?:[a-z][a-z0-9-]{1,47}|\d+(?:\.\d+)+)$/).max(48),
   version: z.number().int().min(0),
 };
 const revision = z.number().int().min(1);
@@ -159,13 +159,16 @@ export const actionSchema = z.discriminatedUnion("action", [
     })
     .strict()
     .refine((input) => input.noteKind !== "independent" || input.checked === true, "Confirm the checks first"),
-]);
+]).refine(({ kind, ref, topicId }) => kind === "plan" ? ref === topicId : !ref.includes("."), "Check the item ID");
 export type ItemAction = z.infer<typeof actionSchema>;
 
 export async function runAction(entry: CourseEntry, actor: Actor, input: ItemAction, now = new Date()): Promise<Item> {
   const { kind, topicId, ref, version } = input;
   const course = entry.edition.key as CourseKey;
   const at: ItemRef = { course, kind, topicId, ref };
+  if (kind === "figure" && (input.action === "save" || input.action === "submit")) {
+    throw new ContentError(422, "Draw the figure with the kit first.");
+  }
   // Only a topic with skills and mix-ups set up can take new questions.
   const create = kind === "question" && questionBanks(course).some((b) => b.topicId === topicId);
   switch (input.action) {

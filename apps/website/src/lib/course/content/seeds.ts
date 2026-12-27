@@ -13,13 +13,13 @@ import { findEntry } from "../registry";
 import type { Body, Item, ActiveItemKind, QuestionBody } from "./types";
 
 export const itemId = (course: string, kind: ActiveItemKind, ref: string, topicId: string) =>
-  `${course}:${kind === "section" ? `section:${topicId}` : "question"}:${ref}`;
+  `${course}:${kind === "section" ? `section:${topicId}` : kind}:${ref}`;
 
 const SEED_AUTHOR = { userId: "code", name: "First draft" };
 /** Fixed, so a seed reads the same every time. */
 const SEED_DATE = new Date("2026-12-21T00:00:00Z");
 
-const blank = (course: string, kind: ActiveItemKind, ref: string, topicId: string): Item => ({
+export const newItem = (course: string, kind: ActiveItemKind, ref: string, topicId: string): Item => ({
   _id: itemId(course, kind, ref, topicId),
   course,
   topicId,
@@ -59,7 +59,7 @@ export function seedItems(course: CourseKey): Item[] {
   const plans = findEntry(course)?.associations.lessons ?? [];
   const sections = plans.flatMap((plan) =>
     plan.sections.map(({ id }, i) => {
-      const item = blank(course, "section", id, plan.topicId);
+      const item = newItem(course, "section", id, plan.topicId);
       // A lesson revision that left this section alone adds nothing to its history.
       const drafts: Draft[] = [];
       for (const lesson of lessons.filter((l) => l.topicId === plan.topicId)) {
@@ -77,11 +77,11 @@ export function seedItems(course: CourseKey): Item[] {
       .filter((q) => q.revision === 1)
       .map((q) => {
         const later = bank.questions.filter((r) => r.id === q.id && r.revision > 1).sort((a, b) => a.revision - b.revision);
-        return seeded(blank(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: bank.notes?.[`${r.id}@${r.revision}`] ?? NOTES[r.revision] ?? "" })));
+        return seeded(newItem(course, "question", q.id, bank.topicId), ...[q, ...later].map((r) => ({ body: questionBody(r), note: bank.notes?.[`${r.id}@${r.revision}`] ?? NOTES[r.revision] ?? "" })));
       }),
   );
   return [...sections, ...questions];
 }
 
 /** A question nobody has written yet. */
-export const newQuestionItem = (course: string, topicId: string, ref: string) => blank(course, "question", ref, topicId);
+export const newQuestionItem = (course: string, topicId: string, ref: string) => newItem(course, "question", ref, topicId);

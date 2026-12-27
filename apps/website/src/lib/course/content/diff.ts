@@ -78,7 +78,7 @@ function questionFields(q: QuestionBody): Field[] {
   ];
 }
 
-export const fieldsOf = (body: Body): Field[] => ("blocks" in body ? sectionFields(body) : questionFields(body));
+export const fieldsOf = (body: Body): Field[] => ("blocks" in body ? sectionFields(body) : "format" in body ? questionFields(body) : [{ key: "record", label: "Record", md: JSON.stringify(body, null, 2) }]);
 
 /* ---------------------------------- Text ---------------------------------- */
 

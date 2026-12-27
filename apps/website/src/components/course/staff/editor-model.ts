@@ -301,6 +301,7 @@ export function previewGap(body: Body): string | null {
     }
     return null;
   }
+  if (!("format" in body)) return "Open this item on the review page.";
   const gap = graphGap(body.graph, "the question’s graph");
   if (gap) return gap;
   if (body.format === "number") {

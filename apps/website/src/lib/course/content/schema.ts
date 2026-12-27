@@ -1,4 +1,5 @@
-import { figureRefSchema } from "./figure";
+import { topicPlanSchema } from "./plan";
+import { figureRecordSchema, figureRefSchema } from "./figure";
 import { blockSchema } from "../lessons/blocks";
 import { figure } from "../lessons/blocks/figure";
 import { text, id, finiteNumber as finite, graph, steps } from "../lessons/blocks/shared";
@@ -97,7 +98,8 @@ export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("for
 /** A graph in a half-written draft, kept only when it is whole. */
 export const readChart = (value: unknown) => chart.safeParse(value).data;
 
-export const bodySchema = (kind: ActiveItemKind) => (kind === "section" ? sectionSchema : questionSchema);
+const schemas = { section: sectionSchema, question: questionSchema, plan: topicPlanSchema, figure: figureRecordSchema };
+export const bodySchema = <K extends ActiveItemKind>(kind: K) => schemas[kind];
 
 /** The first problem in words, such as "Solution 2, title: is empty". */
 export function shapeProblems(error: z.ZodError): string[] {
