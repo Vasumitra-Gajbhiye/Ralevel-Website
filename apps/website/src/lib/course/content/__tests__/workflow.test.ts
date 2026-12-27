@@ -1,3 +1,5 @@
+import { newItem } from "../seeds";
+import { bodySchema } from "../schema";
 import { describe, expect, it, vi } from "vitest";
 import { ContentError } from "../errors";
 import { hasPendingEdit, independentlyReviewed, isHidden, latestRevision, liveNotes, liveRevision, reviewersOf, statusOf, writerOf, type Item } from "../types";
@@ -502,5 +504,33 @@ describe("a reviewer's reason for counting something twice", () => {
     const next = ok(sent(noted, "v2"), 2);
     expect(liveNotes(next, "shared")).toEqual([]);
     expect(next.notes).toHaveLength(1);
+  });
+});
+
+describe("plans and figures", () => {
+  const plan = {
+    topicId: "3.1", points: [{ id: "3.1.1", summary: "Force" }],
+    sections: [{ id: "forces", title: "Forces", points: ["3.1.1"], parts: [{ id: "push", title: "Push" }] }],
+    skills: [{ id: "add", title: "Add forces", section: "forces" }], misconceptions: [], checks: {}, reserves: { add: "sum" },
+  };
+  const figure = {
+    source: {
+      use: "notes", id: "push", subject: "Physics", recipe: "forces", point: "Find the force.", title: "Force",
+      desc: "A single arrow points horizontally to the right.", colours: {}, numbers: {},
+      parts: [{ part: "arrow", from: [100, 150], to: [400, 150], quantity: "force" }],
+    },
+    sourceRevision: 1, svg: "<svg/>",
+  };
+  it.each([["plan", "3.1", plan], ["figure", "push", figure]] as const)("reviews a %s by its own ID", (kind, ref, raw) => {
+    const item = newItem("c", kind, ref, "3.1");
+    expect(item._id).toBe(`c:${kind}:${ref}`);
+    const input = { body: bodySchema(kind).parse(raw) };
+    const draft = saveDraft(item, robot, input, now());
+    refused(() => submit(draft, robot, { body: body("wrong shape") }, now()), 422);
+    const waiting = submit(draft, robot, input, now());
+    refused(() => approve(waiting, robot, { revision: 1 }, now()), 403);
+    const back = requestChanges(waiting, reviewer, { revision: 1, reasons: ["unclear"], note: "Check it" }, now());
+    expect(statusOf(back)).toBe("sent_back");
+    expect(liveRevision(ok(submit(back, robot, input, now()), 2))).toBe(2);
   });
 });

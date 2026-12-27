@@ -14,6 +14,7 @@ export const courseSettings = {
   pilot,
   pilotSwitch: "PHYSICS_9702_PILOT",
   staffSlug: `${pilot.subject}-${pilot.code}`,
+  asTopics: (edition: Edition) => edition.chapters.filter((c) => c.stage === "as").flatMap((c) => c.topics),
   topics: (edition: Edition) => edition.chapters.flatMap((chapter) => chapter.topics),
   model: { topicId: "2.1", section: "motion-graphs" },
 } as const;

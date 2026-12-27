@@ -3,15 +3,13 @@ import type { TopicPlan } from "./plan";
 import type { LessonBlock, QuickSection } from "../lessons/types";
 import type { ChoiceQuestion, NumberQuestion } from "../questions/types";
 
-// One piece of a course that a reviewer approves by itself: a lesson section
-// or a question. Client-safe, but the bodies hold answers, so only staff pages
+// One piece of a course that a reviewer approves by itself: a plan, section,
+// question or figure. Client-safe, but the bodies hold answers, so only staff pages
 // may receive them.
 
-export const ITEM_KINDS = ["section", "question"] as const;
+export const ITEM_KINDS = ["section", "question", "plan", "figure"] as const;
 export type ActiveItemKind = (typeof ITEM_KINDS)[number];
 
-// The store and workflow still accept only ITEM_KINDS. Later tracks can type
-// their records now without routing a plan or figure through question code.
 export type ItemBodies = { section: SectionBody; question: QuestionBody; plan: TopicPlan; figure: FigureRecord };
 export type ItemKind = keyof ItemBodies;
 
@@ -126,7 +124,7 @@ export type Item<K extends ItemKind = ActiveItemKind> = {
   course: string;
   topicId: string;
   kind: K;
-  /** Section or question ID. Never reused. */
+  /** Topic ID for a plan, otherwise the item’s ID. Never reused. */
   ref: string;
   /** Goes up with every change, so nobody acts on a page they opened earlier. */
   version: number;
@@ -239,6 +237,8 @@ export type Reason = keyof typeof REASONS;
 
 /** What a reviewer confirms before approving. */
 export const CHECKLIST: Record<ActiveItemKind, readonly string[]> = {
+  plan: ["The sections cover the syllabus and each part teaches one idea", "The checks and reserves match the skills"],
+  figure: ["The drawing matches the Physics and its description", "Labels and units are clear and correct"],
   question: [
     "I worked it out myself and got the same answer",
     "Only one answer can be right, and any valid method reaches it",

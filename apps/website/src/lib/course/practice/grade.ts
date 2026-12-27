@@ -4,7 +4,7 @@
 import type { ChoiceQuestion, NumberQuestion, Question } from "../questions/types";
 import { roundsTooFar, type Typed, writes } from "./precision";
 import type { AnswerInput } from "./types";
-import { unitMd, type UnitId, UNITS } from "./units";
+import { correctUnitCase, unitMd, type UnitId, UNITS } from "./units";
 import { readNumber, unmarkable } from "./unmarkable";
 
 export type Grade =
@@ -14,7 +14,7 @@ export type Grade =
 /** Absorbs binary rounding, so 0.3 is within 0.1 of 0.2. */
 const EPSILON = 1e-9;
 const near = (a: number, b: number, tolerance: number) =>
-  Math.abs(a - b) <= tolerance + EPSILON * Math.max(1, Math.abs(b));
+  Math.abs(a - b) <= tolerance + EPSILON * Math.max(tolerance, Math.abs(b));
 
 type Answer = NumberQuestion["answer"];
 
@@ -42,7 +42,7 @@ function showsSlip(answer: Answer, slip: NumberQuestion["slips"][number], typed:
  * student is told, because in SI a capital is a different thing: M is mega.
  */
 export const unitCaseNote = (typed: string | null, unit: UnitId): string =>
-  typed && /[A-Z]/.test(typed) ? ` Write the unit as ${unitMd(unit)}: in SI units a capital letter means something else.` : "";
+  typed && !correctUnitCase(typed) ? ` Write the unit as ${unitMd(unit)}: in SI units a capital letter means something else.` : "";
 
 function gradeChoice(question: ChoiceQuestion, input: AnswerInput): Grade {
   const problem = unmarkable(question, input);

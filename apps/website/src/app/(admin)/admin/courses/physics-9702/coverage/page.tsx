@@ -6,9 +6,8 @@ import { COVERAGE_FILTERS, coverageTotals, inFilter, pointCoverage, reviewTime, 
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE } from "@/lib/course/content/staff-urls";
-import { listItems } from "@/lib/course/content/store";
+import { listItems, plannedCourse } from "@/lib/course/content/store";
 import { pointKey } from "@/lib/course/ids";
-import { questionBanks } from "@/lib/course/questions";
 import { countOpenReports } from "@/lib/course/reports-server";
 import { getLinkedAssets } from "@/lib/course/server";
 import TopicPicker from "./TopicPicker";
@@ -35,7 +34,8 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
     getLinkedAssets(course, topic.id).catch(() => null),
   ]);
   const cards = Object.fromEntries(topic.points.map((p) => [p.id, assets?.flashcards[pointKey(course, stage, p.id)] ?? 0]));
-  const points = pointCoverage(entry, questionBanks(course).find((b) => b.topicId === topic.id), items, topic.id, { cards, reports });
+  const planned = plannedCourse(entry, items);
+  const points = pointCoverage(planned, planned.banks.find((b) => b.topicId === topic.id), items, topic.id, { cards, reports });
   const shown = points.filter((p) => inFilter(p, filter));
   const totals = coverageTotals(points);
   const time = reviewTime(items, topic.id, totals.reviewed);
@@ -44,6 +44,7 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
   return (
     <Frame
       tab="coverage"
+      topicId={topic.id}
       years={entry.edition.years}
       waiting={items.filter((i) => i.review?.status === "waiting").length}
       reports={[...reports.values()].reduce((a, b) => a + b, 0)}

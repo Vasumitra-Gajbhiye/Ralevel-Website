@@ -1,4 +1,5 @@
-import { figureRefSchema } from "./figure";
+import { topicPlanSchema } from "./plan";
+import { figureRecordSchema, figureRefSchema } from "./figure";
 import { blockSchema } from "../lessons/blocks";
 import { figure } from "../lessons/blocks/figure";
 import { text, id, finiteNumber as finite, graph, steps } from "../lessons/blocks/shared";
@@ -85,7 +86,7 @@ export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("for
           md: text(200),
         })
         .strict(),
-      units: z.array(unit).min(2).max(8),
+      units: z.array(unit).min(1).max(8).refine((units) => units.length > 1 || units[0] === "unitless", "Offer at least two units or just no unit."),
       slips: z
         .array(z.object({ value: finite, tolerance: z.number().positive().finite().optional(), reply: text(2000), misconception: id.optional() }).strict())
         .max(8),
@@ -97,7 +98,8 @@ export const questionSchema: z.ZodType<QuestionBody> = z.discriminatedUnion("for
 /** A graph in a half-written draft, kept only when it is whole. */
 export const readChart = (value: unknown) => chart.safeParse(value).data;
 
-export const bodySchema = (kind: ActiveItemKind) => (kind === "section" ? sectionSchema : questionSchema);
+const schemas = { section: sectionSchema, question: questionSchema, plan: topicPlanSchema, figure: figureRecordSchema };
+export const bodySchema = <K extends ActiveItemKind>(kind: K) => schemas[kind];
 
 /** The first problem in words, such as "Solution 2, title: is empty". */
 export function shapeProblems(error: z.ZodError): string[] {

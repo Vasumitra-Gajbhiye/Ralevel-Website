@@ -28,7 +28,8 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   if (!request) notFound();
   const { entry, explicitEdition } = request;
   const { edition } = entry;
-  const questions = summaries(await liveCourse(entry));
+  const live = await liveCourse(entry);
+  const questions = summaries(live);
   const course: SetupCourse = {
     key: edition.key,
     title: `${formatSubjectLabel(edition.subject)} ${edition.code}`,
@@ -40,7 +41,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       .map((topic) => ({
         id: topic.id,
         title: topic.title,
-        sections: (entry.associations.lessons.find((l) => l.topicId === topic.id)?.sections ?? []).map(({ id, title }) => ({
+        sections: (live.associations.lessons.find((l) => l.topicId === topic.id)?.sections ?? []).map(({ id, title }) => ({
           id,
           title,
         })),
@@ -53,7 +54,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
     .map((id) => ({
       id,
       title: edition.chapters.flatMap((c) => c.topics).find((t) => t.id === id)!.title,
-      href: lessonUrl(entry, id, { explicitEdition }),
+      href: lessonUrl(live, id, { explicitEdition }),
     }));
 
   return (

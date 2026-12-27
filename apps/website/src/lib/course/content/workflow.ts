@@ -1,8 +1,9 @@
-// Every change to a lesson section or question. Pure: each function takes an
+// Every change to a course item. Pure: each function takes an
 // item and returns the next one, or throws when the change isn't allowed. The
 // store saves the result in one write.
 
 import { isDeepStrictEqual } from "node:util";
+import { bodySchema, shapeProblems } from "./schema";
 import { ContentError } from "./errors";
 import {
   hiddenUpTo,
@@ -89,6 +90,13 @@ export function discardDraft(item: Item, actor: Actor, at: Date): Item {
 
 /** Freezes a draft as a new revision and asks for a review. Earlier approvals never carry over. */
 export function submit(item: Item, actor: Actor, input: DraftInput & { blind?: BlindSolution }, at: Date): Item {
+  if (item.kind === "plan" || item.kind === "figure") {
+    const parsed = bodySchema(item.kind).safeParse(input.body);
+    if (!parsed.success) throw new ContentError(422, "Check the record.", "problems", shapeProblems(parsed.error));
+    const id = "source" in parsed.data ? parsed.data.source.id : parsed.data.topicId;
+    if (id !== item.ref) throw new ContentError(422, "The ID must match the item.");
+    input = { ...input, body: parsed.data };
+  }
   const latest = latestRevision(item);
   if (item.revisions.length >= MAX_REVISIONS) throw new ContentError(409, "This has too many versions to add another.");
   const before = revisionOf(item, latest);

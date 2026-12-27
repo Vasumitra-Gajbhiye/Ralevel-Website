@@ -156,7 +156,7 @@ async function accountEvidence(userId: string, entry: LiveCourse): Promise<Noteb
 }
 
 /** For staff: missed ideas waiting for a question nobody has written yet. Counts only, no students. */
-export async function contentGaps(entry: LiveCourse): Promise<{ skill: string; title: string; students: number }[]> {
+export async function contentGaps(entry: LiveCourse): Promise<{ topicId: string; skill: string; title: string; students: number }[]> {
   await connectDB();
   const course = entry.edition.key;
   const open = await PracticeFollowUp.find({ course, open: true }, { _id: 0, userId: 1, skill: 1 }).lean<{ userId: mongoose.Types.ObjectId; skill: string }[]>();
@@ -169,8 +169,9 @@ export async function contentGaps(entry: LiveCourse): Promise<{ skill: string; t
         { $match: { userId: { $in: rows.map((r) => r.userId) }, course, skill, question: { $in: ids } } },
         { $group: { _id: "$userId", questions: { $addToSet: "$question" } } },
       ]);
-      return { skill, title: skillInfo(entry, skill)?.title ?? skill, students: done.filter((d) => d.questions.length >= ids.length).length };
+      const info = skillInfo(entry, skill);
+      return { topicId: info?.topicId ?? "", skill, title: info?.title ?? skill, students: done.filter((d) => d.questions.length >= ids.length).length };
     }),
   );
-  return gaps.filter((gap) => gap.students > 0).sort((a, b) => b.students - a.students);
+  return gaps.filter((gap) => gap.topicId && gap.students > 0).sort((a, b) => b.students - a.students);
 }

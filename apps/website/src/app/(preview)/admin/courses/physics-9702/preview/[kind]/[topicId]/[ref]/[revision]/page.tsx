@@ -3,12 +3,11 @@ import PreviewQuestion from "@/components/course/staff/PreviewQuestion";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { bodySchema } from "@/lib/course/content/schema";
 import { courseGlossary, staffCourse } from "@/lib/course/content/staff";
-import { getItem } from "@/lib/course/content/store";
+import { getItem, listItems, plannedCourse } from "@/lib/course/content/store";
 import { revisionOf, type QuestionBody, type SectionBody } from "@/lib/course/content/types";
 import { planSection } from "@/lib/course/content/views";
 import type { CourseKey } from "@/lib/course/ids";
 import { toPublic } from "@/lib/course/practice/bank";
-import { questionBanks } from "@/lib/course/questions";
 import type { Question } from "@/lib/course/questions/types";
 import { notFound } from "next/navigation";
 import "katex/dist/katex.min.css";
@@ -32,12 +31,14 @@ export default async function PreviewPage({ params, searchParams }: Props) {
   if (!entry || (kind !== "section" && kind !== "question") || !/^\d{1,4}$/.test(raw)) notFound();
   const revision = Number(raw);
   const item = await getItem({ course: KEY, kind, topicId, ref });
+  if (item && item.topicId !== topicId) notFound();
+  const planned = plannedCourse(entry, await listItems(KEY));
   const body = revision === 0 ? bodySchema(kind).safeParse(item?.draft?.body).data : item && revisionOf(item, revision)?.body;
   if (!body) {
     return <p className="p-6 text-base tracking-normal text-slate-600">{revision === 0 ? "Finish the draft to see it here." : "This version doesn’t exist."}</p>;
   }
   if (kind === "question") {
-    const bank = questionBanks(KEY).find((b) => b.topicId === topicId);
+    const bank = planned.banks.find((b) => b.topicId === topicId);
     if (!bank) notFound();
     const question = { ...(body as QuestionBody), id: ref, revision, course: KEY, topicId, review: { status: "unverified" } } as Question;
     return (
@@ -56,7 +57,7 @@ export default async function PreviewPage({ params, searchParams }: Props) {
           <strong className="font-semibold text-slate-900">By the end you can answer this.</strong> {opening}
         </p>
       )}
-      <h1 className="study-section mb-5">{planSection(entry, topicId, ref)?.title}</h1>
+      <h1 className="study-section mb-5">{planSection(planned, topicId, ref)?.title}</h1>
       {view === "quick" ? <QuickSectionBody quick={quick} glossary={glossary} /> : <FullSection id={ref} blocks={blocks} glossary={glossary} />}
     </main>
   );
