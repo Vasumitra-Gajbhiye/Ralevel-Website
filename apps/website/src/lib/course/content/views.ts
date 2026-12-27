@@ -40,12 +40,12 @@ export type Row = {
 const sectionOf = (item: Item, body: QuestionBody | undefined, bank: QuestionBank | undefined) =>
   item.kind === "section" ? item.ref : (bank?.skills.find((s) => s.id === body?.skill)?.section ?? "");
 
-/** Everything someone has written, in lesson order with each section before its questions. */
+/** Planned sections and written items, in lesson order with each section before its questions. */
 export function listRows(entry: CourseEntry, items: readonly Item[], reports: ReadonlyMap<string, number>): Row[] {
   const planned = plannedCourse(entry, items);
   const { banks } = planned;
   const rows = items
-    .filter((item) => item.revisions.length || item.draft)
+    .filter((item) => item.revisions.length || item.draft || (item.kind === "section" && planSection(planned, item.topicId, item.ref)))
     .map((item): Row => {
       const bank = banks.find((b) => b.topicId === item.topicId);
       const latest = revisionOf(item, latestRevision(item));

@@ -1,3 +1,4 @@
+import { listRows } from "../views";
 import { pointCoverage } from "../coverage";
 import { checkPlan } from "../plan-checks";
 import { describe, expect, it, vi } from "vitest";
@@ -12,6 +13,7 @@ import { approve, hideItem, submit } from "../workflow";
 import { at, reviewer, robot } from "./helpers";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/mongodb", () => ({ default: vi.fn() }));
 
 const key = courseSettings.key;
 const entry = findEntry(key)!;
@@ -35,6 +37,14 @@ describe("plan assembly", () => {
     expect(servedRevisions(model, true)).toEqual([]);
     expect(topicPlanSchema.parse(model.revisions[0].body).sections.flatMap((s) => s.parts)).toHaveLength(14);
     expect(live(model).banks[0].checks).toEqual(questionBanks(key)[0].checks);
+  });
+
+  it("offers a blank section to staff only while its plan is approved", () => {
+    const blank = newItem(key, "section", "forces", topic.id);
+    const row = (item: Item) => listRows(entry, [item, blank], new Map()).find((r) => r.kind === "section");
+    expect(row(plan)).toBeUndefined();
+    expect(row(approved)).toMatchObject({ status: "empty", sectionTitle: "Forces", revision: 0, live: false });
+    expect(row(hideItem(approved, reviewer, { reason: "Needs changes" }, at(3)))).toBeUndefined();
   });
 
   it("counts separate checks, practice and reserves against the approved topic evidence", () => {

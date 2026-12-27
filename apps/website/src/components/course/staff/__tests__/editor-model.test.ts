@@ -110,6 +110,12 @@ describe("blank things", () => {
     for (const kind of kinds) expect(blankBlock(kind, "x-abc")).toMatchObject({ kind, id: "x-abc" });
     expect(blankBlock("steps")).not.toHaveProperty("id");
   });
+  it("starts planned sections with the approved goal IDs and wording in order", () => {
+    const parts = [{ id: "one", title: "Mass", done: "Mass resists acceleration." }, { id: "two", title: "Force" }];
+    const draft = blankSection({ parts });
+    expect(draft.blocks).toEqual(parts.map((part) => ({ ...part, kind: "goal" })));
+    expect(normaliseDraft(draft, "section")).toEqual(draft);
+  });
   it("starts a section with an opening only when asked", () => {
     expect(blankSection()).not.toHaveProperty("opening");
     expect(blankSection({ opening: true }).opening).toBe("");

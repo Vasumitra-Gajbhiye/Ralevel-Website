@@ -8,6 +8,7 @@ import { figureRefSchema } from "@/lib/course/content/figure";
 import { FIGURES, figure } from "@/lib/course/lessons/blocks/figure";
 import { blankStep, graphGap, graphOf, isRecord, str, finite, readSteps } from "@/lib/course/lessons/blocks/shared";
 import { readChart } from "@/lib/course/content/schema";
+import type { TopicPlan } from "@/lib/course/content/plan";
 import type { Body, ActiveItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
 import type { LessonBlock } from "@/lib/course/lessons/types";
 import { isUnitId } from "@/lib/course/practice/units";
@@ -134,10 +135,13 @@ export function blankBlock(kind: BlockKind, id?: string): LessonBlock {
 
 export const blankSlip = (): NumberBody["slips"][number] => ({ value: undefined as unknown as number, reply: "" });
 
-export function blankSection({ opening = false }: { opening?: boolean } = {}): SectionBody {
+export function blankSection({ opening = false, parts = [] }: {
+  opening?: boolean;
+  parts?: TopicPlan["sections"][number]["parts"];
+} = {}): SectionBody {
   return {
     ...(opening && { opening: "" }),
-    blocks: [],
+    blocks: parts.map((part) => ({ kind: "goal", ...part })),
     quick: { points: [""], trap: "", recall: { prompt: "", answer: "" } },
   };
 }
