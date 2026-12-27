@@ -95,7 +95,9 @@ A blind check is a second opinion, not proof. No Physics teacher has read the dr
 
 ## Figures and interactives
 
-**Figures aren't available yet.** Duet writes without them and says which figure it wanted. These appear under **Widgets requested** on the queue page, along with widgets it wished it had. Step-through figures need stored figures, so they wait too.
+**Figures** are drawn by the figure kit and saved as drafts. To publish one, open it from the review list, send it for review, then approve it. Approve a figure **before** the section or question that shows it.
+
+**Widgets** are settings for the kit's interactives. When none fits, Duet says which one it wanted, and these appear under **Widgets requested** on the queue page.
 
 ## Limits
 

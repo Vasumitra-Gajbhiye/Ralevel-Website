@@ -45,18 +45,11 @@ export function validate(slot: Slot, raw: unknown, topicId: string, items: Item[
   for (const finding of checkBody(kind, ref, body, context(items, topicId, ref, glossary))) {
     (finding.level === "problem" ? errors : warnings).push(fieldName(finding));
   }
-  // The section checks report widget problems only, and can't see figures.
+  // The section checks report widget problems only.
   for (const block of "blocks" in body ? body.blocks : []) {
     if (block.kind !== "interactive") continue;
-    const widget = block as InteractiveBlock;
-    for (const finding of checkInteractiveBlock(widget)) {
+    for (const finding of checkInteractiveBlock(block as InteractiveBlock)) {
       if (finding.level === "warning") warnings.push(finding.message);
-    }
-    for (const { figure } of widget.widget === "step-through-figure" ? widget.settings.stages : []) {
-      const stored = items.find(i => i.kind === "figure" && i.ref === figure.id);
-      if (!stored?.revisions.some(r => r.revision === figure.revision)) {
-        errors.push(`No figure called ${figure.id} at revision ${figure.revision}. Use another widget and describe the figure in wanted.`);
-      }
     }
   }
   if ("sections" in body) {

@@ -10,7 +10,8 @@ import { latestRevision, type Item, type ItemKind, type QuestionBody } from "../
 import { submit, type Actor } from "../workflow";
 import { checks, prompt, report, solution, solve } from "./blind";
 import { examples } from "./examples";
-import { figureKit } from "./figures";
+import { drawFigure, saveFigure } from "./figures";
+import { pictures } from "./pictures";
 import { board, issue, lookup, release, reserve, startRun, withRun, type Run } from "./jobs";
 import { available, current, LIMITS, MINIMUM, planFor, requireLease, type Lease } from "./queue";
 import { course, entry, syllabus, topicContext } from "./topics";
@@ -35,6 +36,7 @@ async function nextTask(run: Run) {
     const rev = current(itemFor(items, lease)!)!;
     return { ...task, syllabusPoints: syllabus(topicId).points, body: kind === "question" ? prompt(rev.body as QuestionBody) : rev.body,
       ...(kind === "section" && { approvedPlan: plan }),
+      ...await pictures(rev.body, items),
       next: "Read get_instructions for check. " + (kind === "question" ? "Solve blind and call submit_blind_answer." : "Call record_check with all six results.") };
   }
   const prior = itemFor(items, lease);
@@ -63,13 +65,12 @@ async function check(run: Run, kind: ItemKind, taskId: string, raw: unknown) {
 async function draw(run: Run, taskId: string, raw: unknown) {
   const { items, lease } = await heldTask(run, taskId);
   if (lease.work !== "write" || lease.kind === "plan") throw wrong();
-  const kit = figureKit();
   const parsed = figureSourceSchema.safeParse(raw);
   if (!parsed.success) throw new ContentError(422, "Fix the figure source.", "problems", shapeProblems(parsed.error));
   const source = parsed.data;
   if (source.use !== (lease.kind === "section" ? "notes" : "question")) throw new ContentError(422, "Choose the figure use for this task.");
   if (items.some(i => i.kind === "figure" && i.ref === source.id)) throw new ContentError(409, "Choose a new figure ID.");
-  const { svg, png, findings } = await kit.drawFigure(source);
+  const { svg, png, findings } = await drawFigure(source);
   const errors = findings.filter(f => f.level === "problem").map(f => f.message);
   const warnings = findings.filter(f => f.level === "warning").map(f => f.message);
   const checkId = png && !errors.length ? issue(run, { taskId, kind: "figure", version: 0, body: { source, svg, sourceRevision: 1 } }, Date.now()) : null;
@@ -93,7 +94,7 @@ async function save(run: Run, kind: ItemKind, args: z.infer<typeof submission>) 
     if (errors.length) throw new ContentError(409, "The topic changed. Check again.", "problems", errors);
   }
   const item = kind === "figure"
-    ? await figureKit().saveFigure({ course, topicId: lease.topicId, actor: actor(run), source: (body as FigureRecord).source, version, note })
+    ? await saveFigure({ course, topicId: lease.topicId, actor: actor(run), source: (body as FigureRecord).source, version, note })
     : await changeItem(target(lease), version, i => submit(i, actor(run), { body, note, source }, new Date()), { create: true });
   const receipt = { checkId, kind, itemId: item._id, revision: latestRevision(item) + Number(!!item.draft), ...(wanted && { wanted }) };
   run.receipts.push(receipt);

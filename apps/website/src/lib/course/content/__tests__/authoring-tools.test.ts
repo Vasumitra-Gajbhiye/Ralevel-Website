@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tools } from "../authoring";
 import { samples } from "../authoring/widgets";
 import { configure } from "../authoring/jobs";
+import { pictures } from "../authoring/pictures";
 import { syllabus } from "../authoring/topics";
 import { validate } from "../authoring/validate";
 import { ContentError } from "../errors";
@@ -125,6 +126,8 @@ function sign(kind: Item["kind"]) {
     { revision: item.review!.revision }, new Date()));
 }
 const items = () => [...memory.items.values()] as Item[];
+const verdicts = Object.fromEntries(["syllabusCoverage", "examplesReworked", "formulaConditions", "readingLevel", "ukEnglish", "originalWording"]
+  .map(k => [k, { passed: true, note: "Read and agreed." }]));
 
 beforeEach(async () => {
   memory.docs.clear();
@@ -197,15 +200,13 @@ describe("the authoring loop", () => {
     expect([task.work, task.kind]).toEqual(["check", "plan"]);
     await call("stop_run", { runId: third });
     const checker = await start();
-    const verdict = { passed: true, note: "Read and agreed." };
-    const all = Object.fromEntries(["syllabusCoverage", "examplesReworked", "formulaConditions", "readingLevel", "ukEnglish", "originalWording"].map(k => [k, verdict]));
     const seen: string[] = [];
     let disagreed = false;
     for (task = await call("next_task", { runId: checker }); task.work !== "done"; task = await call("next_task", { runId: checker })) {
       expect(task.work).toBe("check");
       seen.push(task.kind);
       if (task.kind !== "question") {
-        expect((await call("record_check", { runId: checker, taskId: task.taskId, checks: all })).agrees).toBe(true);
+        expect((await call("record_check", { runId: checker, taskId: task.taskId, checks: verdicts })).agrees).toBe(true);
         continue;
       }
       expect(JSON.stringify((task as unknown as { body: unknown }).body)).not.toMatch(/"(answer|sum|solution|hint|reply)"/);
@@ -252,18 +253,33 @@ describe("helper tools", () => {
   it("checks widgets inside a section and refuses figures that don't exist", () => {
     for (const block of samples) {
       const { errors } = validate({ kind: "section", ref: "waves" }, { ...section, blocks: [...section.blocks, block] }, topicId, []);
-      if (block.widget === "step-through-figure") expect(errors.join(), block.id).toContain("No figure called");
+      if (block.widget === "step-through-figure") expect(errors.join(), block.id).toContain("is missing or hidden");
       else expect(errors, block.id).toEqual([]);
     }
   });
 
-  it("says plainly that figures are not available yet", async () => {
+  it("draws a figure, saves it as a draft and lets the section name it", async () => {
     const runId = await start();
-    // Figures need a section or question task, so approve a plan first.
-    const task = await call("next_task", { runId });
-    await write(runId, task, plan);
+    await write(runId, await call("next_task", { runId }), plan);
     sign("plan");
-    const next = await call("next_task", { runId });
-    await expect(call("draw_figure", { runId, taskId: next.taskId, source: {} })).rejects.toThrow(/Figures are not available yet/);
+    const task = await call("next_task", { runId });
+    const source = {
+      id: "ripple-shape", use: "notes", subject: "physics", recipe: "wave", point: "7.1.1",
+      title: "A ripple", desc: "A smooth line rises and falls once across the page, showing one ripple on water.",
+      numbers: {}, colours: {}, height: 260,
+      parts: [{ part: "curve", points: [[30, 130], [175, 25], [320, 130], [465, 235], [610, 130]] }],
+    };
+    const drawn = await call("draw_figure", { runId, taskId: task.taskId, source }) as Reply & { png: Uint8Array };
+    expect(drawn.errors).toEqual([]);
+    expect(drawn.png.length).toBeGreaterThan(0);
+    const saved = await call("submit_figure", { runId, checkId: drawn.checkId }) as Reply & { revision: number };
+    const figure = items().find(i => i.kind === "figure")!;
+    expect([saved.revision, figure.revisions.length, !!figure.draft, figure.approvals]).toEqual([1, 0, true, []]);
+    const block = { kind: "figure", figure: { id: "ripple-shape", revision: saved.revision }, caption: "One ripple." };
+    await write(runId, task, { ...section, blocks: [...section.blocks, block] });
+
+    // A checker is told what the figure shows, and nothing from its source.
+    const written = items().find(i => i.kind === "section")!.revisions[0].body;
+    expect(await pictures(written, items())).toEqual({ figures: [{ id: "ripple-shape", revision: 1, desc: source.desc }] });
   });
 });
