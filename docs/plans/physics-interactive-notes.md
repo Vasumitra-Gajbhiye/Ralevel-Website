@@ -12,6 +12,10 @@ Status: plan only. Nothing here is built.
 | How does the AI make interactives? | It configures a fixed kit of widgets we build once. It never writes code that runs on a student's device |
 | What does the first rollout cover? | One chapter as a trial (Dynamics, 3.1 to 3.3), then the rest of AS in parallel. A2 after that |
 | Reader look ("more like a Medium post") | Wanted, not urgent. It is Phase 7 and can run at any time |
+| Where do syllabus points come from? | Cambridge's own syllabus on the web (links in Phase 0) |
+| Who runs the writer? | Scheduled Claude routines through a connector, as flashcards do |
+| A daily cap on runs? | No. The per-run limits and the admin pause switch are the only brakes |
+| Do students see "not checked by a Physics teacher"? | No. It stays in staff records only, as now |
 
 Kinematics has only one topic (2.1), so Dynamics is the trial chapter.
 
@@ -106,7 +110,7 @@ flowchart LR
 ### Phase 0: Ground work (small)
 
 - Merge the figures guide and kit (PR #81).
-- The owner supplies the official 9702 syllabus PDF (2025 to 2027). The repo only has points for 2.1, 7.1 and 8.1.
+- Take syllabus points from Cambridge's site: the [2025 to 2027 syllabus](https://www.cambridgeinternational.org/Images/664565-2025-2027-syllabus.pdf) and its [update notice](https://www.cambridgeinternational.org/Images/766563-2025-2027-syllabus-update.pdf), both linked from the [9702 page](https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-physics-9702/). Read the update notice first and confirm which version is current. The PDFs are Cambridge's copyright: read them, write our own summaries of each point, and never commit them. The repo only has points for 2.1, 7.1 and 8.1 today.
 - Write down 2.1 as the model answer: which blocks it uses and why, so `get_examples` has something true to serve.
 
 ### Phase 1: Shared contracts (small, must land first)
@@ -201,10 +205,3 @@ Each wave's widgets are built while the previous wave is in review. Plans for a 
 | Interactives that look right but teach something false | Widget checks tie every displayed value to the formula; "predict first" answers are worked out by the server, not trusted |
 | Draft text leaking into public files | Unchanged rule: drafts live in the database and never in client code |
 | Copying exam board wording | Unchanged rule: original writing only, with the similarity check extended to notes |
-
-## Open questions for the owner
-
-1. Can you supply the 9702 syllabus PDF for 2025 to 2027?
-2. Who runs the writer: scheduled Claude routines through a connector, as flashcards do? This plan assumes yes.
-3. Is there a spending or volume cap per day for those runs?
-4. Should a lesson's approval note keep saying "not checked by a Physics teacher" on the student page, or only in staff records as now?
