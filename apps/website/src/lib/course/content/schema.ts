@@ -105,7 +105,7 @@ export const bodySchema = <K extends ActiveItemKind>(kind: K) => schemas[kind];
 export function shapeProblems(error: z.ZodError): string[] {
   return error.issues.map((issue) => {
     const where = issue.path.map((p) => (typeof p === "number" ? p + 1 : p)).join(" ");
-    const what = issue.code === "too_small" ? "is empty or too short" : issue.code === "too_big" ? "is too long" : issue.message.toLowerCase();
+    const what = issue.code === "too_small" ? "is empty or too short" : issue.code === "too_big" ? "is too long" : issue.message.charAt(0).toLowerCase() + issue.message.slice(1); // Quoted names and units keep their case.
     return `${where ? `${where[0].toUpperCase()}${where.slice(1)}` : "This"}: ${what}`;
   });
 }

@@ -85,7 +85,7 @@ async function save(run: Run, kind: ItemKind, args: z.infer<typeof submission>) 
   const { checkId, wanted, source, note = "Written for the topic queue" } = args;
   const ticket = lookup(run, kind, checkId, Date.now());
   const resume = kind === "figure" ? "Continue writing the assigned item." : next;
-  if ("itemId" in ticket) return { ...ticket, next: resume };
+  if ("itemId" in ticket) return { ...ticket, ...(kind === "figure" && { id: ticket.itemId.split(":").at(-1) }), next: resume };
   const { lease, items } = await heldTask(run, ticket.taskId);
   if (lease.work !== "write" || (kind !== "figure" && kind !== lease.kind)) throw wrong();
   const { body, version } = ticket;
@@ -98,10 +98,12 @@ async function save(run: Run, kind: ItemKind, args: z.infer<typeof submission>) 
     : await changeItem(target(lease), version, i => submit(i, actor(run), { body, note, source }, new Date()), { create: true });
   const receipt = { checkId, kind, itemId: item._id, revision: latestRevision(item) + Number(!!item.draft), ...(wanted && { wanted }) };
   run.receipts.push(receipt);
+  // A figure is named by its own ID inside a body, not by the stored item’s.
+  const named = kind === "figure" ? { id: item.ref } : {};
   run.tickets = run.tickets.filter(t => t.checkId !== checkId);
   run.events.push({ action: "saved", at: new Date(), taskId: lease.taskId, ref: item.ref, topicId: lease.topicId });
   if (kind !== "figure") await release(run._id);
-  return { ...receipt, next: resume };
+  return { ...receipt, ...named, next: resume };
 }
 
 async function blind(run: Run, taskId: string, input: z.infer<typeof solution> | z.infer<typeof checks>) {
@@ -175,6 +177,6 @@ export const tools = {
   submit_section: tool("Save the checked section for review.", submission.shape, (r, a) => save(r, "section", a)),
   submit_question: tool("Save the checked question for review.", submission.shape, (r, a) => save(r, "question", a)),
   submit_figure: tool("Save a checked drawing as a draft.", submission.shape, (r, a) => save(r, "figure", a)),
-  submit_blind_answer: tool("Lock your answer and compare with the key.", { taskId, ...solution.shape }, (r, a) => blind(r, a.taskId, solution.parse({ answer: a.answer, working: a.working, concerns: a.concerns }))),
+  submit_blind_answer: tool("Lock your answer and compare with the key. answer is { choice: \"b\" } for a choice question, or { text: \"6.8\", unit: \"m/s2\" } with a unit from the question for a number one.", { taskId, ...solution.shape }, (r, a) => blind(r, a.taskId, solution.parse({ answer: a.answer, working: a.working, concerns: a.concerns }))),
   record_check: tool("Record all six checks on a section or plan.", { taskId, checks }, (r, a) => blind(r, a.taskId, a.checks)),
 };
