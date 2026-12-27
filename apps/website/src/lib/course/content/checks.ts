@@ -36,7 +36,7 @@ const EPSILON = 1e-9;
 const MIN_REASON = 20;
 
 const near = (a: number, b: number, tolerance = 0) =>
-  Math.abs(a - b) <= tolerance + EPSILON * Math.max(1, Math.abs(b));
+  Math.abs(a - b) <= tolerance + EPSILON * Math.max(tolerance, Math.abs(b));
 
 const squash = (md: string) => md.replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -273,7 +273,7 @@ function checkChoiceQuestion(findings: Finding[], body: Extract<QuestionBody, { 
     findings.push({ level: "problem", field: "answer", message: "The answer must match one of the choice IDs." });
   } else {
     const shown = parseShownNumber(body.choices[answerIdx].md);
-    if (shown && extractNumbers(body.hint).some((n) => Math.abs(n - shown.value) <= EPSILON)) {
+    if (shown && extractNumbers(body.hint).some((n) => near(n, shown.value))) {
       findings.push({ level: "warning", field: "hint", message: "The hint seems to give away the answer’s number." });
     }
   }
@@ -357,7 +357,7 @@ function checkNumberQuestion(
     } else {
       seenSlipValues.add(slip.value);
     }
-    if (marked && Math.abs(slip.value - answer.value) <= span + EPSILON) {
+    if (marked && near(slip.value, answer.value, span)) {
       valueProblem = true;
       findings.push({
         level: "problem",
@@ -417,7 +417,7 @@ function checkNumberQuestion(
 
   if (
     extractNumbers(body.hint).some(
-      (n) => Math.abs(n - answer.value) <= span + EPSILON || (shown !== null && Math.abs(n - shown.value) <= EPSILON),
+      (n) => near(n, answer.value, span) || (shown !== null && near(n, shown.value)),
     )
   ) {
     findings.push({ level: "warning", field: "hint", message: "The hint seems to give away the answer’s number." });

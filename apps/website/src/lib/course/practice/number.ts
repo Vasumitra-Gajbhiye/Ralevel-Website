@@ -27,7 +27,7 @@ export type ParsedNumber =
 
 const SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 // The power needs a "^", so "5 x 100" is never read as 5 × 10⁰.
-const PATTERN = /^([+-]?)(\d+(?:\.\d*)?|\.\d+)(?:e([+-]?\d{1,3})|[x×*]10\^([+-]?\d{1,3}))?([a-z].*)?$/i;
+const PATTERN = /^([+-]?)(\d+(?:\.\d*)?|\.\d+)(?:e([+-]?\d{1,3})|[x×*]10\^([+-]?\d{1,3}))?([a-zμµΩΩ°%].*)?$/i;
 
 const normalise = (text: string) =>
   text

@@ -21,6 +21,7 @@ export function checkPlan(plan: TopicPlan, topic: Pick<SyllabusTopic, "id" | "po
     if (!topic.points.some((t) => t.id === p.id && t.summary === p.summary)) problem("points", `Copy ${p.id} from the edition without changing it.`);
   }
   for (const p of topic.points) {
+    if (!points.has(p.id)) problem("points", `Include ${p.id} from the edition.`);
     if (!plan.sections.some((s) => s.points.includes(p.id))) problem("sections", `No section covers ${p.id}.`);
   }
   const sections = new Map(plan.sections.map((s) => [s.id, s]));

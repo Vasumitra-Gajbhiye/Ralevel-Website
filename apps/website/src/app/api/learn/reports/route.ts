@@ -47,14 +47,14 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid report" }, { status: 400 });
   const input = parsed.data;
 
-  const plan = course.associations.lessons.find((lesson) => lesson.topicId === input.topicId);
+  const live = await liveCourse(course);
+  const plan = live.associations.lessons.find((lesson) => lesson.topicId === input.topicId);
   if (!plan?.sections.some((section) => section.id === input.section)) {
     return NextResponse.json({ error: "Unknown section" }, { status: 400 });
   }
 
   if (input.question) {
-    const { banks } = await liveCourse(course);
-    const known = banks
+    const known = live.banks
       .flatMap((bank) => bank.questions)
       .some((q) => q.id === input.question && q.revision === input.revision && q.topicId === input.topicId);
     if (!known) return NextResponse.json({ error: "Unknown question" }, { status: 400 });

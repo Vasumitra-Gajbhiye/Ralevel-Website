@@ -1,3 +1,4 @@
+import { UNIT_IDS } from "../units";
 import { describe, expect, it } from "vitest";
 import type { ChoiceQuestion, NumberQuestion } from "../../questions/types";
 import { grade } from "../grade";
@@ -181,7 +182,7 @@ describe("number questions", () => {
     });
 
     it("reports unreadable text on the text field", () => {
-      for (const t of ["", "  ", "2+2", "1/2", "1,5", "abc", "5 kg", "1".repeat(50)]) {
+      for (const t of ["", "  ", "2+2", "1/2", "1,5", "abc", "5 lb", "1".repeat(50)]) {
         expect(grade(speed(), text(t, "m/s")), t).toMatchObject({ valid: false, field: "text" });
       }
       expect(grade(speed(), { unit: "m/s" })).toMatchObject({ valid: false, field: "text" });
@@ -280,5 +281,38 @@ describe("what the student is told, without changing the mark", () => {
     expect(grade(exact(23), text("30", "m/s"))).toEqual({ valid: true, correct: false, reply: "OTHERWISE" });
     // A range read from a graph is not a rounding rule.
     expect(grade(speed({ value: 23, tolerance: undefined, marking: { rule: "measured", range: 0.2, reason: "Read from a printed graph by eye." } }), text("20", "m/s"))).toMatchObject({ correct: false, reply: "OTHERWISE" });
+  });
+});
+
+describe("AS quantities", () => {
+  it.each([
+    ["kg", 2, "2000 g"], ["J", 1500, "1.5 kJ"], ["kW", 3, "3000 W"], ["Pa", 4500, "4.5 kPa"],
+    ["N", 12, "12 N"], ["Hz", 50, "50 Hz"], ["m3", 2, "2 m^3"], ["kg/m3", 1000, "1000 kg m^-3"],
+    ["N s", 3, "3 kg m s⁻¹"], ["kg m/s", 4, "4 N s"], ["m", 5e-7, "500 nm"], ["nm", 550, "0.55 μm"],
+    ["cm", 5, "50 mm"], ["mm", 0.4, "400 µm"], ["rad", Math.PI, "180°"], ["°", 90, "1.57 rad"],
+    ["V", 2, "2000 mV"], ["mA", 200, "0.20 A"], ["Ω", 2000, "2 kΩ"], ["kΩ", 2, "2000 ohms"],
+    ["unitless", 0.8, "80%"], ["%", 25, "0.25 unitless"],
+  ] as const)("marks %s in an equivalent unit", (unit, value, typed) => {
+    const q = speed({ unit, value, marking: { rule: "exact" } }, { units: UNIT_IDS });
+    expect(grade(q, text(typed))).toMatchObject({ valid: true, correct: true, reply: "RIGHT" });
+  });
+
+  it("keeps moments distinct from wavelengths and energy", () => {
+    const q = speed({ unit: "N m" }, { units: ["N m", "nm", "J"] });
+    expect(grade(q, text("5 N·m"))).toMatchObject({ correct: true });
+    for (const t of ["5 nm", "5 J"]) expect(grade(q, text(t))).toMatchObject({ correct: false });
+  });
+
+  it("accepts a bare number only when no unit is needed", () => {
+    const q = speed({ unit: "unitless" }, { units: ["unitless"] });
+    expect(grade(q, text("5"))).toMatchObject({ correct: true });
+  });
+
+  it("keeps tiny charges distinct and respects precision after a conversion", () => {
+    const q = speed({ unit: "C", value: 1.6e-19, marking: { rule: "measured", range: 1e-21, reason: "Instrument resolution" } }, { units: ["C", "A"] });
+    expect(grade(q, text("0 C"))).toMatchObject({ correct: false });
+    const wave = speed({ unit: "m", value: 5.475e-7, marking: { rule: "exact" }, figures: 3 }, { units: ["m", "nm"] });
+    expect(grade(wave, text("548 nm"))).toMatchObject({ correct: true });
+    expect(grade(wave, text("548.0 nm"))).toMatchObject({ correct: false });
   });
 });
