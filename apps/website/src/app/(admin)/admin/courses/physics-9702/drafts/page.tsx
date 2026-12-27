@@ -1,11 +1,14 @@
+import { redirect } from "next/navigation";
+import { localPilotTools } from "@/lib/physics9702/pilot";
+import { STAFF_BASE } from "@/lib/course/content/staff-urls";
 import TopicPicker from "../coverage/TopicPicker";
 import { courseSettings } from "@/lib/course/settings";
 import { CancelButton, PauseButton, RetryButton, StartJob } from "@/components/course/staff/DraftJobs";
 import Frame from "@/components/course/staff/Frame";
 import { Pill, card, onDay, plural } from "@/components/course/staff/ui";
 import { MAX_WAITING, type DraftJob, type DraftTask, type TaskState } from "@/lib/course/content/draft-types";
-import { costLine, dollars } from "@/lib/course/content/budget";
-import { draftControl, listJobs, paidDayLimit, paidRates } from "@/lib/course/content/drafts";
+import { costLine } from "@/lib/course/content/budget";
+import { draftControl, listJobs } from "@/lib/course/content/drafts";
 import { RECORDED } from "@/lib/course/content/recordings";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
@@ -28,6 +31,7 @@ const STATE: Record<TaskState, { label: string; tone?: string }> = {
 };
 
 export default async function DraftsPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
+  if (!localPilotTools()) redirect(STAFF_BASE + "/queue");
   const denied = await guardSection("courses");
   if (denied) return denied;
   const page = await openStaffPage();
@@ -52,9 +56,6 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
       };
     });
   const skillTitle = (id?: string) => bank?.skills.find((s) => s.id === id)?.title;
-  const rates = paidRates();
-  const day = paidDayLimit();
-
   return (
     <Frame
       tab="drafts"
@@ -78,7 +79,7 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
         </p>
       )}
       {!bank || !sections.length ? <p className="mt-6">Approve a plan for this topic first.</p> :
-        !model && !rates ? <p className="mt-6">Paid drafting is off. Recorded practice runs are available for {courseSettings.model.topicId}.</p> :
+        !model ? <p className="mt-6">Recorded practice runs are available for {courseSettings.model.topicId}.</p> :
         actor.canReview ? (
         !control.paused && (
           <div className="mt-6">
@@ -90,13 +91,8 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
               recorded={model ? RECORDED : undefined}
               busy={jobs.some((j) => j.status === "running")}
               full={backlog >= MAX_WAITING}
-              paid={rates !== null}
+              paid={false}
             />
-            <p className="mt-3 max-w-xl text-sm text-slate-600">
-              {rates
-                ? `Each job stops at ${dollars(rates.limitMicros)}, and all paid jobs together at ${dollars(day ?? rates.limitMicros)} in any 24 hours. The cost shown is worked out here from what was sent and returned. The provider’s bill is the real figure.`
-                : "Paid drafting is switched off: no spending limit has been set. Practice runs still work and use no AI."}
-            </p>
           </div>
         )
       ) : (

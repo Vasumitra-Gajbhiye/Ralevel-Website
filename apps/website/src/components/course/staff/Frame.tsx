@@ -1,3 +1,4 @@
+import { localPilotTools } from "@/lib/physics9702/pilot";
 import { courseSettings } from "@/lib/course/settings";
 import { STAFF_BASE } from "@/lib/course/content/staff-urls";
 import Link from "next/link";
@@ -8,7 +9,8 @@ const TABS = [
   { id: "review", label: "Review", href: STAFF_BASE },
   { id: "coverage", label: "Coverage", href: `${STAFF_BASE}/coverage` },
   { id: "reports", label: "Reports", href: `${STAFF_BASE}/reports` },
-  { id: "drafts", label: "AI drafts", href: `${STAFF_BASE}/drafts` },
+  { id: "queue", label: "Writing queue", href: `${STAFF_BASE}/queue` },
+  { id: "drafts", label: "Rehearsal", href: `${STAFF_BASE}/drafts` },
   { id: "pilot", label: "Student test", href: `${STAFF_BASE}/pilot` },
 ] as const;
 
@@ -49,7 +51,7 @@ export default function Frame({
         {action}
       </header>
       <TabList label={courseSettings.name}>
-        {TABS.map(({ id, label, href }) => (
+        {TABS.filter(t => t.id !== "drafts" || localPilotTools()).map(({ id, label, href }) => (
           <Link
             key={id}
             href={["review", "coverage", "drafts"].includes(id) ? href + topic : href}
