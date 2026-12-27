@@ -34,7 +34,7 @@ export type ItemState = Pick<Item, "_id" | "topicId" | "kind" | "ref" | "approva
 export function servedRevisions(item: ItemState, drafts: boolean): number[] {
   const approved = item.approvals.map((a) => a.revision);
   if (item.kind === "plan") return approved.slice(-1).filter((n) => n > hiddenUpTo(item));
-  const first = drafts ? item.revisions.filter((r) => r.origin === "code").map((r) => r.revision) : [];
+  const first = drafts && item.kind !== "figure" ? item.revisions.filter((r) => r.origin === "code").map((r) => r.revision) : [];
   return [...new Set([...first, ...approved])].sort((a, b) => a - b);
 }
 

@@ -1,4 +1,6 @@
+import { checkPicture, type FigureContext } from "../figures/references";
 import { definitionFor } from "../lessons/blocks";
+import { stepThroughSettingsSchema } from "../lessons/blocks/interactive/step-through-figure";
 import { courseSettings } from "@/lib/course/settings";
 import katex from "katex";
 import { chartProblems, gradientAt, regions, type MotionChart } from "../chart";
@@ -13,7 +15,7 @@ import type { Question } from "../questions/types";
 import { asking, shownUnit, type Finding } from "./findings";
 import type { QuestionBody, SectionBody } from "./types";
 
-export type CheckContext = {
+export type CheckContext = FigureContext & {
   topic?: Pick<import("../types").SyllabusTopic, "id" | "points">;
   plan?: import("./plan").TopicPlan;
   otherSkills?: readonly string[];
@@ -472,6 +474,10 @@ export function checkQuestion(ref: string, body: QuestionBody, context: CheckCon
     checkNumberQuestion(findings, ref, body, misconceptions);
   }
 
+  findings.push(...checkPicture(context, "picture", body.picture, "question"));
+  if (body.format === "choice") body.choices.forEach((c, i) => {
+    findings.push(...checkPicture(context, `choices.${i}.picture`, c.picture, "question"));
+  });
   checkQuestionGraph(findings, body);
   checkCharts(findings, body);
 
@@ -521,6 +527,12 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
       } else {
         seenIds.add(b.id);
       }
+    }
+    if (b.kind === "figure") findings.push(...checkPicture(context, `blocks.${i}.figure`, b.figure, "notes"));
+    if (b.kind === "interactive" && b.widget === "step-through-figure") {
+      // The settings may be half written; checkBlock reports their shape.
+      const stages = stepThroughSettingsSchema.safeParse(b.settings).data?.stages ?? [];
+      stages.forEach((s, n) => findings.push(...checkPicture(context, `blocks.${i}.settings.stages.${n}.figure`, s.figure, "notes")));
     }
     checkBlock(findings, i, b, context);
     // A part with nothing in it would be a heading followed straight away by “a good place to stop”.
@@ -580,6 +592,7 @@ export function checkSection(ref: string, body: SectionBody, context: CheckConte
   checkMarkdown(findings, "quick.trap", body.quick.trap, context);
   checkMarkdown(findings, "quick.recall.prompt", body.quick.recall.prompt, context);
   checkMarkdown(findings, "quick.recall.answer", body.quick.recall.answer, context);
+  findings.push(...checkPicture(context, "quick.figure", body.quick.figure?.figure, "notes"));
   if (body.quick.figure) checkMarkdown(findings, "quick.figure.caption", body.quick.figure.caption, context);
 
   return findings;

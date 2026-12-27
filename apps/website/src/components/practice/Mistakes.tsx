@@ -1,5 +1,6 @@
 "use client";
 
+import Picture from "@/components/course/figures/Picture";
 import GuestNote from "@/components/study/GuestNote";
 import { useStudy } from "@/components/study/StudyAccount";
 import MotionChart from "@/components/course/lesson/MotionChart";
@@ -302,6 +303,7 @@ function Answered({ answer, today, linked }: { answer: NotebookAnswer; today: st
         </span>
       </div>
       <Html html={answer.prompt} className="mt-2 text-slate-900" />
+      {answer.picture && <Picture picture={answer.picture} />}
       {answer.graph && (
         <div className="mt-2 max-w-[360px]">
           <VelocityTimeChart
@@ -322,6 +324,7 @@ function Answered({ answer, today, linked }: { answer: NotebookAnswer; today: st
       )}
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
         <span className="font-semibold text-slate-900">My answer:</span>
+        {"html" in mine && mine.picture && <Picture picture={mine.picture} />}
         {"html" in mine && mine.chart ? (
           <div className="mt-1 w-full max-w-[280px]">
             <MotionChart id={id + "mine"} chart={mine.chart} size="choice" decorative />

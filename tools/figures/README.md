@@ -115,9 +115,9 @@ The `.svg` needs no font and no stylesheet. Use it as an image, with `desc` as t
 
 | Place | How it goes in today |
 | --- | --- |
-| Lesson notes | Lesson figures are still React components in `apps/website/src/components/course/figures`. Showing a kit figure needs a small code change. Ask first |
+| Lesson notes | A figure block takes an old React figure or a saved figure record. Records are drawn from JSON by the server: see [the figures contract](../../docs/plans/physics-interactive-notes-contracts.md#figures) |
 | Flashcards | Upload the `.png` through the card editor. The website's own drawing tool for agents (`preview_diagram`) also accepts the `.svg` |
-| Practice questions | Questions have no picture field yet (`apps/website/src/lib/course/questions/types.ts`). Ask before adding one |
+| Practice questions | A question or choice takes `picture: { id, revision }`, pointing at a saved figure record with `use: "question"` |
 
 ## 4. Stop and ask when
 

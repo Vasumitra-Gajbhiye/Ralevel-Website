@@ -246,3 +246,8 @@ export function ReasonButton({
     </ActionDialog>
   );
 }
+
+export function SubmitFigure({ target }: { target: Target }) {
+  return <ActionDialog trigger="Send for review" title="Send this figure for review?" confirm="Send" done="Sent for review."
+    body={() => ({ ...target, action: "submit_figure" })} />;
+}

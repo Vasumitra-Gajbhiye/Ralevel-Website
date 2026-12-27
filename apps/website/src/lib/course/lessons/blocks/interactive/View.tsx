@@ -1,4 +1,4 @@
-import { InteractiveWidget } from "@/components/course/widgets/renderers";
+import StoredFigureWidget from "@/components/course/figures/StoredFigureWidget";
 import { interactiveBlockSchema } from "./index";
 import type { ViewProps } from "../reader";
 
@@ -14,5 +14,5 @@ export default function View({ block }: ViewProps<"interactive">) {
       </div>
     );
   }
-  return <InteractiveWidget block={parsed.data} />;
+  return <StoredFigureWidget block={parsed.data} />;
 }

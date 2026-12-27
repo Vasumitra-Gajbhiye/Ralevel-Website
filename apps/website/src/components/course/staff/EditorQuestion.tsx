@@ -1,5 +1,6 @@
 "use client";
 
+import PictureField from "./PictureField";
 import MotionChart from "@/components/course/lesson/MotionChart";
 import type { QuestionBody } from "@/lib/course/content/types";
 import { UNITS, UNIT_IDS, isUnitId, type UnitId } from "@/lib/course/practice/units";
@@ -59,6 +60,7 @@ export default function EditorQuestion({
     <div className="space-y-4">
       <Group title="The question" note="What the student reads" defaultOpen>
         <TextField label="Question" hint={MATHS} rows={6} value={body.prompt} onChange={(v) => set(["prompt"], v)} focusKey="prompt" />
+        <PictureField value={body.picture} change={(v) => set(["picture"], v)} />
         <Graph body={body} set={set} many={many} />
       </Group>
 
@@ -220,6 +222,7 @@ function ChoiceFields({ body, set, mixUps }: { body: ChoiceBody; set: Setter; mi
             return (
               <Row key={c.id} title={`Choice ${c.id.toUpperCase()}`}>
                 <CheckField type="radio" name="right-choice" checked={right} onChange={() => set(["answer"], c.id)} label="This is the right answer" />
+                <PictureField value={c.picture} change={(v) => set(["choices", i, "picture"], v)} />
                 {c.chart && (
                   <div className="max-w-[260px]">
                     <MotionChart id={`editor-choice-${c.id}`} chart={c.chart} size="choice" decorative />

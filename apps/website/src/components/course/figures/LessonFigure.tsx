@@ -1,4 +1,5 @@
-import type { FigureId } from "@/lib/course/lessons/types";
+import type { LessonDrawing } from "@/lib/course/lessons/blocks/figure";
+import Picture from "./Picture";
 import AreaSplitFigure from "./AreaSplitFigure";
 import FreeFallApparatusFigure from "./FreeFallApparatusFigure";
 import JourneyFigure from "./JourneyFigure";
@@ -7,7 +8,8 @@ import ProjectileFigure from "./ProjectileFigure";
 import SecantTangentFigure from "./SecantTangentFigure";
 import ThreeGraphsFigure from "./ThreeGraphsFigure";
 
-export default function LessonFigure({ id }: { id: FigureId }) {
+export default function LessonFigure({ id }: { id: LessonDrawing }) {
+  if (typeof id !== "string") return <Picture picture={id} use="notes" />;
   switch (id) {
     case "journey":
       return <JourneyFigure />;
