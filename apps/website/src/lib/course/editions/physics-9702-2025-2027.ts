@@ -11,6 +11,15 @@ const UPDATE = "https://www.cambridgeinternational.org/Images/766563-2025-2027-s
 
 const notTranscribed: Review = { status: "unverified", note: "Points not transcribed yet." };
 const sourceChecked = (note?: string): Review => ({ status: "source-checked", source: SYLLABUS, note });
+const aiTranscribed = (page: string, note?: string): Review => ({
+  status: "unverified",
+  note: [
+    `Transcribed by AI from 2025–2027 syllabus Version 2 (October 2026), printed ${page}; not yet checked by a person. Summaries are paraphrased.`,
+    note,
+  ]
+    .filter(Boolean)
+    .join(" "),
+});
 
 const topic = (id: string, title: string) => ({
   id,
@@ -47,10 +56,46 @@ export const PHYSICS_9702_2025_2027: Edition = {
       stage: "as",
       title: "Physical quantities and units",
       topics: [
-        topic("1.1", "Physical quantities"),
-        topic("1.2", "SI units"),
-        topic("1.3", "Errors and uncertainties"),
-        topic("1.4", "Scalars and vectors"),
+        {
+          id: "1.1",
+          title: "Physical quantities",
+          pointsReview: aiTranscribed("page 16"),
+          points: [
+            { id: "1.1.1", summary: "Recognise that every physical quantity combines a number and a unit" },
+            { id: "1.1.2", summary: "Estimate sensible values for physical quantities covered in this course" },
+          ],
+        },
+        {
+          id: "1.2",
+          title: "SI units",
+          pointsReview: aiTranscribed("page 16"),
+          points: [
+            { id: "1.2.1", summary: "Recall five SI base quantities and units: mass (kg), length (m), time (s), current (A) and temperature (K)" },
+            { id: "1.2.2", summary: "Write derived units in terms of SI base units and apply them to quantities in this course" },
+            { id: "1.2.3", summary: "Check whether physical equations are homogeneous using SI base units" },
+            { id: "1.2.4", summary: "Recall and apply SI prefixes and symbols for base and derived units: p, n, μ, m, c, d, k, M, G and T" },
+          ],
+        },
+        {
+          id: "1.3",
+          title: "Errors and uncertainties",
+          pointsReview: aiTranscribed("page 16"),
+          points: [
+            { id: "1.3.1", summary: "Explain how random errors and systematic errors (including zero errors) affect readings" },
+            { id: "1.3.2", summary: "Distinguish precision from accuracy" },
+            { id: "1.3.3", summary: "Find the uncertainty of a derived quantity by adding absolute or percentage uncertainties" },
+          ],
+        },
+        {
+          id: "1.4",
+          title: "Scalars and vectors",
+          pointsReview: aiTranscribed("page 16"),
+          points: [
+            { id: "1.4.1", summary: "Distinguish scalar and vector quantities and name examples of each from this course" },
+            { id: "1.4.2", summary: "Add and subtract vectors that lie in the same plane" },
+            { id: "1.4.3", summary: "Resolve a vector into two components at right angles" },
+          ],
+        },
       ],
     },
     {
@@ -83,9 +128,40 @@ export const PHYSICS_9702_2025_2027: Edition = {
       stage: "as",
       title: "Dynamics",
       topics: [
-        topic("3.1", "Momentum and Newton’s laws of motion"),
-        topic("3.2", "Non-uniform motion"),
-        topic("3.3", "Linear momentum and its conservation"),
+        {
+          id: "3.1",
+          title: "Momentum and Newton’s laws of motion",
+          pointsReview: aiTranscribed("page 17"),
+          points: [
+            { id: "3.1.1", summary: "Explain mass as the property of a body that resists changes to its motion" },
+            { id: "3.1.2", summary: "Recall and apply F = ma, recognising that resultant force and acceleration share the same direction" },
+            { id: "3.1.3", summary: "Define and calculate linear momentum as mass multiplied by velocity" },
+            { id: "3.1.4", summary: "Define and apply force as the rate of change of momentum" },
+            { id: "3.1.5", summary: "State and apply Newton’s three laws of motion" },
+            { id: "3.1.6", summary: "Explain weight as the gravitational force on a mass and recall that it equals mass times free-fall acceleration" },
+          ],
+        },
+        {
+          id: "3.2",
+          title: "Non-uniform motion",
+          pointsReview: aiTranscribed("page 18"),
+          points: [
+            { id: "3.2.1", summary: "Describe friction, viscous drag and air resistance qualitatively, assuming drag grows with speed (no coefficients needed)" },
+            { id: "3.2.2", summary: "Explain qualitatively how objects move under gravity when air resistance acts" },
+            { id: "3.2.3", summary: "Recognise that a resistive force can cause an object to reach a constant terminal velocity" },
+          ],
+        },
+        {
+          id: "3.3",
+          title: "Linear momentum and its conservation",
+          pointsReview: aiTranscribed("page 18", "Outcome 3.3.3 has Version 1 update bars in the PDF."),
+          points: [
+            { id: "3.3.1", summary: "State the principle of conservation of momentum" },
+            { id: "3.3.2", summary: "Apply momentum conservation to 1D and 2D elastic and inelastic collisions (no coefficient of restitution needed)" },
+            { id: "3.3.3", summary: "Recall that elastic collisions conserve total kinetic energy and have equal relative approach and separation speeds" },
+            { id: "3.3.4", summary: "Recognise that total momentum stays constant during interactions even when kinetic energy changes" },
+          ],
+        },
       ],
     },
     {
@@ -93,9 +169,40 @@ export const PHYSICS_9702_2025_2027: Edition = {
       stage: "as",
       title: "Forces, density and pressure",
       topics: [
-        topic("4.1", "Turning effects of forces"),
-        topic("4.2", "Equilibrium of forces"),
-        topic("4.3", "Density and pressure"),
+        {
+          id: "4.1",
+          title: "Turning effects of forces",
+          pointsReview: aiTranscribed("page 18"),
+          points: [
+            { id: "4.1.1", summary: "Treat an object’s weight as acting through a single point, its centre of gravity" },
+            { id: "4.1.2", summary: "Define and calculate the moment of a force" },
+            { id: "4.1.3", summary: "Recognise a couple as two forces that cause turning without net translation" },
+            { id: "4.1.4", summary: "Define and calculate the torque of a couple" },
+          ],
+        },
+        {
+          id: "4.2",
+          title: "Equilibrium of forces",
+          pointsReview: aiTranscribed("page 18"),
+          points: [
+            { id: "4.2.1", summary: "State and apply the principle of moments" },
+            { id: "4.2.2", summary: "Recognise that a system is in equilibrium when resultant force and resultant torque are both zero" },
+            { id: "4.2.3", summary: "Represent coplanar forces in equilibrium with a closed vector triangle" },
+          ],
+        },
+        {
+          id: "4.3",
+          title: "Density and pressure",
+          pointsReview: aiTranscribed("page 19"),
+          points: [
+            { id: "4.3.1", summary: "Define and use density" },
+            { id: "4.3.2", summary: "Define and use pressure" },
+            { id: "4.3.3", summary: "Derive the hydrostatic pressure formula Δp = ρgΔh from density and pressure" },
+            { id: "4.3.4", summary: "Apply Δp = ρgΔh to solve problems" },
+            { id: "4.3.5", summary: "Explain upthrust in a fluid as arising from hydrostatic pressure differences" },
+            { id: "4.3.6", summary: "Calculate upthrust using F = ρgV (Archimedes’ principle)" },
+          ],
+        },
       ],
     },
     {
@@ -103,26 +210,120 @@ export const PHYSICS_9702_2025_2027: Edition = {
       stage: "as",
       title: "Work, energy and power",
       topics: [
-        topic("5.1", "Energy conservation"),
-        topic("5.2", "Gravitational potential energy and kinetic energy"),
+        {
+          id: "5.1",
+          title: "Energy conservation",
+          pointsReview: aiTranscribed("page 19"),
+          points: [
+            { id: "5.1.1", summary: "Explain work, and recall and apply work done = force × displacement along the force’s line of action" },
+            { id: "5.1.2", summary: "Recall and apply conservation of energy" },
+            { id: "5.1.3", summary: "Recall efficiency as useful output energy divided by total input energy" },
+            { id: "5.1.4", summary: "Solve problems using efficiency" },
+            { id: "5.1.5", summary: "Define power as rate of doing work" },
+            { id: "5.1.6", summary: "Solve problems using P = W / t" },
+            { id: "5.1.7", summary: "Derive and apply P = Fv" },
+          ],
+        },
+        {
+          id: "5.2",
+          title: "Gravitational potential energy and kinetic energy",
+          pointsReview: aiTranscribed("page 19"),
+          points: [
+            { id: "5.2.1", summary: "Derive ΔEₚ = mgΔh for a uniform gravitational field using W = Fs" },
+            { id: "5.2.2", summary: "Recall and apply ΔEₚ = mgΔh in a uniform gravitational field" },
+            { id: "5.2.3", summary: "Derive Eₖ = ½mv² from the constant-acceleration motion equations" },
+            { id: "5.2.4", summary: "Recall and apply Eₖ = ½mv²" },
+          ],
+        },
       ],
     },
     {
       id: "6",
       stage: "as",
       title: "Deformation of solids",
-      topics: [topic("6.1", "Stress and strain"), topic("6.2", "Elastic and plastic behaviour")],
+      topics: [
+        {
+          id: "6.1",
+          title: "Stress and strain",
+          pointsReview: aiTranscribed("page 20"),
+          points: [
+            { id: "6.1.1", summary: "Recognise that tensile and compressive forces deform bodies (treated in 1D only)" },
+            { id: "6.1.2", summary: "Use the terms load, extension, compression and limit of proportionality correctly" },
+            { id: "6.1.3", summary: "Recall and apply Hooke’s law" },
+            { id: "6.1.4", summary: "Recall and apply spring constant k = F / x" },
+            { id: "6.1.5", summary: "Define and use stress, strain and the Young modulus" },
+            { id: "6.1.6", summary: "Describe a practical method to find the Young modulus of a metal wire" },
+          ],
+        },
+        {
+          id: "6.2",
+          title: "Elastic and plastic behaviour",
+          pointsReview: aiTranscribed("page 20"),
+          points: [
+            { id: "6.2.1", summary: "Use the terms elastic deformation, plastic deformation and elastic limit correctly" },
+            { id: "6.2.2", summary: "Recognise that work done equals the area beneath a force–extension graph" },
+            { id: "6.2.3", summary: "Below the limit of proportionality, find elastic potential energy from the force–extension graph’s area" },
+            { id: "6.2.4", summary: "Recall and apply Eₚ = ½Fx = ½kx² within the limit of proportionality" },
+          ],
+        },
+      ],
     },
     {
       id: "7",
       stage: "as",
       title: "Waves",
       topics: [
-        topic("7.1", "Progressive waves"),
-        topic("7.2", "Transverse and longitudinal waves"),
-        topic("7.3", "Doppler effect for sound waves"),
-        topic("7.4", "Electromagnetic spectrum"),
-        topic("7.5", "Polarisation"),
+        {
+          id: "7.1",
+          title: "Progressive waves",
+          pointsReview: aiTranscribed("page 20"),
+          points: [
+            { id: "7.1.1", summary: "Describe wave motion using examples such as ropes, springs and ripple tanks" },
+            { id: "7.1.2", summary: "Use the terms displacement, amplitude, phase difference, period, frequency, wavelength and speed" },
+            { id: "7.1.3", summary: "Explain how to read amplitude and frequency from a cathode-ray oscilloscope using y-gain and time-base" },
+            { id: "7.1.4", summary: "Derive v = fλ from speed, frequency and wavelength definitions" },
+            { id: "7.1.5", summary: "Recall and apply v = fλ" },
+            { id: "7.1.6", summary: "Recognise that progressive waves carry energy" },
+            { id: "7.1.7", summary: "Recall and apply intensity = power / area and intensity ∝ (amplitude)² for progressive waves" },
+          ],
+        },
+        {
+          id: "7.2",
+          title: "Transverse and longitudinal waves",
+          pointsReview: aiTranscribed("page 21"),
+          points: [
+            { id: "7.2.1", summary: "Compare the features of transverse and longitudinal waves" },
+            { id: "7.2.2", summary: "Interpret graphs representing transverse and longitudinal waves" },
+          ],
+        },
+        {
+          id: "7.3",
+          title: "Doppler effect for sound waves",
+          pointsReview: aiTranscribed("page 21"),
+          points: [
+            { id: "7.3.1", summary: "Recognise that a sound source moving relative to a stationary observer shifts the observed frequency (moving observer not required)" },
+            { id: "7.3.2", summary: "Apply fₒ = fₛv / (v ± vₛ) for a sound source moving relative to a stationary observer" },
+          ],
+        },
+        {
+          id: "7.4",
+          title: "Electromagnetic spectrum",
+          pointsReview: aiTranscribed("page 21"),
+          points: [
+            { id: "7.4.1", summary: "State that every electromagnetic wave is transverse and travels at speed c in free space" },
+            { id: "7.4.2", summary: "Recall approximate free-space wavelength ranges for the main spectrum regions, from radio waves to γ-rays" },
+            { id: "7.4.3", summary: "Recall that visible light spans roughly 400–700 nm in free space" },
+          ],
+        },
+        {
+          id: "7.5",
+          title: "Polarisation",
+          pointsReview: aiTranscribed("page 21", "Outcome 7.5.2 has Version 1 update bars in the PDF."),
+          points: [
+            { id: "7.5.1", summary: "Recognise that only transverse waves can be polarised" },
+            { id: "7.5.2", summary: "Recall and apply Malus’s law (I = I₀ cos²θ) for plane-polarised EM waves through one or more filters (unpolarised wave calculations not required)" },
+          ],
+        },
       ],
     },
     {
@@ -130,10 +331,46 @@ export const PHYSICS_9702_2025_2027: Edition = {
       stage: "as",
       title: "Superposition",
       topics: [
-        topic("8.1", "Stationary waves"),
-        topic("8.2", "Diffraction"),
-        topic("8.3", "Interference"),
-        topic("8.4", "The diffraction grating"),
+        {
+          id: "8.1",
+          title: "Stationary waves",
+          pointsReview: aiTranscribed("page 22"),
+          points: [
+            { id: "8.1.1", summary: "Explain and apply the principle of superposition" },
+            { id: "8.1.2", summary: "Describe stationary-wave experiments with microwaves, stretched strings and air columns (no end corrections needed)" },
+            { id: "8.1.3", summary: "Show graphically how stationary waves form and mark nodes and antinodes" },
+            { id: "8.1.4", summary: "Explain how to find wavelength from node or antinode spacing in a stationary wave" },
+          ],
+        },
+        {
+          id: "8.2",
+          title: "Diffraction",
+          pointsReview: aiTranscribed("page 22"),
+          points: [
+            { id: "8.2.1", summary: "Explain what diffraction is" },
+            { id: "8.2.2", summary: "Describe diffraction experiments and how gap width relative to wavelength affects spreading (e.g. ripple tank)" },
+          ],
+        },
+        {
+          id: "8.3",
+          title: "Interference",
+          pointsReview: aiTranscribed("page 22"),
+          points: [
+            { id: "8.3.1", summary: "Explain what interference and coherence mean" },
+            { id: "8.3.2", summary: "Describe two-source interference experiments with water waves, sound, light and microwaves" },
+            { id: "8.3.3", summary: "State and explain the conditions needed to observe two-source interference fringes" },
+            { id: "8.3.4", summary: "Recall and apply λ = ax / D for double-slit light interference" },
+          ],
+        },
+        {
+          id: "8.4",
+          title: "The diffraction grating",
+          pointsReview: aiTranscribed("page 22"),
+          points: [
+            { id: "8.4.1", summary: "Recall and apply d sin θ = nλ" },
+            { id: "8.4.2", summary: "Describe how to measure light’s wavelength with a diffraction grating (no spectrometer needed)" },
+          ],
+        },
       ],
     },
     {
@@ -141,9 +378,42 @@ export const PHYSICS_9702_2025_2027: Edition = {
       stage: "as",
       title: "Electricity",
       topics: [
-        topic("9.1", "Electric current"),
-        topic("9.2", "Potential difference and power"),
-        topic("9.3", "Resistance and resistivity"),
+        {
+          id: "9.1",
+          title: "Electric current",
+          pointsReview: aiTranscribed("page 23"),
+          points: [
+            { id: "9.1.1", summary: "Explain electric current as moving charge carriers" },
+            { id: "9.1.2", summary: "Recognise that charge carriers carry quantised charge" },
+            { id: "9.1.3", summary: "Recall and apply Q = It" },
+            { id: "9.1.4", summary: "Apply I = Anvq for a conductor, where n is charge-carrier number density" },
+          ],
+        },
+        {
+          id: "9.2",
+          title: "Potential difference and power",
+          pointsReview: aiTranscribed("page 23"),
+          points: [
+            { id: "9.2.1", summary: "Define potential difference as energy transferred per unit charge across a component" },
+            { id: "9.2.2", summary: "Recall and apply V = W / Q" },
+            { id: "9.2.3", summary: "Recall and apply P = VI, P = I²R and P = V² / R" },
+          ],
+        },
+        {
+          id: "9.3",
+          title: "Resistance and resistivity",
+          pointsReview: aiTranscribed("page 23"),
+          points: [
+            { id: "9.3.1", summary: "Define resistance" },
+            { id: "9.3.2", summary: "Recall and apply V = IR" },
+            { id: "9.3.3", summary: "Sketch I–V graphs for a constant-temperature metal, a semiconductor diode and a filament lamp" },
+            { id: "9.3.4", summary: "Explain why higher current heats a filament lamp and raises its resistance" },
+            { id: "9.3.5", summary: "State Ohm’s law" },
+            { id: "9.3.6", summary: "Recall and apply R = ρL / A" },
+            { id: "9.3.7", summary: "Recognise that an LDR’s resistance falls as light intensity rises" },
+            { id: "9.3.8", summary: "Recognise that a thermistor’s resistance falls as temperature rises (negative temperature coefficient assumed)" },
+          ],
+        },
       ],
     },
     {
@@ -151,16 +421,83 @@ export const PHYSICS_9702_2025_2027: Edition = {
       stage: "as",
       title: "D.C. circuits",
       topics: [
-        topic("10.1", "Practical circuits"),
-        topic("10.2", "Kirchhoff’s laws"),
-        topic("10.3", "Potential dividers"),
+        {
+          id: "10.1",
+          title: "Practical circuits",
+          pointsReview: aiTranscribed("page 24"),
+          points: [
+            { id: "10.1.1", summary: "Recall and apply the standard circuit symbols listed in section 6 of the syllabus" },
+            { id: "10.1.2", summary: "Draw and read circuit diagrams using the standard symbols from section 6 of the syllabus" },
+            { id: "10.1.3", summary: "Define and apply e.m.f. as energy transferred per unit charge around a full circuit" },
+            { id: "10.1.4", summary: "Compare e.m.f. and p.d. using energy transfer ideas" },
+            { id: "10.1.5", summary: "Explain how internal resistance affects the terminal potential difference of a source" },
+          ],
+        },
+        {
+          id: "10.2",
+          title: "Kirchhoff’s laws",
+          pointsReview: aiTranscribed("page 24"),
+          points: [
+            { id: "10.2.1", summary: "Recall Kirchhoff’s first law and link it to conservation of charge" },
+            { id: "10.2.2", summary: "Recall Kirchhoff’s second law and link it to conservation of energy" },
+            { id: "10.2.3", summary: "Derive the combined resistance formula for resistors in series using Kirchhoff’s laws" },
+            { id: "10.2.4", summary: "Apply the series resistors formula" },
+            { id: "10.2.5", summary: "Derive the combined resistance formula for resistors in parallel using Kirchhoff’s laws" },
+            { id: "10.2.6", summary: "Apply the parallel resistors formula" },
+            { id: "10.2.7", summary: "Apply Kirchhoff’s laws to analyse simple circuits" },
+          ],
+        },
+        {
+          id: "10.3",
+          title: "Potential dividers",
+          pointsReview: aiTranscribed("page 24"),
+          points: [
+            { id: "10.3.1", summary: "Explain how a potential divider circuit operates" },
+            { id: "10.3.2", summary: "Recall and apply the potentiometer method for comparing potential differences" },
+            { id: "10.3.3", summary: "Explain how a galvanometer detects zero current in null methods" },
+            { id: "10.3.4", summary: "Explain how LDRs and thermistors in potential dividers produce light- or temperature-dependent voltages" },
+          ],
+        },
       ],
     },
     {
       id: "11",
       stage: "as",
       title: "Particle physics",
-      topics: [topic("11.1", "Atoms, nuclei and radiation"), topic("11.2", "Fundamental particles")],
+      topics: [
+        {
+          id: "11.1",
+          title: "Atoms, nuclei and radiation",
+          pointsReview: aiTranscribed("page 25"),
+          points: [
+            { id: "11.1.1", summary: "Deduce that atoms have a tiny nucleus from α-particle scattering observations" },
+            { id: "11.1.2", summary: "Describe the nuclear model of the atom with protons, neutrons and orbiting electrons" },
+            { id: "11.1.3", summary: "Distinguish nucleon number from proton number" },
+            { id: "11.1.4", summary: "Recognise isotopes as atoms of the same element differing only in neutron count" },
+            { id: "11.1.5", summary: "Use nuclide notation (nucleon number A superscript, proton number Z subscript before symbol X)" },
+            { id: "11.1.6", summary: "Recognise that charge and nucleon number are conserved in nuclear reactions" },
+            { id: "11.1.7", summary: "Describe the makeup, mass and charge of α, β⁻ (electrons), β⁺ (positrons) and γ radiation" },
+            { id: "11.1.8", summary: "Recognise antiparticles as matching mass with opposite charge, with the positron as the electron’s antiparticle" },
+            { id: "11.1.9", summary: "State that β⁻ decay emits electron antineutrinos and β⁺ decay emits electron neutrinos" },
+            { id: "11.1.10", summary: "Explain why α-particles have discrete energies while β-particles span a continuous range due to (anti)neutrino emission" },
+            { id: "11.1.11", summary: "Write balanced α- and β-decay equations (e.g. ²³⁸₉₂U → ²³⁴₉₀Th + ⁴₂α)" },
+            { id: "11.1.12", summary: "Use the unified atomic mass unit (u) for measuring mass" },
+          ],
+        },
+        {
+          id: "11.2",
+          title: "Fundamental particles",
+          pointsReview: aiTranscribed("page 25"),
+          points: [
+            { id: "11.2.1", summary: "Recognise quarks as fundamental particles in six flavours: up, down, strange, charm, top and bottom" },
+            { id: "11.2.2", summary: "Recall and use each quark’s charge, knowing antiquarks carry the opposite charge (no other quark properties needed)" },
+            { id: "11.2.3", summary: "Recall that protons and neutrons are composite particles and give their quark makeup" },
+            { id: "11.2.4", summary: "Classify hadrons as baryons (three quarks) or mesons (one quark and one antiquark)" },
+            { id: "11.2.5", summary: "Describe how quark composition changes in β⁻ and β⁺ decay" },
+            { id: "11.2.6", summary: "Recall that electrons and neutrinos are leptons, which are fundamental particles" },
+          ],
+        },
+      ],
     },
     {
       id: "12",
