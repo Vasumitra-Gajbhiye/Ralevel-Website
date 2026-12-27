@@ -1,7 +1,7 @@
 import { ITEM_KINDS, NOTE_KINDS } from "@/lib/course/content/types";
 import mongoose from "mongoose";
 
-// One lesson section or question with its revisions, approvals and history in
+// One course item with its revisions, approvals and history in
 // a single document, so every decision is one write. Changed only through
 // lib/course/content/store. autoCreate and autoIndex are off so a deploy never
 // creates the collection by itself. Reads go by _id or a whole course.

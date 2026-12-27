@@ -10,7 +10,7 @@ import connectDB from "@/lib/mongodb";
 import CourseItem from "@/models/courseItem";
 import type { CourseKey } from "../ids";
 import { ContentError } from "./errors";
-import { itemId, newQuestionItem, seedItems } from "./seeds";
+import { itemId, newItem, seedItems } from "./seeds";
 import { hiddenUpTo, liveRevision, type Item, type ActiveItemKind } from "./types";
 
 const stale = () =>
@@ -39,7 +39,7 @@ export async function getItem({ course, kind, topicId, ref }: ItemRef): Promise<
 
 /**
  * Applies one change. `version` is the one the person was looking at.
- * `create` lets a question that doesn't exist yet be written.
+ * `create` lets an item that doesn't exist yet be written.
  */
 export async function changeItem(
   target: ItemRef,
@@ -47,10 +47,11 @@ export async function changeItem(
   change: (item: Item) => Item,
   { create = false }: { create?: boolean } = {},
 ): Promise<Item> {
-  const item = (await getItem(target)) ?? (create ? newQuestionItem(target.course, target.topicId, target.ref) : null);
-  if (!item) throw new ContentError(404, "That lesson section or question doesn’t exist.");
-  // Question refs are shared by the whole course, so one can't be changed under another topic's rules.
-  if (item.topicId !== target.topicId) throw new ContentError(409, `That question belongs to ${item.topicId}.`);
+  if (target.kind === "plan" && target.ref !== target.topicId) throw new ContentError(422, "Use the topic ID for its plan.");
+  const item = (await getItem(target)) ?? (create ? newItem(target.course, target.kind, target.ref, target.topicId) : null);
+  if (!item) throw new ContentError(404, "That item doesn’t exist.");
+  // Question and figure refs are shared by the whole course, so one can't be changed under another topic's rules.
+  if (item.topicId !== target.topicId) throw new ContentError(409, `That item belongs to ${item.topicId}.`);
   if (item.version !== version) throw stale();
   const next = change(item);
   if (next.version <= item.version) throw new Error("A change must raise the version");
@@ -63,7 +64,7 @@ export async function changeItem(
       throw error;
     }
   } else if (!next.revisions.length && !next.draft) {
-    // A new question abandoned before anyone reviewed it.
+    // A new item abandoned before anyone reviewed it.
     const { deletedCount } = await CourseItem.deleteOne({ _id: item._id, version: item.version });
     if (!deletedCount) throw stale();
   } else {
