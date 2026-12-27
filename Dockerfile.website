@@ -24,6 +24,7 @@ RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 FROM base AS deps
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json ./
+COPY tools/figures/package.json ./tools/figures/
 COPY apps/website/package.json ./apps/website/
 
 RUN NODE_ENV=development pnpm install --frozen-lockfile --filter @ralevel/website...
@@ -39,6 +40,8 @@ FROM base AS builder
 
 COPY --from=deps /app ./
 COPY apps/website ./apps/website
+COPY tools/figures/kit ./tools/figures/kit
+COPY tools/figures/data.mjs tools/figures/data.d.mts ./tools/figures/
 
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_CLERK_SIGN_IN_URL
@@ -96,6 +99,8 @@ RUN addgroup --system --gid 1001 nodejs \
 COPY --from=builder /app/apps/website/public ./apps/website/public
 COPY --from=builder --chown=nextjs:nodejs /app/apps/website/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/apps/website/.next/static ./apps/website/.next/static
+
+COPY --from=builder /app/tools/figures ./tools/figures
 
 USER nextjs
 

@@ -1,0 +1,6 @@
+{
+  "name": "@ralevel/figures",
+  "private": true,
+  "type": "module",
+  "exports": "./data.mjs"
+}
