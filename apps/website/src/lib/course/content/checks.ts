@@ -13,11 +13,15 @@ import { parseNumber } from "../practice/number";
 import { UNITS } from "../practice/units";
 import type { Question } from "../questions/types";
 import { asking, shownUnit, type Finding } from "./findings";
+import type { TopicPlan } from "./plan";
 import type { QuestionBody, SectionBody } from "./types";
 
 export type CheckContext = FigureContext & {
   topic?: Pick<import("../types").SyllabusTopic, "id" | "points">;
-  plan?: import("./plan").TopicPlan;
+  plan?: TopicPlan;
+  /** A hidden approval or the model seed still owns its saved page and skill IDs. */
+  previousPlan?: TopicPlan;
+  otherQuestions?: ReadonlySet<string>;
   otherSkills?: readonly string[];
   /** Syllabus point IDs of the topic. */ points: readonly string[];
   skills: readonly { id: string; section: string; title: string }[];

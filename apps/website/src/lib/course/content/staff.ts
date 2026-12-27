@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { CourseKey } from "../ids";
 import { pilotEntry } from "../pilot";
+import { checkRefs } from "../questions/placed";
 import { checkPlan } from "./plan-checks";
 import type { TopicPlan } from "./plan";
 import { findEntry, type CourseEntry } from "../registry";
@@ -73,6 +74,9 @@ export function checkContext(entry: CourseEntry, items: readonly Item[], topicId
   const { banks } = plannedCourse(entry, items);
   const bank = banks.find((b) => b.topicId === topicId);
   const own = items.filter((item) => item.topicId === topicId);
+  const planItem = own.find((item) => item.kind === "plan");
+  const previous = planItem && shownRevision(planItem);
+  const others = banks.filter((b) => b.topicId !== topicId);
   const questions = own.flatMap((item) => {
     const body = item.kind === "question" && item.ref !== ref && bodyOf(item);
     return body ? [{ ref: item.ref, body: body as QuestionBody }] : [];
@@ -80,8 +84,13 @@ export function checkContext(entry: CourseEntry, items: readonly Item[], topicId
   return {
     figures: items.filter((i): i is Item<"figure"> => i.kind === "figure"),
     topic: courseSettings.asTopics(entry.edition).find((t) => t.id === topicId),
-    plan: approvedPlan(own.find((item) => item.kind === "plan")),
-    otherSkills: banks.filter((b) => b.topicId !== topicId).flatMap((b) => b.skills.map((s) => s.id)),
+    plan: approvedPlan(planItem),
+    previousPlan: planItem && previous ? revisionOf(planItem, previous)?.body as TopicPlan : undefined,
+    otherSkills: others.flatMap((b) => b.skills.map((s) => s.id)),
+    otherQuestions: new Set([
+      ...others.flatMap((b) => [...checkRefs(b), ...Object.values(b.reserves)]),
+      ...items.filter((i) => i.kind === "question" && i.topicId !== topicId).map((i) => i.ref),
+    ]),
     points: courseSettings.topics(entry.edition).find((t) => t.id === topicId)?.points.map((p) => p.id) ?? [],
     skills: bank?.skills ?? [],
     misconceptions: bank?.misconceptions ?? [],
@@ -99,7 +108,10 @@ export function checkBody(kind: Item["kind"], ref: string, body: Body, context: 
   if (kind === "plan") {
     if (!context.topic || context.topic.id !== ref) return [{ level: "problem", message: "Choose an AS topic." }];
     const plan = body as TopicPlan;
-    const findings = checkPlan(plan, context.topic, context.plan);
+    const findings = checkPlan(plan, context.topic, context.previousPlan ?? context.plan);
+    for (const question of [...checkRefs(plan), ...Object.values(plan.reserves)]) {
+      if (context.otherQuestions?.has(question)) findings.push({ level: "problem", field: "checks", message: `Another topic already uses question ${question}.` });
+    }
     for (const skill of plan.skills) {
       if (context.otherSkills?.includes(skill.id)) findings.push({ level: "problem", field: "skills", message: `Another topic already uses skill ${skill.id}.` });
     }
@@ -140,7 +152,7 @@ const target = {
   course: z.string().min(1).max(100),
   kind: z.enum(ITEM_KINDS),
   topicId: z.string().regex(/^\d+(\.\d+)+$/).max(16),
-  ref: z.string().regex(/^(?:[a-z][a-z0-9-]{1,47}|\d+(?:\.\d+)+)$/).max(48),
+  ref: z.string().regex(/^(?:[a-z][a-z0-9-]{0,47}|\d+(?:\.\d+)+)$/).max(48),
   version: z.number().int().min(0),
 };
 const revision = z.number().int().min(1);
@@ -169,7 +181,7 @@ export const actionSchema = z.discriminatedUnion("action", [
       revision,
       noteKind: z.enum(NOTE_KINDS),
       /** Another question, or a block in this section. */
-      about: z.string().regex(/^[a-z][a-z0-9-]{1,47}$/).optional(),
+      about: z.string().regex(/^[a-z][a-z0-9-]{0,47}$/).optional(),
       note: words(1000).default(""),
       /** The reviewer's own check, for an independent review. */
       checked: z.literal(true).optional(),

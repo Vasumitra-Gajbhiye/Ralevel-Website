@@ -27,7 +27,7 @@ export default async function EditCourseItemPage({ params }: { params: Promise<P
 
   const { kind: rawKind, topicId, ref } = await params;
   if (rawKind !== "section" && rawKind !== "question") notFound();
-  if (!/^\d+(\.\d+)+$/.test(topicId) || !/^[a-z][a-z0-9-]{1,47}$/.test(ref)) notFound();
+  if (!/^\d+(\.\d+)+$/.test(topicId) || !/^[a-z][a-z0-9-]{0,47}$/.test(ref)) notFound();
   const kind: ActiveItemKind = rawKind;
 
   const item = await getItem({ course: COURSE_KEY, kind, topicId, ref });

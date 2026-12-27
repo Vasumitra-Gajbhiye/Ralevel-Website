@@ -1,3 +1,4 @@
+import { actionSchema, checkBody, checkContext } from "../staff";
 import { listRows, unwrittenQuestions } from "../views";
 import { pointCoverage } from "../coverage";
 import { checkPlan } from "../plan-checks";
@@ -103,6 +104,32 @@ describe("checkPlan", () => {
     expect(checkPlan(plan, courseSettings.topics(entry.edition).find((t) => t.id === model.ref)!).filter((f) => f.level === "problem")).toEqual([]);
     expect(checkPlan(outline, topic)).toEqual([]);
   });
+  it("preserves the model and previously published IDs even after a withdrawal", () => {
+    const hidden = hideItem(approved, reviewer, { reason: "Incorrect" }, at(3));
+    for (const item of [model, hidden]) {
+      const context = checkContext(entry, [item], item.topicId, item.ref);
+      expect(context.plan).toBeUndefined();
+      const edited = topicPlanSchema.parse(item.revisions[0].body);
+      const old = edited.sections[0].parts[0].id;
+      edited.sections[0].parts[0].id = "renamed";
+      expect(checkBody("plan", item.ref, edited, context).some((f) => f.message.includes(`published part ${old}`))).toBe(true);
+    }
+  });
+
+  it("rejects question IDs claimed by another topic, even before its question is written", () => {
+    const context = checkContext(entry, [approved], model.topicId, model.ref);
+    const edited = topicPlanSchema.parse(model.revisions[0].body);
+    edited.checks.quantities[0].question = "later";
+    expect(checkBody("plan", model.ref, edited, context).some((f) => f.message.includes("question later"))).toBe(true);
+  });
+
+  it("checks IDs against page addresses and accepts a one-letter section in staff actions", () => {
+    const edited = structuredClone(outline);
+    edited.sections[0].parts[0].id = "end--point";
+    expect(checkPlan(edited, topic).some((f) => f.message.includes("single hyphens"))).toBe(true);
+    expect(actionSchema.safeParse({ action: "discard", course: key, topicId: topic.id, kind: "section", ref: "a", version: 1 }).success).toBe(true);
+  });
+
   it("reports independent problems together", () => {
     const p = structuredClone(outline);
     p.points[0].summary = "Different";
