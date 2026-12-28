@@ -10,7 +10,8 @@ import { toCard } from "./cards";
 import type { DeckCardIds } from "./stats";
 import { FLASHCARDS_TAG, type Card, type DeckDetails, type LiveDeck, type LiveDeckSummary } from "./types";
 
-const CACHE = { revalidate: 3600, tags: [FLASHCARDS_TAG] };
+// Five minutes, so a mistake taken out of a deck goes even if dropping the copy failed.
+const CACHE = { revalidate: 300, tags: [FLASHCARDS_TAG] };
 const LIVE = { live: { $ne: null } };
 
 type LiveDoc = { _id: unknown; slug: string; live: DeckDetails & { cardCount: number; cards: Card[] } };
