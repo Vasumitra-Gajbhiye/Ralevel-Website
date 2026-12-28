@@ -12,7 +12,7 @@ Live changes so far (UTC):
 
 | 2026-12-28 16:31 | Smaller homepage and resource pictures deployed (PR #101) |
 | 2026-12-28 16:41:55 | `www.ralevel.com` pages redirect to `ralevel.com` |
-| 2026-12-28 16:52 | PostHog surveys off (session recordings stay on) |
+| 2026-12-28 16:42 | PostHog surveys off (session recordings stay on) |
 
 Details and undo steps are in `docs/CLOUDFLARE.md` (PR #100).
 
