@@ -6,12 +6,15 @@ Live changes so far (UTC):
 
 | When | Change |
 |---|---|
-| 2026-12-28 14:27 | Smart Tiered Cache turned on |
-| 2026-12-28, by 14:32 | Early Hints on, and a first cache rule added |
+| 2026-12-28 14:28:24 | Edge cache for ten named public files and for `/_next/image` |
+| 2026-12-28 14:32:10 | Early Hints on |
+| 2026-12-28 14:38:04 | Tiered Cache on (Smart topology was set at 14:27:49 but did nothing until then) |
+
+Details and undo steps are in `docs/CLOUDFLARE.md` (PR #100).
 
 ## 1. Real visitors, all countries
 
-Source: Cloudflare analytics for the zone, verified bots left out. Unverified bots are still in it. Cloudflare keeps about 30 days, so take each "after" within that time.
+Source: Cloudflare analytics for the zone, `ralevel.com` and `www.ralevel.com` only (the zone also carries Coolify, the test site and the bot), verified bots left out. Unverified bots are still in it. Cloudflare keeps about 30 days, so take each "after" within that time.
 
 Before: 2026-12-21 14:27 to 2026-12-28 14:27 UTC.
 
@@ -19,42 +22,47 @@ Before: 2026-12-21 14:27 to 2026-12-28 14:27 UTC.
 
 | Type | Requests | From the edge, before | After |
 |---|---|---|---|
-| HTML pages | 32,242 | 0% | |
-| Next page data (`htc`) | 54,190 | 0% | |
-| JavaScript | 45,347 | 67.0% | |
-| CSS | 2,451 | 70.1% | |
-| Fonts (`woff2`) | 3,224 | 76.7% | |
-| PNG | 998 | 0.2% | |
-| SVG | 995 | 0% | |
+| HTML pages | 24,549 | 0% | |
+| Next page data (`htc`) | 53,997 | 0% | |
+| JavaScript | 44,082 | 68.3% | |
+| CSS | 2,354 | 72.5% | |
+| Fonts (`woff2`) | 3,220 | 76.7% | |
+| PNG | 884 | 0.1% | |
+| SVG | 775 | 0% | |
 
 ### How long Cloudflare waited for Germany, in ms
 
-Successful HTML pages only (13,310 requests).
+Successful HTML pages only (11,505 requests).
 
 | Visitors in | Pages | Median | 75th | 95th | After, median |
 |---|---|---|---|---|---|
-| Everywhere | 13,310 | 291 | 690 | 1,143 | |
-| United States | 3,505 | 317 | 562 | 1,153 | |
-| India | 1,763 | 388 | 771 | 1,208 | |
-| Netherlands | 1,451 | 149 | 288 | 1,257 | |
-| Singapore | 785 | 768 | 986 | 1,283 | |
-| Germany | 676 | 113 | 259 | 795 | |
-| United Kingdom | 489 | 138 | 196 | 423 | |
-| Japan | 262 | 576 | 1,044 | 1,194 | |
-| Brazil | 233 | 792 | 935 | 1,330 | |
+| Everywhere | 11,505 | 314 | 720 | 1,172 | |
+| United States | 3,214 | 340 | 583 | 1,192 | |
+| India | 1,574 | 334 | 726 | 1,141 | |
+| Netherlands | 996 | 108 | 334 | 1,441 | |
+| Singapore | 724 | 775 | 994 | 1,285 | |
+| Germany | 553 | 97 | 297 | 814 | |
+| United Kingdom | 477 | 139 | 197 | 423 | |
+| Japan | 244 | 582 | 1,048 | 1,206 | |
+| Brazil | 204 | 792 | 943 | 1,347 | |
+
+| Address | Pages | Median | 75th | 95th | After, median |
+|---|---|---|---|---|---|
+| `ralevel.com` | 8,990 | 277 | 591 | 1,090 | |
+| `www.ralevel.com` | 2,500 | 522 | 804 | 1,196 | |
 
 | Page | Pages | Median | 75th | 95th | After, median |
 |---|---|---|---|---|---|
-| `/` | 1,267 | 251 | 704 | 1,003 | |
-| `/flashcards` | 462 | 413 | 838 | 1,095 | |
-| `/resources` | 363 | 275 | 767 | 940 | |
-| `/notes` | 250 | 398 | 640 | 1,136 | |
-| `/resources/physics` | 249 | 260 | 735 | 1,024 | |
-| `/past-papers` | 166 | 212 | 365 | 743 | |
-| `/learn/cambridge/as-level/physics/9702` | 137 | 428 | 721 | 1,165 | |
+| `/` | 1,190 | 245 | 705 | 930 | |
+| `/flashcards` | 447 | 458 | 840 | 1,148 | |
+| `/resources` | 349 | 277 | 767 | 941 | |
+| `/notes` | 235 | 404 | 640 | 1,136 | |
+| `/resources/physics` | 235 | 265 | 741 | 1,024 | |
+| `/past-papers` | 151 | 213 | 353 | 745 | |
+| `/learn/cambridge/as-level/physics/9702` | 131 | 428 | 721 | 1,111 | |
 | `/practice` | 102 | 540 | 994 | 1,096 | |
 
-JavaScript files missing from the edge (10,046 requests): median 566, 75th 811, 95th 1,179. Setting up the connection to Germany averaged 135 ms for TCP and 329 ms for TLS.
+JavaScript files missing from the edge (9,140 requests): median 591, 75th 818, 95th 1,190. Setting up the connection to Germany averaged 139 ms for TCP and 339 ms for TLS.
 
 A page answered from the edge doesn't wait for Germany at all. When filling in "after", count those as 0 ms rather than leaving them out, or the figures will look worse than they are.
 
@@ -101,6 +109,7 @@ Cloudflare GraphQL query (`POST /graphql`); change the dates, the dimension and 
     filter: {
       datetime_geq: "2026-12-21T14:27:00Z", datetime_lt: "2026-12-28T14:27:00Z",
       requestSource: "eyeball", verifiedBotCategory: "",
+      clientRequestHTTPHost_in: ["ralevel.com", "www.ralevel.com"],
       edgeResponseContentTypeName: "html", edgeResponseStatus: 200
     }
   ) {
