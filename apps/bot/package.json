@@ -7,6 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json --noEmit",
     "start": "tsx src/server.ts",
+    "register-commands": "tsx src/registerCommands.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test src/lib/__tests__/*.test.ts"
   },

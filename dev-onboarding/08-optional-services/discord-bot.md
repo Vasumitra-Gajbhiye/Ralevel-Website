@@ -39,7 +39,6 @@ DISCORD_CLIENT_ID=<Application ID>
 DISCORD_CLIENT_SECRET=<Client Secret>
 DISCORD_PUBLIC_KEY=<Public Key>
 DISCORD_GUILD_ID=<your server's ID>
-DISCORD_BOT_TOKEN=<bot token>   # only used to register slash commands
 BOT_INTERNAL_URL=http://localhost:8787
 INTERNAL_BOT_SECRET=local-dev-secret
 ```
@@ -72,10 +71,10 @@ pnpm dev       # website
 pnpm dev:bot   # bot, on http://localhost:8787
 ```
 
-Register the slash commands in your server (run this again whenever the commands change):
+Register the slash commands in your server (run this again whenever the commands change). The live bot does this by itself when it starts; a local one doesn't:
 
 ```bash
-pnpm --filter @ralevel/website register-discord-appeal-commands
+pnpm --filter @ralevel/applications-bot register-commands
 ```
 
 ## 5. Slash commands and buttons (needs a tunnel)
