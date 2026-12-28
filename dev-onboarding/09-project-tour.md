@@ -71,7 +71,7 @@ Where the code is:
 
 - **Email:** `lib/emails/sendEmail.ts` (Resend). Templates are next to it.
 - **Payments:** Stripe (`lib/stripe.ts`, `app/api/checkout`, `app/api/webhook`), used by `/minecraft-funding`.
-- **Analytics:** PostHog (`instrumentation-client.ts`, `lib/posthog-server.ts`).
+- **Analytics:** PostHog only. In the browser, report through `lib/analytics/browser.ts`, never by importing `posthog-js`: it fetches the library after the page has loaded and keeps earlier events until then. On the server, `lib/posthog-server.ts`.
 - **AI marking:** Gemini (`app/api/theory-eval`).
 
 ## The Discord bot
