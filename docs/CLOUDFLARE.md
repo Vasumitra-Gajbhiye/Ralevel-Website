@@ -298,7 +298,7 @@ done
 | The same with a session cookie | `DYNAMIC` | `DYNAMIC` |
 | The same with an `RSC` header and no `_rsc` | `DYNAMIC` | `DYNAMIC` |
 | Page data with `_rsc` | `DYNAMIC` | `DYNAMIC`; `HIT` after `page_rsc` |
-| Per-request page (`/notes` today), 404 | `DYNAMIC` | `BYPASS` or `MISS` every time, never `HIT` |
+| Per-request page (`/scholarships`), 404 | `DYNAMIC` | `BYPASS` or `MISS` every time, never `HIT` |
 | Redirect (`/boards`) | `DYNAMIC` | `BYPASS` or `MISS` every time, never `HIT` |
 | `/sign-in`, `/admin`, `/api/release` | `DYNAMIC` | `DYNAMIC` |
 
@@ -316,7 +316,7 @@ Don't use curl's "first byte" time for pages. Early Hints is on, so for some pag
 | `/about` | 263 ms (229–295) | 261 ms (233–288) |
 | `/team` | 284 ms (228–535) | 261 ms (235–288) |
 | `/learn/cambridge` | 261 ms (233–293) | 262 ms (237–285) |
-| `/notes` (per request) | 265 ms (250–377) | 262 ms (251–325) |
+| `/notes` (built per request at the time) | 265 ms (250–377) | 262 ms (251–325) |
 | Page data for `/about` | 225 ms (217–262) | 254 ms (231–291) |
 
 In the 23 hours to 14:41 UTC the two addresses served 2,121 HTML pages and 7,732 page data answers, none from the edge.

@@ -35,7 +35,7 @@ const notKept = (r) => !["HIT", "REVALIDATED", "EXPIRED", "UPDATING", "STALE"].i
 if (flags.includes("--time")) {
   const data = { RSC: "1", "Next-Router-Prefetch": "1", "Next-Router-Segment-Prefetch": "/_tree" };
   await get("/api/ping"); // Connects first, so only the wait for the answer is counted.
-  for (const [path, headers] of [...pages.map((p) => [p, {}]), ["/notes", {}], ["/about?_rsc=timing", data]]) {
+  for (const [path, headers] of [...pages.map((p) => [p, {}]), ["/scholarships", {}], ["/about?_rsc=timing", data]]) {
     const runs = [];
     for (let i = 0; i < 10; i++) runs.push(await get(path, headers));
     const waits = runs.map((r) => r.wait).sort((a, b) => a - b);
@@ -77,7 +77,7 @@ for (const page of pages) {
   check(`${page} data, two kinds at one address`, segment2, { "page data": isData(segment) && isData(full), "kept apart": segment.body !== full.body && segment2.body === segment.body, "Vary lists the headers": ["rsc", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch"].every((h) => segment.vary.includes(h)), ...(rscOn && { "from the edge": HIT.includes(segment2.cf) }) });
 }
 
-for (const [path, status] of [["/notes", 200], ["/sign-in", 200], ["/this-is-not-a-page", 404], ["/learn/cambridge/nope", 404], ["/boards", 308], ["/api/release", 200]]) {
+for (const [path, status] of [["/scholarships", 200], ["/sign-in", 200], ["/this-is-not-a-page", 404], ["/learn/cambridge/nope", 404], ["/boards", 308], ["/api/release", 200]]) {
   for (const headers of [{}, { RSC: "1" }]) {
     const r = await get(path, headers);
     check(path + (headers.RSC ? " + RSC header" : ""), r, { // Next streams a "not found" inside a 200 when only page data was asked for.
