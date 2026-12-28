@@ -13,6 +13,8 @@ Live changes so far (UTC):
 | 2026-12-28 16:41:55 | `www.ralevel.com` pages redirect to `ralevel.com` |
 | 2026-12-28 16:42 | PostHog surveys off (session recordings stay on) |
 | 2026-12-28 16:45 | Lighter scripts deployed, Google Analytics removed (PR #104) |
+| 2026-12-28 16:55 | Notes, resources, blogs, flashcards, apply and author pages kept between visits (PR #103) |
+| 2026-12-28 17:06 | Lessons, revision notes and practice kept between visits (PR #105) |
 
 Details and undo steps are in `docs/CLOUDFLARE.md` (PR #100).
 
