@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { MINECRAFT_SEASON } from "@/lib/minecraftCampaign";
 import getStripe from "@/lib/stripe-client";
 import { useUser } from "@clerk/nextjs";
@@ -478,7 +479,7 @@ export default function FundPageClient({
                 disabled={loading}
                 className="px-5 py-3 bg-[#0891b2] hover:bg-[#0e7490] text-white font-semibold rounded-xl text-sm transition-colors whitespace-nowrap disabled:opacity-50"
               >
-                {loading ? "Loading..." : "Contribute"}
+                {loading ? <Busy>Loading...</Busy> : "Contribute"}
               </button>
             </div>
           </div>

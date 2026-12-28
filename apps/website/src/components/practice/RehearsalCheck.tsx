@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { useStudy } from "@/components/study/StudyAccount";
 import { analyticsPolicy } from "@/lib/analytics/policy";
 import { readJournal } from "@/lib/course/track";
@@ -188,7 +189,7 @@ export default function RehearsalCheck({ server, current }: { server: BrowserFac
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
             <button type="button" onClick={() => void empty()} aria-disabled={removing} className={`${primary} aria-disabled:opacity-60`}>
-              {removing ? "Removing…" : "Remove it"}
+              {removing ? <Busy>Removing…</Busy> : "Remove it"}
             </button>
             <button type="button" onClick={() => setAsking(false)} className={secondary}>
               Keep it
@@ -218,7 +219,7 @@ export default function RehearsalCheck({ server, current }: { server: BrowserFac
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
                 <button type="button" onClick={() => void empty()} aria-disabled={removing} className={`${primary} aria-disabled:opacity-60`}>
-                  {removing ? "Trying…" : "Try again"}
+                  {removing ? <Busy>Trying…</Busy> : "Try again"}
                 </button>
                 <button type="button" onClick={emptyBrowserOnly} className={secondary}>
                   Empty this browser only

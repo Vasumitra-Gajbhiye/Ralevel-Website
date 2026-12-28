@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useId, useState } from "react";
@@ -88,7 +89,7 @@ export default function ActionDialog({
               </button>
             ) : (
               <button className={primary} disabled={busy || !ready}>
-                {busy ? "Saving…" : confirm}
+                {busy ? <Busy>Saving…</Busy> : confirm}
               </button>
             )}
           </div>

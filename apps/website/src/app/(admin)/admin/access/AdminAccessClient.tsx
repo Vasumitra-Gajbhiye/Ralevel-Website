@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { ROLE_META } from "@/components/admin/roleMeta";
 import {
   DropdownMenu,
@@ -565,7 +566,7 @@ export default function AdminAccessClient({
                           }`}
                         >
                           {saveState === "saving"
-                            ? "Saving..."
+                            ? <Busy>Saving...</Busy>
                             : saveState === "saved"
                               ? "Saved"
                               : "Save"}

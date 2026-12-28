@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -380,7 +381,7 @@ export default function ResourceEditorClient({
                 onClick={saveDraft}
                 disabled={!isDirty || busy}
               >
-                {isSaving ? "Saving..." : "Save draft"}
+                {isSaving ? <Busy>Saving...</Busy> : "Save draft"}
               </Button>
             )}
             {openRequest ? (
@@ -399,7 +400,7 @@ export default function ResourceEditorClient({
               )
             ) : viewer.canPublish ? (
               <Button onClick={publishDraft} disabled={busy}>
-                {isPublishing ? "Publishing..." : "Publish"}
+                {isPublishing ? <Busy>Publishing...</Busy> : "Publish"}
               </Button>
             ) : (
               <Button onClick={openSubmit} disabled={busy}>

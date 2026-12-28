@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import BlogSignInDialog from "@/components/blogs-v2/BlogSignInDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -127,7 +128,7 @@ export default function SuggestDialog({ signedIn, triggerLabel, correction }: Su
 
             <DialogFooter>
               <Button type="submit" disabled={sending} className="bg-blue-600 text-white hover:bg-blue-700">
-                {sending ? "Sending…" : "Send"}
+                {sending ? <Busy>Sending…</Busy> : "Send"}
               </Button>
             </DialogFooter>
           </form>

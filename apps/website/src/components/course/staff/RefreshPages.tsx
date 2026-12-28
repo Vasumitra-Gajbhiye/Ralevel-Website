@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { useState } from "react";
 import { postStaff } from "./post";
 import { quiet } from "./ui";
@@ -25,7 +26,7 @@ export default function RefreshPages({ course }: { course: string }) {
         address. Lessons and questions reviewed here show at once.
       </p>
       <button type="button" onClick={refresh} disabled={state === "busy"} className={quiet}>
-        {state === "busy" ? "Refreshing…" : "Refresh student pages now"}
+        {state === "busy" ? <Busy>Refreshing…</Busy> : "Refresh student pages now"}
       </button>
       <p role="status" className="min-h-5">
         {state === "done" && "Refreshed. The next visit to each page reads the latest records."}

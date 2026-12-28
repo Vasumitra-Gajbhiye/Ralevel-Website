@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
 import { ModUser, saveModOrder } from "./actions";
 
@@ -82,7 +83,7 @@ export default function QotdClient({
             disabled={isSaving || !hasUnsavedChanges}
             className="bg-cyan-600 hover:bg-cyan-700 text-white px-5 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSaving ? "Saving..." : "Save Changes"}
+            {isSaving ? <Busy>Saving...</Busy> : "Save Changes"}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -105,7 +106,7 @@ function NextButton({
         disabled={disabled || busy}
         className="bg-blue-600 text-white hover:bg-blue-700"
       >
-        {busy ? "Reading…" : "Check cards"}
+        {busy ? <Busy>Reading…</Busy> : "Check cards"}
       </Button>
     </div>
   );

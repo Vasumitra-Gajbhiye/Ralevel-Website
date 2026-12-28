@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -211,7 +212,7 @@ export default function DecisionEmailModal({
               variant={decision === "rejected" ? "destructive" : "default"}
             >
               {sending
-                ? "Sending…"
+                ? <Busy>Sending…</Busy>
                 : decision === "accepted"
                   ? "Send acceptance email"
                   : "Send decline email"}
