@@ -54,6 +54,23 @@ Only heads and admins can edit the main [/resources](https://ralevel.com/resourc
 
 ---
 
+## Adding a resource from Discord
+
+Jr and Sr Admins, and the moderator roles the owner has chosen, can add one resource at a time without opening the website:
+
+1. Type `/add-resource`, pick the **subject** and the **type**, and fill in the form.
+2. Check the preview and press **Publish**. The resource is live straight away, with no review.
+3. Made a mistake? Press **Undo** on the same message.
+
+Good to know:
+- **Only you see the messages.** If you've lost yours, remove the resource in Resource CMS instead.
+- **Drafts and requests are safe.** Only that one resource goes live. It's also added to the subject's draft and any open request, so publishing or approving those later keeps it.
+- **Reload the editor.** If you had that subject open in Resource CMS, reload it before saving. An old tab doesn't have the new resource, so saving from it takes the resource out of the draft.
+- **It's all recorded.** CMS History shows "Added from Discord by @name".
+- **Cover images, a worksheet's year range, edits and removals** still need the website.
+
+---
+
 ## Who can do what
 
 | | Staff | Head / admin |

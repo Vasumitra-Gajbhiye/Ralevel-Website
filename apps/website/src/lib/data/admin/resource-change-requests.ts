@@ -869,3 +869,69 @@ export async function logDirectPublish(params: {
     proposedHash: contentHash(params.liveAfter),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Changes made straight to the live page
+// ---------------------------------------------------------------------------
+
+/**
+ * Runs `change`, which adds or removes something on the live page, while
+ * holding the subject's open request (if any) so nobody can approve it halfway.
+ * The request then gets the same change on both sides of its diff: approving it
+ * later neither undoes the change nor claims it as its own.
+ */
+export async function changeLiveBesideRequest<T>(params: {
+  slug: string;
+  actor: ResourceChangePerson;
+  note: string;
+  change: () => Promise<T>;
+  applyToBase: (sections: ResourceCMSSections, result: T) => ResourceCMSSections;
+  applyToProposed: (sections: ResourceCMSSections, result: T) => ResourceCMSSections;
+}): Promise<T> {
+  await connectDB();
+  const { slug } = params;
+  const held = await ResourceChangeRequest.findOneAndUpdate(
+    { slug, open: true, ...leaseFree() },
+    { $set: { approvingAt: new Date() } },
+    { new: true },
+  ).lean<RequestDoc | null>();
+  if (!held && (await ResourceChangeRequest.exists({ slug, open: true }))) {
+    throw new ChangeRequestError("approving", 409, "This subject is being published right now. Try again in a minute.");
+  }
+
+  let result: T;
+  try {
+    result = await params.change();
+  } catch (error) {
+    if (held) {
+      await ResourceChangeRequest.updateOne({ _id: held._id }, { $set: { approvingAt: null } });
+    }
+    throw error;
+  }
+  if (!held) return result;
+
+  const base = params.applyToBase(extractCMSSections(held.baseSnapshot), result);
+  const proposed = params.applyToProposed(extractCMSSections(held.proposedSnapshot), result);
+  await ResourceChangeRequest.updateOne(
+    { _id: held._id },
+    {
+      $set: {
+        baseSnapshot: base,
+        baseHash: contentHash(base),
+        proposedSnapshot: proposed,
+        proposedHash: contentHash(proposed),
+        approvingAt: null,
+        lastActivityAt: new Date(),
+      },
+    },
+  );
+  await logEvent({
+    requestId: held._id,
+    slug,
+    type: "comment",
+    actor: params.actor,
+    body: params.note,
+    round: held.round,
+  });
+  return result;
+}

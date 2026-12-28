@@ -54,6 +54,8 @@ Same as before (`MONGODB_URI`, all `NEXT_PUBLIC_*`).
 | `DISCORD_CLIENT_SECRET` | Warning/timeout appeals | OAuth |
 | `DISCORD_PUBLIC_KEY` | Optional | Only if still proxying interactions via website |
 | `DISCORD_GUILD_ID` | Warning/timeout appeals | OAuth / config gate |
+| `DISCORD_RESOURCE_ROLE_IDS` | Moderator roles that can use `/add-resource` (jr + sr admins always can) |
+| `WEBSITE_INTERNAL_URL` | Optional private website address for `/add-resource`; defaults to `NEXT_PUBLIC_URL` |
 | `RESEND_API_KEY` | Ban appeals + forms | Confirmation / decision emails |
 | `CRON_SECRET` | Optional | Only if cron still hits website proxy |
 
@@ -96,7 +98,7 @@ See [`.env.bot.example`](../../../.env.bot.example):
 | `DISCORD_APPEAL_REVIEWER_ROLE_IDS` | Optional override |
 | `RESEND_API_KEY` | Ban appeal outcome emails |
 | `RESEND_FROM_EMAIL` | Optional; defaults to `r/alevel <application@ralevel.com>` |
-| `NEXT_PUBLIC_URL` or `SITE_URL` | Admin links in embeds |
+| `NEXT_PUBLIC_URL` or `SITE_URL` | Admin links in embeds, and where `/add-resource` calls the website |
 | `CRON_SECRET` | Reminder cron |
 | `PORT` | Default `8787` |
 
