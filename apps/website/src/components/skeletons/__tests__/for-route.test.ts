@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ArticleSkeleton, ScholarshipSkeleton } from "../community";
 import { skeletonFor } from "../for-route";
-import { ChapterSkeleton, CourseSkeleton, DeckSkeleton, HomeSkeleton, LessonSkeleton, LinksSkeleton, QuestionSkeleton } from "../study";
+import { ChapterSkeleton, CourseSkeleton, DeckSkeleton, HomeSkeleton, LessonSkeleton, LinksSkeleton, QuestionSkeleton, RevisionNotesSkeleton } from "../study";
 
 const course = "/learn/cambridge/as-level/physics/9702";
 
@@ -19,6 +19,7 @@ describe("skeletonFor", () => {
     [`${course}/kinematics/equations-of-motion`, LessonSkeleton],
     [`${course}/kinematics/equations-of-motion/gradient`, LessonSkeleton],
     ["/flashcards/physics/waves", DeckSkeleton],
+    ["/revision-notes", RevisionNotesSkeleton],
     ["/blogs/v2/how-to-revise", ArticleSkeleton],
     ["/scholarships/universities/mit", ScholarshipSkeleton],
   ])("%s has its own outline", (to, outline) => expect(skeletonFor(to, "/team")).toBe(outline));
@@ -62,7 +63,9 @@ const wrapped = (file: string) => {
 };
 
 describe("the pages of the site", () => {
-  const site = pages.filter((file) => /^\((others|home)\)\//.test(file)).map((file) => ({ file, to: address(file) }));
+  // Where the proxy keeps the page for an address with options. No browser is ever at these: see lib/course/address-options.
+  const kept = /\/(learn\/with|practice\/setup|revision-notes\/off)\//;
+  const site = pages.filter((file) => /^\((others|home)\)\//.test(file) && !kept.test(file)).map((file) => ({ file, to: address(file) }));
 
   // Both at once would show two outlines, and loading.tsx is what these pages are kept out of.
   it.each(site.filter(({ to }) => skeletonFor(to, "/nowhere")))("$to is not also behind a loading.tsx", ({ file }) =>

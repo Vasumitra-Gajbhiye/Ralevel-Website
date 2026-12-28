@@ -40,7 +40,6 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
     vi.stubEnv("VERCEL", undefined);
     vi.stubEnv("PHYSICS_9702_PILOT", on ? "local" : "");
   };
-  const params = (value: Record<string, string | string[] | undefined>) => Promise.resolve(value);
   const course = async (read: ReturnType<typeof catalogue.readCourse>) => {
     const result = await read;
     if (result?.kind !== "course") throw new Error(`expected a course, got ${result?.kind ?? "null"}`);
@@ -80,7 +79,7 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
     beforeEach(() => pilot(true));
 
     it("reads the edition view, with section links only for headings in the body", async () => {
-      const read = await course(catalogue.readCourse(ROUTE, params({})));
+      const read = await course(catalogue.readCourse(ROUTE, {}));
       expect(read.explicitEdition).toBe(false);
       expect(read.entry?.edition.years).toBe("2025-2027");
       expect(read.view.edition).toMatchObject({ pathway: "as", years: "2025–2027" });
@@ -96,7 +95,7 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
     });
 
     it("keeps ?syllabus= on links when the edition was named", async () => {
-      const read = await course(catalogue.readCourse(ROUTE, params({ syllabus: "2025-2027" })));
+      const read = await course(catalogue.readCourse(ROUTE, { syllabus: "2025-2027" }));
       expect(read.explicitEdition).toBe(true);
       expect(read.view.href).toBe("/learn/cambridge/as-level/physics/9702?syllabus=2025-2027");
       expect(lessonHrefs(read.view).filter(Boolean).every((h) => h!.includes("syllabus=2025-2027"))).toBe(true);
@@ -105,10 +104,10 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
     it.each([
       ["another edition", "2028-2030"],
       ["an empty value", ""],
-      ["a repeated value", ["2025-2027", "2025-2027"]],
+      ["a repeated value", "2025-2027,2025-2027"],
       ["a malformed value", "latest"],
     ])("reports an unknown edition for %s, never another edition", async (_name, syllabus) => {
-      const read = await catalogue.readCourse(ROUTE, params({ syllabus }));
+      const read = await catalogue.readCourse(ROUTE, { syllabus });
       expect(read).toEqual({
         kind: "unknown-edition",
         title: "Physics 9702",
@@ -117,31 +116,31 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
     });
 
     it("sends the additional level to the full course", async () => {
-      expect(await catalogue.readCourse({ ...ROUTE, level: "a2-level" }, params({}))).toEqual({
+      expect(await catalogue.readCourse({ ...ROUTE, level: "a2-level" }, {})).toEqual({
         kind: "redirect",
         href: "/learn/cambridge/a-level/physics/9702#additional",
       });
-      expect(await catalogue.readCourse({ ...ROUTE, level: "a2-level" }, params({ syllabus: "2025-2027" }))).toEqual({
+      expect(await catalogue.readCourse({ ...ROUTE, level: "a2-level" }, { syllabus: "2025-2027" })).toEqual({
         kind: "redirect",
         href: "/learn/cambridge/a-level/physics/9702?syllabus=2025-2027#additional",
       });
     });
 
     it("reads the full course at a-level, with AS first", async () => {
-      const read = await course(catalogue.readCourse({ ...ROUTE, level: "a-level" }, params({})));
+      const read = await course(catalogue.readCourse({ ...ROUTE, level: "a-level" }, {}));
       expect(read.view.stages.map((s) => s.id)).toEqual(["as", "a2"]);
       expect(read.view).toMatchObject({ levelLabel: "A Level", topics: 76, lessons: 32 });
     });
 
     it("returns null for an unknown level or code", async () => {
-      expect(await catalogue.readCourse({ ...ROUTE, level: "gcse" }, params({}))).toBeNull();
-      expect(await catalogue.readCourse({ ...ROUTE, subjectCode: "1234" }, params({}))).toBeNull();
-      expect(await catalogue.readCourse({ ...ROUTE, subject: "chemistry" }, params({}))).toBeNull();
+      expect(await catalogue.readCourse({ ...ROUTE, level: "gcse" }, {})).toBeNull();
+      expect(await catalogue.readCourse({ ...ROUTE, subjectCode: "1234" }, {})).toBeNull();
+      expect(await catalogue.readCourse({ ...ROUTE, subject: "chemistry" }, {})).toBeNull();
     });
 
     it("shows an unpublished topic nowhere", async () => {
       await db.collection("topics").updateOne({ code: "9702", topicId: "3.1" }, { $set: { published: false } });
-      const read = await course(catalogue.readCourse(ROUTE, params({})));
+      const read = await course(catalogue.readCourse(ROUTE, {}));
       const dynamics = read.view.stages[0].chapters[2].topics[0];
       expect(dynamics).toMatchObject({ id: "3.1", href: null, sections: [] });
       expect(read.view.lessons).toBe(31);
@@ -187,7 +186,7 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
 
     // Phase 7.5.4, audit A06.
     it("marks only the lesson written for this edition as interactive, and counts the rest as older notes", async () => {
-      const read = await course(catalogue.readCourse(ROUTE, params({})));
+      const read = await course(catalogue.readCourse(ROUTE, {}));
       const topics = viewChapters(read.view).flatMap((c) => c.topics);
       expect(topics.filter((t) => t.interactive).map((t) => t.id)).toEqual(["2.1"]);
       expect(lessonKinds(read.view)).toEqual({ interactive: 1, older: 31 });
@@ -230,14 +229,9 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
   describe("pilot off", () => {
     beforeEach(() => pilot(false));
 
-    it("lists published topics only, with no edition, and never reads searchParams", async () => {
+    it("lists published topics only, with no edition", async () => {
       await db.collection("topics").updateOne({ code: "9702", topicId: "3.1" }, { $set: { published: false } });
-      const trap = {
-        then() {
-          throw new Error("searchParams was read");
-        },
-      };
-      const read = await course(catalogue.readCourse(ROUTE, trap as never));
+      const read = await course(catalogue.readCourse(ROUTE));
       expect(read.entry).toBeNull();
       expect(read.explicitEdition).toBe(false);
       expect(read.view.edition).toBeNull();
@@ -249,8 +243,8 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
     });
 
     it("has no a-level listing and no section links", async () => {
-      expect(await catalogue.readCourse({ ...ROUTE, level: "a-level" }, params({}))).toBeNull();
-      expect(await catalogue.readCourse({ ...ROUTE, level: "a2-level" }, params({}))).toBeNull();
+      expect(await catalogue.readCourse({ ...ROUTE, level: "a-level" }, {})).toBeNull();
+      expect(await catalogue.readCourse({ ...ROUTE, level: "a2-level" }, {})).toBeNull();
       const links = await catalogue.getCourseLinks();
       expect(links.sections).toEqual([]);
       expect((await catalogue.getCourses())[0].fullHref).toBeNull();
@@ -258,7 +252,7 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
 
     // Phase 7.5.4: Home, Notes and the course page change only for a course with a verified syllabus.
     it("marks no lesson interactive, and gives Home and Notes no course to put first", async () => {
-      const read = await course(catalogue.readCourse(ROUTE, params({})));
+      const read = await course(catalogue.readCourse(ROUTE, {}));
       expect(viewChapters(read.view).flatMap((c) => c.topics).some((t) => t.interactive)).toBe(false);
       expect(lessonKinds(read.view).interactive).toBe(0);
       expect(publishedLine(read.view)).toBe("32 lessons published.");
@@ -270,7 +264,7 @@ describe.skipIf(!enabled)("public course reads (test database)", () => {
     });
 
     it("ignores a syllabus parameter", async () => {
-      const read = await course(catalogue.readCourse(ROUTE, params({ syllabus: "2028-2030" })));
+      const read = await course(catalogue.readCourse(ROUTE, { syllabus: "2028-2030" }));
       expect(read.view.edition).toBeNull();
     });
   });

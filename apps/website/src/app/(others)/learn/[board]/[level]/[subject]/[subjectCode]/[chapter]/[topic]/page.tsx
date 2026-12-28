@@ -10,33 +10,34 @@ import MarkdownRenderer from "@/components/MarkdownRenderer";
 import PracticeLink from "@/components/practice/PracticeLink";
 import ActiveTime from "@/components/study/ActiveTime";
 import { sectionAnchors } from "@/lib/course/adapter";
-import { readCourse } from "@/lib/course/catalogue";
+import type { AddressOptions } from "@/lib/course/address-options";
+import { readCourse, withoutReviewed } from "@/lib/course/catalogue";
 import { movedAnchors } from "@/lib/course/lessons/pages";
 import { formatBoardLabel, formatLevelLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
 import { topicPath } from "@/lib/curriculum-routes";
 import { getTopicPageData, getTopicPathsForStaticParams } from "@/lib/data/curriculum";
 import { hasFlashcards } from "@/lib/flashcards/public";
 import type { Metadata } from "next";
-import { readTopic, type TopicParams, type TopicSearch } from "./read";
+import { readTopic, type TopicParams } from "./read";
 
 export const revalidate = 86400;
 
 export async function generateStaticParams() {
-  return getTopicPathsForStaticParams();
+  return withoutReviewed(await getTopicPathsForStaticParams());
 }
 
-type Props = { params: Promise<TopicParams>; searchParams: TopicSearch };
+/** `options` comes from the page's twin under /learn/with. */
+type Props = { params: Promise<TopicParams>; options?: AddressOptions };
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, options }: Props): Promise<Metadata> {
   const route = await params;
   const { board, level, subject, subjectCode, chapter, topic } = route;
-  const read = await readCourse(route, searchParams);
+  const read = await readCourse(route, options);
   const found = read?.kind === "course";
   const { topicDoc } = await getTopicPageData(board, level, subject, subjectCode, chapter, topic);
   if (!found || !topicDoc) return { title: "Lesson not found | r/alevel", robots: { index: false } };
   const course = `${formatSubjectLabel(subject)} ${subjectCode}`;
-  // Read only for a course with exam years, so every other lesson stays static.
-  const quick = found && read.entry && (await searchParams).view === "quick";
+  const quick = read.entry && options?.view === "quick";
   return {
     title: `${quick ? "Revision notes · " : ""}${topicDoc.topicId} ${topicDoc.title} · ${course}${quick ? "" : " notes"} | r/alevel`,
     description: `${topicDoc.title}: ${formatBoardLabel(board)} ${formatLevelLabel(level)} ${course} revision notes for topic ${topicDoc.topicId}.`,
@@ -45,10 +46,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 }
 
 /** A topic: the list of its lesson's pages, that lesson in brief, or older notes. */
-export default async function TopicPage({ params, searchParams }: Props) {
+export default async function TopicPage({ params, options }: Props) {
   const route = await params;
   const { subject } = route;
-  const read = await readTopic(route, searchParams);
+  const read = await readTopic(route, options);
   if (read.unknown) return <UnknownEdition {...read.unknown} />;
   const { topicDoc, topicId, courseId, lesson, breadcrumb, rail, previous, next, written } = read;
 

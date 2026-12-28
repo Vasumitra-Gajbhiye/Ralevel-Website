@@ -8,6 +8,9 @@
 
 export type Want = { key: string };
 
+/** The database doesn't have the text a list of revisions says it has. */
+export class MissingText extends Error {}
+
 export function createBodyCache<B>(max: number) {
   const kept = new Map<string, B>();
   return {
@@ -38,7 +41,7 @@ export function createBodyCache<B>(max: number) {
         }
       }
       const gone = wanted.filter((want) => !mine.has(want.key));
-      if (gone.length) throw new Error(`Served text is missing for ${gone.length} revision(s), such as ${gone[0].key}. The item changed while it was being read: try again.`);
+      if (gone.length) throw new MissingText(`Served text is missing for ${gone.length} revision(s), such as ${gone[0].key}. The item changed while it was being read: try again.`);
       return mine;
     },
   };

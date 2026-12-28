@@ -5,7 +5,8 @@ import StartCard from "@/components/course/StartCard";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
 import MistakesLink from "@/components/practice/MistakesLink";
-import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
+import type { AddressOptions } from "@/lib/course/address-options";
+import { readCourse, withoutReviewed, type CourseRoute } from "@/lib/course/catalogue";
 import { practiceEntry } from "@/lib/course/practice/bank";
 import { publishedLessons, publishedLine, viewChapters, type CourseView } from "@/lib/course/view";
 import { getSubjectPathsForStaticParams } from "@/lib/data/curriculum";
@@ -15,16 +16,17 @@ import { notFound, redirect } from "next/navigation";
 export const revalidate = 86400;
 
 export async function generateStaticParams() {
-  return getSubjectPathsForStaticParams();
+  return withoutReviewed(await getSubjectPathsForStaticParams());
 }
 
 type Props = {
   params: Promise<CourseRoute>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  /** From the page's twin under /learn/with. Reading the query here would build this page for every visit. */
+  options?: AddressOptions;
 };
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const course = await readCourse(await params, searchParams);
+export async function generateMetadata({ params, options }: Props): Promise<Metadata> {
+  const course = await readCourse(await params, options);
   if (course?.kind !== "course") return { title: "Course not found | r/alevel", robots: { index: false } };
   const { view } = course;
   const title = `${view.title} ${view.levelLabel} revision notes | r/alevel`;
@@ -32,9 +34,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return { title, description, alternates: { canonical: view.href }, openGraph: { title, description, url: view.href } };
 }
 
-export default async function CoursePage({ params, searchParams }: Props) {
+export default async function CoursePage({ params, options }: Props) {
   const route = await params;
-  const course = await readCourse(route, searchParams);
+  const course = await readCourse(route, options);
   if (!course) notFound();
   if (course.kind === "redirect") redirect(course.href);
   if (course.kind === "unknown-edition") return <UnknownEdition {...course} />;

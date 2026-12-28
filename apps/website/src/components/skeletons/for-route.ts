@@ -22,6 +22,7 @@ import {
   NotesSkeleton,
   PracticeSkeleton,
   QuestionSkeleton,
+  RevisionNotesSkeleton,
   SubjectDecksSkeleton,
   SubjectSkeleton,
   SubjectsSkeleton,
@@ -43,6 +44,7 @@ const ROUTES: [path: string, outline: ComponentType | null][] = [
   ["/mcq-practice", PracticeSkeleton],
   ["/theory-practice", PracticeSkeleton],
   ["/practice", PracticeSkeleton],
+  ["/revision-notes", RevisionNotesSkeleton],
   ["/practice/mistakes", PracticeSkeleton],
   ["/practice/session", QuestionSkeleton],
 

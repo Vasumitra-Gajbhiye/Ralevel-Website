@@ -36,7 +36,7 @@ describe.skipIf(!enabled)("saved answers at scale (test database)", () => {
   let record: typeof import("../record");
   let notebook: typeof import("../notebook");
   let sync: typeof import("@/lib/study/sync-server");
-  let live: Awaited<ReturnType<typeof import("../../content/live").liveCourse>>;
+  let live: Awaited<ReturnType<typeof import("../../content/live").freshCourse>>;
   let db: mongoose.mongo.Db;
   const made: mongoose.Types.ObjectId[] = [];
 
@@ -112,7 +112,7 @@ describe.skipIf(!enabled)("saved answers at scale (test database)", () => {
     record = await import("../record");
     notebook = await import("../notebook");
     sync = await import("@/lib/study/sync-server");
-    live = await (await import("../../content/live")).liveCourse(findEntry(COURSE)!);
+    live = await (await import("../../content/live")).freshCourse(findEntry(COURSE)!);
   }, 120_000);
   afterAll(async () => {
     if (!db) return;

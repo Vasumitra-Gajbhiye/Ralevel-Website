@@ -6,9 +6,15 @@ approved in the staff pages. Our drafts are never shown on the live site.
 ## Take it down
 
 - **One section or question:** Admin → Courses → open it → **Hide from
-  students**. It goes at once.
+  students**. The site forgets its own copies at once. A copy held between the
+  site and the reader (Cloudflare) can last about five minutes more. A hidden
+  question is never marked, from the moment it is hidden.
+- **Changed by a script instead:** a script can't tell the site to forget, so
+  allow about five minutes, or press **Refresh student pages now** at the foot
+  of the course review page.
 - **The whole course:** set `PHYSICS_9702_PILOT=off` on the website and restart
-  it. The older notes come back. Nothing saved is lost.
+  it. The older notes come back as soon as it has restarted, plus the same five
+  minutes for copies held by Cloudflare. Nothing saved is lost.
 
 ## What is switched on
 

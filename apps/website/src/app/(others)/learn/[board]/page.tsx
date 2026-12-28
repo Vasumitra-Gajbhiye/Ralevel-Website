@@ -5,6 +5,7 @@ import { getCourses } from "@/lib/course/catalogue";
 import { levelPath } from "@/lib/curriculum-routes";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 export const revalidate = 86400;
 
@@ -12,15 +13,19 @@ type Props = { params: Promise<{ board: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { board: slug } = await params;
+  const board = getBoardBySlug(slug);
+  // The layout answers 404 too, but this runs beside it.
+  if (!board) notFound();
   const covered = (await getCourses()).some((course) => course.board === slug);
   return {
-    title: `${getBoardBySlug(slug)!.name} revision notes | r/alevel`,
+    title: `${board.name} revision notes | r/alevel`,
     robots: covered ? undefined : { index: false, follow: true },
   };
 }
 
 export default async function BoardPage({ params }: Props) {
-  const board = getBoardBySlug((await params).board)!;
+  const board = getBoardBySlug((await params).board);
+  if (!board) notFound();
   const courses = (await getCourses()).filter((course) => course.board === board.slug);
   return (
     <div className="study-wrap py-10">

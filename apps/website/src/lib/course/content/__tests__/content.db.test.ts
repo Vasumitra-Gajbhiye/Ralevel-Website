@@ -14,7 +14,7 @@ const enabled = process.env.RUN_DB_TESTS === "1";
 const spy = vi.hoisted(() => ({ expire: vi.fn(), revalidate: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/data-cache", () => ({ expireDataTags: spy.expire, revalidateDataTags: spy.revalidate }));
+vi.mock("@/lib/data-cache", () => ({ cachedQuery: (_key: string[], fn: () => Promise<unknown>) => fn(), expireDataTags: spy.expire, revalidateDataTags: spy.revalidate }));
 
 const KEY = "cambridge/physics/9702/2025-2027" as const;
 // A multiple-choice question: one revision in the code, so the steps below start from revision 1.
