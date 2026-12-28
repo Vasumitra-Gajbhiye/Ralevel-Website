@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AdminSubmission } from "@/lib/data/admin/scholarships";
@@ -15,6 +16,7 @@ export default function SubmissionsClient({ submissions }: { submissions: AdminS
   const [items, setItems] = useState(submissions);
   const [dismissing, setDismissing] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [working, setWorking] = useState<string | null>(null);
 
   async function patch(id: string, body: Record<string, unknown>) {
     const res = await fetch(`/api/admin/scholarships/submissions/${id}`, {
@@ -28,15 +30,18 @@ export default function SubmissionsClient({ submissions }: { submissions: AdminS
   }
 
   async function createDraft(item: AdminSubmission) {
+    setWorking(item.id);
     try {
       const data = await patch(item.id, { action: "create-draft" });
       router.push(`/admin/scholarships/${data.data.scholarshipId}`);
     } catch (err) {
+      setWorking(null);
       toast.error(err instanceof Error ? err.message : "Action failed");
     }
   }
 
   async function dismiss(id: string) {
+    setWorking(id);
     try {
       await patch(id, { action: "dismiss", note });
       setItems((list) => list.filter((i) => i.id !== id));
@@ -45,6 +50,8 @@ export default function SubmissionsClient({ submissions }: { submissions: AdminS
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
+    } finally {
+      setWorking(null);
     }
   }
 
@@ -96,9 +103,11 @@ export default function SubmissionsClient({ submissions }: { submissions: AdminS
               <Button
                 type="button"
                 size="sm"
+                disabled={working !== null}
                 onClick={() => createDraft(item)}
                 className="bg-blue-600 text-white hover:bg-blue-700"
               >
+                {working === item.id && dismissing !== item.id && <Spinner />}
                 {item.kind === "correction" ? "Open to fix" : "Create draft"}
               </Button>
             </div>
@@ -112,7 +121,8 @@ export default function SubmissionsClient({ submissions }: { submissions: AdminS
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Note (optional) — e.g. duplicate, not undergrad"
               />
-              <Button type="button" size="sm" variant="outline" onClick={() => dismiss(item.id)}>
+              <Button type="button" size="sm" variant="outline" disabled={working !== null} onClick={() => dismiss(item.id)}>
+                {working === item.id && <Spinner />}
                 Dismiss
               </Button>
             </div>

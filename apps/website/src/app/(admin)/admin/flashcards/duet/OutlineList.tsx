@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import NoteDialog from "@/components/admin/NoteDialog";
 import { Button } from "@/components/ui/button";
 import type { OutlineRow } from "@/lib/flashcards/agent/outlines";
@@ -55,6 +56,7 @@ function Topic({ topic }: { topic: NonNullable<OutlineRow["topics"]>[number] }) 
 function Outline({ outline }: { outline: OutlineRow }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const [sendingBack, setSendingBack] = useState(false);
   const { id, revision, status, topics } = outline;
@@ -62,6 +64,7 @@ function Outline({ outline }: { outline: OutlineRow }) {
 
   async function review(action: "approve" | "send_back", note = "") {
     setBusy(true);
+    setApproving(action === "approve");
     try {
       await flashcardsApi.reviewOutline(id, { action, revision, note });
       toast.success(action === "approve" ? "Approved" : "Sent back");
@@ -131,6 +134,7 @@ function Outline({ outline }: { outline: OutlineRow }) {
       {status === "pending" && (
         <div className="mt-3 flex gap-2">
           <Button size="sm" onClick={() => review("approve")} disabled={working}>
+            {working && approving && <Spinner />}
             Approve
           </Button>
           <Button
