@@ -303,8 +303,8 @@ const SECTION_LIST = [
     label: "Course approval",
     description: "Approve lessons and questions, restore old versions, and start AI drafts.",
     area: "content",
-    // Buttons inside the Courses pages, not a page of its own.
-    prefixes: [],
+    // Mostly buttons inside the Courses pages. Only the writing queue is a page of its own.
+    prefixes: ["/admin/courses/physics-9702/queue"],
     nav: [],
     defaultRoles: ["owner", "admin"],
     requires: "courses",

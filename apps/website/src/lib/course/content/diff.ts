@@ -9,6 +9,7 @@ import { markingWords } from "./marking-words";
 import { describeChart } from "../chart";
 import type { LessonBlock } from "../lessons/types";
 import { UNITS, type UnitId } from "../practice/units";
+import type { TopicPlan } from "./plan";
 import type { Body, QuestionBody, SectionBody } from "./types";
 
 /** One labelled piece of text. `key` matches it with the same piece in another revision. */
@@ -80,7 +81,45 @@ function questionFields(q: QuestionBody): Field[] {
   ];
 }
 
-export const fieldsOf = (body: Body): Field[] => ("blocks" in body ? sectionFields(body) : "format" in body ? questionFields(body) : [{ key: "record", label: "Record", md: JSON.stringify(body, null, 2) }]);
+function planFields({ points, sections, evidence, skills, misconceptions, checks, reserves, smaller }: TopicPlan): Field[] {
+  const lines = (...text: (string | false | undefined)[]) => text.filter(Boolean).join("\n\n");
+  return [
+    ...points.map((p) => ({ key: `point.${p.id}`, label: `Syllabus point ${p.id}`, md: p.summary })),
+    ...sections.flatMap((s) => [
+      { key: `section.${s.id}`, label: `Section “${s.title}”`, md: lines(s.title, s.purpose, `Covers ${s.points.join(", ")}`, s.searchTerms && `Search words: ${s.searchTerms.join(", ")}`) },
+      ...s.parts.map((p) => ({ key: `part.${s.id}.${p.id}`, label: `Part “${p.title}”`, md: lines(p.title, p.scope, p.done) })),
+      ...(checks[s.id] ?? []).map((c) => {
+        const part = s.parts.find((p) => p.id === c.part)?.title;
+        const place = part ? `After “${part}”` : c.after && `After block ${c.after}`;
+        const moved = c.from && `From version ${c.from.revision}, after block ${c.from.after}`;
+        return { key: `check.${s.id}.${c.question}`, label: `Question “${c.title}”`, md: lines(c.title, c.invite, place, moved) };
+      }),
+    ]),
+    ...skills.map((s) => ({
+      key: `skill.${s.id}`,
+      label: `Skill “${s.title}”`,
+      md: lines(s.title, `Section: ${sections.find((x) => x.id === s.section)?.title ?? s.section}`, reserves[s.id] && `Spare question: ${reserves[s.id]}`),
+    })),
+    ...misconceptions.map((m) => ({ key: `mistake.${m.id}`, label: "Mistake", md: lines(m.label, m.said) })),
+    ...Object.entries(evidence ?? {}).map(([id, e]) => ({
+      key: `evidence.${id}`,
+      label: `How ${id} is taught`,
+      md: lines(`Section: ${e.section}`, `Explained in ${e.explain}, shown in ${e.example}${e.write ? `, written in ${e.write}` : ""}`, `Quick revision mentions ${e.quick.join(", ")}`),
+    })),
+    ...Object.entries(smaller ?? {}).map(([id, s]) => ({
+      key: `smaller.${id}`,
+      label: `Smaller step for ${id}`,
+      md: lines(s.prompt, ...s.choices.map((c) => `${c.md}${c.right ? " (right)" : ""}: ${c.reply}`)),
+    })),
+  ];
+}
+
+export function fieldsOf(body: Body): Field[] {
+  if ("blocks" in body) return sectionFields(body);
+  if ("format" in body) return questionFields(body);
+  if ("sections" in body) return planFields(body);
+  return [{ key: "record", label: "Record", md: JSON.stringify(body, null, 2) }];
+}
 
 /* ---------------------------------- Text ---------------------------------- */
 

@@ -64,7 +64,7 @@ Writing starts **paused**. On the Writing queue page:
 Most syllabus point lists were copied by an AI and haven't been checked against Cambridge's syllabus. Check a topic's points before you queue it.
 
 ### Approve the plan
-Duet writes the plan first: the sections, the parts, the skills and where each check goes. Click the topic's stage to open it, then read the plan and **Approve** it or send it back. **No section or question is written until a person has approved the plan.**
+Duet writes the plan first: the sections, the parts, the skills and where each check goes. Click the topic's stage to open it. The plan reads as an outline: which section covers each syllabus point, then each section with its parts, questions and skills. **Approve** it, or use **Ask for changes** and say what to fix. **No section or question is written until a person has approved the plan.**
 
 ### Follow the stages
 Each topic shows one of these:
@@ -79,6 +79,8 @@ Each topic shows one of these:
 | **Blind-checked · Waiting for owner** | Ready for you to read |
 | **Disagreement · Waiting for owner** | The checker disagreed. Open the item and read its history |
 | **Waiting for owner** | Something needs a person, such as a hidden or unfinished item |
+
+Once students have the lesson and nothing is left to write or approve, the topic moves to **Done** at the bottom of the page. Sending something back returns it to the list.
 
 ### Review the topic
 Check the coverage page before signing off. A question counts towards its first syllabus point only. Read each section and question from the review list, then approve it or send it back. What you write when you send something back is given to the run that revises it.
