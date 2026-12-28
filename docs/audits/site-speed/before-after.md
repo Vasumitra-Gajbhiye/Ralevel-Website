@@ -80,16 +80,18 @@ Lighthouse 12, simulated slow phone, live site, from Mumbai. Median of five runs
 
 | | `/` before | `/` after | `/notes` before | `/notes` after |
 |---|---|---|---|---|
-| Score | 76 (70–76) | | 75 (75–76) | |
-| First content | 1.6 s (1.6–2.9) | | 1.7 s (1.6–1.7) | |
-| Main content (LCP) | 6.8 s (6.7–7.2) | | 8.5 s (6.5–8.5) | |
-| Blocking time | 28 ms (24–56) | | 30 ms (22–43) | |
-| Downloaded | 1,594 KB | | 1,328 KB | |
-| JavaScript | 1,182 KB | | 1,175 KB | |
-| Images | 247 KB | | 2 KB | |
-| Requests | 77 | | 70 | |
+| Score | 76 (70–76) | 80 (75–84) | 75 (75–76) | 87 (80–95) |
+| First content | 1.6 s (1.6–2.9) | 1.6 s (1.6–2.0) | 1.7 s (1.6–1.7) | 2.0 s (1.4–2.3) |
+| Main content (LCP) | 6.8 s (6.7–7.2) | 5.4 s (4.4–7.3) | 8.5 s (6.5–8.5) | 3.7 s (2.8–5.0) |
+| Blocking time | 28 ms (24–56) | 16 ms (14–16) | 30 ms (22–43) | 18 ms (15–22) |
+| Downloaded | 1,594 KB | 892 KB | 1,328 KB | 878 KB |
+| JavaScript | 1,182 KB | 681 KB | 1,175 KB | 676 KB |
+| Images | 247 KB | 17 KB | 2 KB | 17 KB |
+| Requests | 77 | 76 | 70 | 72 |
 
-Images are from the single runs at 12:58 UTC. Those runs, before the Cloudflare settings, scored 65 for `/` (LCP 12.8 s) and 71 for `/notes` (LCP 6.4 s). The computer was busy and there was only one of each, so don't read the difference as an improvement. Compare "after" with the table.
+"After" is five runs each at 17:32 to 17:35 UTC the same day, with all six PRs and the Cloudflare page cache live. LCP varies a lot between runs, so on `/` read it as "somewhat better". Sizes hardly vary.
+
+"Before" images are from the single runs at 12:58 UTC. Those runs, before the Cloudflare settings, scored 65 for `/` (LCP 12.8 s) and 71 for `/notes` (LCP 6.4 s). The computer was busy and there was only one of each, so don't read the difference as an improvement. Compare "after" with the table.
 
 Take "after" the same way: five runs each, in turn, on a quiet computer.
 
@@ -99,12 +101,14 @@ curl, new connection each time, 8 samples, wait after TLS. Taken 2026-12-28 at a
 
 | Request | Median before | After |
 |---|---|---|
-| Script already at the edge | 39 ms | |
-| Static file missing from the edge | 836 ms | |
-| `/` | 447 ms | |
-| `/about` | 256 ms | |
-| `/notes` | 309 ms | |
-| `/practice` | 589 ms | |
+| Script already at the edge | 39 ms | not repeated |
+| Static file missing from the edge | 836 ms | not repeated |
+| `/` | 447 ms | 32 ms |
+| `/about` | 256 ms | 29 ms |
+| `/notes` | 309 ms | 31 ms |
+| `/practice` | 589 ms | 28 ms |
+
+"After" is 12 samples at 17:35 UTC with the page cache on, measured to the page itself and not to the Early Hints that come before it. It is what someone gets when the page was opened in their city in the last two minutes. The first person to open it there waits about 290 ms: Cloudflare fetches it from its own copy near our server and still answers `HIT`, with no `Age`. So a `HIT` in Cloudflare's figures doesn't always mean a short wait. Compare the waiting times too.
 
 ## 4. What real visitors felt
 
