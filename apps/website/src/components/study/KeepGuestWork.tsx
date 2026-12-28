@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { enqueue, wasRefused } from "@/lib/study/outbox";
 import { forgetGuestWork, guestWork, type GuestWork, leaveWork, wasLeft } from "@/lib/study/guest-work";
 import { useEffect, useState } from "react";
@@ -79,7 +80,7 @@ export default function KeepGuestWork({ className = "" }: { className?: string }
             onClick={() => void add()}
             className="min-h-11 rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white hover:bg-sky-800 aria-disabled:opacity-60"
           >
-            {state === "adding" ? "Adding…" : state === "failed" ? "Try again" : "Add to my account"}
+            {state === "adding" ? <Busy>Adding…</Busy> : state === "failed" ? "Try again" : "Add to my account"}
           </button>
           {state === "ask" && (
             <button

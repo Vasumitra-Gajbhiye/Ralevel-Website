@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -68,7 +69,7 @@ export default function NoteDialog({
             onClick={() => onConfirm(note.trim())}
             disabled={disabled}
           >
-            {busy ? "Working…" : confirmLabel}
+            {busy ? <Busy>Working…</Busy> : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

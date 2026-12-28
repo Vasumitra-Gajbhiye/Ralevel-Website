@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -344,7 +345,7 @@ export default function UniversityEditor({
                 onClick={() => save("published")}
                 className="bg-blue-600 text-white hover:bg-blue-700"
               >
-                {saving ? "Saving…" : "Save"}
+                {saving ? <Busy>Saving…</Busy> : "Save"}
               </Button>
             </>
           ) : (
@@ -356,7 +357,7 @@ export default function UniversityEditor({
                 disabled={saving}
                 onClick={() => save(savedStatus === "archived" ? "archived" : "draft")}
               >
-                {saving ? "Saving…" : "Save draft"}
+                {saving ? <Busy>Saving…</Busy> : "Save draft"}
               </Button>
               <Button
                 type="button"

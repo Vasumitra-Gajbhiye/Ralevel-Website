@@ -1,4 +1,4 @@
-import { CertImgSkeleton } from "@/app/skeleton";
+import { CertificateSkeleton } from "@/components/skeletons/community";
 import { getCachedCertificateByCertId } from "@/lib/data/certificates";
 import { cldImage, cldRaw } from "@/lib/cloudinary";
 import {
@@ -9,33 +9,6 @@ import { PiDownloadSimpleBold, PiWarningCircle } from "react-icons/pi";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-const Skeleton = function () {
-  return (
-    <div
-      className="font-poppins animate-pulse min-h-[200px] max-xxs:h-[400px] max-xs:h-[550px] max-sm:h-[720px] max-md:h-[950px] max-lg:h-[1200px] max-xl:h-[1300px] max-2xl:h-[1500px]"
-      style={{
-        maxWidth: "70rem",
-        margin: "2rem auto",
-        padding: "0 2rem",
-        marginBottom: "30rem",
-      }}
-    >
-      <CertImgSkeleton className="w-full h-full bg-gray-200 rounded-xl" />
-      {/* <div className="w-full bg-gray-200 rounded-xl mt-4 xs:mt-12 md:mt-20"  style={{height:"100rem", marginTop:"-10rem"} }></div> */}
-      <div className=" -mt-20 xs:-mt-12 mb-20 md2:-mt-6">
-        <div className="mb-16">
-          <div className="h-10 bg-gray-200 rounded w-2/3 mb-3 mt-24"></div>
-        </div>
-        <div className="flex flex-col mb-32 space-y-4">
-          <div className="h-5 bg-gray-200 rounded w-1/2"></div>
-          <div className="h-5 bg-gray-200 rounded w-3/4"></div>
-          <div className="h-5 bg-gray-200 rounded w-2/3"></div>
-          <div className="h-5 bg-gray-200 rounded w-1/3"></div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export default async function SingleResource({
   params,
@@ -47,7 +20,7 @@ export default async function SingleResource({
   return (
     <div className="bg-white min-h-screen">
       {/* You can keep Navbar here */}
-      <Suspense fallback={<Skeleton />}>
+      <Suspense fallback={<CertificateSkeleton />}>
         <CertificateDisplay id={id} />
       </Suspense>
       {/* You can keep Footer here */}
@@ -119,8 +92,6 @@ async function CertificateDisplay({ id }: { id: string }) {
   if (!cert) {
     return <InvalidCertificate id={id} />;
   }
-  // 🔹 SKELETON PLACEHOLDER
-
   ///////////////////
 
   let admin;
@@ -145,7 +116,7 @@ async function CertificateDisplay({ id }: { id: string }) {
 
   // 🔹 ACTUAL CONTENT
   return (
-    <Suspense fallback={<Skeleton />}>
+    <Suspense fallback={<CertificateSkeleton />}>
       <div className="min-h-[200px] max-xxs:h-[400px] max-xs:h-[550px] max-sm:h-[720px] max-md:h-[950px] max-lg:h-[1200px] max-xl:h-[1300px] max-2xl:h-[1500px] flex justify-center items-start  bg-white">
         <div className="inline-block transform origin-top transition-transform duration-300 scale-[0.2] xxs:scale-[0.3] xs:scale-[0.4] sm:scale-[0.5] md:scale-[0.6] lg:scale-[0.7] xl:scale-[0.8] 2xl:scale-[1]">
           <div className="w-full flex items-center justify-center flex-col  ">

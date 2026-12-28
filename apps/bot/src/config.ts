@@ -5,15 +5,23 @@ export function normalizeSiteUrl(url: string | undefined): string {
   return `http://${raw}`;
 }
 
+/** The website's public address, for links people click. */
+export function getSiteUrl(): string {
+  return normalizeSiteUrl(process.env.NEXT_PUBLIC_URL ?? process.env.SITE_URL);
+}
+
+/** Where the bot calls the website: WEBSITE_INTERNAL_URL, else the public address. */
+export function getWebsiteApiUrl(): string {
+  const internal = process.env.WEBSITE_INTERNAL_URL?.trim();
+  return internal ? normalizeSiteUrl(internal) : getSiteUrl();
+}
+
 export function buildAdminUrl(input: {
   formType: string;
   formSlug: string;
   submissionId: string;
 }): string {
-  const siteUrl = normalizeSiteUrl(
-    process.env.NEXT_PUBLIC_URL ?? process.env.SITE_URL,
-  );
-  return `${siteUrl}/admin/forms/${input.formType}/${input.formSlug}/responses/${input.submissionId}`;
+  return `${getSiteUrl()}/admin/forms/${input.formType}/${input.formSlug}/responses/${input.submissionId}`;
 }
 
 export function isDiscordNotificationsEnabled(): boolean {
@@ -63,22 +71,40 @@ export type DiscordAppealBotConfig = {
   reviewerRoleIds: string[];
 };
 
+function parseRoleIds(...values: (string | undefined)[]): string[] {
+  const ids = values.flatMap((value) => (value ?? "").split(","));
+  return [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+}
+
+function getAdminRoleIds(): string[] {
+  return parseRoleIds(
+    process.env.DISCORD_JR_ADMIN_ROLE_ID,
+    process.env.DISCORD_SR_ADMIN_ROLE_ID,
+  );
+}
+
 /** DISCORD_APPEAL_REVIEWER_ROLE_IDS (comma-separated), else the jr + sr admin roles. */
 function parseReviewerRoleIds(): string[] {
-  const explicit = process.env.DISCORD_APPEAL_REVIEWER_ROLE_IDS?.trim();
-  const baseIds = explicit
-    ? explicit
-        .split(",")
-        .map((id) => id.trim())
-        .filter(Boolean)
-    : [
-        process.env.DISCORD_JR_ADMIN_ROLE_ID,
-        process.env.DISCORD_SR_ADMIN_ROLE_ID,
-      ]
-        .map((id) => id?.trim())
-        .filter((id): id is string => Boolean(id));
+  const explicit = parseRoleIds(process.env.DISCORD_APPEAL_REVIEWER_ROLE_IDS);
+  return explicit.length > 0 ? explicit : getAdminRoleIds();
+}
 
-  return [...new Set(baseIds)];
+/** Who can use /add-resource: jr + sr admins, plus DISCORD_RESOURCE_ROLE_IDS. */
+export function getResourceCommandConfig(): {
+  guildId: string;
+  roleIds: string[];
+} | null {
+  const guildId = process.env.DISCORD_GUILD_ID?.trim();
+  if (!guildId) return null;
+  return {
+    guildId,
+    roleIds: [
+      ...new Set([
+        ...getAdminRoleIds(),
+        ...parseRoleIds(process.env.DISCORD_RESOURCE_ROLE_IDS),
+      ]),
+    ],
+  };
 }
 
 export function getDiscordPublicKey(): string | null {

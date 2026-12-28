@@ -1,5 +1,6 @@
 "use client";
 
+import { CenteredSpinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -111,9 +112,7 @@ function BanAppealAuthGate({
 
   if (!isLoaded) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <PiCircleNotchBold aria-hidden className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <CenteredSpinner label="Loading the appeal form" className="min-h-[60vh]" />
     );
   }
 
@@ -315,9 +314,7 @@ export default function BanAppealPageClient({
 
   if (!isLoaded) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <PiCircleNotchBold aria-hidden className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <CenteredSpinner label="Loading the appeal form" className="min-h-[60vh]" />
     );
   }
 

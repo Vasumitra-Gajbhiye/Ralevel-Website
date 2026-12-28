@@ -1,5 +1,6 @@
 "use client";
 
+import { CenteredSpinner } from "@/components/ui/spinner";
 import type {
   PracticeQuestion,
   PracticeSetStats,
@@ -35,7 +36,12 @@ const QuizCalculator = dynamic(
   () => import("@/components/quiz/QuizCalculator"),
   {
     ssr: false,
-    loading: () => null,
+    loading: () => (
+      <CenteredSpinner
+        label="Loading the calculator"
+        className="fixed inset-x-4 bottom-24 z-[70] h-96 rounded-3xl border border-slate-200 bg-white shadow-xl md:inset-x-auto md:bottom-auto md:left-[8vw] md:top-[15vh] md:w-[340px] md:rounded-2xl"
+      />
+    ),
   },
 );
 

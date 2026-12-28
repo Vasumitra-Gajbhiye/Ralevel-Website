@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import AuthorAvatar from "@/components/blogs-v2/AuthorAvatar";
 import WriterProfileAvatarField from "@/components/blogs-v2/WriterProfileAvatarField";
 import { Button } from "@/components/ui/button";
@@ -116,7 +117,7 @@ export default function WriterProfileRow({
                 onClick={handleSave}
                 disabled={saving}
               >
-                {saving ? "Saving…" : "Save profile"}
+                {saving ? <Busy>Saving…</Busy> : "Save profile"}
               </Button>
               <Button
                 type="button"

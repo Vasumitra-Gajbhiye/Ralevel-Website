@@ -1,3 +1,4 @@
+import RouteSkeleton from "@/components/loading/RouteSkeleton";
 import ContactUs from "@/components/site/ContactUs";
 import Navigation from "@/components/site/Navigation";
 import { practiceEntries } from "@/lib/course/practice/bank";
@@ -33,7 +34,9 @@ export default function RootLayout({
   return (
     <div className="tracking-normal">
       <Navigation practice={practiceEntries().length > 0} />
-      <main id="content" className="min-h-screen pt-[73px]">{children}</main>
+      <main id="content" className="min-h-screen pt-[73px]">
+        <RouteSkeleton>{children}</RouteSkeleton>
+      </main>
       <ContactUs />
     </div>
   );

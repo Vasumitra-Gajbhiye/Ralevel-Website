@@ -1,5 +1,8 @@
 "use client";
 
+import { SkeletonArea } from "@/components/ui/skeleton";
+import { TableRows } from "@/components/skeletons/staff";
+import { Busy } from "@/components/ui/spinner";
 import type { PaginationMeta } from "@/lib/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -135,7 +138,7 @@ export default function AdminResourcePage() {
             </Select>
 
             <Button onClick={() => fetchSubmissions(1)} disabled={loading}>
-              {loading ? "Searching..." : "Search"}
+              {loading ? <Busy>Searching...</Busy> : "Search"}
             </Button>
           </div>
 
@@ -149,6 +152,12 @@ export default function AdminResourcePage() {
               <div>Status</div>
               <div></div>
             </div>
+
+            {loading && submissions.length === 0 && (
+              <SkeletonArea label="Loading submissions">
+                <TableRows columns={6} />
+              </SkeletonArea>
+            )}
 
             {submissions.map((s) => (
               <div

@@ -1,5 +1,6 @@
 "use client";
 
+import { CenteredSpinner } from "@/components/ui/spinner";
 import { AnimatePresence, motion } from "framer-motion";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -419,9 +420,7 @@ ${blocksToMDX(blocks)}
   return (
     <>
       {loading ? (
-        <div className="h-screen flex items-center justify-center text-gray-400">
-          Loading document…
-        </div>
+        <CenteredSpinner label="Loading the document" className="h-screen" />
       ) : (
         <div className="h-screen overflow-hidden grid grid-cols-2">
           {/* ================= LEFT: EDITOR ================= */}

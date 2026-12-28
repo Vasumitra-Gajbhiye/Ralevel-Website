@@ -1,4 +1,5 @@
 "use client";
+import { Spinner } from "@/components/ui/spinner";
 import { getCertificateMessage } from "@/lib/certificate-messages";
 import { generateAndDownloadCertificate } from "@/lib/generateCertificate";
 import type { PaginationMeta } from "@/lib/pagination";
@@ -133,6 +134,7 @@ export default function CertificatesAdminPage({
   const [modalOpen, setModalOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [selectedCert, setSelectedCert] = useState<Certificate | null>(null);
+  const [working, setWorking] = useState<`${"delete" | "download"}:${string}` | null>(null);
 
   if (!handler) {
     return <h1>No Handler Session Found</h1>;
@@ -155,12 +157,15 @@ export default function CertificatesAdminPage({
 
     if (!confirmDelete) return;
 
+    setWorking(`delete:${id}`);
     try {
       await deleteCertificate(id);
 
       setCertificates((prev) => prev.filter((c) => c._id !== id));
     } catch (err) {
       console.error("Failed to delete certificate:", err);
+    } finally {
+      setWorking(null);
     }
   }
 
@@ -265,12 +270,17 @@ export default function CertificatesAdminPage({
     if (!cert.issueDate) {
       toast.error(`Invalid Issue Date for ${cert.name}`);
     } else {
-      await generateAndDownloadCertificate({
-        name: cert.name,
-        certId: cert.certId,
-        issueDate: String(cert.issueDate),
-        message: getCertificateMessage(cert) || "No message provided",
-      });
+      setWorking(`download:${cert._id}`);
+      try {
+        await generateAndDownloadCertificate({
+          name: cert.name,
+          certId: cert.certId,
+          issueDate: String(cert.issueDate),
+          message: getCertificateMessage(cert) || "No message provided",
+        });
+      } finally {
+        setWorking(null);
+      }
     }
   };
 
@@ -371,9 +381,10 @@ export default function CertificatesAdminPage({
                       <Button
                         size="icon"
                         variant="ghost"
+                        disabled={working !== null}
                         onClick={() => handleDeleteCertificate(cert._id)}
                       >
-                        <Trash2 className="h-4 w-4 text-red-500" />
+                        {working === `delete:${cert._id}` ? <Spinner /> : <Trash2 className="h-4 w-4 text-red-500" />}
                       </Button>
 
                       {/* <Button
@@ -387,9 +398,10 @@ export default function CertificatesAdminPage({
                       <Button
                         size="icon"
                         variant="ghost"
+                        disabled={working !== null}
                         onClick={() => handleDownload(cert)}
                       >
-                        <Download />
+                        {working === `download:${cert._id}` ? <Spinner /> : <Download />}
                       </Button>
                     </TableCell>
                   </TableRow>

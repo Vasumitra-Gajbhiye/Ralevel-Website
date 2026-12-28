@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import NoteDialog from "@/components/admin/NoteDialog";
 import {
   AlertDialog,
@@ -132,7 +133,9 @@ export default function DeckEditor({
   const [cardError, setCardError] = useState<{ id: string; message: string } | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
-  const [busy, setBusy] = useState(false);
+  /** What is being done to the deck, so only the button pressed shows a spinner. */
+  const [working, setWorking] = useState<string | null>(null);
+  const busy = working !== null;
   const [confirming, setConfirming] = useState<Confirm | null>(null);
   const [askingChanges, setAskingChanges] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -188,31 +191,31 @@ export default function DeckEditor({
     return result.revision;
   }
 
-  async function run(work: () => Promise<void>) {
-    setBusy(true);
+  async function run(what: string, work: () => Promise<void>) {
+    setWorking(what);
     try {
       await work();
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
-      setBusy(false);
+      setWorking(null);
     }
   }
 
   const saveOnly = () =>
-    run(async () => {
+    run("save", async () => {
       if ((await save()) !== null) toast.success("Saved");
     });
 
   /** Imported cards are added to the saved deck, so save first. */
   const openImport = () =>
-    run(async () => {
+    run("import", async () => {
       if (dirty && (await save()) === null) return;
       setImporting(true);
     });
 
   const act = (action: DeckAction, note = "") =>
-    run(async () => {
+    run(action, async () => {
       let current = revision;
       const savesFirst = action === "submit" || action === "publish" || action === "request_changes";
       if (dirty && editable && savesFirst) {
@@ -227,7 +230,7 @@ export default function DeckEditor({
     });
 
   const remove = () =>
-    run(async () => {
+    run("remove", async () => {
       await flashcardsApi.remove(deck.id);
       toast.success("Deck deleted");
       setSavedSnapshot(snapshot);
@@ -356,11 +359,13 @@ export default function DeckEditor({
         <div className="flex gap-2 max-sm:order-1">
           {editable && (dirty || !reviewing) && (
             <Button variant="outline" onClick={saveOnly} disabled={busy || !dirty}>
+              {working === "save" && <Spinner />}
               Save
             </Button>
           )}
           {canAct("submit", actionState, viewer) && (
             <Button onClick={() => act("submit")} disabled={busy} className={primaryClass}>
+              {working === "submit" && <Spinner />}
               Submit for review
             </Button>
           )}
@@ -371,6 +376,7 @@ export default function DeckEditor({
           )}
           {canAct("publish", actionState, viewer) && (
             <Button onClick={() => act("publish")} disabled={busy} className={primaryClass}>
+              {working === "publish" && <Spinner />}
               {reviewing ? "Approve & publish" : "Publish"}
             </Button>
           )}
@@ -551,7 +557,7 @@ export default function DeckEditor({
               disabled={busy}
               className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-5 py-3 text-sm font-medium text-slate-600 hover:border-slate-400 hover:text-slate-900 disabled:opacity-50"
             >
-              <Upload className="h-4 w-4" /> Import
+              {working === "import" ? <Spinner /> : <Upload className="h-4 w-4" />} Import
             </button>
           </div>
         </div>

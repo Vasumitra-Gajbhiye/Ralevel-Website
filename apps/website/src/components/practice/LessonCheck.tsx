@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import {
   loadCheck,
   newSession,
@@ -164,7 +165,7 @@ function Check({
         </div>
       ) : (
         <p role="status" className="text-slate-600">
-          Loading your last question…
+          <Busy>Loading your last question…</Busy>
         </p>
       )}
       <noscript>

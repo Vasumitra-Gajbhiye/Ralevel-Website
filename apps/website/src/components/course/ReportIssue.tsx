@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { dropReceipt, pageReportMode } from "@/lib/course/report-policy";
 import { sendReport } from "@/lib/course/report-send";
@@ -166,7 +167,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
                   aria-disabled={sending}
                   className={`${button} text-slate-500 hover:text-sky-700 aria-disabled:opacity-60`}
                 >
-                  {sending ? "Withdrawing…" : "Withdraw report"}
+                  {sending ? <Busy>Withdrawing…</Busy> : "Withdraw report"}
                 </button>
               )}
             </div>
@@ -263,7 +264,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
                 aria-disabled={sending}
                 className={`${button} bg-sky-700 text-white hover:bg-sky-800 aria-disabled:opacity-60`}
               >
-                {sending ? "Sending…" : "Send report"}
+                {sending ? <Busy>Sending…</Busy> : "Send report"}
               </button>
             </div>
           </form>

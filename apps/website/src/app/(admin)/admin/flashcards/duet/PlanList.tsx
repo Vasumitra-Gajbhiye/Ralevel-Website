@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import type { PlanRow } from "@/lib/flashcards/agent/plans";
 import { errorMessage, flashcardsApi } from "@/lib/flashcards/client";
@@ -29,10 +30,13 @@ export default function PlanList({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  /** The plan last paused or resumed, or "all". */
+  const [changing, setChanging] = useState("");
   const [refreshing, startRefresh] = useTransition();
   const working = busy || refreshing;
 
-  async function change(action: () => Promise<unknown>) {
+  async function change(what: string, action: () => Promise<unknown>) {
+    setChanging(what);
     setBusy(true);
     try {
       await action();
@@ -51,8 +55,9 @@ export default function PlanList({
         <Button
           variant="outline"
           disabled={working}
-          onClick={() => change(() => flashcardsApi.pauseDuet(!paused))}
+          onClick={() => change("all", () => flashcardsApi.pauseDuet(!paused))}
         >
+          {working && changing === "all" && <Spinner />}
           {paused ? "Resume all" : "Pause all"}
         </Button>
         <AddPlanDialog subjects={subjects} />
@@ -90,8 +95,9 @@ export default function PlanList({
                   size="sm"
                   variant="outline"
                   disabled={working}
-                  onClick={() => change(() => flashcardsApi.setPlanActive(plan.id, !plan.active))}
+                  onClick={() => change(plan.id, () => flashcardsApi.setPlanActive(plan.id, !plan.active))}
                 >
+                  {working && changing === plan.id && <Spinner />}
                   {plan.active ? "Pause" : "Resume"}
                 </Button>
               </li>

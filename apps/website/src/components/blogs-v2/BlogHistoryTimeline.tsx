@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -182,7 +183,7 @@ function TimelineEventCard({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleRestore} disabled={restoring}>
-              {restoring ? "Restoring…" : "Restore to draft"}
+              {restoring ? <Busy>Restoring…</Busy> : "Restore to draft"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -83,6 +84,7 @@ export function ClaimButton({ task, className }: { task: Pick<TaskDTO, "id" | "t
         setBusy(false);
       }}
     >
+      {busy && <Spinner />}
       Claim
     </Button>
   );
@@ -170,6 +172,7 @@ export function SubmitDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={saving}>
+              {saving && <Spinner />}
               Submit
             </Button>
           </DialogFooter>
@@ -236,6 +239,7 @@ function RequestChangesDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={!comment.trim() || saving}>
+              {saving && <Spinner />}
               Send back
             </Button>
           </DialogFooter>

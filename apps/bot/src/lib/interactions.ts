@@ -15,14 +15,19 @@ import {
   reviewDiscordAppealSubmission,
   type ReviewAction,
 } from "./appeals.js";
+import {
+  deferredEphemeralMessage,
+  editOriginalInteractionResponse,
+  EPHEMERAL_FLAG,
+  ephemeralMessage,
+  jsonResponse,
+} from "./interactionResponses.js";
+import { handleResourceInteraction, isResourceInteraction } from "./resourceCommand.js";
 
 const INTERACTION_PING = 1;
 const INTERACTION_APPLICATION_COMMAND = 2;
 const INTERACTION_MESSAGE_COMPONENT = 3;
 const INTERACTION_CHANNEL_MESSAGE = 4;
-const INTERACTION_DEFERRED_CHANNEL_MESSAGE = 5;
-const EPHEMERAL_FLAG = 1 << 6;
-const DISCORD_API_BASE = "https://discord.com/api/v10";
 
 type DiscordInteractionOption = {
   name: string;
@@ -45,31 +50,10 @@ type DiscordInteraction = {
   message?: { id: string };
 };
 
-function jsonResponse(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
 function channelMessage(content: string) {
   return {
     type: INTERACTION_CHANNEL_MESSAGE,
     data: { content },
-  };
-}
-
-function ephemeralMessage(content: string) {
-  return {
-    type: INTERACTION_CHANNEL_MESSAGE,
-    data: { content, flags: EPHEMERAL_FLAG },
-  };
-}
-
-function deferredEphemeralMessage() {
-  return {
-    type: INTERACTION_DEFERRED_CHANNEL_MESSAGE,
-    data: { flags: EPHEMERAL_FLAG },
   };
 }
 
@@ -87,28 +71,6 @@ function ephemeralEmbedMessage(input: {
       flags: EPHEMERAL_FLAG,
     },
   };
-}
-
-async function editOriginalInteractionResponse(
-  applicationId: string,
-  token: string,
-  content: string,
-): Promise<void> {
-  const response = await fetch(
-    `${DISCORD_API_BASE}/webhooks/${applicationId}/${token}/messages/@original`,
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content }),
-    },
-  );
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => "");
-    throw new Error(
-      `Failed to edit interaction response (${response.status}): ${text.slice(0, 200)}`,
-    );
-  }
 }
 
 function runReviewInBackground(
@@ -135,7 +97,7 @@ function runReviewInBackground(
       await editOriginalInteractionResponse(
         applicationId,
         token,
-        result.message,
+        { content: result.message },
       );
     } catch (err) {
       console.error("[discord-interactions] Review background work failed:", err);
@@ -144,7 +106,7 @@ function runReviewInBackground(
         await editOriginalInteractionResponse(
           applicationId,
           token,
-          "Something went wrong while reviewing this appeal. Please try again.",
+          { content: "Something went wrong while reviewing this appeal. Please try again." },
         );
       } catch (editErr) {
         console.error(
@@ -406,6 +368,11 @@ export async function handleDiscordInteraction(
     interaction.data?.name === "ping"
   ) {
     return handleSlashCommand(interaction);
+  }
+
+  // Adding resources doesn't need the ban-appeal settings either.
+  if (isResourceInteraction(interaction)) {
+    return handleResourceInteraction(interaction);
   }
 
   const config = getDiscordAppealBotConfig();

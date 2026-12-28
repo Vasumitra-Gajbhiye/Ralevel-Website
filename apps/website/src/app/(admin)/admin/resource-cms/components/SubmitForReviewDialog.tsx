@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -119,7 +120,7 @@ export default function SubmitForReviewDialog({
             Cancel
           </Button>
           <Button onClick={submit} disabled={busy || !title.trim()}>
-            {busy ? "Submitting…" : "Submit for review"}
+            {busy ? <Busy>Submitting…</Busy> : "Submit for review"}
           </Button>
         </DialogFooter>
       </DialogContent>

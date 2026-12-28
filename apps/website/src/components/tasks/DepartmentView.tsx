@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -109,6 +110,7 @@ function MarkIssuedButton({ person, departmentKey }: { person: DepartmentPersonR
                 Cancel
               </Button>
               <Button type="submit" disabled={saving}>
+                {saving && <Spinner />}
                 Mark issued
               </Button>
             </DialogFooter>

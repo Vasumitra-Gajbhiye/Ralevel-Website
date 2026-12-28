@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -70,7 +71,7 @@ export default function NewDeckDialog({
               disabled={busy || !subject || !title.trim()}
               className="bg-blue-600 text-white hover:bg-blue-700"
             >
-              {busy ? "Creating…" : "Create deck"}
+              {busy ? <Busy>Creating…</Busy> : "Create deck"}
             </Button>
           </DialogFooter>
         </form>

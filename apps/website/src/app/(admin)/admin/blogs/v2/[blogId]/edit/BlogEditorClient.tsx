@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { BlockNoteEditor } from "@/components/blogs-v2";
 import BlogEditorDetailsPopover from "@/components/blogs-v2/BlogEditorDetailsPopover";
 import BlogEditorHero from "@/components/blogs-v2/BlogEditorHero";
@@ -246,14 +247,14 @@ export default function BlogEditorClient({
             onClick={handleSaveDraft}
             disabled={!isDirty || saving}
           >
-            {saving ? "Saving…" : "Save draft"}
+            {saving ? <Busy>Saving…</Busy> : "Save draft"}
           </Button>
           <Button
             size="sm"
             onClick={handleSubmitForReview}
             disabled={!isDirty || submitting}
           >
-            {submitting ? "Submitting…" : submitLabel}
+            {submitting ? <Busy>Submitting…</Busy> : submitLabel}
           </Button>
         </div>
       </header>

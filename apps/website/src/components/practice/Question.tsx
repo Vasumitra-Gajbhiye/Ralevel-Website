@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import Picture from "@/components/course/figures/Picture";
 import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart";
 import MotionReadings from "@/components/course/lesson/MotionReadings";
@@ -201,7 +202,7 @@ export default function Question({
         {!locked && (
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
             <button className={primary} aria-disabled={practice.busy === "check"}>
-              {practice.busy === "check" ? "Checking…" : practice.failed === "check" ? "Try again" : "Check answer"}
+              {practice.busy === "check" ? <Busy>Checking…</Busy> : practice.failed === "check" ? "Try again" : "Check answer"}
             </button>
             {!item.hint && (
               <button type="button" className={quiet} onClick={() => practice.hint(id)}>
@@ -340,7 +341,7 @@ export function SimilarButton({ practice, id, feedback, className }: { practice:
       onClick={() => void practice.similar(id)}
     >
       {practice.busy === "similar"
-        ? "Finding one…"
+        ? <Busy>Finding one…</Busy>
         : feedback.similar === "new"
           ? "Try a similar question"
           : "Try one you’ve seen before"}

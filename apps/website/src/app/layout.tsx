@@ -9,8 +9,10 @@ import {
 } from "react-icons/pi";
 import { Analytics } from "@vercel/analytics/next";
 import { Poppins } from "next/font/google";
+import { Suspense } from "react";
 import { Toaster } from "sonner";
 
+import NavigationProgress from "@/components/loading/NavigationProgress";
 import StudyAccount from "@/components/study/StudyAccount";
 import { clerkAppearance } from "@/lib/clerkAppearance";
 import { practiceEntries } from "@/lib/course/practice/bank";
@@ -59,6 +61,10 @@ export default function RootLayout({
         {pageAccountsClosed() && <style>{GUEST_ONLY_STYLE}</style>}
       </head>
       <body className={poppins.className + " tracking-widest"}>
+        {/* It reads the address, which a page built ahead of time doesn't have. */}
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <ClerkProvider appearance={clerkAppearance}>
           {practiceEntries().length ? <StudyAccount>{children}</StudyAccount> : children}
           <Toaster

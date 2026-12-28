@@ -3,6 +3,7 @@
 // The staff editor for one lesson section or one question. Teachers use it, so
 // it asks for words and numbers in boxes and never shows the stored format.
 
+import { Busy } from "@/components/ui/spinner";
 import { STAFF_BASE, editHref, itemHref } from "@/lib/course/content/staff-urls";
 import type { Body, ActiveItemKind, QuestionBody, SectionBody } from "@/lib/course/content/types";
 import { useRouter } from "next/navigation";
@@ -359,7 +360,7 @@ export default function Editor(props: EditorProps) {
             {reviewing ? (
               <>
                 <button type="button" className={primary} disabled={!!busy} onClick={() => send("submit")}>
-                  {busy === "submit" ? "Sending…" : "Send for review"}
+                  {busy === "submit" ? <Busy>Sending…</Busy> : "Send for review"}
                 </button>
                 <button type="button" className={secondary} disabled={!!busy} onClick={() => setReviewing(false)}>
                   Not yet
@@ -368,7 +369,7 @@ export default function Editor(props: EditorProps) {
             ) : (
               <>
                 <button type="button" className={secondary} disabled={!!busy || !dirty} onClick={() => send("save")}>
-                  {busy === "save" ? "Saving…" : "Save draft"}
+                  {busy === "save" ? <Busy>Saving…</Busy> : "Save draft"}
                 </button>
                 <button type="button" className={primary} disabled={!!busy} onClick={() => setReviewing(true)}>
                   Send for review

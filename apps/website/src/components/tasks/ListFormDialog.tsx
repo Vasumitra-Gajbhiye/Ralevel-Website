@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -98,6 +99,7 @@ export function ListFormDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={!name.trim() || saving}>
+              {saving && <Spinner />}
               {list ? "Save" : "Create list"}
             </Button>
           </DialogFooter>

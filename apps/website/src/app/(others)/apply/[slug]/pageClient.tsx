@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import ErrorPopover from "@/components/form/ErrorPopover";
 import {
   AlertDialog,
@@ -1063,7 +1064,7 @@ export default function FormPageClient({ form }: FormPageProps) {
                    hover:from-slate-800 hover:to-slate-700
                    shadow-lg"
                     >
-                      {isSubmitting ? "Submitting..." : "Submit Application"}
+                      {isSubmitting ? <Busy>Submitting...</Busy> : "Submit Application"}
                     </Button>
 
                     <p className="text-center text-sm text-muted-foreground max-w-md">

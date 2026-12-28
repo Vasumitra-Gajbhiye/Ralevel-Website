@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -897,7 +898,7 @@ export default function CreateForm({
                   disabled={preview || loadingTemplate || !selectedCycleId}
                   onClick={handleLoadTemplate}
                 >
-                  {loadingTemplate ? "Loading..." : "Load template"}
+                  {loadingTemplate ? <Busy>Loading...</Busy> : "Load template"}
                 </Button>
               </div>
 

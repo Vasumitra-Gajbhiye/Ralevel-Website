@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -175,7 +176,7 @@ export default function ImportDialog({ kind }: { kind: CsvKind }) {
             onClick={runImport}
             className="bg-blue-600 text-white hover:bg-blue-700"
           >
-            {importing ? "Importing…" : `Import ${valid.length || ""} ${valid.length === 1 ? "row" : "rows"}`}
+            {importing ? <Busy>Importing…</Busy> : `Import ${valid.length || ""} ${valid.length === 1 ? "row" : "rows"}`}
           </Button>
         </DialogFooter>
       </DialogContent>

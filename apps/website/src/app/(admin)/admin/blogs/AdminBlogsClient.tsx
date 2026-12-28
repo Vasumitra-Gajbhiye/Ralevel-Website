@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy, Spinner } from "@/components/ui/spinner";
 import type { AdminBlog } from "@/lib/data/admin/blogs";
 import type { PaginationMeta } from "@/lib/pagination";
 import { ListPagination } from "@/components/ui/list-pagination";
@@ -24,6 +25,8 @@ export default function AdminBlogsClient({
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [titleDraft, setTitleDraft] = useState("");
   const [savingSlug, setSavingSlug] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
 
   const isAdmin =
     session?.userData?.roles?.includes("admin") ||
@@ -35,12 +38,17 @@ export default function AdminBlogsClient({
 
   /* ---------------- create blog ---------------- */
   async function createBlog() {
-    const res = await fetch("/api/admin/blogs", {
-      method: "POST",
-    });
+    setCreating(true);
+    try {
+      const res = await fetch("/api/admin/blogs", {
+        method: "POST",
+      });
 
-    const blog = await res.json();
-    router.push(`/playground/${blog.slug}`);
+      const blog = await res.json();
+      router.push(`/playground/${blog.slug}`);
+    } finally {
+      setCreating(false);
+    }
   }
 
   /* ---------------- rename blog ---------------- */
@@ -72,11 +80,16 @@ export default function AdminBlogsClient({
     );
     if (!ok) return;
 
-    await fetch(`/api/admin/blogs/${slug}`, {
-      method: "DELETE",
-    });
+    setDeletingSlug(slug);
+    try {
+      await fetch(`/api/admin/blogs/${slug}`, {
+        method: "DELETE",
+      });
 
-    router.refresh();
+      router.refresh();
+    } finally {
+      setDeletingSlug(null);
+    }
   }
 
   // Group blogs by ownerId
@@ -146,7 +159,7 @@ export default function AdminBlogsClient({
             deleteBlog(blog.slug);
           }}
         >
-          <FiTrash2 size={16} />
+          {deletingSlug === blog.slug ? <Spinner /> : <FiTrash2 size={16} />}
         </button>
       </div>
     );
@@ -162,9 +175,10 @@ export default function AdminBlogsClient({
 
         <button
           onClick={createBlog}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
+          disabled={creating}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
         >
-          + New blog
+          {creating ? <Busy>Creating…</Busy> : "+ New blog"}
         </button>
       </div>
       {isAdmin && (

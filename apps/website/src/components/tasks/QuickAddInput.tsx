@@ -4,6 +4,7 @@
  * Task entry with natural-language parsing ("Post update fri 5pm p1 @nick").
  * Loaded lazily (next/dynamic) so chrono-node stays out of the main bundle.
  */
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { formatDue } from "@/lib/tasks/dates";
 import { parseQuickAdd, type TokenKind } from "@/lib/tasks/quickAdd";
@@ -250,6 +251,7 @@ export default function QuickAddInput({
             onClick={() => void submit()}
             disabled={!parsed.title.trim() || saving}
           >
+            {saving && <Spinner />}
             {submitLabel}
           </Button>
         </div>

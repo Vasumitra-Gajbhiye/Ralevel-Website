@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import type { AdminBlogV2 } from "@/lib/data/admin/blogsV2";
 import type { AuthSession } from "@/types/auth";
 import Link from "next/link";
@@ -89,7 +90,7 @@ export default function BlogV2AdminGrid({
                   }}
                   aria-label="Delete blog"
                 >
-                  <FiTrash2 size={16} />
+                  {deletingBlogId === blog._id ? <Spinner /> : <FiTrash2 size={16} />}
                 </button>
               )}
             </div>

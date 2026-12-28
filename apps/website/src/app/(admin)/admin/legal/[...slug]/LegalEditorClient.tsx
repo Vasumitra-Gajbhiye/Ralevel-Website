@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { BlockNoteEditor, BlockNoteViewer } from "@/components/blogs-v2";
 import LegalTableOfContents from "@/components/legal/LegalTableOfContents";
 import {
@@ -213,14 +214,14 @@ export default function LegalEditorClient({
             onClick={handleSaveDraft}
             disabled={!isDirty || saving || previewing}
           >
-            {saving ? "Saving…" : "Save draft"}
+            {saving ? <Busy>Saving…</Busy> : "Save draft"}
           </Button>
           <Button
             size="sm"
             onClick={() => setConfirmPublish(true)}
             disabled={publishing || previewing}
           >
-            {publishing ? "Publishing…" : "Publish"}
+            {publishing ? <Busy>Publishing…</Busy> : "Publish"}
           </Button>
         </div>
       </header>
@@ -272,7 +273,7 @@ export default function LegalEditorClient({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handlePublish} disabled={publishing}>
-              {publishing ? "Publishing…" : "Publish"}
+              {publishing ? <Busy>Publishing…</Busy> : "Publish"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -294,7 +295,7 @@ export default function LegalEditorClient({
               disabled={discarding}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {discarding ? "Discarding…" : "Discard draft"}
+              {discarding ? <Busy>Discarding…</Busy> : "Discard draft"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

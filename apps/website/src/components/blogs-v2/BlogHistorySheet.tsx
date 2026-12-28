@@ -1,5 +1,6 @@
 "use client";
 
+import { EntriesSkeleton } from "@/components/skeletons/community";
 import BlogHistoryTimeline from "@/components/blogs-v2/BlogHistoryTimeline";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,9 +68,7 @@ export default function BlogHistorySheet({ blogId }: BlogHistorySheetProps) {
 
           <div className="mt-6">
             {loading ? (
-              <p className="text-sm text-neutral-500 py-8 text-center">
-                Loading history…
-              </p>
+              <EntriesSkeleton label="Loading history" count={5} />
             ) : (
               <BlogHistoryTimeline
                 blogId={blogId}

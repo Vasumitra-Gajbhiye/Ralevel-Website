@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy, Spinner } from "@/components/ui/spinner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,11 +65,13 @@ export default function ScholarshipsAdminClient({
   const router = useRouter();
   const pathname = usePathname();
   const [selected, setSelected] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  /** The row, or the action on every ticked row, being saved. */
+  const [working, setWorking] = useState<string | null>(null);
+  const busy = working !== null;
   const [deleting, setDeleting] = useState<AdminScholarshipRow | null>(null);
 
   async function act(id: string, action: RowAction) {
-    setBusy(true);
+    setWorking(id);
     try {
       const res = await fetch(`/api/admin/scholarships/${id}`, {
         method: "PATCH",
@@ -86,12 +89,12 @@ export default function ScholarshipsAdminClient({
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
     } finally {
-      setBusy(false);
+      setWorking(null);
     }
   }
 
   async function bulk(action: "publish" | "unpublish" | "archive") {
-    setBusy(true);
+    setWorking(action);
     try {
       const res = await fetch("/api/admin/scholarships/bulk", {
         method: "POST",
@@ -110,7 +113,7 @@ export default function ScholarshipsAdminClient({
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
     } finally {
-      setBusy(false);
+      setWorking(null);
     }
   }
 
@@ -171,13 +174,13 @@ export default function ScholarshipsAdminClient({
         <div className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">
           <span className="flex-1">{selected.length} selected</span>
           <button type="button" disabled={busy} onClick={() => bulk("publish")} className="px-2 hover:underline">
-            Publish
+            {working === "publish" ? <Busy>Publish</Busy> : "Publish"}
           </button>
           <button type="button" disabled={busy} onClick={() => bulk("unpublish")} className="px-2 hover:underline">
-            Unpublish
+            {working === "unpublish" ? <Busy>Unpublish</Busy> : "Unpublish"}
           </button>
           <button type="button" disabled={busy} onClick={() => bulk("archive")} className="px-2 hover:underline">
-            Archive
+            {working === "archive" ? <Busy>Archive</Busy> : "Archive"}
           </button>
           <button type="button" onClick={() => setSelected([])} className="px-2 text-slate-400 hover:text-white">
             Clear
@@ -268,7 +271,7 @@ export default function ScholarshipsAdminClient({
                             disabled={busy}
                             className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                           >
-                            <MoreHorizontal className="h-4 w-4" />
+                            {working === row.id ? <Spinner /> : <MoreHorizontal className="h-4 w-4" />}
                           </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="tracking-normal">

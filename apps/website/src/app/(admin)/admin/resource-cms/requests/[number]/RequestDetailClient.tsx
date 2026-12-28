@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -143,7 +144,8 @@ export default function RequestDetailClient({
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<Action | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [posting, setPosting] = useState<string | null>(null);
+  const busy = posting !== null;
   const [comment, setComment] = useState("");
   const [view, setView] = useState<"all" | "since">(
     request.sinceLastReview && request.status === "in_review" ? "since" : "all",
@@ -165,7 +167,7 @@ export default function RequestDetailClient({
   const base = `/api/admin/resource-cms/requests/${request.number}`;
 
   async function post(path: string, body: unknown): Promise<boolean> {
-    setBusy(true);
+    setPosting(path);
     try {
       const res = await fetch(`${base}/${path}`, {
         method: "POST",
@@ -181,7 +183,7 @@ export default function RequestDetailClient({
       router.refresh();
       return true;
     } finally {
-      setBusy(false);
+      setPosting(null);
     }
   }
 
@@ -272,6 +274,7 @@ export default function RequestDetailClient({
             )}
             {can.restore && (
               <Button variant="outline" onClick={restore} disabled={busy}>
+                {posting === "restore" && <Spinner />}
                 Restore to draft
               </Button>
             )}
@@ -378,6 +381,7 @@ export default function RequestDetailClient({
           />
           <div className="flex justify-end">
             <Button size="sm" onClick={addComment} disabled={busy || !comment.trim()}>
+              {posting === "comments" && <Spinner />}
               Comment
             </Button>
           </div>

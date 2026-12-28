@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -100,7 +101,7 @@ export default function BlogReviewActions({ blog }: BlogReviewActionsProps) {
 
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={handleApprove} disabled={approving}>
-            {approving ? "Approving…" : "Approve"}
+            {approving ? <Busy>Approving…</Busy> : "Approve"}
           </Button>
           <Button
             size="sm"
@@ -159,7 +160,7 @@ export default function BlogReviewActions({ blog }: BlogReviewActionsProps) {
               onClick={handleReject}
               disabled={rejecting || !canSendFeedback}
             >
-              {rejecting ? "Sending…" : "Send feedback"}
+              {rejecting ? <Busy>Sending…</Busy> : "Send feedback"}
             </Button>
           </DialogFooter>
         </DialogContent>
