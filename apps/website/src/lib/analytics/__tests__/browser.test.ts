@@ -46,7 +46,7 @@ describe("starting the provider in the browser", () => {
 
 type Config = {
   env?: Record<string, string>;
-  rewrites: () => Promise<{ source: string; destination: string }[]>;
+  rewrites: () => Promise<{ afterFiles?: { source: string; destination: string }[] }>;
   allowedDevOrigins?: string[];
 };
 
@@ -59,23 +59,26 @@ async function config(env: Record<string, string>): Promise<Config> {
   return (await import(/* @vite-ignore */ `${file}?env=${encodeURIComponent(JSON.stringify(env))}`)).default as Config;
 }
 
+/** Addresses on this site that lead to the provider. The others only name pages of the site. */
+const provider = async (built: Config) => (await built.rewrites()).afterFiles ?? [];
+
 describe("the site's own address for the provider", () => {
   const LOCAL = { NODE_ENV: "development", NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: TOKEN };
 
   it("leads nowhere on a local build", async () => {
-    expect(await (await config(LOCAL)).rewrites()).toEqual([]);
+    expect(await provider(await config(LOCAL))).toEqual([]);
   });
 
   it("leads nowhere in a pilot rehearsal, and tells the browser it is one", async () => {
     const built = await config({ ...LOCAL, PHYSICS_9702_PILOT: "local", NEXT_PUBLIC_ENABLE_DEV_ANALYTICS: "true" });
-    expect(await built.rewrites()).toEqual([]);
+    expect(await provider(built)).toEqual([]);
     expect(built.env?.NEXT_PUBLIC_PILOT_REHEARSAL).toBe("1");
   });
 
   it("leads to the provider in production and for a developer who opted in", async () => {
     for (const env of [{ ...LOCAL, NODE_ENV: "production" }, { ...LOCAL, NEXT_PUBLIC_ENABLE_DEV_ANALYTICS: "true" }]) {
       const built = await config(env);
-      expect((await built.rewrites()).map((r) => r.source)).toEqual(["/ingest/static/:path*", "/ingest/:path*"]);
+      expect((await provider(built)).map((r) => r.source)).toEqual(["/ingest/static/:path*", "/ingest/:path*"]);
       expect(built.env?.NEXT_PUBLIC_PILOT_REHEARSAL).toBe("");
     }
   });
@@ -89,7 +92,7 @@ describe("the site's own address for the provider", () => {
           for (const pilot of pick("", "local", "typo")) {
             const env = { NODE_ENV, NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: token, NEXT_PUBLIC_ENABLE_DEV_ANALYTICS: optIn, PHYSICS_9702_PILOT: pilot };
             const built = await config(env);
-            const open = (await built.rewrites()).length > 0;
+            const open = (await provider(built)).length > 0;
             expect(open, JSON.stringify(env)).toBe(analyticsPolicy(env).live);
             // What the browser is told must lead it to the same answer.
             const browser = { ...env, PHYSICS_9702_PILOT: undefined, NEXT_PUBLIC_PILOT_REHEARSAL: built.env?.NEXT_PUBLIC_PILOT_REHEARSAL };

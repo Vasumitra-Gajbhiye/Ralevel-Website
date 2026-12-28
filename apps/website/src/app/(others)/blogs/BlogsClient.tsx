@@ -5,7 +5,7 @@ import type { PaginationMeta } from "@/lib/pagination";
 import { ListPagination } from "@/components/ui/list-pagination";
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
+import { pagedHref } from "@/lib/paged-href";
 import posthog from "posthog-js";
 import { useEffect, useState } from "react";
 import BlogGrid from "./LatestBlogs";
@@ -29,8 +29,6 @@ export default function BlogsClient({
   const [current, setCurrent] = useState(0);
   const [direction, setDirection] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const router = useRouter();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     if (isHovered || featuredBlogs.length === 0) return;
@@ -217,12 +215,10 @@ export default function BlogsClient({
         <ListPagination
           page={pagination.page}
           totalPages={pagination.totalPages}
-          onPageChange={(nextPage) => {
-            posthog.capture("blog_page_changed", { page: nextPage });
-            const params = new URLSearchParams(searchParams.toString());
-            params.set("page", String(nextPage));
-            router.push(`/blogs?${params.toString()}`);
-          }}
+          hrefFor={(nextPage) => pagedHref("/blogs", nextPage)}
+          onPageChange={(nextPage) =>
+            posthog.capture("blog_page_changed", { page: nextPage })
+          }
         />
       </section>
     </main>
