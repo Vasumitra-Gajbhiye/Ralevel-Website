@@ -30,7 +30,8 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathways } from "@/components/course/useReading";
 import { savePathway } from "@/lib/course/reading";
-import { yearsLabel, type CourseSummary } from "@/lib/course/view";
+import { yearsLabel } from "@/lib/course/ids";
+import type { CourseSummary } from "@/lib/course/view";
 import type { StudySubject } from "@/lib/study-catalogue";
 
 const icons: Record<string, IconType> = {
