@@ -13,7 +13,7 @@ import type { BlogRecommendations } from "@/lib/blogs-v2/recommendations";
 import { useUser } from "@clerk/nextjs";
 import { motion, useScroll, useSpring } from "framer-motion";
 import Image from "next/image";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -88,7 +88,7 @@ export default function BlogPostLayout({
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    posthog.capture("blog_post_viewed", {
+    analytics.capture("blog_post_viewed", {
       blog_title: metadata.title,
       blog_author: metadata.author,
       blog_date: metadata.date,

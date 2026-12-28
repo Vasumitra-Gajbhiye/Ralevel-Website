@@ -2,7 +2,8 @@
 
 import { usePathways } from "@/components/course/useReading";
 import { savePathway } from "@/lib/course/reading";
-import { yearsLabel, type CourseSummary, type MatchedCourse } from "@/lib/course/view";
+import { yearsLabel } from "@/lib/course/ids";
+import type { CourseSummary, MatchedCourse } from "@/lib/course/view";
 import { filterSubjects, searchStudy, type StudyLink, type StudySubject } from "@/lib/study-catalogue";
 import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";

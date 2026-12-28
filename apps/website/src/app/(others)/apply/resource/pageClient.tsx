@@ -286,7 +286,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { PiCircleNotchBold } from "react-icons/pi";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -427,7 +427,7 @@ export default function ResourceFormPageClient() {
       }
 
       toast.success("Resources submitted successfully");
-      posthog.capture("resource_submitted", {
+      analytics.capture("resource_submitted", {
         resource_count: validIndex,
       });
 
@@ -448,7 +448,7 @@ export default function ResourceFormPageClient() {
       setIsSubmitting(false);
     } catch (err) {
       console.error(err);
-      posthog.captureException(err);
+      analytics.captureException(err);
       toast.error("Something went wrong");
       setIsSubmitting(false);
     }
