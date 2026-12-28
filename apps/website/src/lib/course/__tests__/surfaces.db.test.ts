@@ -9,7 +9,7 @@
 //     pnpm exec vitest run src/lib/course/__tests__/surfaces.db.test.ts
 import mongoose from "mongoose";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { COURSE_REVALIDATE, LEGACY_TAG, courseTag } from "../cache";
+import { COURSE_REVALIDATE, LEGACY_TAG, REVIEWED_REVALIDATE, courseTag } from "../cache";
 import type { ItemRef } from "../content/store";
 import { approve, hideItem, restore, showItem, submit } from "../content/workflow";
 import { reviewer, writer } from "../content/__tests__/helpers";
@@ -80,7 +80,7 @@ describe.skipIf(!enabled)("the four places a lesson shows (test database)", () =
   });
   const entry = async () => (await import("../registry")).findEntry(KEY)!;
   const view = async () => {
-    const read = await catalogue.readCourse(ROUTE, Promise.resolve({}));
+    const read = await catalogue.readCourse(ROUTE);
     if (read?.kind !== "course") throw new Error(`expected a course, got ${read?.kind ?? "null"}`);
     return read.view;
   };
@@ -219,6 +219,34 @@ describe.skipIf(!enabled)("the four places a lesson shows (test database)", () =
       expect((await reviewed()).approvedQuestions).toBe(1);
     });
 
+    it("changed by another process, is remembered for five minutes, but never marked", async () => {
+      const approved = await store.changeItem(question, 0, (item) => approve(item, reviewer, { revision: 1 }, now()));
+      const before = await reviewed();
+      const answer = { id: question.ref, revision: 1, answer: { choice: "a" }, submission: "s", seen: [], current: [] };
+      const marked = async () => bank.check((await bank.markingCourse(KEY))!, answer);
+      expect(await marked()).not.toBeNull();
+      memory.dropped.length = 0;
+
+      // As a script or a second server would: this site is told nothing.
+      const { _id, version, ...hidden } = hideItem(approved, writer, { reason: "Two answers are right." }, now());
+      await db.collection("courseitems").updateOne({ _id } as never, { $set: { ...hidden, version } });
+      expect(memory.dropped).toEqual([]);
+      expect(await reviewed()).toEqual(before);
+      // Not marked wrong, or at all: the student is told it was withdrawn.
+      expect(await marked()).toBeNull();
+
+      memory.now += REVIEWED_REVALIDATE * 1000 + 1;
+      expect((await reviewed()).questions).toBe(before.questions - 1);
+    });
+
+    it("comes back from memory exactly as it was read, dates and all", async () => {
+      await store.changeItem(question, 0, (item) => approve(item, reviewer, { revision: 1 }, now()));
+      const one = await entry();
+      await live.liveCourse(one);
+      const kept = JSON.parse(JSON.stringify(await live.liveCourse(one)));
+      expect(kept).toEqual(JSON.parse(JSON.stringify(await live.freshCourse(one))));
+    });
+
     it("drops only its own course's pages, and says so once for each change students can see", async () => {
       await reviewed();
       memory.dropped.length = 0;
@@ -276,11 +304,12 @@ describe.skipIf(!enabled)("the four places a lesson shows (test database)", () =
       const course = [...memory.kept].filter(([id]) => (JSON.parse(id) as string[])[0] === "course");
       expect(course.length).toBeGreaterThanOrEqual(4);
       for (const [id, entry] of course) {
-        expect(entry.revalidate, id).toBe(COURSE_REVALIDATE);
+        // What is approved or hidden is remembered for minutes. The older records are for an hour.
+        expect(entry.revalidate, id).toBe(id.includes('"states"') ? REVIEWED_REVALIDATE : COURSE_REVALIDATE);
         expect(entry.tags, id).toContain(LEGACY_TAG);
       }
       // Whatever depends on reviewed records is also under the course's own tag.
-      for (const [id, entry] of course.filter(([id]) => /"(tree|lesson|assets|availability)"/.test(id))) expect(entry.tags, id).toContain(courseTag(KEY));
+      for (const [id, entry] of course.filter(([id]) => /"(states|tree|lesson|assets|availability)"/.test(id))) expect(entry.tags, id).toContain(courseTag(KEY));
       // And the older site's readers are under the same tag, so one refresh reaches them.
       for (const [id, entry] of [...memory.kept].filter(([id]) => (JSON.parse(id) as string[])[0] === "curriculum")) expect(entry.tags, id).toContain(LEGACY_TAG);
     });

@@ -4,7 +4,7 @@ import { guardSection } from "@/lib/admin-access/page-guard";
 import { board, configure, wantedList } from "@/lib/course/content/authoring/jobs";
 import { finished, progress } from "@/lib/course/content/authoring/queue";
 import { topics } from "@/lib/course/content/authoring/topics";
-import { liveCourse } from "@/lib/course/content/live";
+import { freshCourse } from "@/lib/course/content/live";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE } from "@/lib/course/content/staff-urls";
 import { listItems } from "@/lib/course/content/store";
@@ -35,7 +35,7 @@ export default async function QueuePage() {
   const page = await openStaffPage();
   if (page.off) return page.off;
   const [queue, items, wanted, reports, student] = await Promise.all([
-    board(), listItems(page.course), wantedList(), countOpenReports(page.course), liveCourse(page.entry),
+    board(), listItems(page.course), wantedList(), countOpenReports(page.course), freshCourse(page.entry),
   ]);
   const live = new Set(student.lessons.filter(l => l.review.status === "approved").map(l => l.topicId));
   const done = topics.filter(t => finished(t.id, items, live.has(t.id)));

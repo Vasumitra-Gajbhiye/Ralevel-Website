@@ -21,7 +21,7 @@ import {
   type ResolvedLesson,
 } from "./adapter";
 import { normalizeBoard, pointKey, type CourseKey, type Pathway } from "./ids";
-import { liveCourse } from "./content/live";
+import { freshCourse, liveCourse } from "./content/live";
 import { currentQuestions } from "./practice/bank";
 import { findEntry, type CourseEntry } from "./registry";
 import { courseReport, type CourseReport, type ReportInput } from "./report";
@@ -66,20 +66,18 @@ export type LessonRead = {
 };
 
 /** One lesson and its body. Null for a topic outside the edition. */
-export function getLesson(key: CourseKey, topicId: string): Promise<LessonRead | null> {
+export async function getLesson(key: CourseKey, topicId: string): Promise<LessonRead | null> {
   const entry = entryOrThrow(key);
   if (!entry.edition.chapters.some((c) => c.topics.some((t) => t.id === topicId))) {
-    return Promise.resolve(null);
+    return null;
   }
-  return cachedQuery(
-    ["course", "lesson", key, topicId],
-    async () => {
-      const body = await loadLessonBody(entry, topicId);
-      const lesson = resolveLesson(await liveCourse(entry), topicId, body);
-      return lesson && { lesson, body };
-    },
-    { revalidate: REVALIDATE, tags: tags(key) },
-  );
+  const [live, body] = await Promise.all([
+    // Outside the remembered part, so its sections are the ones reviewed, not those of an hour ago.
+    liveCourse(entry),
+    cachedQuery(["course", "lesson", key, topicId], () => loadLessonBody(entry, topicId), { revalidate: REVALIDATE, tags: tags(key) }),
+  ]);
+  const lesson = resolveLesson(live, topicId, body);
+  return lesson && { lesson, body };
 }
 
 async function loadLessonBody(entry: CourseEntry, topicId: string) {
@@ -183,7 +181,7 @@ type OutlineDoc = { _id: unknown; board: string; level: string; code: string; ye
 
 /** Staff only. Uncached, so it always reflects the database. Callers check access. */
 export async function getCourseReport(key: CourseKey): Promise<CourseReport> {
-  const entry = await liveCourse(entryOrThrow(key));
+  const entry = await freshCourse(entryOrThrow(key));
   const { subject, code } = entry.edition;
   const [legacyTopics, guides, mcqs, outlines] = await Promise.all([
     loadLegacyTopics(entry),

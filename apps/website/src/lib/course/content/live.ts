@@ -1,13 +1,20 @@
 import "server-only";
 
-// The only way a student page or route gets lessons and questions. It reads
-// the state of every item on each request, so something hidden is gone at
-// once on every server, and keeps only the text, which never changes for a
-// given revision. Neither read grows with edits that students can't meet.
+// The only way a student page or route gets lessons and questions. The state
+// of every item is remembered for up to five minutes and dropped as soon as
+// staff approve or hide something on this server (see ../cache). The text is
+// kept for longer, because it never changes for a given revision. Neither read
+// grows with edits that students can't meet.
+//
+// `liveCourse` is what student pages use. `freshCourse` always reads the
+// database, for staff, and for marking, where a question withdrawn a moment
+// ago by another process must already be out.
 
+import { cachedQuery } from "@/lib/data-cache";
 import connectDB from "@/lib/mongodb";
 import CourseItem from "@/models/courseItem";
 import { cache } from "react";
+import { courseTags, REVIEWED_REVALIDATE } from "../cache";
 import { pilotEntry } from "../pilot";
 import { questionBanks } from "../questions";
 import type { CourseEntry } from "../registry";
@@ -51,6 +58,20 @@ export function readStates(course: string): Promise<ItemState[]> {
       },
     },
   ]);
+}
+
+/** The same, remembered between visits. A remembered copy is JSON, so its dates are made again. */
+async function keptStates(course: CourseEntry["edition"]["key"]): Promise<ItemState[]> {
+  const rows = await cachedQuery(
+    ["course", "states", course],
+    async () => {
+      await connectDB();
+      return readStates(course);
+    },
+    { revalidate: REVIEWED_REVALIDATE, tags: courseTags(course) },
+  );
+  const dated = <T extends { at: Date }>(list: readonly T[]) => list.map((x) => ({ ...x, at: new Date(x.at) }));
+  return rows.map((row) => ({ ...row, approvals: dated(row.approvals), hidden: dated(row.hidden), revisions: dated(row.revisions) }));
 }
 
 const MAX_KEPT = 2000;
@@ -98,11 +119,9 @@ export async function readBodies(wanted: readonly Wanted[]): Promise<BodyRow[]> 
 const cost = { loads: 0, states: 0, fetches: 0, items: 0, revisions: 0 };
 export const readCost = () => ({ ...cost, kept: kept.size() });
 
-async function load(entry: CourseEntry): Promise<LiveCourse> {
+async function load(entry: CourseEntry, stored: ItemState[]): Promise<LiveCourse> {
   const course = entry.edition.key;
   const drafts = draftsAllowed(entry);
-  await connectDB();
-  const stored = await readStates(course);
   const known = new Set(stored.map((item) => item._id));
   const seeds = seedItems(course).filter((item) => !known.has(item._id));
   cost.loads++;
@@ -117,6 +136,7 @@ async function load(entry: CourseEntry): Promise<LiveCourse> {
   const text = await kept.collect(
     served.map(({ item, r }) => ({ key: keyOf(item._id, r), id: item._id, revision: r.revision })),
     async (missing) => {
+      await connectDB();
       const rows = await readBodies(missing.map(({ id, revision }) => ({ id, revision })));
       cost.fetches++;
       cost.items += rows.length;
@@ -137,5 +157,11 @@ async function load(entry: CourseEntry): Promise<LiveCourse> {
   return buildLive(entry, questionBanks(course), [...seeds, ...stored], body, { drafts });
 }
 
-/** The course with what students may use now. Read once for each request. */
-export const liveCourse: (entry: CourseEntry) => Promise<LiveCourse> = cache(load);
+/** The course with what students may use, up to five minutes old. Put together once for each request. */
+export const liveCourse: (entry: CourseEntry) => Promise<LiveCourse> = cache(async (entry) => load(entry, await keptStates(entry.edition.key)));
+
+/** The course as the database has it now. */
+export const freshCourse: (entry: CourseEntry) => Promise<LiveCourse> = cache(async (entry) => {
+  await connectDB();
+  return load(entry, await readStates(entry.edition.key));
+});

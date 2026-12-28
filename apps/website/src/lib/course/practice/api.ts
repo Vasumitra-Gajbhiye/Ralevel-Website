@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { LiveCourse } from "../content/build";
 import { isSectionId } from "../urls";
-import { practiceCourse, practiceEntry } from "./bank";
+import { markingCourse, practiceCourse, practiceEntry } from "./bank";
 
 // Shared by the practice routes. A guest's answers are marked and forgotten:
 // they stay on the student's device. Only a request naming the signed-in
@@ -45,6 +45,8 @@ type Answer = { status?: number; body: unknown };
 export function practiceRoute<S extends z.ZodType<{ course: string }>>(
   schema: S,
   respond: (entry: LiveCourse, input: z.infer<S>) => Answer | Promise<Answer>,
+  /** `marking` reads what is withdrawn from the database now, not from what the site remembers. */
+  { marking = false }: { marking?: boolean } = {},
 ) {
   return async function POST(req: Request) {
     const raw = await req.json().catch(() => null);
@@ -56,7 +58,7 @@ export function practiceRoute<S extends z.ZodType<{ course: string }>>(
 
     const parsed = schema.safeParse(raw);
     if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-    const entry = (await practiceCourse(known.edition.key))!;
+    const entry = (await (marking ? markingCourse : practiceCourse)(known.edition.key))!;
     const { status = 200, body } = await respond(entry, parsed.data);
     return NextResponse.json(body, { status, ...noStore });
   };
