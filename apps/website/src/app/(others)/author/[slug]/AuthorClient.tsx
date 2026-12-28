@@ -5,7 +5,7 @@ import { ListPagination } from "@/components/ui/list-pagination";
 import { resolveBlogHeroImage } from "@/lib/blogHeroImage";
 import type { PublicAuthor, PublicAuthorBlog } from "@/lib/data/authors";
 import type { PaginationMeta } from "@/lib/pagination";
-import { MessageCircle, ThumbsUp } from "lucide-react";
+import { PiArrowLeftBold, PiChatCircle, PiHeart } from "react-icons/pi";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -87,11 +87,11 @@ function AuthorBlogCard({ blog }: { blog: PublicAuthorBlog }) {
 
         <div className="mt-4 flex items-center gap-4 text-sm text-neutral-500">
           <span className="inline-flex items-center gap-1.5">
-            <ThumbsUp className="h-4 w-4" />
+            <PiHeart aria-hidden className="h-4 w-4" />
             {blog.likeCount}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <MessageCircle className="h-4 w-4" />
+            <PiChatCircle aria-hidden className="h-4 w-4" />
             {blog.commentCount}
           </span>
         </div>
@@ -119,7 +119,8 @@ export default function AuthorClient({
             href="/author"
             className="text-sm text-sky-700 hover:underline"
           >
-            ← All authors
+            <PiArrowLeftBold aria-hidden size={14} className="mr-1 inline" />
+            All authors
           </Link>
         </div>
 

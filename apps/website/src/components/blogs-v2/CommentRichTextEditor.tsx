@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { commentBodyPlainLength, sanitizeCommentBody } from "@/lib/sanitizeCommentBody";
 import { cn } from "@/lib/utils";
-import { Bold, Italic } from "lucide-react";
+import { PiTextBBold, PiTextItalicBold } from "react-icons/pi";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type CommentRichTextEditorProps = {
@@ -187,7 +187,7 @@ export default function CommentRichTextEditor({
               onClick={handleBold}
               aria-label="Bold"
             >
-              <Bold className="h-4 w-4" />
+              <PiTextBBold aria-hidden className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -195,7 +195,7 @@ export default function CommentRichTextEditor({
               onClick={handleItalic}
               aria-label="Italic"
             >
-              <Italic className="h-4 w-4" />
+              <PiTextItalicBold aria-hidden className="h-4 w-4" />
             </button>
           </div>
           <div className="flex items-center gap-3">

@@ -3,7 +3,7 @@
 import BlogSharePopover from "@/components/blogs-v2/BlogSharePopover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Heart, MessageCircle } from "lucide-react";
+import { PiChatCircle, PiHeart, PiHeartFill } from "react-icons/pi";
 
 type BlogPostActionButtonsProps = {
   clapCount?: number;
@@ -45,12 +45,11 @@ export default function BlogPostActionButtons({
         aria-pressed={liked}
         aria-label={liked ? "Unlike post" : "Like post"}
       >
-        <Heart
-          className={cn(
-            "h-5 w-5",
-            liked ? "fill-red-500 stroke-red-500 text-red-500" : "fill-none",
-          )}
-        />
+        {liked ? (
+          <PiHeartFill aria-hidden className="h-5 w-5" />
+        ) : (
+          <PiHeart aria-hidden className="h-5 w-5" />
+        )}
         <span className="text-sm tabular-nums">{clapCount}</span>
       </Button>
       <Button
@@ -61,7 +60,7 @@ export default function BlogPostActionButtons({
         onClick={onCommentClick}
         aria-label="View comments"
       >
-        <MessageCircle className="h-5 w-5" />
+        <PiChatCircle aria-hidden className="h-5 w-5" />
         <span className="text-sm tabular-nums">{commentCount}</span>
       </Button>
       <BlogSharePopover

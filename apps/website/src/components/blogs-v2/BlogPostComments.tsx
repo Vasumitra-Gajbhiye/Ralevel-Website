@@ -24,30 +24,9 @@ import type { BlogV2CommentPublic } from "@/lib/data/blogV2Comments";
 import { parseCommentBody } from "@/lib/sanitizeCommentBody";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { MessageCircle, MoreHorizontal, ShieldCheck, Trash2 } from "lucide-react";
+import { PiChatCircle, PiDotsThreeBold, PiHeart, PiHeartFill, PiTrash } from "react-icons/pi";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-
-function ClapIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M7 11v5a2 2 0 0 0 2 2h1" />
-      <path d="M11 7.5V5a2 2 0 1 1 4 0v8" />
-      <path d="M11 11v6.5a2 2 0 0 0 2 2h1.5" />
-      <path d="M15 7.5V5a2 2 0 1 1 4 0v6.5" />
-      <path d="M15 11v4.5a2 2 0 0 0 2 2H19" />
-    </svg>
-  );
-}
 
 const MAX_VISUAL_DEPTH = 4;
 const INDENT_PX = 16;
@@ -164,7 +143,7 @@ function CommentRow({
                     className="p-1 text-neutral-400 hover:text-neutral-600 shrink-0"
                     aria-label="More options"
                   >
-                    <MoreHorizontal className="h-5 w-5" />
+                    <PiDotsThreeBold aria-hidden className="h-5 w-5" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -172,7 +151,7 @@ function CommentRow({
                     className="text-red-600 focus:text-red-600"
                     onClick={() => onDelete(comment)}
                   >
-                    <Trash2 className="h-4 w-4 mr-2" />
+                    <PiTrash aria-hidden className="h-4 w-4 mr-2" />
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -208,7 +187,11 @@ function CommentRow({
               )}
               onClick={() => onLike(comment)}
             >
-              <ClapIcon className="h-4 w-4" />
+              {comment.likedByCurrentUser ? (
+                <PiHeartFill aria-hidden className="h-4 w-4" />
+              ) : (
+                <PiHeart aria-hidden className="h-4 w-4" />
+              )}
               <span>{comment.likeCount}</span>
             </button>
 
@@ -218,7 +201,7 @@ function CommentRow({
                 className="inline-flex items-center gap-1.5 hover:text-neutral-800 transition-colors"
                 onClick={() => onToggleReplies(comment.id)}
               >
-                <MessageCircle className="h-4 w-4" />
+                <PiChatCircle aria-hidden className="h-4 w-4" />
                 <span>
                   {repliesLoading
                     ? "Loading…"
@@ -665,12 +648,7 @@ export default function BlogPostComments({
       </AlertDialog>
 
       <section id="blog-comments" className="mt-16 not-prose">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-black">
-            Responses ({totalCount})
-          </h2>
-          <ShieldCheck className="h-5 w-5 text-neutral-400" aria-hidden />
-        </div>
+        <h2 className="text-xl font-bold text-black">Responses ({totalCount})</h2>
 
         <div className="mt-6">
           <div className="flex items-center gap-2 mb-3">
