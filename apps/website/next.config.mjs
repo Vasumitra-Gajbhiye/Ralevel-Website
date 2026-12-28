@@ -192,7 +192,7 @@ const nextConfig = {
 
     const csp = [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://js.stripe.com https://va.vercel-scripts.com ${clerkOrigins} https://challenges.cloudflare.com`,
+      `script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com ${clerkOrigins} https://challenges.cloudflare.com`,
       `style-src 'self' 'unsafe-inline' ${clerkOrigins}`,
       "img-src 'self' https: data: https://img.clerk.com https://images.clerk.dev",
       "font-src 'self' https: data:",

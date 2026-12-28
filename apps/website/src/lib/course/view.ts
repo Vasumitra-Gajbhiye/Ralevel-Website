@@ -4,7 +4,7 @@
 import { formatBoardLabel, formatLevelLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
 import { chapterPath, topicPath } from "@/lib/curriculum-routes";
 import type { CourseTree } from "./adapter";
-import { sortBySyllabusId, yearsInclude, type Years } from "./ids";
+import { sortBySyllabusId, yearsInclude, yearsLabel, type Years } from "./ids";
 import { plannedEditions, type CourseEntry } from "./registry";
 import type { LegacyTopicRow } from "./types";
 import { chapterUrl, courseUrl, lessonUrl, routeFor } from "./urls";
@@ -55,9 +55,6 @@ export type CourseView = {
 
 export const courseId = (course: { board: string; subject: string; code: string }) =>
   `${course.board}/${course.subject}/${course.code}`;
-
-/** "2025-2027" → "2025–2027", for reading. */
-export const yearsLabel = (years: string) => years.replace("-", "–");
 
 const PRACTICALS = {
   as: { paper: "Paper 3", title: "Advanced Practical Skills" },

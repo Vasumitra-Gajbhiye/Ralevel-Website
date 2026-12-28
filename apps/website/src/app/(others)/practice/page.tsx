@@ -2,7 +2,7 @@ import PracticeSetup, { type SetupCourse } from "@/components/practice/PracticeS
 import { liveCourse } from "@/lib/course/content/live";
 import { practiceEntries, summaries } from "@/lib/course/practice/bank";
 import { readPracticeParams, type Params } from "@/lib/course/practice/request";
-import { yearsLabel } from "@/lib/course/view";
+import { yearsLabel } from "@/lib/course/ids";
 import { lessonUrl } from "@/lib/course/urls";
 import { formatBoardLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
 import { PiArrowRightBold } from "react-icons/pi";
