@@ -88,7 +88,7 @@ export function DecideBar({
             <>
               {plan
                 ? "This approves the outline only. The sections and questions are written from it next, and each needs its own approval."
-                : "Students get it straight away. Your name and today’s date go with it."}
+                : "Students get it within about five minutes. Your name and today’s date go with it."}
               {own && (
                 <span className="mt-2 block rounded-xl bg-amber-50 px-4 py-3 text-amber-950">
                   You wrote this version. If you can, ask someone else to check it instead.
@@ -97,7 +97,7 @@ export function DecideBar({
             </>
           }
           confirm="Approve"
-          done={plan ? "Plan approved. Writing can start." : `Version ${revision} approved. Students have it now.`}
+          done={plan ? "Plan approved. Writing can start." : `Version ${revision} approved. Students have it within about five minutes.`}
           next={next}
           ready={ticked.length === checks.length}
           body={() => ({ ...target, action: "approve", revision, checked: true, seconds: seconds(), ...(praise.trim() && { note: praise }) })}
@@ -125,9 +125,9 @@ export function RestoreButton({ target, revision }: { target: Target; revision: 
       trigger="Restore"
       triggerClass={quiet}
       title={`Go back to version ${revision}?`}
-      intro="Students get this version again, under a new number. Nothing is deleted."
+      intro="Within about five minutes students get this version again, under a new number. Nothing is deleted."
       confirm="Restore it"
-      done={`Students have version ${revision} again.`}
+      done={`Version ${revision} is back. Students have it within about five minutes.`}
       next={itemHref(target)}
       ready={!!note.trim()}
       body={() => ({ ...target, action: "restore", revision, note })}
@@ -147,11 +147,11 @@ export function HideButton({ target, answers }: { target: Target; answers: numbe
       title={question ? "Hide this question?" : `Hide this ${target.kind}?`}
       intro={
         question
-          ? `It disappears now, and answers to it stop counting for or against anyone. ${answers ? `${plural(answers, "saved answer")} will change.` : "No saved answers use it."}`
+          ? `No new practice set has it from now on, and answers to it stop counting for or against anyone. ${answers ? `${plural(answers, "saved answer")} will change.` : "No saved answers use it."}`
           : target.kind === "plan" ? "Students will see the older notes and lose access to this topic’s questions." : "Students will see the older notes. Questions that link to this section stay."
       }
       confirm="Hide it"
-      done="Students can’t see it any more."
+      done="Hidden. Pages students already use can show it for about five minutes more."
       ready={!!reason.trim()}
       body={() => ({ ...target, action: "hide", reason })}
     >
