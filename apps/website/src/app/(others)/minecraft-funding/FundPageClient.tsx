@@ -15,6 +15,8 @@ import { MINECRAFT_SEASON } from "@/lib/minecraftCampaign";
 import getStripe from "@/lib/stripe-client";
 import { useUser } from "@clerk/nextjs";
 import { useState } from "react";
+import server640 from "./server-640.webp";
+import server1038 from "./server-1038.webp";
 
 // Initialize Stripe outside of component
 const stripePromise = getStripe();
@@ -350,7 +352,16 @@ export default function FundPageClient({
 
           <div className="flex justify-center">
             {/* <MinecraftScene /> */}
-            <img src="/mc-img3.png" alt="" />
+            {/* public/mc-img3.png as webp. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={server1038.src}
+              srcSet={`${server640.src} 640w, ${server1038.src} 1038w`}
+              sizes="(min-width: 1280px) 592px, (min-width: 768px) calc(50vw - 48px), calc(100vw - 48px)"
+              width={1038}
+              height={718}
+              alt=""
+            />
           </div>
         </div>
       </section>
