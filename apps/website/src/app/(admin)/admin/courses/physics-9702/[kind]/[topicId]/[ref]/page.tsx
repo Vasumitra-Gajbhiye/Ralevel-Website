@@ -32,6 +32,8 @@ import {
 } from "@/lib/course/content/types";
 import { listRows, madeBy, planSection } from "@/lib/course/content/views";
 import PlanEditor from "@/components/course/staff/PlanEditor";
+import PlanView from "@/components/course/staff/PlanView";
+import type { TopicPlan } from "@/lib/course/content/plan";
 import { REPORT_LABELS } from "@/lib/course/reports";
 import { listReports } from "@/lib/course/reports-server";
 import PracticeAttempt from "@/models/practiceAttempt";
@@ -61,7 +63,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
   if (kind !== "section" && kind !== "question" && kind !== "plan") notFound();
   const [item, items, query] = await Promise.all([getItem({ course, kind, topicId, ref }), listItems(course), searchParams]);
   if (!item || item.topicId !== topicId) notFound();
-  // Plans are reviewed as data. Figures have their own page, above.
+  // Figures have their own page, above.
   const record = kind === "plan";
   const planned = plannedCourse(entry, items);
   const target: Target = { course, kind, topicId, ref, version: item.version };
@@ -207,7 +209,7 @@ export default async function ItemPage({ params, searchParams }: Props) {
             </section>
           )}
           <Fold title={record ? title : kind === "question" ? "Question, answers and solution" : "Notes and quick revision"} open={record || !base || !deciding}>
-            {record ? <pre className="whitespace-pre-wrap break-words text-sm">{JSON.stringify(current.body, null, 2)}</pre> : kind === "question" ? <QuestionView body={current.body as QuestionBody} mixUps={mixUps} /> : <SectionView id={ref} body={current.body as SectionBody} />}
+            {record ? <PlanView body={current.body as TopicPlan} /> : kind === "question" ? <QuestionView body={current.body as QuestionBody} mixUps={mixUps} /> : <SectionView id={ref} body={current.body as SectionBody} />}
           </Fold>
           <Fold title="History">
             <History item={item} target={target} canReview={actor.canReview} />

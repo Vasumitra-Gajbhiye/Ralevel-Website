@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { approvedPlan } from "../store";
 import { ContentError } from "../errors";
 import type { TopicPlan } from "../plan";
-import { isHidden, liveRevision, revisionOf, type Item, type QuestionBody } from "../types";
+import { isHidden, liveRevision, revisionOf, statusOf, type Item, type QuestionBody } from "../types";
 
 export const LIMITS = { topics: 2, checks: 30, tokens: 160_000, leaseMinutes: 30, checkMinutes: 45 };
 export const MINIMUM = "For each point give an explanation, a quick revision point, a worked or visual example, a check after the part, two practice questions and a reserve. Illustrate spatial ideas. Give each formula its condition and explorer. Include an interactive per section where a widget fits.";
@@ -107,6 +107,23 @@ export function progress(topicId: string, items: Item[]) {
   }
   if (failed) return stage("Disagreement · Waiting for owner");
   return stage(tasks.length ? `Questions ${count} · ${tasks.length} blind checks left` : "Blind-checked · Waiting for owner");
+}
+
+/**
+ * Live, with nothing left for a run or a person to do. `live` is whether
+ * students have the lesson. A lesson that went live before plans existed keeps
+ * its outline from the code, which nobody has to sign.
+ */
+export function finished(topicId: string, items: Item[], live: boolean) {
+  if (!live) return false;
+  const own = items.filter(i => i.topicId === topicId && i.kind !== "figure");
+  const settled = own.every(i => {
+    if (i.kind === "plan" && !i.approvals.length && !i.draft && i.review?.status === "waiting" && i.revisions.every(r => r.origin === "code")) return true;
+    const status = statusOf(i);
+    return status === "approved" || (i.kind !== "plan" && status === "hidden");
+  });
+  const { label, tasks } = progress(topicId, items);
+  return settled && !tasks.length && label !== "Waiting for owner" && !label.startsWith("Disagreement");
 }
 
 export function assertRunning(queue: Queue) {

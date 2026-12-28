@@ -32,6 +32,7 @@ export function DecideBar({
 }) {
   const seconds = useActiveSeconds();
   const checks = CHECKLIST[target.kind];
+  const plan = target.kind === "plan";
   const [ticked, setTicked] = useState<number[]>([]);
   const [praise, setPraise] = useState("");
   const [reasons, setReasons] = useState<Reason[]>([]);
@@ -85,7 +86,9 @@ export function DecideBar({
           title={`Approve version ${revision}?`}
           intro={
             <>
-              Students get it straight away. Your name and today’s date go with it.
+              {plan
+                ? "This approves the outline only. The sections and questions are written from it next, and each needs its own approval."
+                : "Students get it straight away. Your name and today’s date go with it."}
               {own && (
                 <span className="mt-2 block rounded-xl bg-amber-50 px-4 py-3 text-amber-950">
                   You wrote this version. If you can, ask someone else to check it instead.
@@ -94,7 +97,7 @@ export function DecideBar({
             </>
           }
           confirm="Approve"
-          done={`Version ${revision} approved. Students have it now.`}
+          done={plan ? "Plan approved. Writing can start." : `Version ${revision} approved. Students have it now.`}
           next={next}
           ready={ticked.length === checks.length}
           body={() => ({ ...target, action: "approve", revision, checked: true, seconds: seconds(), ...(praise.trim() && { note: praise }) })}
