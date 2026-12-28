@@ -1,6 +1,6 @@
 # Redis caching
 
-This app uses Redis for rate limiting and cache-aside data caching (user data, blogs, certificates, team).
+This app uses Redis for rate limiting and cache-aside data caching (user data, certificates, team).
 
 ## Local development
 
@@ -66,7 +66,7 @@ If `REDIS_URL` is missing or Redis is unreachable, the app falls back to MongoDB
    - `GET /api/blogs`
    - `GET /api/certificates`
    - `GET /api/team`
-2. **Confirm keys:** `docker compose exec redis redis-cli KEYS 'cache:*'` — expect keys like `cache:blogs:list:1:50`, `cache:certs:list:1:50`, `cache:team:list:1:50`.
-3. **Invalidation:** Create/delete a blog, cert, or team member as admin — related `cache:*` keys should be removed.
+2. **Confirm keys:** `docker compose exec redis redis-cli KEYS 'cache:*'` — expect keys like `cache:certs:list:1:50`, `cache:team:list:1:50`.
+3. **Invalidation:** Create/delete a cert or team member as admin — related `cache:*` keys should be removed.
 4. **User cache:** After a profile or role update, the `cache:user:email:*` key for that user is cleared.
 5. **Degradation:** Stop Redis (`docker compose stop redis`) — app still serves data from MongoDB.

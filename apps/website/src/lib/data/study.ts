@@ -1,6 +1,6 @@
 import { publishedPapers } from "@/lib/study-resources";
 import { getCourseLinks } from "@/lib/course/catalogue";
-import { cachedQuery } from "@/lib/data-cache";
+import { cachedList } from "@/lib/cached-list";
 import connectDB from "@/lib/mongodb";
 import { getCachedResourceSubjects } from "./resources-homepage";
 import { FLASHCARDS_TAG } from "@/lib/flashcards/types";
@@ -15,7 +15,7 @@ type SubjectRow = Pick<StudySubject, "subject" | "slug" | "notes"> & {
 
 // Project only public fields. Keep URLs, CMS drafts and lesson bodies out of the search bundle.
 export function getStudySubjects() {
-  return cachedQuery(
+  return cachedList(
     ["study", "subjects-v3"],
     async () => {
       await connectDB();
@@ -84,7 +84,7 @@ type DeckRow = {
 export async function getStudyDecks() {
   const [subjects, rows] = await Promise.all([
     getCachedResourceSubjects(),
-    cachedQuery(
+    cachedList(
       ["study", "deck-library"],
       async () => {
         await connectDB();

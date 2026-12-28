@@ -266,6 +266,11 @@ article h2 .counter-h2::before {
     @apply h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100;
   }
 }
+/* A signed-in student's own part of a shared page is on its way: rows show as outlines, the rest keeps its place.
+   Comes back by itself if the page's script never runs. */
+[data-personal="wait"], [data-personal="wait"] li * { visibility: hidden; animation: personal-back 0s linear 8s forwards; }
+[data-personal="wait"] li { visibility: visible; background: #f1f5f9; border-color: transparent; border-radius: 1rem; }
+@keyframes personal-back { to { visibility: visible; } }
 #content, #content [id] { scroll-margin-top: 6rem; }
 :where(header, #content, footer) :focus-visible {
   outline: 3px solid #0284c7;

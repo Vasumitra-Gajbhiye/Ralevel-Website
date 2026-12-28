@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { forget, recall, remember, signInStamp } from "../personal-memory";
+
+describe("signInStamp", () => {
+  it("knows a guest from a sign-in", () => {
+    expect(signInStamp("")).toBeNull();
+    expect(signInStamp("theme=dark; __client_uat=0; __client_uat_Ab1-_x=0")).toBeNull();
+    expect(signInStamp("theme=dark; __client_uat=1767000000")).toBe("__client_uat=1767000000");
+  });
+
+  it("changes with the sign-in, and not with the order of the cookies", () => {
+    const [a, b] = ["__client_uat=1767000000", "__client_uat_Ab1-_x=1767000000"];
+    expect(signInStamp(`${a}; ${b}`)).toBe(signInStamp(`${b}; x=1; ${a}`));
+    expect(signInStamp("__client_uat=1767000001")).not.toBe(signInStamp(a));
+  });
+});
+
+describe("the kept answer", () => {
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    });
+  });
+
+  it("is only for the same sign-in", () => {
+    remember("/api/x", "first", { subjects: ["law"] });
+    expect(recall("/api/x", "first")).toEqual({ subjects: ["law"] });
+    // Someone else on the same computer.
+    expect(recall("/api/x", "second")).toBeNull();
+    forget("/api/x");
+    expect(recall("/api/x", "first")).toBeNull();
+  });
+
+  it("does without storage when the browser blocks it", () => {
+    const blocked = () => {
+      throw new Error("blocked");
+    };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
+    expect(() => remember("/api/x", "first", 1)).not.toThrow();
+    expect(recall("/api/x", "first")).toBeNull();
+  });
+});
