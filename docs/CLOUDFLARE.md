@@ -112,7 +112,7 @@ Pages and API routes are not cached by any of this, so their wait is unchanged. 
 
 ## Page cache
 
-**Status: on since 2026-12-28 17:27 UTC**, for HTML at the 2 minute limit. "Go live" steps 1 to 7 and 10 are done. Still to do:
+**Status: on since 2026-12-28 17:27 UTC**, for HTML at the 2 minute limit. "Go live" steps 1 to 7, 10 and 11 are done. Still to do:
 step 8 with the next deploy, `page_rsc`, and `page_ttl_long`.
 
 | Time (UTC) | Change | Rule or ruleset ID |
@@ -293,6 +293,10 @@ Do these in order. Steps marked **owner** need the owner.
     minute. Change it back.
 13. Add `page_ttl_long` with `POST /zones/{zone}/rulesets/{id}/rules`, where `{id}` is the **response** ruleset from step 5. It
     must be last: the last rule that matches decides. It is printed by `rules.mjs` under `http_response_cache_settings_later`.
+    Then clear the tag `page` once. When Cloudflare refreshes a copy it already has and the page hasn't changed, it keeps the copy's old
+    headers, so a busy page stored before the mark can go on without it (seen on `/`, 2026-12-28 18:27 UTC). That is on the safe side:
+    the page stays at 2 minutes. For the same reason, one page failing `--long` while the others pass doesn't mean the token is broken.
+    Clear, then run it again.
 14. Ten minutes later run `--long` again. `/team` should show an age above 120, and `/learn/cambridge` never should. Repeat step 12.
 
 ### Checks
