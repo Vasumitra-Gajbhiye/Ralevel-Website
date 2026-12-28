@@ -192,7 +192,8 @@ There are two tiers since [Tiered Cache](#tiered-cache-with-smart-topology) was 
 carries its age from one to the other, so both run out together at 2 minutes. Cloudflare doesn't promise that in
 writing, so 4 minutes assumes the second starts counting again. `Age` in the go-live check shows which it is.
 
-This starts when the site itself has the new version. Hiding a Physics lesson does that at once (`expireDataTags`).
+This starts when the site itself has the new version. Hiding a Physics lesson in the staff pages does that
+at once (`expireDataTags`). A lesson changed by a script takes the site up to 5 minutes more to notice.
 Resources, flashcards, blogs and the team page use `revalidateDataTags`, where the first visitor after a change still gets
 the old page, as today. Cloudflare doesn't store that copy.
 
@@ -230,7 +231,7 @@ never wait for any of this and can't fail because of it. If you add a direct `re
 | | Longest |
 |---|---|
 | Clearing works | About 30 seconds, for visitors loading the page |
-| The same, for `/blogs` | About 6 minutes. Its data comes through Redis, so the site itself takes up to 5 to notice |
+| The same, for a team change made through the old `/api/team` address | About 6 minutes. That data comes through Redis, so the site itself takes up to 5 to notice. The admin pages don't have this delay |
 | Clearing fails for a while | Until the next try that works: half an hour at most after Cloudflare answers again |
 | Clearing never works | **12 hours expected, 24 at worst** (if the second tier starts counting again). A form just closed would still look open on `/apply`, but sending it is refused |
 
