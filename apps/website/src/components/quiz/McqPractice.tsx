@@ -7,24 +7,27 @@ import type {
 import MathInline from "@/components/quiz/MathInline";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import {
-  Award,
-  BookOpenCheck,
-  Calculator,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  FileText,
-  GripHorizontal,
-  Info,
-  Lightbulb,
-  Loader2,
-  Play,
-  Settings2,
-  Target,
-  X,
-  XCircle,
-} from "lucide-react";
+  PiArticleBold,
+  PiBooks,
+  PiCalculator,
+  PiCaretLeftBold,
+  PiCaretRightBold,
+  PiCheckCircleFill,
+  PiCircleNotchBold,
+  PiClock,
+  PiDotsSixBold,
+  PiExam,
+  PiFileText,
+  PiFlagCheckeredFill,
+  PiGraduationCap,
+  PiLightbulb,
+  PiLightbulbFill,
+  PiListChecks,
+  PiPlayFill,
+  PiQuestion,
+  PiXBold,
+  PiXCircleFill,
+} from "react-icons/pi";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
@@ -193,13 +196,13 @@ export default function McqPractice({
           className="max-w-md w-full bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100"
         >
           <div className="w-12 h-12 bg-cyan-50 text-cyan-600 rounded-2xl flex items-center justify-center mb-6">
-            <Target className="w-6 h-6" />
+            <PiListChecks aria-hidden className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 mb-2">{title}</h1>
           <p className="text-slate-500 mb-8">{description}</p>
           <div className="grid grid-cols-3 gap-4 mb-8">
             <div className="bg-slate-50 p-4 rounded-2xl text-center border border-slate-100">
-              <FileText className="w-5 h-5 text-slate-400 mx-auto mb-2" />
+              <PiQuestion aria-hidden className="w-5 h-5 text-slate-400 mx-auto mb-2" />
               <div className="text-xl font-bold text-slate-800">
                 {setStats.totalQuestions}
               </div>
@@ -208,7 +211,7 @@ export default function McqPractice({
               </div>
             </div>
             <div className="bg-slate-50 p-4 rounded-2xl text-center border border-slate-100">
-              <Award className="w-5 h-5 text-slate-400 mx-auto mb-2" />
+              <PiExam aria-hidden className="w-5 h-5 text-slate-400 mx-auto mb-2" />
               <div className="text-xl font-bold text-slate-800">
                 {setStats.totalMarks}
               </div>
@@ -217,7 +220,7 @@ export default function McqPractice({
               </div>
             </div>
             <div className="bg-slate-50 p-4 rounded-2xl text-center border border-slate-100">
-              <Clock className="w-5 h-5 text-slate-400 mx-auto mb-2" />
+              <PiClock aria-hidden className="w-5 h-5 text-slate-400 mx-auto mb-2" />
               <div className="text-xl font-bold text-slate-800">
                 {setStats.estimatedMinutes}m
               </div>
@@ -229,7 +232,7 @@ export default function McqPractice({
           <div className="space-y-4 mb-8">
             <div className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-white">
               <div className="flex items-center gap-3">
-                <Clock className="w-5 h-5 text-slate-400" />
+                <PiClock aria-hidden className="w-5 h-5 text-slate-400" />
                 <div>
                   <p className="text-sm font-medium text-slate-800">
                     Strict Timer
@@ -246,7 +249,7 @@ export default function McqPractice({
             </div>
             <div className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-white">
               <div className="flex items-center gap-3">
-                <Settings2 className="w-5 h-5 text-slate-400" />
+                <PiGraduationCap aria-hidden className="w-5 h-5 text-slate-400" />
                 <div>
                   <p className="text-sm font-medium text-slate-800">
                     Learning Mode
@@ -266,7 +269,7 @@ export default function McqPractice({
             onClick={() => setHasStarted(true)}
             className="w-full flex items-center justify-center gap-2 py-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-medium transition-all shadow-sm"
           >
-            Start Practice <Play className="w-4 h-4 fill-current" />
+            Start Practice <PiPlayFill aria-hidden className="w-4 h-4" />
           </button>
         </motion.div>
       </div>
@@ -291,7 +294,7 @@ export default function McqPractice({
             animate={{ opacity: 1, y: 0 }}
             className="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 text-center"
           >
-            <Award className="w-12 h-12 text-cyan-500 mx-auto mb-4" />
+            <PiFlagCheckeredFill aria-hidden className="w-12 h-12 text-cyan-500 mx-auto mb-4" />
             <h1 className="text-3xl font-bold text-slate-900 mb-2">
               Practice Complete!
             </h1>
@@ -348,12 +351,12 @@ export default function McqPractice({
                       if (isThisCorrectAnswer) {
                         bgClass = "bg-green-50 border-green-500 text-green-900";
                         icon = (
-                          <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0" />
+                          <PiCheckCircleFill aria-hidden className="w-5 h-5 text-green-500 shrink-0" />
                         );
                       } else if (isThisUserAnswer && !isThisCorrectAnswer) {
                         bgClass = "bg-red-50 border-red-500 text-red-900";
                         icon = (
-                          <XCircle className="w-5 h-5 text-red-500 shrink-0" />
+                          <PiXCircleFill aria-hidden className="w-5 h-5 text-red-500 shrink-0" />
                         );
                       }
 
@@ -375,7 +378,7 @@ export default function McqPractice({
 
                   <div className="space-y-4 pt-6 border-t border-slate-100">
                     <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                      <BookOpenCheck className="w-4 h-4 text-cyan-500" />
+                      <PiArticleBold aria-hidden className="w-4 h-4 text-cyan-500" />
                       Explanation
                     </h3>
                     <div className="p-5 bg-cyan-50/30 border border-cyan-100 rounded-2xl text-slate-700 leading-relaxed text-sm">
@@ -450,7 +453,7 @@ export default function McqPractice({
               >
                 <div className="flex items-center gap-2">
                   {isDesktop && (
-                    <GripHorizontal className="w-4 h-4 text-slate-300" />
+                    <PiDotsSixBold aria-hidden className="w-4 h-4 text-slate-300" />
                   )}
                   <span className="text-sm font-bold text-slate-700">
                     Reference Guide
@@ -461,7 +464,7 @@ export default function McqPractice({
                   onPointerDown={(e) => e.stopPropagation()}
                   className="p-1 hover:bg-slate-200 rounded-md transition-colors text-slate-400 hover:text-slate-700"
                 >
-                  <X className="w-4 h-4" />
+                  <PiXBold aria-hidden className="w-4 h-4" />
                 </button>
               </div>
 
@@ -602,7 +605,7 @@ export default function McqPractice({
             </h2>
             {useTimer && (
               <div className="flex items-center gap-1.5 text-sm font-medium text-slate-600 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
-                <Clock className="w-4 h-4 text-slate-400" />
+                <PiClock aria-hidden className="w-4 h-4 text-slate-400" />
                 <span className={timeLeft < 60 ? "text-red-500 font-bold" : ""}>
                   {formatTime(timeLeft)}
                 </span>
@@ -641,13 +644,11 @@ export default function McqPractice({
                               : "bg-white text-slate-400 border-slate-200 hover:text-amber-500 hover:border-amber-200"
                           }`}
                         >
-                          <Lightbulb
-                            className={`w-4 h-4 ${
-                              showHintPopover || revealedHints > 1
-                                ? "fill-amber-100"
-                                : ""
-                            }`}
-                          />
+                          {showHintPopover || revealedHints > 1 ? (
+                            <PiLightbulbFill aria-hidden className="w-4 h-4" />
+                          ) : (
+                            <PiLightbulb aria-hidden className="w-4 h-4" />
+                          )}
                           Hints {revealedHints > 1 && `(${revealedHints})`}
                         </button>
 
@@ -722,14 +723,14 @@ export default function McqPractice({
                           "bg-green-50 border-green-500 text-green-900 shadow-sm";
                         showIcon = true;
                         iconContent = (
-                          <CheckCircle2 className="w-5 h-5 text-green-500" />
+                          <PiCheckCircleFill aria-hidden className="w-5 h-5 text-green-500" />
                         );
                       } else if (isSelected) {
                         stateClasses =
                           "bg-red-50 border-red-500 text-red-900 shadow-sm";
                         showIcon = true;
                         iconContent = (
-                          <XCircle className="w-5 h-5 text-red-500" />
+                          <PiXCircleFill aria-hidden className="w-5 h-5 text-red-500" />
                         );
                       } else {
                         stateClasses =
@@ -780,7 +781,7 @@ export default function McqPractice({
                     >
                       <div className="space-y-4 pt-6 border-t border-slate-100">
                         <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                          <BookOpenCheck className="w-4 h-4 text-cyan-500" />
+                          <PiArticleBold aria-hidden className="w-4 h-4 text-cyan-500" />
                           Explanation
                         </h3>
                         <div className="p-6 bg-cyan-50/50 border border-cyan-100 rounded-2xl text-slate-700 leading-relaxed text-base whitespace-pre-wrap">
@@ -791,7 +792,7 @@ export default function McqPractice({
                       {currentQuestion.mockAnswer && (
                         <div className="space-y-4 pt-6 mt-6 border-t border-slate-100">
                           <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-indigo-500" />
+                            <PiFileText aria-hidden className="w-4 h-4 text-indigo-500" />
                             Model Concept
                           </h3>
                           <div className="p-6 bg-indigo-50/50 border border-indigo-100 rounded-2xl text-slate-700 leading-relaxed text-base whitespace-pre-wrap">
@@ -819,7 +820,7 @@ export default function McqPractice({
           disabled={currentIndex === 0}
           className="w-12 h-12 flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
         >
-          <ChevronLeft className="w-6 h-6" />
+          <PiCaretLeftBold aria-hidden className="w-6 h-6" />
         </button>
 
         <div className="flex-shrink-0 flex items-center justify-center gap-2 min-w-[160px] relative">
@@ -830,7 +831,7 @@ export default function McqPractice({
               className="flex items-center justify-center gap-2 w-full py-3 px-6 bg-cyan-600 hover:bg-cyan-700 text-white rounded-full font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
               {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <PiCircleNotchBold aria-hidden className="w-5 h-5 animate-spin" />
               ) : (
                 "Check Answer"
               )}
@@ -840,7 +841,7 @@ export default function McqPractice({
               onClick={finishPractice}
               className="flex items-center justify-center gap-2 w-full py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white rounded-full font-bold transition-all shadow-sm"
             >
-              Finish Set <CheckCircle2 className="w-4 h-4 ml-1" />
+              Finish Set <PiCheckCircleFill aria-hidden className="w-4 h-4 ml-1" />
             </button>
           ) : (
             <div className="px-6 py-3 font-bold text-slate-400 text-sm tracking-widest uppercase">
@@ -854,7 +855,7 @@ export default function McqPractice({
           disabled={isLastQuestion}
           className="w-12 h-12 flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
         >
-          <ChevronRight className="w-6 h-6" />
+          <PiCaretRightBold aria-hidden className="w-6 h-6" />
         </button>
 
         <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block" />
@@ -868,7 +869,7 @@ export default function McqPractice({
           }`}
           title="Reference Materials"
         >
-          <Info className="w-5 h-5" />
+          <PiBooks aria-hidden className="w-5 h-5" />
         </button>
         <button
           onClick={() => setShowCalculator(!showCalculator)}
@@ -879,7 +880,7 @@ export default function McqPractice({
           }`}
           title="Scientific Calculator"
         >
-          <Calculator className="w-5 h-5" />
+          <PiCalculator aria-hidden className="w-5 h-5" />
         </button>
       </motion.div>
     </div>

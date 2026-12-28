@@ -19,7 +19,7 @@ import type { SetResponse } from "@/lib/course/practice/types";
 import { MISTAKES_HREF, type Origin, sessionHref, startHref } from "@/lib/course/practice/urls";
 import { track } from "@/lib/course/track";
 import { waiting } from "@/lib/study/outbox";
-import { ArrowLeft, Flag } from "lucide-react";
+import { PiArrowLeftBold, PiFlag, PiFlagFill } from "react-icons/pi";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -258,7 +258,7 @@ function Session({ start }: { start: Start | null }) {
           }}
           className={`${quiet} min-w-0`}
         >
-          <ArrowLeft aria-hidden size={16} className="shrink-0" />
+          <PiArrowLeftBold aria-hidden size={16} className="shrink-0" />
           <span className="truncate">{reviewing ? "Review mistakes" : lesson ? `${lesson.topicId} ${lesson.title}` : "Practice"}</span>
         </Link>
         <button
@@ -268,7 +268,7 @@ function Session({ start }: { start: Start | null }) {
           onClick={() => update((s) => toggleFlag(s, item.ref.id))}
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-slate-600 hover:text-sky-700 aria-pressed:text-sky-700"
         >
-          <Flag aria-hidden size={16} fill={item.flagged ? "currentColor" : "none"} />
+          {item.flagged ? <PiFlagFill aria-hidden size={16} /> : <PiFlag aria-hidden size={16} />}
           {item.flagged ? "Flagged" : "Flag"}
         </button>
       </div>

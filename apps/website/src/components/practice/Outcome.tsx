@@ -1,7 +1,7 @@
 import type { NotebookItem } from "@/lib/course/practice/notebook-types";
 import type { OutcomeLine } from "@/lib/course/practice/outcome";
 import { MISTAKES_HREF } from "@/lib/course/practice/urls";
-import { CalendarClock, Check, CircleDashed } from "lucide-react";
+import { PiCalendarDotsBold, PiCheckBold, PiCircleDashedBold } from "react-icons/pi";
 import Link from "next/link";
 import { quiet } from "./Question";
 
@@ -21,10 +21,10 @@ export default function Outcome({ lines }: { lines: readonly OutcomeLine[] }) {
         {lines.map((line) => {
           const [Icon, tone] =
             line.kind === "cleared"
-              ? ([Check, "text-emerald-700"] as const)
+              ? ([PiCheckBold, "text-emerald-700"] as const)
               : line.kind === "gap"
-                ? ([CircleDashed, "text-slate-500"] as const)
-                : ([CalendarClock, "text-sky-700"] as const);
+                ? ([PiCircleDashedBold, "text-slate-500"] as const)
+                : ([PiCalendarDotsBold, "text-sky-700"] as const);
           return (
             <li key={line.kind + line.label} className="flex gap-2.5">
               <Icon aria-hidden size={18} className={`mt-1 shrink-0 ${tone}`} />

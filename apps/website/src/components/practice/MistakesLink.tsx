@@ -2,7 +2,7 @@
 
 import { countOf, dueDayWording, type Notebook } from "@/lib/course/practice/notebook-types";
 import { MISTAKES_HREF } from "@/lib/course/practice/urls";
-import { ChevronRight, RotateCcw } from "lucide-react";
+import { PiArrowCounterClockwiseBold, PiCaretRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { useNotebook } from "./useNotebook";
 
@@ -25,7 +25,7 @@ export default function MistakesLink({ course, className = "" }: { course: strin
       className={`group flex min-h-16 items-center gap-3 rounded-2xl border border-slate-200 px-4 py-3 hover:border-sky-300 hover:bg-sky-50 sm:px-5 ${className}`}
     >
       <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-cyan-100 text-cyan-900">
-        <RotateCcw size={17} />
+        <PiArrowCounterClockwiseBold aria-hidden size={17} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium text-slate-900 group-hover:text-sky-700">Review mistakes</span>
@@ -37,7 +37,7 @@ export default function MistakesLink({ course, className = "" }: { course: strin
           <span className="sr-only"> to check again</span>
         </span>
       )}
-      <ChevronRight aria-hidden size={18} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
+      <PiCaretRightBold aria-hidden size={18} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
     </Link>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown } from "lucide-react";
+import { PiArrowDownBold } from "react-icons/pi";
 import type { ReactNode } from "react";
 
 /**
@@ -26,7 +26,7 @@ export default function CheckLink({ to, children }: { to: string; children: Reac
       className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white hover:bg-sky-800"
     >
       {children}
-      <ArrowDown aria-hidden size={16} />
+      <PiArrowDownBold aria-hidden size={16} />
     </a>
   );
 }

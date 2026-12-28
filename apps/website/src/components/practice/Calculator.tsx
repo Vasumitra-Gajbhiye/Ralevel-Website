@@ -1,5 +1,6 @@
 "use client";
 
+import { PiBackspace } from "react-icons/pi";
 import { evaluate, formatResult } from "@/lib/course/practice/calculator";
 import { useId, useRef, useState } from "react";
 
@@ -142,7 +143,7 @@ export default function Calculator({ onUse }: { onUse: (value: string) => void }
           onClick={remove}
           className={keyClass}
         >
-          ⌫
+          <PiBackspace aria-hidden size={20} className="mx-auto" />
         </button>
         <button
           type="button"

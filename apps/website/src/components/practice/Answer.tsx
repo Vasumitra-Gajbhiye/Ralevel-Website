@@ -5,7 +5,7 @@ import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart
 import { Units } from "@/components/course/lesson/Units";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
 import { UNITS } from "@/lib/course/practice/units";
-import { Calculator as CalculatorIcon, Check, X } from "lucide-react";
+import { PiCalculator, PiCheckBold, PiXBold } from "react-icons/pi";
 import dynamic from "next/dynamic";
 import { useId, useState } from "react";
 import Html from "./Html";
@@ -84,7 +84,11 @@ export function ChoiceAnswer({ question, answer, locked, held, feedback, invalid
                       "mt-1 flex items-center gap-1.5 text-sm font-medium " + (right ? "text-emerald-800" : "text-amber-900")
                     }
                   >
-                    {right ? <Check aria-hidden size={15} /> : <X aria-hidden size={15} />}
+                    {right ? (
+                      <PiCheckBold aria-hidden size={15} />
+                    ) : (
+                      <PiXBold aria-hidden size={15} />
+                    )}
                     {right ? (chosen ? "Your answer, and it’s right" : "Right answer") : "Your answer"}
                   </span>
                 )}
@@ -186,7 +190,7 @@ export function NumberAnswer({ question, answer, locked, held, feedback, invalid
             onClick={() => setCalculator(!calculator)}
             className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline"
           >
-            <CalculatorIcon aria-hidden size={17} />
+            <PiCalculator aria-hidden size={17} />
             {calculator ? "Close calculator" : "Calculator"}
           </button>
           {calculator && (

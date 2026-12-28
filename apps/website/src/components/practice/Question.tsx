@@ -11,7 +11,13 @@ import { track } from "@/lib/course/track";
 import type { AnswerInput, Feedback, PublicQuestion } from "@/lib/course/practice/types";
 import { unmarkable } from "@/lib/course/practice/unmarkable";
 import { useStudy } from "@/components/study/StudyAccount";
-import { ArrowUpRight, Check, ChevronDown, Lightbulb, X } from "lucide-react";
+import {
+  PiArrowRightBold,
+  PiCaretDownBold,
+  PiCheckBold,
+  PiLightbulb,
+  PiXBold,
+} from "react-icons/pi";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { ChoiceAnswer, NumberAnswer } from "./Answer";
@@ -180,7 +186,7 @@ export default function Question({
         )}
         {(item.hint || attempt?.hint) && !feedback && (
           <div className="mt-4 flex gap-2.5 rounded-xl bg-sky-50 px-4 py-3 text-base leading-relaxed text-slate-700">
-            <Lightbulb aria-hidden size={18} className="mt-1 shrink-0 text-sky-700" />
+            <PiLightbulb aria-hidden size={18} className="mt-1 shrink-0 text-sky-700" />
             <div role="status" className="min-w-0">
               <span className="sr-only">Hint. </span>
               <Html html={question.hint} />
@@ -248,9 +254,9 @@ export default function Question({
               className="flex items-center gap-2 text-lg font-semibold text-slate-900 focus:!outline-none"
             >
               {feedback.correct ? (
-                <Check aria-hidden size={20} className="shrink-0 text-emerald-700" />
+                <PiCheckBold aria-hidden size={20} className="shrink-0 text-emerald-700" />
               ) : (
-                <X aria-hidden size={20} className="shrink-0 text-amber-700" />
+                <PiXBold aria-hidden size={20} className="shrink-0 text-amber-700" />
               )}
               {feedback.correct ? "Right" : "Not quite"}
             </h3>
@@ -281,7 +287,7 @@ export default function Question({
               className={`${quiet} mt-1`}
             >
               Read “{feedback.explain.title}”
-              <ArrowUpRight aria-hidden size={16} />
+              <PiArrowRightBold aria-hidden size={16} />
             </Link>
           </div>
           <details
@@ -291,7 +297,7 @@ export default function Question({
           >
             <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
               Worked solution
-              <ChevronDown aria-hidden size={17} className="group-open/solution:rotate-180 motion-safe:transition-transform" />
+              <PiCaretDownBold aria-hidden size={17} className="group-open/solution:rotate-180 motion-safe:transition-transform" />
             </summary>
             <ol className="space-y-4 pb-2 pt-2 text-base leading-relaxed text-slate-700">
               {feedback.solution.map((step, index) => (

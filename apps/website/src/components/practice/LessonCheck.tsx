@@ -12,7 +12,7 @@ import { startHref } from "@/lib/course/practice/urls";
 import { checkAnchor, checkPlace } from "@/lib/course/questions/placed";
 import { SYNCED_EVENT } from "@/lib/study/device";
 import { CHECK_PREFIX } from "@/lib/study/sync-types";
-import { Check as CheckIcon, ChevronDown } from "lucide-react";
+import { PiCaretDownBold, PiCheckBold } from "react-icons/pi";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Question, { primary, quiet, SimilarButton } from "./Question";
@@ -188,11 +188,11 @@ function Check({
         </span>
         {answered && (
           <span className={`inline-flex shrink-0 items-center gap-1.5 text-sm font-medium ${answered.correct ? "text-emerald-800" : "text-slate-600"}`}>
-            {answered.correct && <CheckIcon aria-hidden size={16} />}
+            {answered.correct && <PiCheckBold aria-hidden size={16} />}
             {answered.correct ? "Right" : "Answered"}
           </span>
         )}
-        <ChevronDown aria-hidden size={18} className="shrink-0 text-slate-500 group-open/check:rotate-180 motion-safe:transition-transform" />
+        <PiCaretDownBold aria-hidden size={18} className="shrink-0 text-slate-500 group-open/check:rotate-180 motion-safe:transition-transform" />
       </summary>
       <div className="px-4 pt-3 sm:px-6">{body}</div>
     </details>

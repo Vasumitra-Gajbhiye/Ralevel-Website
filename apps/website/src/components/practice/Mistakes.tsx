@@ -16,7 +16,7 @@ import {
   type NotebookItem,
 } from "@/lib/course/practice/notebook-types";
 import { reviewHref, setupHref } from "@/lib/course/practice/urls";
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, X } from "lucide-react";
+import { PiArrowRightBold, PiCaretDownBold, PiCheckBold, PiXBold } from "react-icons/pi";
 import Link from "next/link";
 import { type ReactNode, useId } from "react";
 import Html from "./Html";
@@ -84,7 +84,7 @@ export default function Mistakes({ course, explicitEdition }: Course) {
             )}
             <Link href={hrefFor(check.batch)} prefetch={false} className={`${primary} mt-4`}>
               {check.action}
-              <ArrowRight aria-hidden size={17} />
+              <PiArrowRightBold aria-hidden size={17} />
             </Link>
             {check.scope && (
               <Link href={hrefFor([check.first])} prefetch={false} className={`${quiet} ml-5`}>
@@ -109,7 +109,7 @@ export default function Mistakes({ course, explicitEdition }: Course) {
             </p>
             <Link href={gap.explain.href} className={`${primary} mt-4`}>
               Read “{gap.explain.title}”
-              <ArrowRight aria-hidden size={17} />
+              <PiArrowRightBold aria-hidden size={17} />
             </Link>
             <Link href={repeatHref(gap)} prefetch={false} className={`${quiet} ml-5`}>
               Repeat a question
@@ -127,7 +127,7 @@ export default function Mistakes({ course, explicitEdition }: Course) {
             </p>
             <Link href={practise} className={`${primary} mt-4`}>
               {cleared.length ? "Choose a topic" : "Start practising"}
-              <ArrowRight aria-hidden size={17} />
+              <PiArrowRightBold aria-hidden size={17} />
             </Link>
           </>
         )}
@@ -182,7 +182,7 @@ export default function Mistakes({ course, explicitEdition }: Course) {
             <h2 className="study-section">
               Cleared <span className="font-normal text-slate-500">{cleared.length}</span>
             </h2>
-            <ChevronDown aria-hidden size={18} className="group-open/cleared:rotate-180 motion-safe:transition-transform" />
+            <PiCaretDownBold aria-hidden size={18} className="group-open/cleared:rotate-180 motion-safe:transition-transform" />
           </summary>
           <List>
             {cleared.map((item) => (
@@ -245,7 +245,7 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
               {status === "cleared" ? `${topicId} ${section.title}` : missedWording(item, today)}
             </span>
           </span>
-          <ChevronDown aria-hidden size={18} className="shrink-0 text-slate-400 group-open/idea:rotate-180 motion-safe:transition-transform" />
+          <PiCaretDownBold aria-hidden size={18} className="shrink-0 text-slate-400 group-open/idea:rotate-180 motion-safe:transition-transform" />
         </summary>
         <div className="px-4 pb-5 pt-1 sm:px-5">
           {item.hinted && status !== "cleared" && (
@@ -261,7 +261,7 @@ function Idea({ item, today, action }: { item: NotebookItem; today: string; acti
             {action}
             <Link href={explain.href} className={quiet}>
               Read “{explain.title}”
-              <ArrowUpRight aria-hidden size={16} />
+              <PiArrowRightBold aria-hidden size={16} />
             </Link>
           </div>
           {status === "later" && action && (
@@ -298,7 +298,7 @@ function Answered({ answer, today, linked }: { answer: NotebookAnswer; today: st
       <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
         <span className="text-slate-600">{about}</span>
         <span className={`inline-flex items-center gap-1.5 font-medium ${correct ? "text-emerald-800" : "text-amber-900"}`}>
-          {correct ? <Check aria-hidden size={16} /> : <X aria-hidden size={16} />}
+          {correct ? <PiCheckBold aria-hidden size={16} /> : <PiXBold aria-hidden size={16} />}
           {correct ? "Right" : "Not quite"}
         </span>
       </div>
@@ -338,7 +338,7 @@ function Answered({ answer, today, linked }: { answer: NotebookAnswer; today: st
           {!linked && (
             <Link href={answer.explain.href} className={quiet}>
               Read “{answer.explain.title}”
-              <ArrowUpRight aria-hidden size={16} />
+              <PiArrowRightBold aria-hidden size={16} />
             </Link>
           )}
         </>
