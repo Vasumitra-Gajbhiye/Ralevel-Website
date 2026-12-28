@@ -139,7 +139,11 @@ describe("legacy route matrix", () => {
 
   it("lists every page under /learn", () => {
     const listed = new Set(LEGACY_ROUTES.map((r) => r.file));
-    for (const page of pages(learn)) expect(listed.has(page), page).toBe(true);
+    for (const page of pages(learn)) {
+      // Kept copies of listed pages, for addresses with options. Nobody can open one by its own address.
+      const kept = "(others)/learn/with/[options]/";
+      expect(listed.has(page.replace(kept, "(others)/learn/")), page).toBe(true);
+    }
   });
 
   it("points only at files that exist", () => {

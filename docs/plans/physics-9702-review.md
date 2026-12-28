@@ -82,7 +82,7 @@ The question set used 13 of its 18 allowed steps.
 
 - **Approving publishes.** There is no second step to forget. The reviewer confirms each check first.
 - **Restoring makes a new version** from an old approved one. A version hidden for a mistake can't be restored.
-- **Hiding takes effect at once** for that version and every earlier one. Answers to a hidden question never count against a student.
+- **Hiding covers that version and every earlier one.** Marking stops at once. Pages can show it for about five minutes more. Answers to a hidden question never count against a student.
 - **The code files are the starting point.** Once staff change an item, the database copy is used, so later edits to that item's code file have no effect.
 - **A version is checked again when it is approved or restored**, because something it links to may have changed.
 - **Reviewers may approve their own work.** The page warns them and the history records it. Say if a second person should be required.

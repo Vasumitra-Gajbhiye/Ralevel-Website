@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StudyEvents } from "../track";
 
 const posthog = vi.hoisted(() => ({ capture: vi.fn() }));
-vi.mock("posthog-js", () => ({ default: posthog }));
+vi.mock("@/lib/analytics/browser", () => ({ default: posthog }));
 
 type Track = typeof import("../track");
 let mod: Track;

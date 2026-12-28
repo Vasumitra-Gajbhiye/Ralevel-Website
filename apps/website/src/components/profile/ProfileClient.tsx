@@ -1,5 +1,6 @@
 "use client";
 
+import { forget } from "@/lib/personal-memory";
 import { Busy } from "@/components/ui/spinner";
 import AddPicker, { type PickerGroup } from "@/components/profile/AddPicker";
 import {
@@ -150,6 +151,7 @@ export default function ProfileClient({
         discordUsername: payload.discordUsername,
       };
       setSaved(next);
+      forget("/api/me/subjects");
       // Keep anything typed while the request was in flight.
       setForm((current) => (current === submitted ? next : current));
       toast.success("Profile saved");

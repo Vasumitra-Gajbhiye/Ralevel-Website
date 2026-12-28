@@ -21,7 +21,7 @@ async function visit(path: string, env: Record<string, string>) {
   const { NextRequest } = await import("next/server");
   const proxy = (await import("../proxy")).default as unknown as (req: unknown) => Promise<Response>;
   const res = await proxy(new NextRequest(`http://localhost${path}`));
-  return { status: res.status, text: res.status === 403 ? await res.text() : "", cache: res.headers.get("cache-control"), demanded: protect.calls };
+  return { status: res.status, text: res.status === 403 ? await res.text() : "", cache: res.headers.get("cache-control"), demanded: protect.calls, kept: res.headers.get("x-middleware-rewrite") };
 }
 
 describe("the proxy", () => {
@@ -86,5 +86,24 @@ describe("the proxy", () => {
     expect((await visit("/api/admin/courses/items", live)).demanded).toBe(1);
     expect((await visit("/admin", live)).demanded).toBe(1);
     for (const path of ["/", "/learn/cambridge/as-level/physics/9702", "/api/practice/check", "/notes"]) expect([path, (await visit(path, live)).demanded]).toEqual([path, 0]);
+  });
+
+  const LESSON = "/learn/cambridge/as-level/physics/9702/kinematics/equations-of-motion";
+  const site = (choice: string) => ({ NODE_ENV: "production", VERCEL: "", PHYSICS_9702_PILOT: choice, MONGODB_URI: "mongodb+srv://example.invalid/ralevel", PILOT_ACCOUNTS: "" });
+
+  it("opens an address with options from where its page is kept, and any other from itself", async () => {
+    expect((await visit(LESSON, site(""))).kept).toBeNull();
+    expect((await visit(`${LESSON}?view=quick`, site(""))).kept).toBe(`http://localhost/learn/with/quick${LESSON.slice(6)}`);
+    expect((await visit("/practice", site(""))).kept).toBeNull();
+    expect((await visit("/practice?topic=2.1", site(""))).kept).toBe("http://localhost/practice/setup?topic=2.1");
+  });
+
+  it("shows no page remembered from before once the live course is switched off", async () => {
+    expect((await visit(LESSON, site("off"))).kept).toBe(`http://localhost/learn/with/off${LESSON.slice(6)}`);
+    expect((await visit("/revision-notes", site("off"))).kept).toBe("http://localhost/revision-notes/off");
+    expect((await visit("/practice", site("off"))).kept).toBe("http://localhost/practice/setup");
+    expect((await visit("/notes", site("off"))).kept).toBeNull();
+    // A development copy remembers no pages, so it needs none of this.
+    expect((await visit(LESSON, { ...site(""), NODE_ENV: "development" })).kept).toBeNull();
   });
 });

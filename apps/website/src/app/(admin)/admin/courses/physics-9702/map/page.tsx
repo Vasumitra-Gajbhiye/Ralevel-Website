@@ -4,7 +4,7 @@ import type { CourseTree } from "@/lib/course/adapter";
 import { isPathway, type CourseKey, type Pathway } from "@/lib/course/ids";
 import { LEGACY_ROUTES, type RouteDecision } from "@/lib/course/legacy-routes";
 import TopicPicker from "../coverage/TopicPicker";
-import { liveCourse } from "@/lib/course/content/live";
+import { freshCourse } from "@/lib/course/content/live";
 import { findEntry } from "@/lib/course/registry";
 import type { CourseReport, IssueKind } from "@/lib/course/report";
 import { getAvailability, getCourseReport, getCourseTree } from "@/lib/course/server";
@@ -79,7 +79,7 @@ export default async function Physics9702CoursePage({
 
   const base = findEntry(KEY);
   if (!base) throw new Error(`Unknown course edition ${KEY}`);
-  const entry = await liveCourse(base);
+  const entry = await freshCourse(base);
   const { edition } = entry;
 
   const { pathway: raw, topic } = await searchParams;

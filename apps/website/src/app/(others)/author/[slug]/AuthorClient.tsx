@@ -7,8 +7,8 @@ import type { PublicAuthor, PublicAuthorBlog } from "@/lib/data/authors";
 import type { PaginationMeta } from "@/lib/pagination";
 import { PiArrowLeftBold, PiChatCircle, PiHeart } from "react-icons/pi";
 import Image from "next/image";
+import { pagedHref } from "@/lib/paged-href";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 function AuthorProfileSidebar({ author }: { author: PublicAuthor }) {
   const followers = author.followerCount;
@@ -109,8 +109,6 @@ export default function AuthorClient({
   blogs: PublicAuthorBlog[];
   pagination: PaginationMeta;
 }) {
-  const router = useRouter();
-
   return (
     <main className="min-h-screen bg-white">
       <div className="max-w-6xl mx-auto px-6 md:px-10 py-12 md:py-16">
@@ -145,9 +143,7 @@ export default function AuthorClient({
             <ListPagination
               page={pagination.page}
               totalPages={pagination.totalPages}
-              onPageChange={(nextPage) =>
-                router.push(`/author/${author.slug}?page=${nextPage}`)
-              }
+              hrefFor={(nextPage) => pagedHref(`/author/${author.slug}`, nextPage)}
               className="mt-10"
             />
           </section>

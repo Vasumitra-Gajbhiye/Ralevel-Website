@@ -22,7 +22,7 @@ import {
   PiPaperclip,
   PiXBold,
 } from "react-icons/pi";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -341,7 +341,7 @@ export default function FormPageClient({ form }: FormPageProps) {
       }
 
       setShowConfirmation(true);
-      posthog.capture("form_submitted", {
+      analytics.capture("form_submitted", {
         form_slug: form.slug,
         form_title: form.title,
         form_type: form.formType,
@@ -349,7 +349,7 @@ export default function FormPageClient({ form }: FormPageProps) {
       reset();
     } catch (err) {
       console.error(err);
-      posthog.captureException(err);
+      analytics.captureException(err);
       toast.error("Something went wrong");
     }
   };

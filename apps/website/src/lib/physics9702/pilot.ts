@@ -19,6 +19,13 @@ export function physicsPilotEnabled(course: {
     course.examYear === examYear;
 }
 
+/**
+ * Whether the live site has been told to take the course down. Read by the proxy
+ * on every request, so pages remembered while it was on are never shown again.
+ * A development copy remembers no pages and reads the switch as it builds each one.
+ */
+export const courseTakenDown = () => process.env.NODE_ENV === "production" && !switchedOn();
+
 function switchedOn() {
   const choice = process.env[courseSettings.pilotSwitch]?.trim();
   if (process.env.NODE_ENV === "production") return choice !== "off";

@@ -15,10 +15,10 @@ export function seedCourse(key: CourseKey, { drafts = true } = {}): LiveCourse {
   return buildLive(findEntry(key)!, questionBanks(key), items, body, { drafts });
 }
 
-/** Makes `liveCourse` return the seed course, for tests that have no database. Call inside vi.mock's factory. */
+/** Makes both ways of reading the course return the seed course, for tests that have no database. Call inside vi.mock's factory. */
 export async function mockLive(key: CourseKey) {
   const { seedCourse: make } = await vi.importActual<typeof import("./helpers")>("./helpers");
-  return { liveCourse: async () => make(key), draftsAllowed: () => true };
+  return { liveCourse: async () => make(key), freshCourse: async () => make(key), draftsAllowed: () => true };
 }
 
 /**

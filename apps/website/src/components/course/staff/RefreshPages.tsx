@@ -23,7 +23,7 @@ export default function RefreshPages({ course }: { course: string }) {
     <div className="mt-10 border-t border-slate-200 pt-4 text-sm text-slate-600">
       <p>
         Older notes published or removed outside these pages can take up to an hour to show on the course, in search and at a lesson’s
-        address. Lessons and questions reviewed here show at once.
+        address. Lessons and questions reviewed here show within about five minutes.
       </p>
       <button type="button" onClick={refresh} disabled={state === "busy"} className={quiet}>
         {state === "busy" ? <Busy>Refreshing…</Busy> : "Refresh student pages now"}

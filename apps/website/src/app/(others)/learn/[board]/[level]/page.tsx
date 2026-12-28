@@ -15,7 +15,8 @@ type Props = { params: Promise<{ board: string; level: string }> };
 
 async function read(params: Props["params"]) {
   const { board: slug, level } = await params;
-  const board = getBoardBySlug(slug)!;
+  const board = getBoardBySlug(slug);
+  if (!board) return null;
   // Cambridge's A2 content is taught inside the full A Level course.
   const full = level === "a2-level" || level === FULL_COURSE_LEVEL;
   const courses = (await getCourses())

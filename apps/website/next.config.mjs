@@ -163,8 +163,15 @@ const nextConfig = {
   },
 
   async rewrites() {
-    if (!analyticsLive) return [];
-    return [
+    // Lists keep `?page=2` as their address, answered by a page built ahead of time (src/lib/paged.ts).
+    const page = [{ type: "query", key: "page", value: "(?<page>[2-9]|[1-9]\\d{1,2})" }];
+    const beforeFiles = [
+      { source: "/blogs", has: page, destination: "/blogs/page/:page" },
+      { source: "/author", has: page, destination: "/author/page/:page" },
+      { source: "/author/:slug", has: page, destination: "/author/:slug/page/:page" },
+    ];
+    if (!analyticsLive) return { beforeFiles };
+    const afterFiles = [
       {
         source: "/ingest/static/:path*",
         destination: "https://eu-assets.i.posthog.com/static/:path*",
@@ -174,6 +181,7 @@ const nextConfig = {
         destination: "https://eu.i.posthog.com/:path*",
       },
     ];
+    return { beforeFiles, afterFiles };
   },
 
   // Required to support PostHog trailing slash API requests
@@ -187,7 +195,7 @@ const nextConfig = {
 
     const csp = [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://js.stripe.com https://va.vercel-scripts.com ${clerkOrigins} https://challenges.cloudflare.com`,
+      `script-src 'self' 'unsafe-eval' 'unsafe-inline' https://js.stripe.com ${clerkOrigins} https://challenges.cloudflare.com`,
       `style-src 'self' 'unsafe-inline' ${clerkOrigins}`,
       "img-src 'self' https: data: https://img.clerk.com https://images.clerk.dev",
       "font-src 'self' https: data:",
