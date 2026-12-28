@@ -11,11 +11,13 @@ import {
 import connectDB from "@/lib/mongodb";
 import FormIndex from "@/models/FormIndex";
 import mongoose from "mongoose";
+import { clearEdgePages } from "@/lib/edge-cache";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 function revalidateApplySurfaces() {
   revalidatePath("/apply");
+  clearEdgePages();
 }
 
 function asTrimmedString(value: unknown, field: string): string {

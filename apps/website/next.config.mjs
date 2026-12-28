@@ -64,6 +64,9 @@ const nextConfig = {
   // Next's badge covers buttons at phone width.
   ...(rehearsal && { devIndicators: false }),
   output: "standalone",
+  // Only the `stale-while-revalidate` Next writes in Cache-Control, which was a year. It must not
+  // outlast the few minutes a hidden lesson may still be seen: docs/CLOUDFLARE.md, "Page cache".
+  expireTime: 300,
   // Bypass dev bundles that older builds marked immutable for a year.
   deploymentId: process.env.NODE_ENV === "development" ? "local" : undefined,
   outputFileTracingRoot: path.join(__dirname, "../.."),

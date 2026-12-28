@@ -5,6 +5,7 @@ import { canManageForm } from "@/lib/forms/access";
 import type { Role } from "@/lib/roles";
 import Form from "@/models/Form";
 import FormIndex from "@/models/FormIndex";
+import { clearEdgePages } from "@/lib/edge-cache";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
@@ -71,6 +72,7 @@ export async function PATCH(req: Request) {
   if (form.formType === "resource") {
     revalidatePath("/apply/resource");
   }
+  clearEdgePages();
 
   return NextResponse.json(
     { success: true, formStatus: form.status },

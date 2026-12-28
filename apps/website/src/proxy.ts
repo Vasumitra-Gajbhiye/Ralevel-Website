@@ -2,6 +2,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { keptAt } from "@/lib/course/address-options";
 import { courseTakenDown } from "@/lib/physics9702/pilot";
+import { keepLong } from "@/lib/edge-cache";
 import { accountsClosed, isSignInPath } from "@/lib/physics9702/rehearsal/session";
 
 const isAdminPage = createRouteMatcher(["/admin(.*)"]);
@@ -39,7 +40,11 @@ export default clerkMiddleware(async (auth, req) => {
     if (!kept.query) url.search = "";
     return NextResponse.rewrite(url, { request });
   }
-  return NextResponse.next({ request });
+
+  const response = NextResponse.next({ request });
+  // Read by the Cloudflare rule "page_ttl_long". Whether a page is stored at all still depends on its Cache-Control.
+  if (keepLong(req.nextUrl.pathname)) response.headers.set("x-edge-hold", "long");
+  return response;
 });
 
 export const config = {
