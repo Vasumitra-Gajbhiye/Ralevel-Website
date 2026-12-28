@@ -8,6 +8,7 @@ You'll make **your own** Discord test server and **your own** bot application. N
 
 - **Website → bot:** the website sends small HTTP requests to the bot (`BOT_INTERNAL_URL`, authenticated with `INTERNAL_BOT_SECRET`). The bot then posts messages in Discord.
 - **Discord → bot:** slash commands and button clicks arrive at the bot's `/interactions` endpoint.
+- **Bot → website:** `/add-resource` calls the website's `/api/discord/resources` (at `NEXT_PUBLIC_URL`, authenticated with the same `INTERNAL_BOT_SECRET`), so the website has to be running too.
 - **Ban-appeal login:** the website signs people in with Discord (OAuth) to find out who's appealing.
 
 ## 1. A test server
@@ -57,6 +58,7 @@ DISCORD_APPLICATIONS_CHANNEL_ID=<#applications ID>
 DISCORD_BAN_APPEAL_CHANNEL_ID=<#ban-appeals ID>
 DISCORD_JR_ADMIN_ROLE_ID=<jr-admin ID>
 DISCORD_SR_ADMIN_ROLE_ID=<sr-admin ID>
+DISCORD_RESOURCE_ROLE_IDS=       # extra roles for /add-resource, e.g. a mod role
 ```
 
 `INTERNAL_BOT_SECRET` must be the same in both files (the template already uses `local-dev-secret` in both).
