@@ -1,5 +1,5 @@
 import type { RevisionCourse } from "@/lib/course/catalogue";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 
 /** Topics with revision notes, by course and chapter. */
@@ -34,7 +34,7 @@ export default function RevisionList({ courses }: { courses: readonly RevisionCo
                           </span>
                           <span className="mt-1.5 block text-sm leading-relaxed text-slate-600">{topic.sections.join(" · ")}</span>
                         </span>
-                        <ArrowRight aria-hidden size={19} className="shrink-0 text-sky-700" />
+                        <PiArrowRightBold aria-hidden size={19} className="shrink-0 text-sky-700" />
                       </Link>
                     </li>
                   ))}

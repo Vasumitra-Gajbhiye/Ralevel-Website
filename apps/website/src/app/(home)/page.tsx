@@ -5,7 +5,7 @@ import { getCourses } from "@/lib/course/catalogue";
 import { practiceEntries } from "@/lib/course/practice/bank";
 import { getStudyCatalogue } from "@/lib/data/study";
 import { getCachedResourcesHomepage } from "@/lib/data/resources-homepage";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import Hero from "./ui/hero";
 
@@ -39,7 +39,7 @@ export default async function Home() {
             href="/resources"
             className="flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline"
           >
-            View all {catalogue.subjects.length || ""} <ArrowRight size={16} />
+            View all {catalogue.subjects.length || ""} <PiArrowRightBold aria-hidden size={16} />
           </Link>
         </div>
         <SubjectGrid

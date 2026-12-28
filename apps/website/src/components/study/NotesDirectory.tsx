@@ -4,7 +4,7 @@ import { usePathways } from "@/components/course/useReading";
 import { savePathway } from "@/lib/course/reading";
 import { yearsLabel, type CourseSummary, type MatchedCourse } from "@/lib/course/view";
 import { filterSubjects, searchStudy, type StudyLink, type StudySubject } from "@/lib/study-catalogue";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -42,7 +42,7 @@ function CourseRow({ slug, title, detail, note, href, children }: {
           className={`${box} group flex items-center gap-4 transition hover:border-sky-300 hover:shadow-sm`}
         >
           {body}
-          <ArrowRight aria-hidden size={19} className="shrink-0 text-sky-700" />
+          <PiArrowRightBold aria-hidden size={19} className="shrink-0 text-sky-700" />
         </Link>
       ) : (
         <div className={`${box} flex flex-wrap items-center gap-4`}>

@@ -1,14 +1,14 @@
 "use client";
 
 import {
-  ArrowRight,
-  Check,
-  ChevronRight,
-  Layers,
-  Pin,
-  Plus,
-  Settings2,
-} from "lucide-react";
+  PiArrowRightBold,
+  PiCardsThree,
+  PiCaretRightBold,
+  PiCheckBold,
+  PiGearSix,
+  PiPlusBold,
+  PiPushPin,
+} from "react-icons/pi";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import {
@@ -148,7 +148,7 @@ export default function Dashboard({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {unpinned.map((s) => (
             <button key={s.slug} type="button" className={textLink} onClick={() => toggle(s.slug)}>
-              <Pin aria-hidden size={16} />
+              <PiPushPin aria-hidden size={16} />
               Pin {s.subject} to My subjects
             </button>
           ))}
@@ -182,12 +182,12 @@ export default function Dashboard({
         </div>
         {account ? (
           <Link className={textLink} href="/profile">
-            <Settings2 size={17} />
+            <PiGearSix aria-hidden size={17} />
             Profile settings
           </Link>
         ) : (
           <SaveWorkPrompt practice={!!practice} className={textLink}>
-            <ArrowRight size={16} />
+            <PiArrowRightBold aria-hidden size={16} />
           </SaveWorkPrompt>
         )}
       </div>
@@ -221,7 +221,7 @@ export default function Dashboard({
               <h2 className="study-section">My subjects</h2>
               {selected.length > 0 && (
                 <button className={textLink} onClick={openPicker}>
-                  <Plus size={16} />
+                  <PiPlusBold aria-hidden size={16} />
                   Manage
                 </button>
               )}
@@ -317,9 +317,10 @@ export default function Dashboard({
                           >
                             <span className="flex w-full items-center justify-between">
                               <SubjectIcon slug={s.slug} />
-                              <Plus
+                              <PiPlusBold
                                 className="text-slate-400 group-hover:text-sky-700"
                                 size={17}
+                                aria-hidden
                               />
                             </span>
                             {s.subject}
@@ -328,7 +329,7 @@ export default function Dashboard({
                     )}
                 </div>
                 <button onClick={openPicker} className={textLink + " mt-2"}>
-                  All subjects <ArrowRight size={16} />
+                  All subjects <PiArrowRightBold aria-hidden size={16} />
                 </button>
               </>
             )}
@@ -347,7 +348,7 @@ export default function Dashboard({
             <h2 className="study-section">Flashcards</h2>
             <Link className={textLink} href="/flashcards">
               Library
-              <ChevronRight size={16} />
+              <PiCaretRightBold aria-hidden size={16} />
             </Link>
           </div>
           <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
@@ -364,7 +365,7 @@ export default function Dashboard({
               >
                 <h3 className="font-semibold tracking-tight">{deck.title}</h3>
                 <span className="text-sm font-medium text-sky-700">
-                  Continue →
+                  Continue <PiArrowRightBold aria-hidden size={13} className="inline" />
                 </span>
                 <p className="my-2 flex justify-between gap-2 text-sm text-slate-600">
                   {deck.learned} of {deck.total} learned{" "}
@@ -392,7 +393,7 @@ export default function Dashboard({
             ))}
             {progress?.length === 0 && !bookmarked.length && (
               <div className="p-5">
-                <Layers className="mb-4 text-sky-700" size={24} />
+                <PiCardsThree aria-hidden className="mb-4 text-sky-700" size={24} />
                 <h3 className="font-semibold tracking-tight">
                   Start your first deck
                 </h3>
@@ -400,7 +401,7 @@ export default function Dashboard({
                   {deckHint(!!account)}
                 </p>
                 <Link className={textLink} href="/flashcards">
-                  Explore flashcards <ArrowRight size={16} />
+                  Explore flashcards <PiArrowRightBold aria-hidden size={16} />
                 </Link>
               </div>
             )}
@@ -441,9 +442,9 @@ export default function Dashboard({
                 {s.course ? (
                   <span className="text-xs">Profile</span>
                 ) : saved.includes(s.slug) ? (
-                  <Check size={17} />
+                  <PiCheckBold aria-hidden size={17} />
                 ) : (
-                  <Plus size={17} />
+                  <PiPlusBold aria-hidden size={17} />
                 )}
               </button>
             ))}

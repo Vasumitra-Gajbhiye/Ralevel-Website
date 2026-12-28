@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Target } from "lucide-react";
+import { PiCheckBold, PiTarget } from "react-icons/pi";
 import { localDay, studyWeek } from "@/lib/study-dashboard";
 import { readWeek, saveWeek, type WeekLog } from "@/lib/study-days";
 
@@ -45,7 +45,7 @@ export default function WeeklyGoal({ account, practice }: { account?: string; /*
     <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-semibold tracking-tight">
-          <Target size={19} className="text-sky-700" />
+          <PiTarget aria-hidden size={19} className="text-sky-700" />
           Weekly goal
         </h2>
         <select
@@ -91,7 +91,7 @@ export default function WeeklyGoal({ account, practice }: { account?: string; /*
             >
               <span>{label[0]}</span>
               <span className="grid size-8 place-items-center rounded-full bg-slate-100 text-sm group-aria-pressed:bg-sky-700 group-aria-pressed:text-white group-aria-[current=date]:ring-2 group-aria-[current=date]:ring-cyan-500 group-aria-[current=date]:ring-offset-2">
-                {active ? <Check size={17} /> : day?.split("-")[2]}
+                {active ? <PiCheckBold aria-hidden size={17} /> : day?.split("-")[2]}
               </span>
             </button>
           );

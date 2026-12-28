@@ -1,25 +1,31 @@
 "use client";
+import type { IconType } from "react-icons";
 import {
-  Atom,
-  BookMarked,
-  Bookmark,
-  Braces,
-  BriefcaseBusiness,
-  Calculator,
-  ChartNoAxesCombined,
-  Dna,
-  Earth,
-  FlaskConical,
-  Languages,
-  Landmark,
-  Music,
-  Palette,
-  PenLine,
-  Scale,
-  Sigma,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+  PiAtom,
+  PiBookBookmark,
+  PiBookOpenText,
+  PiBookmarkSimple,
+  PiBookmarkSimpleFill,
+  PiBriefcase,
+  PiCalculator,
+  PiChartLineUp,
+  PiCode,
+  PiDesktop,
+  PiDna,
+  PiFilmSlate,
+  PiFlask,
+  PiGlobeHemisphereWest,
+  PiMaskHappy,
+  PiMathOperations,
+  PiMusicNotes,
+  PiPalette,
+  PiScales,
+  PiScroll,
+  PiSigma,
+  PiTextAa,
+  PiTranslate,
+  PiUsersThree,
+} from "react-icons/pi";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathways } from "@/components/course/useReading";
@@ -27,34 +33,37 @@ import { savePathway } from "@/lib/course/reading";
 import { yearsLabel, type CourseSummary } from "@/lib/course/view";
 import type { StudySubject } from "@/lib/study-catalogue";
 
-const icons: Record<string, LucideIcon> = {
-  physics: Atom,
-  biology: Dna,
-  chemistry: FlaskConical,
-  mathematics: Sigma,
-  "further-mathematics": Calculator,
-  "computer-science": Braces,
-  "information-technology": Braces,
-  accounting: Calculator,
-  business: BriefcaseBusiness,
-  economics: ChartNoAxesCombined,
-  geography: Earth,
-  history: Landmark,
-  law: Scale,
-  sociology: Users,
-  "art-and-design": Palette,
-  "english-language": PenLine,
-  music: Music,
-  spanish: Languages,
-  french: Languages,
-  arabic: Languages,
-  urdu: Languages,
+const icons: Record<string, IconType> = {
+  physics: PiAtom,
+  biology: PiDna,
+  chemistry: PiFlask,
+  mathematics: PiMathOperations,
+  "further-mathematics": PiSigma,
+  "computer-science": PiCode,
+  "information-technology": PiDesktop,
+  accounting: PiCalculator,
+  business: PiBriefcase,
+  economics: PiChartLineUp,
+  geography: PiGlobeHemisphereWest,
+  history: PiScroll,
+  law: PiScales,
+  sociology: PiUsersThree,
+  "art-and-design": PiPalette,
+  drama: PiMaskHappy,
+  "media-studies": PiFilmSlate,
+  "english-language": PiTextAa,
+  "english-literature": PiBookOpenText,
+  music: PiMusicNotes,
+  spanish: PiTranslate,
+  french: PiTranslate,
+  arabic: PiTranslate,
+  urdu: PiTranslate,
 };
 export function SubjectIcon({ slug }: { slug: string }) {
-  const Icon = icons[slug] ?? BookMarked;
+  const Glyph = icons[slug] ?? PiBookBookmark;
   return (
     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700">
-      <Icon aria-hidden size={23} strokeWidth={1.8} />
+      <Glyph aria-hidden size={26} />
     </span>
   );
 }
@@ -119,7 +128,11 @@ export function SaveSubject({
         (active ? "text-sky-700" : "text-slate-400")
       }
     >
-      <Bookmark size={19} fill={active ? "currentColor" : "none"} aria-hidden />
+      {active ? (
+        <PiBookmarkSimpleFill size={19} aria-hidden />
+      ) : (
+        <PiBookmarkSimple size={19} aria-hidden />
+      )}
     </button>
   );
 }

@@ -11,7 +11,7 @@ import {
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import type { ResourceGroup, StudyResource } from "@/lib/study-resources";
 import { cldImage } from "@/lib/cloudinary";
-import { ArrowRight, ArrowUpRight, Layers } from "lucide-react";
+import { PiArrowRightBold, PiArrowUpRightBold, PiCardsThree } from "react-icons/pi";
 import Image from "next/image";
 import Link from "next/link";
 import posthog from "posthog-js";
@@ -83,7 +83,7 @@ function ResourceRow({
             <span className="mt-0.5 block text-slate-500">{item.detail}</span>
           )}
         </span>
-        <ArrowUpRight aria-hidden size={17} className="shrink-0 text-sky-700" />
+        <PiArrowUpRightBold aria-hidden size={17} className="shrink-0 text-sky-700" />
       </a>
     </li>
   );
@@ -230,7 +230,7 @@ export default function ResourceClient({
             href={"/flashcards/" + slug}
             className="flex min-h-11 items-center gap-2 rounded-xl bg-sky-700 px-4 text-sm font-medium text-white hover:bg-sky-800 sm:ml-auto"
           >
-            <Layers size={18} />
+            <PiCardsThree aria-hidden size={18} />
             Flashcards
           </Link>
         )}
@@ -246,7 +246,7 @@ export default function ResourceClient({
             <span className="font-semibold">{course.title} course</span> ·{" "}
             {course.detail} lessons in syllabus order
           </span>
-          <ArrowRight aria-hidden size={17} className="shrink-0" />
+          <PiArrowRightBold aria-hidden size={17} className="shrink-0" />
         </Link>
       ))}
       <StudyFilter
@@ -274,7 +274,7 @@ export default function ResourceClient({
             rel="noreferrer"
             className="px-3 py-3 text-sky-700 hover:underline"
           >
-            Contribute a resource ↗
+            Contribute a resource <PiArrowUpRightBold aria-hidden size={13} className="inline" />
           </a>
         </nav>
         <div className="space-y-8">
