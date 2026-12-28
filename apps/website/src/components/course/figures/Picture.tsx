@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import type { FigureRef } from "@/lib/course/content/figure";
 import { courseSettings } from "@/lib/course/settings";
 import { usePathname } from "next/navigation";
@@ -18,6 +19,14 @@ export function Drawing({ svg, desc }: Picture) {
   );
 }
 
+/** Spans, because a figure can sit inside a paragraph. */
+const Waiting = () => (
+  <span role="status" className="my-3 block w-full max-w-[40rem]">
+    <span className="sr-only">Loading figure…</span>
+    <Skeleton as="span" className="block aspect-[5/3] motion-safe:animate-pulse" />
+  </span>
+);
+
 export default function Picture({ picture: { id, revision }, use = "question" }: { picture: FigureRef; use?: "notes" | "question" }) {
   const staff = usePathname()?.startsWith("/admin/") ?? false;
   const key = JSON.stringify({ id, revision, use, course: courseSettings.key });
@@ -33,6 +42,6 @@ export default function Picture({ picture: { id, revision }, use = "question" }:
     }).catch(() => { if (!controller.signal.aborted) setState({ key, staff }); });
     return () => controller.abort();
   }, [id, revision, use, key, staff]);
-  if (!state || state.key !== key || state.staff !== staff) return <span role="status">Loading figure…</span>;
+  if (!state || state.key !== key || state.staff !== staff) return <Waiting />;
   return state.data?.svg ? <Drawing {...state.data} /> : <span role="status">Figure unavailable</span>;
 }

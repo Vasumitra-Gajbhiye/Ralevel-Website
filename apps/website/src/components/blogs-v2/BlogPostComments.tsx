@@ -1,5 +1,6 @@
 "use client";
 
+import { EntriesSkeleton } from "@/components/skeletons/community";
 import { Busy } from "@/components/ui/spinner";
 import AuthorAvatar from "@/components/blogs-v2/AuthorAvatar";
 import BlogSignInDialog from "@/components/blogs-v2/BlogSignInDialog";
@@ -686,9 +687,7 @@ export default function BlogPostComments({
 
         <div className="mt-2">
           {loading ? (
-            <p className="py-8 text-center text-sm text-neutral-500">
-              Loading responses…
-            </p>
+            <EntriesSkeleton label="Loading responses" />
           ) : comments.length === 0 ? (
             <p className="py-8 text-center text-sm text-neutral-500">
               No responses yet. Be the first to share your thoughts.

@@ -208,3 +208,19 @@ export const CertificateSkeleton = () => (
     <Lines count={4} className="max-w-2xl" />
   </SkeletonArea>
 );
+
+/** Responses under a post, and other short entries by someone. */
+export const EntriesSkeleton = ({ label, count = 3 }: { label: string; count?: number }) => (
+  <SkeletonArea label={label} className="divide-y divide-slate-100">
+    {repeat(count, (i) => (
+      <div key={i} className="flex gap-3 py-5">
+        <Skeleton className="size-8 shrink-0 rounded-full" />
+        <div className="flex-1 space-y-2.5">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className={cn("h-4", varied(i))} />
+        </div>
+      </div>
+    ))}
+  </SkeletonArea>
+);

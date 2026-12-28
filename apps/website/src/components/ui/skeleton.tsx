@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 /** One grey block, standing in for something that hasn't arrived. Goes inside a SkeletonArea. */
-export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("rounded-md bg-slate-200/70", className)} />;
+export function Skeleton({ as: Tag = "div", className }: { as?: "div" | "span"; className?: string }) {
+  return <Tag className={cn("rounded-md bg-slate-200/70", className)} />;
 }
 
 /**

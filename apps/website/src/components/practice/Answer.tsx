@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton, SkeletonArea } from "@/components/ui/skeleton";
+import { repeat } from "@/components/skeletons/blocks";
 import Picture from "@/components/course/figures/Picture";
 import MotionChart, { ChartValues } from "@/components/course/lesson/MotionChart";
 import { Units } from "@/components/course/lesson/Units";
@@ -11,7 +13,20 @@ import { useId, useState } from "react";
 import Html from "./Html";
 import type { Invalid } from "./usePracticeSession";
 
-const Calculator = dynamic(() => import("./Calculator"));
+/** The same size as the calculator, so the question doesn’t jump when it arrives. */
+const CalculatorSkeleton = () => (
+  <SkeletonArea label="Loading the calculator" className="w-[280px] max-w-full">
+    <Skeleton className="h-4 w-20" />
+    <Skeleton className="mt-2 h-11 rounded-xl" />
+    <div className="mt-[3.75rem] grid grid-cols-5 gap-1.5">
+      {repeat(25, (i) => (
+        <Skeleton key={i} className="h-11 rounded-xl" />
+      ))}
+    </div>
+  </SkeletonArea>
+);
+
+const Calculator = dynamic(() => import("./Calculator"), { loading: CalculatorSkeleton });
 
 type Props<F extends PublicQuestion["format"]> = {
   question: Extract<PublicQuestion, { format: F }>;
