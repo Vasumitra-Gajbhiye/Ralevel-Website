@@ -1,5 +1,5 @@
 /**
- * Register Discord slash commands for ban appeal review.
+ * Register the applications bot's slash commands: ban appeals and /add-resource.
  *
  * Usage:
  *   pnpm --filter website register-discord-appeal-commands
@@ -14,6 +14,9 @@ loadEnv({ path: path.resolve(__dirname, "../.env") });
 loadEnv({ path: path.resolve(__dirname, "../.env.local"), override: true });
 
 const DISCORD_API_BASE = "https://discord.com/api/v10";
+
+/** Hides /add-resource from regular members. The bot itself checks roles. */
+const MANAGE_MESSAGES = String(1 << 13);
 
 const COMMANDS = [
   {
@@ -66,6 +69,36 @@ const COMMANDS = [
         description: "MongoDB submission ID from the appeal embed footer",
         type: 3,
         required: true,
+      },
+    ],
+  },
+  {
+    name: "add-resource",
+    description: "Add a resource to a subject page on the website",
+    default_member_permissions: MANAGE_MESSAGES,
+    options: [
+      {
+        name: "subject",
+        description: "Start typing a subject",
+        type: 3,
+        required: true,
+        autocomplete: true,
+      },
+      {
+        name: "type",
+        description: "What kind of resource it is",
+        type: 3,
+        required: true,
+        // Values are RESOURCE_FORMS keys in apps/bot/src/lib/resourceCommand.ts.
+        choices: [
+          { name: "Notes", value: "notes" },
+          { name: "Worksheet", value: "worksheets" },
+          { name: "Syllabus", value: "syllabus" },
+          { name: "Tool", value: "tools" },
+          { name: "Textbook", value: "books" },
+          { name: "YouTube channel", value: "youtubeChannel" },
+          { name: "YouTube playlist or video", value: "youtubePlaylist" },
+        ],
       },
     ],
   },
