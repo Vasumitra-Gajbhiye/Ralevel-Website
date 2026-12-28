@@ -192,9 +192,9 @@ There are two tiers since [Tiered Cache](#tiered-cache-with-smart-topology) was 
 carries its age from one to the other, so both run out together at 2 minutes. Cloudflare doesn't promise that in
 writing, so 4 minutes assumes the second starts counting again. `Age` in the go-live check shows which it is.
 
-This starts when the site itself has the new version. Hiding a Physics lesson in the staff pages does that
-at once (`expireDataTags`). A lesson changed by a script takes the site up to 5 minutes more to notice.
-Resources, flashcards, blogs and the team page use `revalidateDataTags`, where the first visitor after a change still gets
+This starts when the site itself has the new version. Hiding a Physics lesson in the staff pages, or
+publishing or unpublishing a flashcard deck, does that at once (`expireDataTags`). A lesson or deck changed by a script takes the
+site up to 5 minutes more to notice. Resources, blogs and the team page use `revalidateDataTags`, where the first visitor after a change still gets
 the old page, as today. Cloudflare doesn't store that copy.
 
 `expireTime: 300` in `next.config.mjs` removes the year-long `stale-while-revalidate` Next used to send. Cloudflare ignores
