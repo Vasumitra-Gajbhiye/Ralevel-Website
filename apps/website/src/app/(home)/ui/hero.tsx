@@ -7,8 +7,8 @@ import desk1440 from "./study-desk/1440.webp";
 import desk1636 from "./study-desk/1636.webp";
 
 // public/study-desk.webp resized at webp quality 75. Imported, so they are
-// served as hashed static files, which Cloudflare and browsers keep. The image
-// optimiser's answers aren't kept by Cloudflare.
+// served as hashed static files: browsers and Cloudflare may keep them for a
+// year, and the server never has to resize anything.
 const desk = [desk640, desk828, desk1080, desk1440, desk1636];
 
 // From 640px the picture is 72% of the card, 818px at most. On phones it is
