@@ -73,8 +73,8 @@ affects browser timings far more than these network ones.
 |---|---|---|
 | `/alevel.svg` (logo) | 243 (235–1,099), n=8, 0 edge hits | 26 (25–101), n=10, 10 edge hits |
 | `/study-desk.webp` (homepage picture) | 268 (239–913), n=8, 0 edge hits | 34 (27–109), n=10, 10 edge hits |
-| `/_next/image`, webp | 280 (226–1,103), n=10, never cached | 32 (23–119), n=10, 10 edge hits |
-| Script missing from the whole edge | 855 (815–1,652), n=20 | 342 (235–389), n=8 |
+| `/_next/image`, webp | 274 (226–1,103), n=10, never cached | 32 (23–119), n=10, 10 edge hits |
+| Script missing from the whole edge | 856 (815–1,652), n=20 | 342 (235–389), n=8 |
 | Script missing here but already near our server | 873 (818–984), n=15 | 292 (169–344), n=11 |
 
 Early Hints was compared within one run on lesson pages, since only some loads got the hint (24 did, 8 didn't).
