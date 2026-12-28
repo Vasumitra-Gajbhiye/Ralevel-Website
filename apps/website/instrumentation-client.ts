@@ -1,6 +1,7 @@
 import posthog from "posthog-js";
 
 import { analyticsPolicy } from "@/lib/analytics/policy";
+import { announceNavigation } from "@/lib/navigation/pending";
 
 // Local builds and pilot rehearsals never start the provider, so nothing is
 // captured, identified, recorded or reported as an error from them.
@@ -16,3 +17,6 @@ if (analyticsPolicy().live) {
     debug: process.env.NODE_ENV === "development",
   });
 }
+
+// Next calls this whenever the router starts to open a page. The loading bar and skeletons listen for it.
+export const onRouterTransitionStart = announceNavigation;
