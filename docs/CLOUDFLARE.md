@@ -160,7 +160,7 @@ Do these in order. Steps marked **owner** need the owner.
 
 **The long stage.** Only after steps 1 to 8 have run for a few days without trouble.
 
-10. **Owner:** create a second token exactly as in step 1, named `ralevel site: clear page cache`. In Coolify > the website app >
+10. **Owner:** create a second token as in step 1 (parts 1 to 3), named `ralevel site: clear page cache`. In Coolify > the website app >
     Environment Variables, add `CLOUDFLARE_CACHE_PURGE_TOKEN` with it. Switch **off** "Available at Buildtime" (Build Variable), leave it
     on at runtime, and lock it. Then **Redeploy** the app, so that it starts with the token.
 
