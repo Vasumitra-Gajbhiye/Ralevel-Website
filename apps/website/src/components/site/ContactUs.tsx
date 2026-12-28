@@ -32,8 +32,11 @@ export default function ContactUs() {
     <footer className="border-t border-slate-200 bg-slate-50 py-12 text-sm tracking-normal text-slate-600">
       <div className="study-wrap grid grid-cols-2 gap-7 md:grid-cols-4 lg:grid-cols-[1.6fr_repeat(4,1fr)]">
         <div className="col-span-2 md:col-span-4 lg:col-span-1">
+          {/* Footer links wait for a click. Fetching ahead brought in the scripts of About and Blogs, about 200 KB,
+              for anyone who reached the footer, and sometimes while the page above it was still filling in. */}
           <Link
             href="/about"
+            prefetch={false}
             className="text-xl font-bold tracking-tight text-slate-900"
           >
             r/alevel
@@ -54,6 +57,7 @@ export default function ContactUs() {
                 key={href}
                 className="block py-2 hover:text-sky-700 hover:underline"
                 href={href}
+                prefetch={false}
               >
                 {label}
               </Link>

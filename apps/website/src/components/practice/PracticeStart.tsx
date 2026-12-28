@@ -4,7 +4,7 @@ import PracticeSetup, { type SetupCourse } from "./PracticeSetup";
 import { liveCourse } from "@/lib/course/content/live";
 import { summaries } from "@/lib/course/practice/bank";
 import type { PracticeRequest } from "@/lib/course/practice/request";
-import { yearsLabel } from "@/lib/course/view";
+import { yearsLabel } from "@/lib/course/ids";
 import { lessonUrl } from "@/lib/course/urls";
 import { formatBoardLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
 import { PiArrowRightBold } from "react-icons/pi";

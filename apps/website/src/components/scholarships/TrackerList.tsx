@@ -11,7 +11,7 @@ import { getDeadlineState } from "@/lib/scholarships/status";
 import type { SavedScholarship } from "@/types/scholarships";
 import { PiXBold } from "react-icons/pi";
 import Link from "next/link";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import DeadlinePill from "./DeadlinePill";
@@ -55,7 +55,7 @@ export default function TrackerList({ initialItems }: { initialItems: SavedSchol
     setItems((list) => list.map((i) => (i.scholarship.id === id ? { ...i, status } : i)));
     try {
       await patch(id, { status });
-      posthog.capture("scholarship_status_changed", { scholarship_id: id, status });
+      analytics.capture("scholarship_status_changed", { scholarship_id: id, status });
     } catch {
       setItems(previous);
       toast.error("Couldn't update. Please try again.");

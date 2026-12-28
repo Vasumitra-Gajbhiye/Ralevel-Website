@@ -13,7 +13,7 @@ import subjectGuide from "@/models/subjectGuide";
 import Topic from "@/models/Topic";
 import type { AddressOptions } from "./address-options";
 import { COURSE_REVALIDATE, LEGACY_TAG } from "./cache";
-import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
+import { normalizeBoard, normalizeLevel, sortBySyllabusId, yearsLabel } from "./ids";
 import { liveCourse, type LiveCourse } from "./content/live";
 import { lessonPages } from "./lessons/pages";
 import { pilotEntry } from "./pilot";
@@ -29,7 +29,6 @@ import {
   publishedLessons,
   publishedView,
   viewChapters,
-  yearsLabel,
   type AnchoredSections,
   type CourseSummary,
   type CourseView,

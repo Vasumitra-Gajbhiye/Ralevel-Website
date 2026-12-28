@@ -1,7 +1,7 @@
 "use client";
 
 import { PiArrowUpRightBold } from "react-icons/pi";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import { SaveButton } from "./SaveState";
 
 /** Save + Apply, always within reach. Pages using it need bottom padding. */
@@ -27,7 +27,7 @@ export default function StickyApplyBar({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() =>
-              posthog.capture("scholarship_apply_clicked", { scholarship_id: scholarshipId })
+              analytics.capture("scholarship_apply_clicked", { scholarship_id: scholarshipId })
             }
             className="ml-auto inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:flex-none"
           >
