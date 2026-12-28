@@ -10,9 +10,10 @@ Live changes so far (UTC):
 | 2026-12-28 14:32:10 | Early Hints on |
 | 2026-12-28 14:38:04 | Tiered Cache on (Smart topology was set at 14:27:49 but did nothing until then) |
 
-| 2026-12-28 16:31 | Smaller homepage and resource pictures deployed (PR #101) |
+| 2026-12-28 16:32 | Smaller homepage and resource pictures deployed (PR #101) |
 | 2026-12-28 16:41:55 | `www.ralevel.com` pages redirect to `ralevel.com` |
 | 2026-12-28 16:42 | PostHog surveys off (session recordings stay on) |
+| 2026-12-28 16:45 | Lighter scripts deployed, Google Analytics removed (PR #104) |
 
 Details and undo steps are in `docs/CLOUDFLARE.md` (PR #100).
 
