@@ -16,6 +16,9 @@
 #   NEXT_PUBLIC_URL
 #   COOLIFY_WEBSITE_WEBHOOK_URL
 #   COOLIFY_API_TOKEN
+#   CLOUDFLARE_CACHE_PURGE_TOKEN  optional. Can only clear ralevel.com's cache.
+#                        Without it, old pages expire by themselves in 4 minutes
+#                        (docs/CLOUDFLARE.md, "Page cache").
 #
 # NEXT_PUBLIC_ values end up in the client bundle (public by design). Runtime
 # secrets (Clerk secret key, Resend, Stripe, R2, …) are Coolify runtime env
@@ -41,6 +44,8 @@ on:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}/website
+  # Which build is answering: baked into the image, served at /api/release.
+  RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
   build-and-push:
@@ -95,8 +100,19 @@ jobs:
             NEXT_PUBLIC_POSTHOG_HOST=${{ secrets.NEXT_PUBLIC_POSTHOG_HOST }}
             NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
             NEXT_PUBLIC_URL=${{ secrets.NEXT_PUBLIC_URL }}
+            RELEASE_ID=${{ env.RELEASE_ID }}
 
       - name: Trigger Coolify deploy
         run: |
           curl -f -sS -X POST "${{ secrets.COOLIFY_WEBSITE_WEBHOOK_URL }}" \
             -H "Authorization: Bearer ${{ secrets.COOLIFY_API_TOKEN }}"
+
+      # Coolify swaps the container some time after the call above returns. This
+      # waits for the new one, then clears Cloudflare's copies of the old pages.
+      # The site is already deployed by now, so a failure here undoes nothing.
+      - name: Clear old pages from Cloudflare
+        timeout-minutes: 13
+        env:
+          CLOUDFLARE_CACHE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_CACHE_PURGE_TOKEN }}
+          CLOUDFLARE_ZONE_ID: 0e568e81f1b4b7072bbb687151b8516e
+        run: node tools/edge-cache/purge-after-deploy.mjs
