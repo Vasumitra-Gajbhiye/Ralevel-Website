@@ -17,8 +17,9 @@
 #   COOLIFY_WEBSITE_WEBHOOK_URL
 #   COOLIFY_API_TOKEN
 #   CLOUDFLARE_CACHE_PURGE_TOKEN  optional. Can only clear ralevel.com's cache.
-#                        Without it, old pages expire by themselves in 4 minutes
-#                        (docs/CLOUDFLARE.md, "Page cache").
+#                        Without it, old pages are left to expire. The site has
+#                        its own token of the same name, in Coolify, for clearing
+#                        when content changes (docs/CLOUDFLARE.md, "Page cache").
 #
 # NEXT_PUBLIC_ values end up in the client bundle (public by design). Runtime
 # secrets (Clerk secret key, Resend, Stripe, R2, …) are Coolify runtime env

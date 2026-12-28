@@ -2,8 +2,8 @@
 // Run by .github/workflows/docker-build-push-website.yml after Coolify is told to deploy.
 //
 // A page points at scripts that exist only in the image that built it, so clearing before the
-// swap would let the old pages straight back in. Nothing depends on this working: a page is kept
-// for 4 minutes at most, so if it fails, that is how long an old page can last. docs/CLOUDFLARE.md.
+// swap would let the old pages straight back in. If it fails, most old pages last 4 minutes at most.
+// Pages kept for hours are also cleared by the new server itself when it starts. docs/CLOUDFLARE.md.
 //
 // Only pages are cleared (they carry the tag "page"). The old scripts and images stay, which helps
 // anyone who still has an old page open.
@@ -62,7 +62,7 @@ async function purge() {
 }
 
 if (!token) {
-  say("notice", "No CLOUDFLARE_CACHE_PURGE_TOKEN, so Cloudflare's copies of pages were left to expire (4 minutes at most).");
+  say("notice", "No CLOUDFLARE_CACHE_PURGE_TOKEN, so Cloudflare's copies of pages were left to expire by themselves.");
 } else if (!RELEASE_ID || !zone) {
   say("error", "RELEASE_ID and CLOUDFLARE_ZONE_ID are needed.");
   process.exitCode = 1;
@@ -75,6 +75,6 @@ if (!token) {
       : `Release ${RELEASE_ID} was not seen at ${RELEASE_URL} within ${WAIT_SECONDS}s. Check the deploy in Coolify, or whether a newer one replaced it.`,
   );
   const cleared = await purge(); // Worth doing either way: it only ever makes pages fresher.
-  say(cleared ? "" : "error", cleared ? "Cleared Cloudflare's copies of pages." : "Couldn't clear Cloudflare's copies of pages. They expire by themselves within 4 minutes.");
+  say(cleared ? "" : "error", cleared ? "Cleared Cloudflare's copies of pages." : "Couldn't clear Cloudflare's copies of pages. Most expire by themselves within 4 minutes. For the rest, see \"Undo\" in docs/CLOUDFLARE.md.");
   if (!live || !cleared) process.exitCode = 1;
 }

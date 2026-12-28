@@ -4,6 +4,7 @@
 //   node tools/edge-cache/check.mjs https://www.ralevel.com   the live site; add --html once the
 //                                                             HTML rule is on, --rsc once page data is too
 // Run it for https://ralevel.com as well: Cloudflare keeps the two apart.
+// --long checks which pages the site asks to have kept for hours, once its token is set and it has run for an hour.
 // --time only measures: the wait for each kind of page, ten requests each, for before and after.
 const [base, ...flags] = process.argv.slice(2);
 const htmlOn = flags.includes("--html") || flags.includes("--rsc");
@@ -16,7 +17,7 @@ async function get(path, headers = {}) {
   const res = await fetch(base + path, { headers, redirect: "manual" });
   const wait = Math.round(performance.now() - start);
   const h = (name) => res.headers.get(name);
-  return { wait, status: res.status, type: h("content-type") ?? "", cc: h("cache-control") ?? "", cookie: h("set-cookie"), cf: h("cf-cache-status") ?? "-", next: h("x-nextjs-cache") ?? "-", vary: h("vary") ?? "", body: await res.text() };
+  return { wait, status: res.status, type: h("content-type") ?? "", cc: h("cache-control") ?? "", cookie: h("set-cookie"), hold: h("x-edge-hold"), age: Number(h("age") ?? 0), cf: h("cf-cache-status") ?? "-", next: h("x-nextjs-cache") ?? "-", vary: h("vary") ?? "", body: await res.text() };
 }
 
 function check(name, r, tests) {
@@ -42,6 +43,16 @@ if (flags.includes("--time")) {
     console.log(`${path.padEnd(22)} median ${Math.round((waits[4] + waits[5]) / 2)} ms (${waits[0]}-${waits[9]})  ${count.join(", ")}`);
   }
   process.exit();
+}
+
+if (flags.includes("--long")) {
+  for (const [path, long] of [["/", true], ["/team", true], ["/resources/physics", true], ["/learn/cambridge", false], ["/revision-notes", false], ["/practice", false], ["/flashcards", false], ["/notes", false]]) {
+    const r = await get(path);
+    check(path, r, { [`asked to be kept ${long ? "for hours" : "briefly"}`]: (r.hold === "long") === long, "not older than allowed": r.age <= (long ? 43200 : 120) });
+    if (r.age) console.log(`     age ${r.age}s`);
+  }
+  console.log(failed ? `${failed} failed` : "All as expected");
+  process.exit(failed ? 1 : 0);
 }
 
 for (const page of pages) {
