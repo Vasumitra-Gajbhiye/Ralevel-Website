@@ -7,7 +7,7 @@ import type { DepartmentPageData, DepartmentPersonRow } from "@/lib/data/tasks/l
 import { tasksApi } from "@/lib/tasks/client";
 import { STARS_PER_CERTIFICATE, starsTowardNext } from "@/lib/tasks/stars";
 import type { TaskDTO } from "@/lib/tasks/types";
-import { ChevronRight, Plus, Star } from "lucide-react";
+import { PiCaretRightBold, PiPlusBold, PiStarFill } from "react-icons/pi";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -42,7 +42,7 @@ function MyStars({ standing }: { standing: NonNullable<DepartmentPageData["mySta
   const left = STARS_PER_CERTIFICATE - starsTowardNext(standing.stars);
   return (
     <p className="mb-6 inline-flex items-center gap-1.5 text-sm text-gray-600">
-      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+      <PiStarFill aria-hidden className="h-3.5 w-3.5 text-amber-400" />
       <span className="font-medium text-gray-900">{standing.stars}</span>
       {standing.due > 0 ? (
         <span>· you&apos;ve earned a certificate, and an admin will issue it soon</span>
@@ -148,7 +148,7 @@ export function DepartmentView({ data }: { data: DepartmentPageData }) {
         </div>
         {canManage && (
           <Button size="sm" className="ml-auto gap-1.5" onClick={() => setCreating(true)}>
-            <Plus className="h-4 w-4" /> New list
+            <PiPlusBold aria-hidden className="h-4 w-4" /> New list
           </Button>
         )}
       </header>
@@ -184,7 +184,7 @@ export function DepartmentView({ data }: { data: DepartmentPageData }) {
                   <span className="flex-1 truncate text-sm text-gray-900">{l.name}</span>
                   {l.overdueCount > 0 && <span className="text-xs font-medium text-red-600">{l.overdueCount} overdue</span>}
                   <span className="w-8 text-right text-xs text-gray-400">{l.openCount || ""}</span>
-                  <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-gray-500" />
+                  <PiCaretRightBold aria-hidden className="h-4 w-4 text-gray-300 group-hover:text-gray-500" />
                 </Link>
               </li>
             ))}

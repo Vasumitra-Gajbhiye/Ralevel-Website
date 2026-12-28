@@ -2,7 +2,7 @@
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { tasksApi } from "@/lib/tasks/client";
-import { Plus } from "lucide-react";
+import { PiPlusBold } from "react-icons/pi";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -61,7 +61,7 @@ export function InlineAddTask({
         className="group flex w-full items-center gap-2.5 px-1 py-2 text-sm text-gray-500 hover:text-gray-900"
       >
         <span className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full text-gray-500 group-hover:bg-gray-900 group-hover:text-white">
-          <Plus className="h-3.5 w-3.5" />
+          <PiPlusBold aria-hidden className="h-3.5 w-3.5" />
         </span>
         {label}
       </button>

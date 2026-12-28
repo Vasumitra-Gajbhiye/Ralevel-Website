@@ -6,7 +6,7 @@ import { formatDayHeading } from "@/lib/tasks/dates";
 import { getDepartment } from "@/lib/tasks/departments";
 import { STARS_PER_CERTIFICATE } from "@/lib/tasks/stars";
 import type { TaskDTO } from "@/lib/tasks/types";
-import { CalendarClock, Star } from "lucide-react";
+import { PiCalendarBlank, PiStarFill } from "react-icons/pi";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -65,7 +65,7 @@ function OverdueGroup({ tasks }: { tasks: TaskDTO[] }) {
           editable.length > 0 && (
             <DuePicker value={{ dueOn: null, dueTime: null, recurrence: null }} onChange={(v) => void reschedule(v.dueOn)} align="end">
               <button type="button" disabled={busy} className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline">
-                <CalendarClock className="h-3.5 w-3.5" /> Reschedule
+                <PiCalendarBlank aria-hidden className="h-3.5 w-3.5" /> Reschedule
               </button>
             </DuePicker>
           )
@@ -122,7 +122,7 @@ function MyStarsLine({ stars }: { stars: MyStarsRow[] }) {
       {stars.map((row) => (
         <Link key={row.key} href={`/tasks/d/${row.key}`} className="inline-flex items-center gap-1 hover:text-gray-800">
           {row.name}
-          <Star className="h-3 w-3 fill-amber-400 text-amber-500" />
+          <PiStarFill aria-hidden className="h-3 w-3 text-amber-400" />
           {row.due > 0 ? (
             <span className="font-medium text-violet-700">certificate earned</span>
           ) : (

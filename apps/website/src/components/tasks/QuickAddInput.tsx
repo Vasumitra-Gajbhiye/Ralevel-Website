@@ -10,7 +10,7 @@ import { parseQuickAdd, type TokenKind } from "@/lib/tasks/quickAdd";
 import type { Recurrence } from "@/lib/tasks/recurrence";
 import type { TaskListRef } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
-import { CalendarDays, Repeat, UserRound, X } from "lucide-react";
+import { PiCalendarBlank, PiRepeatBold, PiUser, PiXBold } from "react-icons/pi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ColorDot, PriorityFlag, UserAvatar } from "./bits";
 import { AssigneePicker, DuePicker, PillButton, PriorityPicker, type DueValue } from "./pickers";
@@ -180,7 +180,7 @@ export default function QuickAddInput({
                   onClick={() => setIgnore((prev) => [...prev, t.kind])}
                   className="opacity-60 hover:opacity-100"
                 >
-                  <X className="h-3 w-3" />
+                  <PiXBold aria-hidden className="h-3 w-3" />
                 </button>
               </span>
             ))}
@@ -192,9 +192,9 @@ export default function QuickAddInput({
       <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5 pt-1">
         <DuePicker value={due} onChange={(value) => setOverrides((o) => ({ ...o, due: value }))}>
           <PillButton active={Boolean(due.dueOn)}>
-            <CalendarDays className="h-3.5 w-3.5" />
+            <PiCalendarBlank aria-hidden className="h-3.5 w-3.5" />
             {due.dueOn ? formatDue(due.dueOn, due.dueTime ? `${due.dueOn}T${due.dueTime}:00+05:30` : null, todayKey) : "Date"}
-            {due.recurrence && <Repeat className="h-3 w-3" />}
+            {due.recurrence && <PiRepeatBold aria-hidden className="h-3 w-3" />}
           </PillButton>
         </DuePicker>
         <PriorityPicker value={priority} onChange={(p) => setOverrides((o) => ({ ...o, priority: p }))}>
@@ -210,7 +210,7 @@ export default function QuickAddInput({
             onChange={(id) => setOverrides((o) => ({ ...o, assigneeId: id }))}
           >
             <PillButton active={Boolean(assignee)}>
-              {assignee ? <UserAvatar user={assignee} size={16} /> : <UserRound className="h-3.5 w-3.5" />}
+              {assignee ? <UserAvatar user={assignee} size={16} /> : <PiUser aria-hidden className="h-3.5 w-3.5" />}
               {assignee ? assignee.name.split(" ")[0] : "Assignee"}
             </PillButton>
           </AssigneePicker>

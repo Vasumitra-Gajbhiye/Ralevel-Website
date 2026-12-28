@@ -21,20 +21,20 @@ import { getDepartment } from "@/lib/tasks/departments";
 import type { SectionDTO, TaskDTO } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
 import {
-  Archive,
-  ArchiveRestore,
-  ArrowDown,
-  ArrowUp,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Columns3,
-  List as ListIcon,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
+  PiArchive,
+  PiArrowDownBold,
+  PiArrowUpBold,
+  PiBoxArrowUp,
+  PiCaretDownBold,
+  PiCaretRightBold,
+  PiCheckCircleFill,
+  PiDotsThreeBold,
+  PiKanban,
+  PiListBulletsBold,
+  PiPencilSimple,
+  PiPlusBold,
+  PiTrash,
+} from "react-icons/pi";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -134,7 +134,7 @@ export function ListPage({ data, view }: { data: ListPageData; view: View }) {
       {showCompleted && (
         <section className="mt-10">
           <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-gray-700">
-            <CheckCircle2 className="h-4 w-4 text-gray-400" /> Completed
+            <PiCheckCircleFill aria-hidden className="h-4 w-4 text-gray-400" /> Completed
             <span className="font-normal text-gray-400">{completedCount}</span>
           </h2>
           {completed.length ? (
@@ -214,7 +214,11 @@ function ListHeader({ data, view, showCompleted }: { data: ListPageData; view: V
                 view === v ? "bg-gray-100 font-medium text-gray-900" : "text-gray-500 hover:text-gray-900",
               )}
             >
-              {v === "list" ? <ListIcon className="h-3.5 w-3.5" /> : <Columns3 className="h-3.5 w-3.5" />}
+              {v === "list" ? (
+                <PiListBulletsBold aria-hidden className="h-3.5 w-3.5" />
+              ) : (
+                <PiKanban aria-hidden className="h-3.5 w-3.5" />
+              )}
               <span className="capitalize">{v}</span>
             </Link>
           ))}
@@ -223,28 +227,36 @@ function ListHeader({ data, view, showCompleted }: { data: ListPageData; view: V
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label="List actions" className="rounded p-1.5 text-gray-500 hover:bg-gray-100">
-              <MoreHorizontal className="h-4 w-4" />
+              <PiDotsThreeBold aria-hidden className="h-4 w-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem onSelect={() => router.push(hrefWith("completed", showCompleted ? null : "1"), { scroll: false })}>
-              <CheckCircle2 className="mr-2 h-4 w-4" />
+              <PiCheckCircleFill aria-hidden className="mr-2 h-4 w-4" />
               {showCompleted ? "Hide completed" : `Show completed${completedCount ? ` (${completedCount})` : ""}`}
             </DropdownMenuItem>
             {list.canManage && (
               <>
                 <DropdownMenuItem onSelect={() => void setDefaultView(view)} disabled={list.defaultView === view}>
-                  {view === "list" ? <ListIcon className="mr-2 h-4 w-4" /> : <Columns3 className="mr-2 h-4 w-4" />}
+                  {view === "list" ? (
+                    <PiListBulletsBold aria-hidden className="mr-2 h-4 w-4" />
+                  ) : (
+                    <PiKanban aria-hidden className="mr-2 h-4 w-4" />
+                  )}
                   Open as {view} by default
                 </DropdownMenuItem>
                 {list.kind === "department" && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => setEditing(true)}>
-                      <Pencil className="mr-2 h-4 w-4" /> Edit list
+                      <PiPencilSimple aria-hidden className="mr-2 h-4 w-4" /> Edit list
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => void setArchived(!list.archived)}>
-                      {list.archived ? <ArchiveRestore className="mr-2 h-4 w-4" /> : <Archive className="mr-2 h-4 w-4" />}
+                      {list.archived ? (
+                        <PiBoxArrowUp aria-hidden className="mr-2 h-4 w-4" />
+                      ) : (
+                        <PiArchive aria-hidden className="mr-2 h-4 w-4" />
+                      )}
                       {list.archived ? "Unarchive" : "Archive"}
                     </DropdownMenuItem>
                   </>
@@ -405,7 +417,11 @@ function SectionHeader({
     <div className={cn("group mb-1 flex items-center gap-1.5 border-b border-gray-200 pb-1.5", board && "border-b-0 px-1")}>
       {!board && (
         <button type="button" onClick={onToggle} aria-label={collapsed ? "Expand section" : "Collapse section"} className="text-gray-400 hover:text-gray-700">
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          {collapsed ? (
+            <PiCaretRightBold aria-hidden className="h-4 w-4" />
+          ) : (
+            <PiCaretDownBold aria-hidden className="h-4 w-4" />
+          )}
         </button>
       )}
       {renaming ? (
@@ -435,7 +451,7 @@ function SectionHeader({
               aria-label="Section actions"
               className="ml-auto rounded p-1 text-gray-400 opacity-0 hover:bg-gray-100 group-hover:opacity-100 data-[state=open]:opacity-100 focus:opacity-100"
             >
-              <MoreHorizontal className="h-4 w-4" />
+              <PiDotsThreeBold aria-hidden className="h-4 w-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -445,16 +461,16 @@ function SectionHeader({
                 setRenaming(true);
               }}
             >
-              <Pencil className="mr-2 h-4 w-4" /> Rename
+              <PiPencilSimple aria-hidden className="mr-2 h-4 w-4" /> Rename
             </DropdownMenuItem>
             <DropdownMenuItem disabled={!neighbours || neighbours.index === 0} onSelect={() => move(-1)}>
-              <ArrowUp className="mr-2 h-4 w-4" /> Move {board ? "left" : "up"}
+              <PiArrowUpBold aria-hidden className="mr-2 h-4 w-4" /> Move {board ? "left" : "up"}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!neighbours || neighbours.index === neighbours.sections.length - 1}
               onSelect={() => move(1)}
             >
-              <ArrowDown className="mr-2 h-4 w-4" /> Move {board ? "right" : "down"}
+              <PiArrowDownBold aria-hidden className="mr-2 h-4 w-4" /> Move {board ? "right" : "down"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -465,7 +481,7 @@ function SectionHeader({
                 }
               }}
             >
-              <Trash2 className="mr-2 h-4 w-4" /> Delete section
+              <PiTrash aria-hidden className="mr-2 h-4 w-4" /> Delete section
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -499,7 +515,7 @@ function AddSection({ listId }: { listId: string }) {
         className="flex w-full items-center gap-2 py-1 text-sm text-gray-400 hover:text-gray-800"
       >
         <span className="h-px flex-1 bg-gray-200" />
-        <Plus className="h-3.5 w-3.5" /> Add section
+        <PiPlusBold aria-hidden className="h-3.5 w-3.5" /> Add section
         <span className="h-px flex-1 bg-gray-200" />
       </button>
     );

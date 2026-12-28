@@ -2,7 +2,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Trash2 } from "lucide-react";
+import { PiDotsSixVerticalBold, PiTrash } from "react-icons/pi";
 import AddBlockMenu from "./AddBlockMenu";
 
 export default function SortableBlock({
@@ -43,7 +43,7 @@ export default function SortableBlock({
         {...listeners}
         className="mt-2 cursor-grab text-gray-400 hover:text-gray-600"
       >
-        <GripVertical size={18} />
+        <PiDotsSixVerticalBold aria-hidden size={18} />
       </button>
 
       {/* Block content */}
@@ -54,7 +54,7 @@ export default function SortableBlock({
         <AddBlockMenu onAdd={onAddBelow} />
 
         <button onClick={onDelete} className="text-red-400 hover:text-red-600">
-          <Trash2 size={16} />
+          <PiTrash aria-hidden size={16} />
         </button>
       </div>
     </div>

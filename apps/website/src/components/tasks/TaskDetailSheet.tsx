@@ -1,5 +1,6 @@
 "use client";
 
+import type { IconType } from "react-icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +25,19 @@ import { formatRecurrence } from "@/lib/tasks/recurrence";
 import { STAR_CHOICES, starLabel, type StarCount } from "@/lib/tasks/stars";
 import type { TaskDetailDTO } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
-import { CalendarDays, Flag, Folder, Hand, Link2, MoreHorizontal, Rows3, Star, Trash2, UserRound } from "lucide-react";
+import {
+  PiCalendarBlank,
+  PiDotsThreeBold,
+  PiFlag,
+  PiFolder,
+  PiHandGrabbing,
+  PiLinkSimple,
+  PiRows,
+  PiStar,
+  PiStarFill,
+  PiTrash,
+  PiUser,
+} from "react-icons/pi";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -104,11 +117,11 @@ export function TaskDetailSheet() {
   );
 }
 
-function PropertyRow({ icon: Icon, label, children }: { icon: typeof Flag; label: string; children: React.ReactNode }) {
+function PropertyRow({ icon: Glyph, label, children }: { icon: IconType; label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-[34px] items-center gap-3 text-sm">
       <span className="flex w-24 shrink-0 items-center gap-2 text-gray-500">
-        <Icon className="h-4 w-4" />
+        <Glyph aria-hidden className="h-4 w-4" />
         {label}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
@@ -179,7 +192,7 @@ function TaskDetailBody({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" aria-label="Task actions" className="ml-auto rounded p-1 hover:bg-gray-100">
-              <MoreHorizontal className="h-4 w-4" />
+              <PiDotsThreeBold aria-hidden className="h-4 w-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -190,11 +203,11 @@ function TaskDetailBody({
                   .then(() => toast.success("Link copied"));
               }}
             >
-              <Link2 className="mr-2 h-4 w-4" /> Copy link
+              <PiLinkSimple aria-hidden className="mr-2 h-4 w-4" /> Copy link
             </DropdownMenuItem>
             {canEdit && (
               <DropdownMenuItem className="text-red-600 focus:text-red-600" onSelect={() => setConfirmDelete(true)}>
-                <Trash2 className="mr-2 h-4 w-4" /> Delete task
+                <PiTrash aria-hidden className="mr-2 h-4 w-4" /> Delete task
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -262,7 +275,7 @@ function TaskDetailBody({
 
         {/* Properties */}
         <div className="space-y-0.5 rounded-lg bg-gray-50/70 px-3 py-2">
-          <PropertyRow icon={UserRound} label="Assignee">
+          <PropertyRow icon={PiUser} label="Assignee">
             {data.canAssign ? (
               <AssigneePicker members={members} value={task.assignee?.id ?? null} onChange={(id) => void update({ assigneeId: id })}>
                 <button type="button" className={valueButton}>
@@ -286,7 +299,7 @@ function TaskDetailBody({
             )}
           </PropertyRow>
 
-          <PropertyRow icon={CalendarDays} label="Due">
+          <PropertyRow icon={PiCalendarBlank} label="Due">
             {canEdit ? (
               <DuePicker
                 value={{ dueOn: task.dueOn, dueTime: task.dueTime, recurrence: task.recurrence }}
@@ -308,7 +321,7 @@ function TaskDetailBody({
             {task.recurrence && <p className="text-xs text-gray-500">{formatRecurrence(task.recurrence)}</p>}
           </PropertyRow>
 
-          <PropertyRow icon={Flag} label="Priority">
+          <PropertyRow icon={PiFlag} label="Priority">
             {canEdit ? (
               <PriorityPicker value={task.priority} onChange={(p) => void update({ priority: p })}>
                 <button type="button" className={valueButton}>
@@ -323,7 +336,7 @@ function TaskDetailBody({
           </PropertyRow>
 
           {(canEdit ? sections.length > 0 : Boolean(section)) && (
-            <PropertyRow icon={Rows3} label="Section">
+            <PropertyRow icon={PiRows} label="Section">
               {canEdit ? (
                 <select
                   value={task.sectionId ?? ""}
@@ -346,7 +359,7 @@ function TaskDetailBody({
 
           {canSetReward ? (
             <>
-              <PropertyRow icon={Star} label="Reward">
+              <PropertyRow icon={PiStar} label="Reward">
                 <select
                   value={task.stars}
                   onChange={(e) => void update({ stars: Number(e.target.value) as StarCount })}
@@ -360,7 +373,7 @@ function TaskDetailBody({
                   ))}
                 </select>
               </PropertyRow>
-              <PropertyRow icon={Hand} label="Claiming">
+              <PropertyRow icon={PiHandGrabbing} label="Claiming">
                 <label className="inline-flex items-center gap-2">
                   <Switch
                     checked={task.claimable}
@@ -375,16 +388,19 @@ function TaskDetailBody({
             </>
           ) : (
             task.stars > 0 && (
-              <PropertyRow icon={Star} label="Reward">
-                <span className="text-amber-700">
-                  {"★".repeat(task.stars)} {starLabel(task.stars)}
+              <PropertyRow icon={PiStar} label="Reward">
+                <span className="inline-flex items-center gap-0.5 text-amber-700">
+                  {Array.from({ length: task.stars }, (_, i) => (
+                    <PiStarFill key={i} aria-hidden className="h-3.5 w-3.5" />
+                  ))}{" "}
+                  {starLabel(task.stars)}
                 </span>
               </PropertyRow>
             )
           )}
 
           {moveTargets.length > 1 && (
-            <PropertyRow icon={Folder} label="List">
+            <PropertyRow icon={PiFolder} label="List">
               <select
                 value={list.id}
                 onChange={async (e) => {

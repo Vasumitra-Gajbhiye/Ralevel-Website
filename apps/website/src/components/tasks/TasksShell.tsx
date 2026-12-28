@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { SidebarData, TaskListRef, TasksViewer } from "@/lib/tasks/types";
-import { Menu, Plus } from "lucide-react";
+import { PiListBold, PiPlusBold } from "react-icons/pi";
 import { Suspense, useEffect, useState } from "react";
 import { QuickAddDialog } from "./AddTask";
 import { TaskDetailSheet } from "./TaskDetailSheet";
@@ -41,7 +41,7 @@ function MobileAddButton() {
       aria-label="Add task"
       className="fixed bottom-5 right-5 z-30 inline-flex h-12 w-12 items-center justify-center rounded-full bg-gray-900 text-white shadow-lg md:hidden"
     >
-      <Plus className="h-5 w-5" />
+      <PiPlusBold aria-hidden className="h-5 w-5" />
     </button>
   );
 }
@@ -78,7 +78,7 @@ export function TasksShell({
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
                   <Button variant="ghost" size="icon" aria-label="Open menu">
-                    <Menu className="h-5 w-5" />
+                    <PiListBold aria-hidden className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-72 bg-gray-50 p-0 tracking-normal">
