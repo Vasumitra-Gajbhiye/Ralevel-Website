@@ -68,20 +68,22 @@ A page answered from the edge doesn't wait for Germany at all. When filling in "
 
 ## 2. Page weight and phone speed
 
-Lighthouse 12, simulated slow phone, live site, from Mumbai. One run each on 2026-12-28 at 12:58 UTC, before any change.
+Lighthouse 12, simulated slow phone, live site, from Mumbai. Median of five runs each, taken in turn, on 2026-12-28 at 15:19 to 15:21 UTC, on a quiet computer. The lowest and highest runs are in brackets. The Cloudflare settings above were already on; none of the code changes were.
 
 | | `/` before | `/` after | `/notes` before | `/notes` after |
 |---|---|---|---|---|
-| Score | 65 | | 71 | |
-| First content | 3.1 s | | 2.6 s | |
-| Main content (LCP) | 12.8 s | | 6.4 s | |
-| Blocking time | 226 ms | | 134 ms | |
-| Downloaded | 1,594 KB | | 1,329 KB | |
-| JavaScript | 1,182 KB | | 1,176 KB | |
+| Score | 76 (70–76) | | 75 (75–76) | |
+| First content | 1.6 s (1.6–2.9) | | 1.7 s (1.6–1.7) | |
+| Main content (LCP) | 6.8 s (6.7–7.2) | | 8.5 s (6.5–8.5) | |
+| Blocking time | 28 ms (24–56) | | 30 ms (22–43) | |
+| Downloaded | 1,594 KB | | 1,328 KB | |
+| JavaScript | 1,182 KB | | 1,175 KB | |
 | Images | 247 KB | | 2 KB | |
 | Requests | 77 | | 70 | |
 
-Sizes and request counts are steady between runs. Times are not: use the median of at least three runs on an idle computer. Before the code changes are merged, take three more runs so both sides are medians.
+Images are from the single runs at 12:58 UTC. Those runs, before the Cloudflare settings, scored 65 for `/` (LCP 12.8 s) and 71 for `/notes` (LCP 6.4 s). The computer was busy and there was only one of each, so don't read the difference as an improvement. Compare "after" with the table.
+
+Take "after" the same way: five runs each, in turn, on a quiet computer.
 
 ## 3. Wait from Mumbai
 
