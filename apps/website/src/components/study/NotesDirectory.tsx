@@ -1,17 +1,18 @@
 "use client";
 
 import { usePathways } from "@/components/course/useReading";
+import PersonalArea from "@/components/personal/PersonalArea";
+import { usePersonal } from "@/components/personal/usePersonal";
 import { savePathway } from "@/lib/course/reading";
-import { yearsLabel, type CourseSummary, type MatchedCourse } from "@/lib/course/view";
+import { yearsLabel, type CourseSummary } from "@/lib/course/view";
+import type { StudentCourses } from "@/lib/student-courses";
 import { filterSubjects, searchStudy, type StudyLink, type StudySubject } from "@/lib/study-catalogue";
 import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { LinkList, StudyFilter } from "./Library";
 import SubjectGrid, { SubjectIcon } from "./SubjectGrid";
-
-type LibrarySubject = Pick<StudySubject, "slug" | "subject" | "notes">;
 
 const LIMIT = 8;
 
@@ -57,31 +58,37 @@ function CourseRow({ slug, title, detail, note, href, children }: {
 const courseDetail = (course: CourseSummary, level: string) =>
   [course.boardLabel, level, course.years && `Exams in ${yearsLabel(course.years)}`].filter(Boolean).join(" · ");
 
+/** Says when the address changes. On its own, so the rest of the page can be built before anyone asks for it. */
+function OnAddress({ then }: { then: () => void }) {
+  const params = useSearchParams();
+  useEffect(then, [params, then]);
+  return null;
+}
+
 /** Courses first, then one search and the community library for every subject. */
 export default function NotesDirectory({
   courses,
-  matched,
-  library,
   subjects,
   links,
 }: {
   courses: CourseSummary[];
-  matched: MatchedCourse[];
-  /** The student's subjects that have no course here. */
-  library: LibrarySubject[];
   subjects: StudySubject[];
   links: StudyLink[];
 }) {
-  const params = useSearchParams();
-  const [query, setQueryState] = useState(() => params.get("q") ?? "");
+  // The signed-in student's own courses go first.
+  const { phase, data: own } = usePersonal<StudentCourses>("/api/me/subjects", { keep: true });
+  const library = own?.library ?? [];
+  const matched = (own?.courses ?? []).flatMap(({ course: href, ...mine }) => {
+    const course = courses.find((c) => c.href === href);
+    return course ? [{ ...mine, course }] : [];
+  });
+  const [query, setQueryState] = useState("");
   const [all, setAll] = useState(false);
   const pathways = usePathways(courses.map((c) => c.id));
 
   // A link or Back can change the address while this page stays open. Read the
   // address itself, which is never behind what was typed.
-  useEffect(() => {
-    setQueryState(new URLSearchParams(window.location.search).get("q") ?? "");
-  }, [params]);
+  const readAddress = useCallback(() => setQueryState(new URLSearchParams(window.location.search).get("q") ?? ""), []);
 
   // Kept in the address, so Back returns to the same results.
   function setQuery(value: string) {
@@ -98,7 +105,10 @@ export default function NotesDirectory({
   const shown = all ? lessons : lessons.slice(0, LIMIT);
   const results = filterSubjects(subjects, query);
   return (
-    <>
+    <PersonalArea phase={phase}>
+      <Suspense fallback={null}>
+        <OnAddress then={readAddress} />
+      </Suspense>
       {(matched.length > 0 || library.length > 0) && (
         <section aria-labelledby="your-courses" className="mb-10">
           <h2 id="your-courses" className="study-section mb-4">
@@ -215,6 +225,6 @@ export default function NotesDirectory({
           </p>
         )}
       </section>
-    </>
+    </PersonalArea>
   );
 }
