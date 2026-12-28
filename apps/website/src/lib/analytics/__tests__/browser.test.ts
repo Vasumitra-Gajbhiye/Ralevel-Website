@@ -3,7 +3,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Sent = { event: string; props?: Record<string, unknown>; at?: Date };
-type InitOptions = { api_host?: string; before_send: (result: { event: string; timestamp?: Date } | null) => { event: string; timestamp?: Date } | null };
+type Result = { event: string; timestamp?: Date; properties: Record<string, unknown> };
+type InitOptions = { before_send: (result: Result | null) => Result | null };
 
 const posthog = vi.hoisted(() => ({
   init: vi.fn(),
@@ -140,10 +141,10 @@ describe("what happens before the provider is here", () => {
     await vi.advanceTimersByTimeAsync(1500);
     await loaded(page);
     const { before_send } = posthog.init.mock.calls[0][1] as InitOptions;
-    expect(before_send({ event: "$autocapture" })).toEqual({ event: "$autocapture" });
-    expect(before_send({ event: "$pageview", timestamp: new Date() })?.timestamp).toEqual(T0);
+    expect(before_send({ event: "$autocapture", properties: {} })).toEqual({ event: "$autocapture", properties: {} });
+    expect(before_send({ event: "$pageview", timestamp: new Date(), properties: {} })?.timestamp).toEqual(T0);
     const later = new Date("2026-12-28T10:05:00Z");
-    expect(before_send({ event: "$pageview", timestamp: later })?.timestamp).toBe(later);
+    expect(before_send({ event: "$pageview", timestamp: later, properties: {} })?.timestamp).toBe(later);
   });
 
   it("counts a page the student had already left, with its campaign", async () => {
@@ -152,7 +153,15 @@ describe("what happens before the provider is here", () => {
     await vi.advanceTimersByTimeAsync(400);
     page.history.pushState({}, "", "/notes?level=as");
     page.history.replaceState({}, "", "/notes?level=a2");
+    page.document.title = "Another page";
+    // The provider writes the title on screen over the one it is given.
+    let title: unknown;
+    posthog.capture.mockImplementationOnce((event) => {
+      const { before_send } = posthog.init.mock.calls[0][1] as InitOptions;
+      title = before_send({ event, properties: { title: document.title } })?.properties.title;
+    });
     await loaded(page);
+    expect(title).toBe("A page");
     expect(sent()).toEqual([
       { event: "$pageview", props: { $current_url: "https://ralevel.com/?utm_source=reddit&q=secret", $host: "ralevel.com", $pathname: "/", utm_source: "reddit", title: "A page" }, at: T0 },
     ]);

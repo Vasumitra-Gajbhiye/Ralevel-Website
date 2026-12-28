@@ -107,6 +107,8 @@ async function fetchProvider() {
     const { default: posthog } = await import("posthog-js");
     /** When the page on screen opened. The provider would say it opened now. */
     let opened: number | undefined;
+    /** The title of a page already left. The provider would give it the title on screen now. */
+    let title: unknown;
     posthog.init(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN!, {
       api_host: "/ingest",
       ui_host: "https://eu.posthog.com",
@@ -117,6 +119,7 @@ async function fetchProvider() {
       // Turn on debug in development mode
       debug: process.env.NODE_ENV === "development",
       before_send: (result) => {
+        if (result && title) result.properties.title = title;
         if (result && opened && result.event === "$pageview") {
           result.timestamp = new Date(opened);
           opened = undefined;
@@ -126,7 +129,11 @@ async function fetchProvider() {
     });
     provider = posthog;
     pickUp();
-    for (const { event, props, at } of waiting) posthog.capture(event, props, { timestamp: new Date(at) });
+    for (const { event, props, at } of waiting) {
+      title = event === "$pageview" && props?.title;
+      posthog.capture(event, props, { timestamp: new Date(at) });
+    }
+    title = undefined;
     for (const error of errors) reportError(posthog, error);
     waiting = [];
     errors = [];
