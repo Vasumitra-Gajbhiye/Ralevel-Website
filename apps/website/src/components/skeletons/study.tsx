@@ -200,8 +200,8 @@ export const SubjectDecksSkeleton = () => (
   <SkeletonArea label="Loading decks" className="study-wrap min-h-[70lvh] pb-24 pt-6 sm:pt-8">
     <Skeleton className="h-4 w-28" />
     <Panel className="mb-8 mt-6 flex items-center gap-4 sm:p-9">
-      <Skeleton className="size-11 rounded-xl" />
-      <Title />
+      <Skeleton className="size-11 shrink-0 rounded-xl" />
+      <Title className="min-w-0 flex-1" />
     </Panel>
     <Rows count={6} />
   </SkeletonArea>

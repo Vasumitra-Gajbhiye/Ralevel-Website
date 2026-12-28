@@ -22,7 +22,9 @@ const CalculatorSkeleton = () => (
       {repeat(25, (i) => (
         <Skeleton key={i} className="h-11 rounded-xl" />
       ))}
+      <Skeleton className="col-span-5 h-11 rounded-xl" />
     </div>
+    <Skeleton className="mt-2 h-4 w-28" />
   </SkeletonArea>
 );
 
