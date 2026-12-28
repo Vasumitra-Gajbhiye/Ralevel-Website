@@ -19,7 +19,7 @@ import {
 import type { StudyCard } from "@/lib/flashcards/types";
 import type { TodayResponse } from "@/lib/study/types";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
+import { PiXBold } from "react-icons/pi";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -214,7 +214,7 @@ export default function StudyScreen({
           aria-label="Stop studying"
           className="-ml-2 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
         >
-          <X className="h-5 w-5" />
+          <PiXBold aria-hidden className="h-5 w-5" />
         </Link>
         <div
           role="progressbar"

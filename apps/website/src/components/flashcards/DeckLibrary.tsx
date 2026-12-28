@@ -5,7 +5,13 @@ import { SubjectIcon, useSaved } from "@/components/study/SubjectGrid";
 import type { LibraryDeck } from "@/lib/data/study";
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import { plural } from "@/lib/flashcards/browse";
-import { ArrowUpRight, Bookmark, Layers, Play } from "lucide-react";
+import {
+  PiArrowRightBold,
+  PiBookmarkSimple,
+  PiBookmarkSimpleFill,
+  PiCardsThree,
+  PiPlayFill,
+} from "react-icons/pi";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -46,7 +52,7 @@ export default function DeckLibrary({ decks }: { decks: LibraryDeck[] }) {
               onClick={() => setOnlySaved(Boolean(i))}
               className="flex min-h-10 items-center gap-2 rounded-lg px-4 aria-pressed:bg-white aria-pressed:text-sky-800 aria-pressed:shadow-sm"
             >
-              {i === 1 && <Bookmark size={15} />}
+              {i === 1 && <PiBookmarkSimple aria-hidden size={15} />}
               {name}
             </button>
           ))}
@@ -121,7 +127,7 @@ export default function DeckLibrary({ decks }: { decks: LibraryDeck[] }) {
                     className="group inline break-words font-semibold tracking-tight text-slate-900 hover:text-sky-700 sm:text-lg"
                   >
                     {deck.title}
-                    <ArrowUpRight
+                    <PiArrowRightBold
                       size={16}
                       className="ml-1 inline text-slate-400 group-hover:text-sky-700"
                       aria-hidden
@@ -130,7 +136,7 @@ export default function DeckLibrary({ decks }: { decks: LibraryDeck[] }) {
                 </div>
               </div>
               <span className="flex items-center gap-2 text-sm text-slate-500">
-                <Layers size={16} aria-hidden />
+                <PiCardsThree size={16} aria-hidden />
                 {plural(deck.cardCount, "card")}
               </span>
               <div className="ml-auto flex items-center gap-2">
@@ -145,13 +151,17 @@ export default function DeckLibrary({ decks }: { decks: LibraryDeck[] }) {
                   aria-pressed={marked}
                   onClick={() => toggle(deck.href)}
                 >
-                  <Bookmark size={19} fill={marked ? "currentColor" : "none"} />
+                  {marked ? (
+                    <PiBookmarkSimpleFill aria-hidden size={19} />
+                  ) : (
+                    <PiBookmarkSimple aria-hidden size={19} />
+                  )}
                 </button>
                 <Link
                   href={deck.href + "/study"}
                   className="flex min-h-11 items-center gap-2 rounded-xl bg-sky-50 px-4 text-sm font-medium text-sky-800 transition hover:bg-sky-100"
                 >
-                  <Play size={14} fill="currentColor" />
+                  <PiPlayFill aria-hidden size={14} />
                   Study
                 </Link>
               </div>

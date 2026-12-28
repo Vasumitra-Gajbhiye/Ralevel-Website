@@ -3,7 +3,7 @@
 import { plural } from "@/lib/flashcards/browse";
 import { dueWording } from "@/lib/study/days";
 import type { TodayResponse } from "@/lib/study/types";
-import { Flame } from "lucide-react";
+import { PiFlameFill } from "react-icons/pi";
 
 const browserTimeZone = () => {
   try {
@@ -20,7 +20,7 @@ export default function TodaySummary({ today }: { today: TodayResponse }) {
     <div className="space-y-3 text-sm text-slate-600" aria-live="polite">
       {today.streak > 0 && (
         <p className="flex items-center justify-center gap-1.5 font-medium text-slate-900">
-          <Flame aria-hidden className="h-4 w-4 text-orange-500" />
+          <PiFlameFill aria-hidden className="h-4 w-4 text-orange-500" />
           {today.streak === 1 ? "Streak started" : `${today.streak}-day study streak`}
         </p>
       )}
