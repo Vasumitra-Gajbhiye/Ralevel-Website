@@ -5,8 +5,6 @@ import { getStudyDecks } from "@/lib/data/study";
 import { getLiveDeck } from "@/lib/flashcards/public";
 import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
-import { Suspense } from "react";
-import { connection } from "next/server";
 
 export const metadata = {
   title: "A Level flashcards | r/alevel",
@@ -14,8 +12,10 @@ export const metadata = {
     "Preview A Level flashcards, save decks by subject and review cards as they come due.",
 };
 
+// The same page for everyone. DueCards counts a signed-in student's cards in the browser.
+export const revalidate = 300;
+
 export default async function FlashcardsPage() {
-  await connection();
   const decks = await getStudyDecks();
   const first = decks.find((deck) => deck.cardCount > 0);
   const preview = first ? await getLiveDeck(first.subject, first.slug) : null;
@@ -39,19 +39,18 @@ export default async function FlashcardsPage() {
           </Link>
         )}
       </DeckHero>
-      <Suspense fallback={null}>
-        <DueCards />
-      </Suspense>
-      {decks.length ? (
-        <DeckLibrary decks={decks} />
-      ) : (
-        <p className="mt-8 text-slate-600">
-          No published decks yet.{" "}
-          <Link className="text-sky-700 underline" href="/mcq-practice">
-            Try a practice set
-          </Link>
-        </p>
-      )}
+      <DueCards>
+        {decks.length ? (
+          <DeckLibrary decks={decks} />
+        ) : (
+          <p className="mt-8 text-slate-600">
+            No published decks yet.{" "}
+            <Link className="text-sky-700 underline" href="/mcq-practice">
+              Try a practice set
+            </Link>
+          </p>
+        )}
+      </DueCards>
     </div>
   );
 }

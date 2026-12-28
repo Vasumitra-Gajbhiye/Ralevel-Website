@@ -4,6 +4,7 @@ import "server-only";
 // Dashboard. Every list starts from published Topic records. A verified
 // edition replaces the plain listing only while its pilot is on.
 
+import { cachedList } from "@/lib/cached-list";
 import { cachedQuery } from "@/lib/data-cache";
 import { formatBoardLabel, formatLevelLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
 import { subjectPath } from "@/lib/curriculum-routes";
@@ -47,7 +48,7 @@ export type PublishedTopic = {
 
 /** Every published topic in syllabus order, without bodies. */
 export function getPublishedTopics(): Promise<PublishedTopic[]> {
-  return cachedQuery(
+  return cachedList(
     ["course", "published-topics"],
     async () => {
       await connectDB();

@@ -1,3 +1,4 @@
+import { cachedList } from "@/lib/cached-list";
 import { cachedQuery } from "@/lib/data-cache";
 import connectDB from "@/lib/mongodb";
 import resources2Data from "@/models/resources2Data";
@@ -29,7 +30,7 @@ type HomepageDoc = {
 export async function getCachedResourceSubjects(): Promise<
   ResourceSubjectSummary[]
 > {
-  return cachedQuery(
+  return cachedList(
     ["resources", "subjects"],
     async () => {
       await connectDB();
