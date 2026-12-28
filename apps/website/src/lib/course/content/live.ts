@@ -18,7 +18,7 @@ import { courseTags, REVIEWED_REVALIDATE } from "../cache";
 import { pilotEntry } from "../pilot";
 import { questionBanks } from "../questions";
 import type { CourseEntry } from "../registry";
-import { createBodyCache } from "./body-cache";
+import { createBodyCache, MissingText } from "./body-cache";
 import { buildLive, servedRevisions, type ItemState, type LiveCourse } from "./build";
 import { seedItems } from "./seeds";
 import type { Body, Revision } from "./types";
@@ -158,7 +158,16 @@ async function load(entry: CourseEntry, stored: ItemState[]): Promise<LiveCourse
 }
 
 /** The course with what students may use, up to five minutes old. Put together once for each request. */
-export const liveCourse: (entry: CourseEntry) => Promise<LiveCourse> = cache(async (entry) => load(entry, await keptStates(entry.edition.key)));
+export const liveCourse: (entry: CourseEntry) => Promise<LiveCourse> = cache(async (entry) => {
+  try {
+    return await load(entry, await keptStates(entry.edition.key));
+  } catch (error) {
+    // The remembered list names text that has since been replaced, or came from another database. Trying
+    // again would find the same list, so read what is there now.
+    if (error instanceof MissingText) return freshCourse(entry);
+    throw error;
+  }
+});
 
 /** The course as the database has it now. */
 export const freshCourse: (entry: CourseEntry) => Promise<LiveCourse> = cache(async (entry) => {

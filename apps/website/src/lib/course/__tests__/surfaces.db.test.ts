@@ -247,6 +247,17 @@ describe.skipIf(!enabled)("the four places a lesson shows (test database)", () =
       expect(kept).toEqual(JSON.parse(JSON.stringify(await live.freshCourse(one))));
     });
 
+    it("reads again when what it remembers names text the database no longer has", async () => {
+      await store.changeItem(question, 0, (item) => approve(item, reviewer, { revision: 1 }, now()));
+      const one = await entry();
+      await live.liveCourse(one);
+      const states = [...memory.kept.entries()].find(([id]) => id.includes('"states"'))![1];
+      const rows = JSON.parse(states.value);
+      rows[0].revisions[0].at = new Date(0).toISOString();
+      states.value = JSON.stringify(rows);
+      expect(await live.liveCourse(one)).toEqual(await live.freshCourse(one));
+    });
+
     it("drops only its own course's pages, and says so once for each change students can see", async () => {
       await reviewed();
       memory.dropped.length = 0;
