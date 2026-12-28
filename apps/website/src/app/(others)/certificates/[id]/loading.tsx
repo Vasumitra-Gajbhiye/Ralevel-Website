@@ -1,4 +1,3 @@
-export default function Loading() {
-  // You can add any UI inside Loading, including a Skeleton.
-  return <h1>Loading...</h1>;
-}
+import { CertificateSkeleton } from "@/components/skeletons/community";
+
+export default CertificateSkeleton;
