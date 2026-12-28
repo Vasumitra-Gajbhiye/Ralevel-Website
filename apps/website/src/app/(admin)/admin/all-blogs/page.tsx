@@ -1,3 +1,4 @@
+import { StaffCardsSkeleton } from "@/components/skeletons/staff";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { getAuthSession } from "@/lib/getAuthSession";
 import { getGlobalBlogReviewHistory } from "@/lib/blogs-v2/history";
@@ -69,7 +70,7 @@ export default async function AllBlogsPage({
       ]);
 
     return (
-      <Suspense fallback={<div className="p-8">Loading…</div>}>
+      <Suspense fallback={<StaffCardsSkeleton />}>
         <AllBlogsClient
           session={session}
           mode="admin-drilldown"
@@ -99,7 +100,7 @@ export default async function AllBlogsPage({
   ]);
 
   return (
-    <Suspense fallback={<div className="p-8">Loading…</div>}>
+    <Suspense fallback={<StaffCardsSkeleton />}>
       <AllBlogsClient
         session={session}
         mode="admin-overview"

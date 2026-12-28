@@ -206,6 +206,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Edit2 } from "lucide-react"; // Using Lucide icons, standard with shadcn
+import { Busy } from "@/components/ui/spinner";
 import { useState } from "react";
 
 type Props = {
@@ -219,7 +220,7 @@ type Props = {
     discordUserId: string;
     hasCustomMessage?: boolean;
     message?: string; // 👈 Added message to output
-  }) => void;
+  }) => Promise<void>;
 };
 
 export function AddCertificateModal({ open, onOpenChange, onSubmit }: Props) {
@@ -236,6 +237,7 @@ export function AddCertificateModal({ open, onOpenChange, onSubmit }: Props) {
   const [message, setMessage] = useState("");
   const [isEditingMessage, setIsEditingMessage] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [saving, setSaving] = useState(false);
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -294,12 +296,13 @@ export function AddCertificateModal({ open, onOpenChange, onSubmit }: Props) {
     return Object.keys(newErrors).length === 0;
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!validate()) return;
 
     const shouldPersistCustomMessage = hasCustomMessage || isCustom;
 
-    shouldPersistCustomMessage
+    setSaving(true);
+    await (shouldPersistCustomMessage
       ? onSubmit({
           name,
           email,
@@ -316,7 +319,8 @@ export function AddCertificateModal({ open, onOpenChange, onSubmit }: Props) {
           hasCustomMessage: false,
           discordUserId: discordID,
           applicationID,
-        });
+        }));
+    setSaving(false);
 
     // reset
     setName("");
@@ -461,8 +465,8 @@ export function AddCertificateModal({ open, onOpenChange, onSubmit }: Props) {
             )}
           </div>
 
-          <Button className="w-full mt-2" onClick={handleSubmit}>
-            Save Certificate
+          <Button className="w-full mt-2" onClick={handleSubmit} disabled={saving}>
+            {saving ? <Busy>Saving…</Busy> : "Save Certificate"}
           </Button>
         </div>
       </DialogContent>

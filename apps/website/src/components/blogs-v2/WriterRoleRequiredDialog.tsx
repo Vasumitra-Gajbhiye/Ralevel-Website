@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -75,7 +76,7 @@ export default function WriterRoleRequiredDialog({
             onClick={grantWriterRole}
             disabled={granting}
           >
-            {granting ? "Adding role…" : "Add writer role to me"}
+            {granting ? <Busy>Adding role…</Busy> : "Add writer role to me"}
           </Button>
           <Button variant="ghost" className="w-full" asChild>
             <Link href="/admin">Back to admin</Link>

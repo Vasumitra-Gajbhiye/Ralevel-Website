@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import AddPicker, { type PickerGroup } from "@/components/profile/AddPicker";
 import {
   NAME_MAX_LENGTH,
@@ -495,7 +496,7 @@ export default function ProfileClient({
                 disabled={saving || !!nameError}
                 className="bg-blue-600 text-white hover:bg-blue-700"
               >
-                {saving ? "Saving…" : "Save changes"}
+                {saving ? <Busy>Saving…</Busy> : "Save changes"}
               </Button>
             </div>
           </div>

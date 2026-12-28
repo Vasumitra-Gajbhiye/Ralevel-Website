@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { groupResourceCmsChanges } from "@/lib/resource-cms/diff";
 import {
   AlertDialog,
@@ -156,7 +157,7 @@ export default function RevisionHistoryCard({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isRestoring}>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleRestore} disabled={isRestoring}>
-              {isRestoring ? "Restoring..." : "Restore to draft"}
+              {isRestoring ? <Busy>Restoring...</Busy> : "Restore to draft"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

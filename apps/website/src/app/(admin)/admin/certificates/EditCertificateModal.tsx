@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { CERTIFICATE_DEFAULT_MESSAGES } from "@/lib/certificate-messages";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -25,7 +26,7 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   certificate: Certificate | null;
-  onSubmit: (updated: Certificate) => void;
+  onSubmit: (updated: Certificate) => Promise<void>;
 };
 
 export function EditCertificateModal({
@@ -54,6 +55,7 @@ export function EditCertificateModal({
   const [hasCustomMessage, setHasCustomMessage] = useState(false);
   const [message, setMessage] = useState("");
   const [isEditingMessage, setIsEditingMessage] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (certificate) {
@@ -134,7 +136,7 @@ export function EditCertificateModal({
     }
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!certificate) return;
 
     // Package the payload conditionally based on custom message state
@@ -161,7 +163,9 @@ export function EditCertificateModal({
       baseUpdated.message = undefined; // Clear it out if it's back to standard
     }
 
-    onSubmit(baseUpdated as Certificate);
+    setSaving(true);
+    await onSubmit(baseUpdated as Certificate);
+    setSaving(false);
   }
 
   return (
@@ -317,8 +321,8 @@ export function EditCertificateModal({
             </Popover>
           </div>
 
-          <Button className="w-full" onClick={handleSubmit}>
-            Save Changes
+          <Button className="w-full" onClick={handleSubmit} disabled={saving}>
+            {saving ? <Busy>Saving…</Busy> : "Save Changes"}
           </Button>
         </div>
       </DialogContent>

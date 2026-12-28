@@ -1,5 +1,7 @@
 "use client";
 
+import { EntriesSkeleton } from "@/components/skeletons/community";
+import { Busy } from "@/components/ui/spinner";
 import AuthorAvatar from "@/components/blogs-v2/AuthorAvatar";
 import BlogSignInDialog from "@/components/blogs-v2/BlogSignInDialog";
 import CommentBody from "@/components/blogs-v2/CommentBody";
@@ -221,7 +223,7 @@ function CommentRow({
                 <MessageCircle className="h-4 w-4" />
                 <span>
                   {repliesLoading
-                    ? "Loading…"
+                    ? <Busy>Loading…</Busy>
                     : `${comment.replyCount} ${comment.replyCount === 1 ? "reply" : "replies"}`}
                 </span>
               </button>
@@ -685,9 +687,7 @@ export default function BlogPostComments({
 
         <div className="mt-2">
           {loading ? (
-            <p className="py-8 text-center text-sm text-neutral-500">
-              Loading responses…
-            </p>
+            <EntriesSkeleton label="Loading responses" />
           ) : comments.length === 0 ? (
             <p className="py-8 text-center text-sm text-neutral-500">
               No responses yet. Be the first to share your thoughts.
@@ -723,7 +723,7 @@ export default function BlogPostComments({
               className="rounded-full border border-neutral-800 px-6 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 transition-colors disabled:opacity-50"
               onClick={() => void loadMoreComments()}
             >
-              {loadingMore ? "Loading…" : "See all responses"}
+              {loadingMore ? <Busy>Loading…</Busy> : "See all responses"}
             </button>
           </div>
         )}

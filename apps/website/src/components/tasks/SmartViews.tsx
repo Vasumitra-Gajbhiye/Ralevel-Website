@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import type { MyStarsRow } from "@/lib/data/tasks/workspace";
 import { tasksApi } from "@/lib/tasks/client";
 import { formatDayHeading } from "@/lib/tasks/dates";
@@ -65,7 +66,7 @@ function OverdueGroup({ tasks }: { tasks: TaskDTO[] }) {
           editable.length > 0 && (
             <DuePicker value={{ dueOn: null, dueTime: null, recurrence: null }} onChange={(v) => void reschedule(v.dueOn)} align="end">
               <button type="button" disabled={busy} className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:underline">
-                <CalendarClock className="h-3.5 w-3.5" /> Reschedule
+                {busy ? <Spinner className="h-3.5 w-3.5" /> : <CalendarClock className="h-3.5 w-3.5" />} Reschedule
               </button>
             </DuePicker>
           )

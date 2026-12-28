@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import BlogV2AdminGrid from "@/components/blogs-v2/BlogV2AdminGrid";
 import WriterProfileRow from "@/components/blogs-v2/WriterProfileRow";
 import WriterRoleGate from "@/components/blogs-v2/WriterRoleGate";
@@ -89,7 +90,7 @@ export default function BlogsClient(props: BlogsClientProps) {
             disabled={creating}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 disabled:opacity-50"
           >
-            {creating ? "Creating…" : "+ Create blog"}
+            {creating ? <Busy>Creating…</Busy> : "+ Create blog"}
           </button>
         </div>
 

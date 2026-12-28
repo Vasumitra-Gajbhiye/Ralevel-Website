@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import type { AdminScheduleItem } from "@/lib/data/admin/scheduling";
 import type { PaginationMeta } from "@/lib/pagination";
 import { ListPagination } from "@/components/ui/list-pagination";
@@ -290,7 +291,7 @@ function ScheduleCard({
             </div>
 
             <div className="text-xs text-right text-muted-foreground">
-              {saving ? "Saving…" : "All changes saved"}
+              {saving ? <Busy>Saving…</Busy> : "All changes saved"}
             </div>
           </motion.div>
         )}

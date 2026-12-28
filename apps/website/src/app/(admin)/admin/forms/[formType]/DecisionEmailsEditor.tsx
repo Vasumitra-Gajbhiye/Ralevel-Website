@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -155,7 +156,7 @@ export default function DecisionEmailsEditor({
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? <Busy>Saving…</Busy> : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { commentBodyPlainLength, sanitizeCommentBody } from "@/lib/sanitizeCommentBody";
 import { cn } from "@/lib/utils";
@@ -213,7 +214,7 @@ export default function CommentRichTextEditor({
               className="rounded-full px-5"
               onClick={handleSubmit}
             >
-              {submitting ? "Posting…" : submitLabel}
+              {submitting ? <Busy>Posting…</Busy> : submitLabel}
             </Button>
           </div>
         </div>

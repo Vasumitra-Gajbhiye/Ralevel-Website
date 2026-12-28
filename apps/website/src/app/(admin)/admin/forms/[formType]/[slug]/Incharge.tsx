@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthSession } from "@/hooks/useAuthSession";
@@ -233,7 +234,7 @@ export default function Incharge({
                 disabled={!canAdd}
                 onClick={() => void handleAdd(search)}
               >
-                {isSaving ? "Adding..." : "Add incharge"}
+                {isSaving ? <Busy>Adding...</Busy> : "Add incharge"}
               </Button>
             )}
         </div>

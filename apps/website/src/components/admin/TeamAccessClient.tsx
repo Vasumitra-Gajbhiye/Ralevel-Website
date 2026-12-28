@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { ListPagination } from "@/components/ui/list-pagination";
 import type { TeamAccessUser } from "@/lib/data/admin/team-access";
 import type { PaginationMeta } from "@/lib/pagination";
@@ -232,7 +233,7 @@ export default function TeamAccessClient<R extends Role>({
           disabled={saving}
           className="px-4 py-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-700 disabled:opacity-50"
         >
-          + Grant access
+          {saving ? <Busy>Adding…</Busy> : "+ Grant access"}
         </button>
       </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { CenteredSpinner } from "@/components/ui/spinner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -221,9 +222,7 @@ export default function AppealClient({
 
   if (sessionLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <CenteredSpinner label="Loading the appeal form" className="min-h-[60vh]" />
     );
   }
 

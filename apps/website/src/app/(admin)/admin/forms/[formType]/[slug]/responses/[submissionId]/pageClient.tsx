@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   resolveDecisionEmailTemplates,
@@ -77,7 +78,7 @@ export default function SubmissionPageClient({
   decisionEmailTemplates,
 }: Props) {
   const [votes, setVotes] = useState(submission.votes ?? []);
-  const [isVoting, setIsVoting] = useState(false);
+  const [voting, setVoting] = useState<1 | -1 | null>(null);
   const [decision, setDecision] = useState<SubmissionDecision | null>(
     submission.decision ?? null,
   );
@@ -128,7 +129,7 @@ export default function SubmissionPageClient({
 
   const handleVote = async (vote: 1 | -1) => {
     try {
-      setIsVoting(true);
+      setVoting(vote);
 
       const res = await fetch("/api/forms/submissions/vote", {
         method: "PATCH",
@@ -150,7 +151,7 @@ export default function SubmissionPageClient({
     } catch (err) {
       console.error(err);
     } finally {
-      setIsVoting(false);
+      setVoting(null);
     }
   };
 
@@ -334,7 +335,7 @@ export default function SubmissionPageClient({
               {canVote ? (
                 <div className="flex items-center gap-3">
                   <button
-                    disabled={isVoting}
+                    disabled={voting !== null}
                     onClick={() => handleVote(1)}
                     className={`
               flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition
@@ -345,12 +346,12 @@ export default function SubmissionPageClient({
               }
             `}
                   >
-                    <ThumbsUp className="h-4 w-4" />
+                    {voting === 1 ? <Spinner /> : <ThumbsUp className="h-4 w-4" />}
                     <span>{upvotes}</span>
                   </button>
 
                   <button
-                    disabled={isVoting}
+                    disabled={voting !== null}
                     onClick={() => handleVote(-1)}
                     className={`
               flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition
@@ -361,7 +362,7 @@ export default function SubmissionPageClient({
               }
             `}
                   >
-                    <ThumbsDown className="h-4 w-4" />
+                    {voting === -1 ? <Spinner /> : <ThumbsDown className="h-4 w-4" />}
                     <span>{downvotes}</span>
                   </button>
                 </div>

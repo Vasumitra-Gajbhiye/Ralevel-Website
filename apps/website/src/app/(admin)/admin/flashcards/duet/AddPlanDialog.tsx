@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -110,7 +111,7 @@ export default function AddPlanDialog({ subjects }: { subjects: { slug: string; 
               disabled={busy || !plan.subject || !plan.board || !plan.level || !plan.code.trim()}
               className="bg-blue-600 text-white hover:bg-blue-700"
             >
-              {busy ? "Adding…" : "Add plan"}
+              {busy ? <Busy>Adding…</Busy> : "Add plan"}
             </Button>
           </DialogFooter>
         </form>

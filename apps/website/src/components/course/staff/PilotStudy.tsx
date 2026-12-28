@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import { DECISION_LABELS, DECISIONS, DECISION_NOTE_MAX, PROBLEM_LABELS, SERIOUS_HELP, TITLE_MAX, type DecisionKind, type PilotAction, type Problem, type ProblemStatus, type StudyDoc } from "@/lib/course/pilot-study";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -141,7 +142,7 @@ export function FormButtons({ busy, confirm, onCancel, stale }: { busy: boolean;
     <div className="flex flex-wrap gap-3">
       {!stale && (
         <button className={primary} disabled={busy}>
-          {busy ? "Saving…" : confirm}
+          {busy ? <Busy>Saving…</Busy> : confirm}
         </button>
       )}
       <button type="button" className={secondary} onClick={onCancel}>

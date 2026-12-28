@@ -1,5 +1,5 @@
 import getBlogs from "@/controller/blogController";
-import BlogsClient from "./BlogsClient";
+import BlogsClient from "../BlogsClient";
 
 export const revalidate = 300;
 

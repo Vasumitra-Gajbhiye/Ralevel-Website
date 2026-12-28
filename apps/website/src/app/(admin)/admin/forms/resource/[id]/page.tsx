@@ -1,5 +1,7 @@
 "use client";
 
+import { StaffDetailSkeleton } from "@/components/skeletons/staff";
+import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,6 +32,7 @@ export default function SubmissionDetailPage() {
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState<string | null>(null);
 
   async function fetchSubmission() {
     const res = await fetch(`/api/admin/resource-submissions?query=${id}`);
@@ -54,6 +57,7 @@ export default function SubmissionDetailPage() {
   async function updateSubmission(status: string) {
     if (!submission) return;
 
+    setUpdating(status);
     const res = await fetch(
       `/api/admin/resource-submissions/${submission._id}`,
       {
@@ -61,23 +65,18 @@ export default function SubmissionDetailPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, adminNotes }),
       },
-    );
+    ).catch(() => null);
 
-    if (res.ok) {
+    if (res?.ok) {
       toast.success("Submission updated");
       router.push("/admin/forms/resource");
     } else {
       toast.error("Update failed");
+      setUpdating(null);
     }
   }
 
-  if (loading) {
-    return (
-      <div className="max-w-5xl mx-auto p-8">
-        <p className="text-muted-foreground">Loading submission...</p>
-      </div>
-    );
-  }
+  if (loading) return <StaffDetailSkeleton />;
 
   if (!submission) return null;
 
@@ -230,16 +229,20 @@ export default function SubmissionDetailPage() {
         <div className="flex gap-4">
           <Button
             className="flex-1"
+            disabled={updating !== null}
             onClick={() => updateSubmission("approved")}
           >
+            {updating === "approved" && <Spinner />}
             Approve Submission
           </Button>
 
           <Button
             variant="destructive"
             className="flex-1"
+            disabled={updating !== null}
             onClick={() => updateSubmission("rejected")}
           >
+            {updating === "rejected" && <Spinner />}
             Reject Submission
           </Button>
         </div>

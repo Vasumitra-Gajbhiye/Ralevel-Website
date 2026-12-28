@@ -1,6 +1,6 @@
 import { getPublicAuthors } from "@/lib/data/authors";
 import { parsePaginationParams } from "@/lib/pagination";
-import AuthorListClient from "./AuthorListClient";
+import AuthorListClient from "../AuthorListClient";
 
 const AUTHORS_PAGE_SIZE = 20;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/spinner";
 import AddPicker from "@/components/profile/AddPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -540,13 +541,13 @@ export default function ScholarshipEditor({
                 onClick={() => save("published")}
                 className="bg-blue-600 text-white hover:bg-blue-700"
               >
-                {saving ? "Saving…" : "Save"}
+                {saving ? <Busy>Saving…</Busy> : "Save"}
               </Button>
             </>
           ) : (
             <>
               <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => save(savedStatus === "archived" ? "archived" : "draft")}>
-                {saving ? "Saving…" : "Save draft"}
+                {saving ? <Busy>Saving…</Busy> : "Save draft"}
               </Button>
               <Button
                 type="button"
