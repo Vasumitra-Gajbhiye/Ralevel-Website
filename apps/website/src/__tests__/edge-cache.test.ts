@@ -139,6 +139,10 @@ describe("the response rules", () => {
     }
   });
 
+  it("leave the cache key alone, so /blogs?page=2 is never given for /blogs", () => {
+    for (const ref of ["page_html", "page_rsc"]) expect(rule(ref).action_parameters).not.toHaveProperty("cache_key");
+  });
+
   it("keep a page for 12 hours only if the site asks, and never one that would be refused or is short-lived", () => {
     const long = (headers: Record<string, string>, status = 200) => matches("page_ttl_long", "/team", {}, { status, headers: { ...page, ...headers } });
     expect(long({ "x-edge-hold": "long" })).toBe(true);
