@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { errorMessage, flashcardsApi } from "@/lib/flashcards/client";
 import { FLASHCARD_IMAGE_TYPES, MAX_FLASHCARD_IMAGE_BYTES } from "@/lib/flashcards/text";
@@ -88,7 +89,7 @@ export default function MarkdownField({
           disabled={uploading}
           className={toolClass}
         >
-          <ImagePlus className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : "Image"}
+          {uploading ? <Spinner className="h-3.5 w-3.5" /> : <ImagePlus className="h-3.5 w-3.5" />} {uploading ? "Uploading…" : "Image"}
         </button>
         <input
           ref={fileRef}

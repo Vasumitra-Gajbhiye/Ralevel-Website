@@ -88,7 +88,7 @@ export default function RehearsalCheck({ server, current }: { server: BrowserFac
     if (ready) look();
   }, [ready, look]);
 
-  if (!facts) return <p className="mt-6 text-slate-600">Checking this browser…</p>;
+  if (!facts) return <p className="mt-6 text-slate-600"><Busy>Checking this browser…</Busy></p>;
   const results = browserChecks(facts);
   const stop = results.some((r) => r.status === "fail");
   // The profile code is always there to write down. Anything else to check changes the heading.
