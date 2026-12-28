@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { prompt, solve } from "../authoring/blind";
 import { examples } from "../authoring/examples";
 import { account, issue, lookup, type Run } from "../authoring/jobs";
-import { available, claim, emptyQueue, LIMITS, progress, questions, requireLease } from "../authoring/queue";
+import { available, claim, emptyQueue, finished, LIMITS, progress, questions, requireLease } from "../authoring/queue";
 import { course, syllabus } from "../authoring/topics";
 import { maths, validate } from "../authoring/validate";
 import { instructions, kinds } from "../mcp/instructions";
@@ -10,7 +10,7 @@ import type { TopicPlan } from "../plan";
 import { QUESTION_RECORDINGS } from "../recordings";
 import { newItem, seedItems } from "../seeds";
 import type { Item, QuestionBody, SectionBody } from "../types";
-import { approve, submit } from "../workflow";
+import { approve, requestChanges, submit } from "../workflow";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/mongodb", () => ({ default: vi.fn() }));
@@ -30,6 +30,25 @@ const draft = submit(newItem(course, "plan", topicId, topicId), writer, { body: 
 const signed = approve(draft, person, { revision: 1 }, now);
 const usage = () => ({ topics: [] as string[], checks: 0, tokens: 0, micros: 0 });
 const question = QUESTION_RECORDINGS["signed-area"].drafts[1];
+
+describe("finished topics", () => {
+  const model = seedItems(course).map(i => i.kind === "plan" || !i.review ? i : approve(i, person, { revision: i.review.revision }, now));
+
+  it("counts 2.1 as done although its outline from the code was never signed", () => {
+    expect(finished("2.1", model, true)).toBe(true);
+    expect(finished("2.1", model, false)).toBe(false);
+    expect(finished("2.1", seedItems(course), true)).toBe(false);
+  });
+
+  it("comes back when a question is sent back or a new plan waits", () => {
+    const sent = seedItems(course).find(i => i.kind === "question")!;
+    const back = requestChanges(sent, person, { revision: sent.review!.revision, reasons: ["typo"], note: "Fix it" }, now);
+    expect(finished("2.1", model.map(i => i._id === sent._id ? back : i), true)).toBe(false);
+    const outline = model.find(i => i.kind === "plan")!;
+    const replan = submit(outline, writer, { body: { ...(outline.revisions[0].body as TopicPlan), misconceptions: [] } }, now);
+    expect(finished("2.1", model.map(i => i === outline ? replan : i), true)).toBe(false);
+  });
+});
 
 describe("authoring queue", () => {
   it("starts paused and checks the switch on both claim and submission", () => {
