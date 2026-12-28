@@ -8,7 +8,6 @@ import FlashcardProgress from "@/models/flashcardProgress";
 import mongoose from "mongoose";
 import { dueBy } from "./schedule";
 import type { Rating } from "./session";
-import type { LiveDeck } from "./types";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Cards next due further away than this are mastered. */
@@ -51,24 +50,11 @@ function summarize(rows: ProgressRow[], cardIds: ReadonlySet<string>, now: Date)
   };
 }
 
-/** One deck's progress. Served by the { deckId, userId, cardId } index. */
-export async function getDeckProgress(
-  userId: string,
-  deck: Pick<LiveDeck, "id" | "cards">,
-  now = new Date(),
-): Promise<DeckProgress> {
-  await connectDB();
-  const rows = await FlashcardProgress.find({ deckId: deck.id, userId }, PROJECTION).lean<
-    ProgressRow[]
-  >();
-  return summarize(rows, new Set(deck.cards.map((card) => card.id)), now);
-}
-
 export type DeckCardIds = { id: string; slug: string; cardIds: string[] };
 
 /**
  * Progress for each started deck of a subject, by deck slug. One read, served
- * by the same index with a range per deck, so it grows with the subject's
+ * by the { deckId, userId, cardId } index with a range per deck, so it grows with the subject's
  * cards, not with everything the student has studied.
  */
 export async function getSubjectProgress(

@@ -57,6 +57,9 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
     await publish(id);
     return { id, cardIds };
   };
+  /** Undefined until a card is rated. */
+  const wavesProgress = async (at?: Date) =>
+    (await stats.getSubjectProgress(student, await pub.findLiveCardIds(SUBJECT), at)).waves;
   const editCards = async (
     id: string,
     edit: (cards: Awaited<ReturnType<typeof service.getDeck>>["cards"]) => unknown[],
@@ -211,13 +214,7 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
 
   it("counts learned and due cards in a deck, live cards only", async () => {
     const { id, cardIds } = await makeDeck(5);
-    const deck = async () => (await pub.findLiveDeck(SUBJECT, "waves"))!;
-    expect(await stats.getDeckProgress(student, await deck())).toEqual({
-      started: false,
-      learned: 0,
-      due: 0,
-      total: 5,
-    });
+    expect(await wavesProgress()).toBeUndefined();
 
     await rate(id, cardIds[0], "got_it");
     await rate(id, cardIds[1], "almost");
@@ -226,7 +223,7 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
     await rate(id, cardIds[3], "forgot", now - 24 * HOUR);
     const row = await Progress.findOne({ cardId: cardIds[3] }).lean<{ lastRating: string } | null>();
     expect(row?.lastRating).toBe("forgot");
-    expect(await stats.getDeckProgress(student, await deck(), new Date(now))).toEqual({
+    expect(await wavesProgress(new Date(now))).toEqual({
       started: true,
       learned: 2,
       due: 2,
@@ -234,7 +231,7 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
     });
 
     await editCards(id, (cards) => cards.filter((card) => card.id !== cardIds[1]));
-    expect(await stats.getDeckProgress(student, await deck(), new Date(now))).toMatchObject({
+    expect(await wavesProgress(new Date(now))).toMatchObject({
       learned: 1,
       total: 4,
     });
@@ -245,11 +242,7 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
     await rate(id, cardIds[0], "got_it");
     await rate(id, cardIds[1], "forgot");
     await Progress.updateMany({ userId: student }, { $unset: { lastRating: 1 } });
-    const progressNow = await stats.getDeckProgress(
-      student,
-      (await pub.findLiveDeck(SUBJECT, "waves"))!,
-    );
-    expect(progressNow.learned).toBe(1);
+    expect((await wavesProgress()).learned).toBe(1);
   });
 
   it("gives each started deck of a subject its progress, by slug", async () => {
@@ -293,23 +286,19 @@ describe.skipIf(!enabled)("Flashcard progress (test database)", () => {
       ],
       { lean: true },
     );
-    const deck = (await pub.findLiveDeck(SUBJECT, "waves"))!;
     const decks = await pub.findLiveCardIds(SUBJECT);
-    await stats.getDeckProgress(student, deck); // warm up
 
     const time = async (fn: () => Promise<unknown>) => {
       const start = performance.now();
       await fn();
       return performance.now() - start;
     };
-    expect(await stats.getDeckProgress(student, deck, new Date(now))).toMatchObject({
+    expect(await wavesProgress(new Date(now))).toMatchObject({
       learned: 150,
       total: 200,
     });
-    const deckMs = await time(() => stats.getDeckProgress(student, deck));
     const subjectMs = await time(() => stats.getSubjectProgress(student, decks));
-    console.info(`10,000 rows: deck ${deckMs.toFixed(1)} ms, subject ${subjectMs.toFixed(1)} ms`);
-    expect(deckMs).toBeLessThan(100);
+    console.info(`10,000 rows: subject ${subjectMs.toFixed(1)} ms`);
     expect(subjectMs).toBeLessThan(100);
 
     const plan = await Progress.find({ deckId: { $in: decks.map((d) => d.id) }, userId: student })

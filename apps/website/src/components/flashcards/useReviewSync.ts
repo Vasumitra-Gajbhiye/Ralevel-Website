@@ -1,5 +1,7 @@
 "use client";
 
+import { PROGRESS_URL } from "@/components/flashcards/useSubjectProgress";
+import { forgetAll, personalChanged } from "@/lib/personal-memory";
 import { postReviews, ReviewQueue } from "@/lib/flashcards/reviewQueue";
 import type { ReviewInput } from "@/lib/validation/flashcards";
 import { useRouter } from "next/navigation";
@@ -26,6 +28,8 @@ export function useReviewSync() {
   const add = useCallback(
     (review: ReviewInput) => {
       queue.add(review);
+      // What the device remembers is out of date from the first rating.
+      forgetAll(PROGRESS_URL);
       timer.current ??= window.setTimeout(save, SEND_AFTER);
     },
     [queue, save],
@@ -44,8 +48,13 @@ export function useReviewSync() {
       window.clearTimeout(timer.current);
       timer.current = undefined;
       // Leaving for another page on the site. That page may have loaded before
-      // these ratings were saved, so bring its count of due cards up to date.
-      if (queue.pending) void queue.flush().then((ok) => ok && router.refresh());
+      // these ratings were saved, so bring its progress and due cards up to date.
+      if (queue.pending)
+        void queue.flush().then((ok) => {
+          if (!ok) return;
+          personalChanged();
+          router.refresh();
+        });
     };
   }, [queue, router]);
 

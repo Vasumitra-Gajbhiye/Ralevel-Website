@@ -3,9 +3,14 @@ import { renderToString } from "react-dom/server";
 import vm from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: false, userId: undefined }) }));
+vi.mock("@clerk/nextjs", () => ({
+  useAuth: () => ({ isLoaded: false, userId: undefined }),
+  useUser: () => ({ isLoaded: false, isSignedIn: undefined }),
+}));
 
 const { default: DueCards } = await import("@/components/flashcards/DueCards");
+const { default: DeckProgress } = await import("@/components/flashcards/DeckProgress");
+const { default: SubjectDeckList } = await import("@/components/flashcards/SubjectDeckList");
 const html = renderToString(createElement(DueCards, null, "Deck library"));
 
 /** Runs the script in the page the way a browser with these cookies would. */
@@ -21,6 +26,19 @@ describe("a page built once for everyone", () => {
     expect(html).toContain('data-personal="shared"');
     expect(html).toContain("Deck library");
     expect(html).not.toContain("due for review");
+  });
+
+  it("sends a subject and a deck as a guest sees them", () => {
+    const decks = [{ slug: "waves", title: "Waves", description: "", board: "", level: "", topic: "", cardCount: 4 }];
+    const subject = renderToString(createElement(SubjectDeckList, { subject: "physics", decks }));
+    expect(subject).toContain('href="/flashcards/physics/waves"');
+    const deck = renderToString(createElement(DeckProgress, { subject: "physics", deck: "waves" }));
+    expect(deck).toContain('href="/flashcards/physics/waves/study"');
+    expect(deck).toContain(">Study<");
+    for (const page of [subject, deck]) {
+      expect(page).toContain('data-personal="shared"');
+      expect(page).not.toMatch(/learned|Continue|progressbar|Study all/);
+    }
   });
 
   it("holds the place of a signed-in student's part, and never makes a guest wait", () => {
