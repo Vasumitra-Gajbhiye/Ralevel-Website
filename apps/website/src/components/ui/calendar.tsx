@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "lucide-react";
+import { PiCaretDownBold, PiCaretLeftBold, PiCaretRightBold } from "react-icons/pi";
 import * as React from "react";
 import { DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
 
@@ -138,21 +134,22 @@ function Calendar({
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
             return (
-              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
+              <PiCaretLeftBold aria-hidden className={cn("size-4", className)} {...props} />
             );
           }
 
           if (orientation === "right") {
             return (
-              <ChevronRightIcon
+              <PiCaretRightBold
                 className={cn("size-4", className)}
                 {...props}
+                aria-hidden
               />
             );
           }
 
           return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
+            <PiCaretDownBold aria-hidden className={cn("size-4", className)} {...props} />
           );
         },
         DayButton: CalendarDayButton,

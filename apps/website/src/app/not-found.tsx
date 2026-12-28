@@ -1,4 +1,5 @@
 "use client";
+import { PiArrowLeftBold, PiMapTrifoldLight } from "react-icons/pi";
 import Navigation from "@/components/site/Navigation";
 import { motion, Variants } from "framer-motion";
 import Link from "next/link";
@@ -106,15 +107,15 @@ export default function NotFound() {
           >
             <Link
               href="/"
-              className="inline-flex items-center justify-center px-6 py-3 rounded-xl font-semibold 
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold 
                        text-white text-sm bg-gradient-to-b from-[#1fa6a6]/95 to-[#168c8c]/95 
                        shadow-lg hover:brightness-110 transition"
             >
-              ← Go Back Home
+              <PiArrowLeftBold aria-hidden size={16} /> Go Back Home
             </Link>
           </motion.div>
 
-          {/* playful floating notebook */}
+          {/* a map, for whoever took the wrong turn */}
           <motion.div
             className="absolute -bottom-10 right-10"
             initial={{ rotate: -6 }}
@@ -127,36 +128,7 @@ export default function NotFound() {
               className="w-36 h-28 rounded-xl border border-[rgba(255,255,255,0.05)] bg-[rgba(255,255,255,0.03)] 
                           shadow-[0_8px_24px_rgba(6,18,36,0.5)] flex items-center justify-center"
             >
-              <svg
-                width="42"
-                height="42"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect
-                  x="3"
-                  y="7"
-                  width="14"
-                  height="12"
-                  rx="2"
-                  stroke="rgba(255,255,255,0.85)"
-                  strokeWidth="1.2"
-                />
-                <path
-                  d="M7 7V5a4 4 0 018 0v2"
-                  stroke="rgba(255,255,255,0.85)"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle
-                  cx="18.2"
-                  cy="9.8"
-                  r="0.9"
-                  fill="rgba(255,255,255,0.85)"
-                />
-              </svg>
+              <PiMapTrifoldLight aria-hidden size={48} className="text-white/85" />
             </div>
           </motion.div>
         </motion.div>

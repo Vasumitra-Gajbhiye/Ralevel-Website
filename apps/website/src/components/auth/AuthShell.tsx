@@ -1,21 +1,21 @@
 import { cldImage } from "@/lib/cloudinary";
-import { ArrowLeft, BookOpen, FileText, Users } from "lucide-react";
+import { PiArrowLeftBold, PiBookOpenText, PiExam, PiUsersThree } from "react-icons/pi";
 import Image from "next/image";
 import Link from "next/link";
 
 const highlights = [
   {
-    icon: BookOpen,
+    icon: PiBookOpenText,
     title: "Free notes & resources",
     body: "Community-made notes written by top A Level students.",
   },
   {
-    icon: FileText,
+    icon: PiExam,
     title: "Past papers in one place",
     body: "Practise with papers and mark schemes, no paywalls.",
   },
   {
-    icon: Users,
+    icon: PiUsersThree,
     title: "100k+ students",
     body: "Ask questions and swap advice with the r/alevel community.",
   },
@@ -62,7 +62,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
                 style={{ animationDelay: `${300 + i * 100}ms` }}
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15">
-                  <Icon className="h-5 w-5" />
+                  <Icon aria-hidden className="h-6 w-6" />
                 </span>
                 <div>
                   <p className="font-medium">{title}</p>
@@ -85,7 +85,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
             href="/"
             className="group inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-slate-500 transition-colors hover:text-slate-900"
           >
-            <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
+            <PiArrowLeftBold aria-hidden className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
             Back to home
           </Link>
           <Link href="/" className="flex items-center gap-2 lg:hidden">
