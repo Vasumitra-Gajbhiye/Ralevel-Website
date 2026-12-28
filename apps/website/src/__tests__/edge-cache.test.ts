@@ -127,7 +127,28 @@ describe("the response rules", () => {
     expect(fate("/about", 200, { ...page, "Set-Cookie": "a=b" })).toBe("refused");
     expect(fate("/about", 200, { ...page, "x-nextjs-cache": "STALE" })).toBe("refused");
     expect(fate("/notes", 200, { ...page, "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate" })).toBe("refused");
-    expect(fate("/notes", 200, { "Content-Type": "text/html" })).toBe("refused");
+  });
+
+  // After a restart, Next has forgotten how long a page built on its first visit may be kept, and sends no Cache-Control.
+  it("refuse a page with no Cache-Control, even if one of the two locks fails", () => {
+    for (const state of ["STALE", "HIT", "MISS"]) {
+      expect(fate("/learn/aqa", 200, { "Content-Type": "text/html", "x-nextjs-cache": state, "x-edge-hold": "long" })).toBe("refused");
+    }
+    for (const ref of ["page_html", "page_rsc"]) {
+      expect(rule(ref).action_parameters).toMatchObject({ cache: true, edge_ttl: { mode: "bypass_by_default" } });
+    }
+  });
+
+  it("keep a page for 12 hours only if the site asks, and never one that would be refused or is short-lived", () => {
+    const long = (headers: Record<string, string>, status = 200) => matches("page_ttl_long", "/team", {}, { status, headers: { ...page, ...headers } });
+    expect(long({ "x-edge-hold": "long" })).toBe(true);
+    expect(long({ "x-edge-hold": "long" }, 304)).toBe(true);
+    expect(long({})).toBe(false);
+    expect(long({ "x-edge-hold": "long", "x-nextjs-cache": "STALE" })).toBe(false);
+    expect(long({ "x-edge-hold": "long", "Set-Cookie": "a=b" })).toBe(false);
+    expect(long({ "x-edge-hold": "long", "Cache-Control": "s-maxage=10, stale-while-revalidate=290" })).toBe(false);
+    expect(long({ "x-edge-hold": "long" }, 404)).toBe(false);
+    expect(rule("page_ttl_long").action_parameters).toEqual({ "s-maxage": { operation: "set", value: 43200, cloudflare_only: true } });
   });
 });
 

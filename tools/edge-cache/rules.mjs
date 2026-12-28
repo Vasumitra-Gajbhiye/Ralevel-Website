@@ -7,6 +7,8 @@
 
 /** How long one Cloudflare tier keeps a page. There are two tiers, so an old page can last twice this at worst. */
 const SECONDS = 120;
+/** The same for pages the site marks "x-edge-hold: long", which it does only while it can clear them (src/lib/edge-cache.ts). */
+const LONG_SECONDS = 12 * 60 * 60;
 
 // Clerk names its cookies after the production publishable key: the first 8 characters of base64(sha1(key)).
 const CLERK_SUFFIX = "eM2n4HTU";
@@ -69,6 +71,10 @@ const rightKind = any(
 // 304: Cloudflare asked whether its own copy is still right. It carries no Content-Type.
 const keep = all(shared, any("http.response.code eq 304", all("http.response.code eq 200", rightKind)));
 
+// With expireTime at 300, Next adds stale-while-revalidate only to a page it rebuilds within five minutes, such as one
+// that found nothing to show. That page is short-lived for a reason.
+const long = all(`${header("x-edge-hold")} eq "long"`, not(`${header("cache-control")} contains "stale-while-revalidate"`));
+
 const rules = {
   // Applied first. They do nothing until a request rule below makes pages eligible.
   http_response_cache_settings: [
@@ -92,6 +98,16 @@ const rules = {
       expression: all(page, keep),
       action: "set_cache_tags",
       action_parameters: { operation: "add", values: ["page"] },
+    },
+  ],
+  // The long stage. Goes last in http_response_cache_settings, once clearing from the site is known to work.
+  http_response_cache_settings_later: [
+    {
+      ref: "page_ttl_long",
+      description: "Pages without lesson content: keep at the edge for 12 hours, cleared by the site when they change",
+      expression: all(page, keep, long),
+      action: "set_cache_control",
+      action_parameters: { "s-maxage": { operation: "set", value: LONG_SECONDS, cloudflare_only: true } },
     },
   ],
   http_request_cache_settings: [
