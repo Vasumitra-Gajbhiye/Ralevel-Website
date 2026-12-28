@@ -2,6 +2,7 @@ import "./loadEnv.js";
 import http from "node:http";
 import { handleApplicationSubmitted, processFormReminders } from "./lib/applications.js";
 import { handleAppealSubmitted } from "./lib/appeals.js";
+import { registerCommandsOnStart } from "./lib/commands.js";
 import { handleDiscordInteraction } from "./lib/interactions.js";
 import { handleTaskAssigned, handleTaskEvent, processTaskDigest } from "./lib/tasks.js";
 
@@ -246,6 +247,8 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   logStartupConfig();
   console.log(`[applications-bot] listening on :${PORT}`);
+  // Only the live bot: a local one may hold the real token and older commands.
+  if (process.env.NODE_ENV === "production") void registerCommandsOnStart();
 });
 
 function shutdown(signal: string) {
