@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { PiCaretDownBold } from "react-icons/pi";
 import type { ReactNode } from "react";
 import LessonMarkdown, { type Glossary } from "@/components/course/lesson/LessonMarkdown";
 import type { Step } from "./shared";
@@ -20,7 +20,7 @@ export function Reveal({ label, children }: { label: string; children: ReactNode
     <details className="group/reveal">
       <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
         {label}
-        <ChevronDown aria-hidden size={17} className="group-open/reveal:rotate-180 motion-safe:transition-transform" />
+        <PiCaretDownBold aria-hidden size={17} className="group-open/reveal:rotate-180 motion-safe:transition-transform" />
       </summary>
       <div className="pb-1 pt-3">{children}</div>
     </details>

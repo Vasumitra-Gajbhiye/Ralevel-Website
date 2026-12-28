@@ -2,7 +2,7 @@ import QuickPractice from "@/components/practice/QuickPractice";
 import type { ResolvedLesson } from "@/lib/course/adapter";
 import type { LessonRevision } from "@/lib/course/lessons/types";
 import type { LessonView } from "@/lib/course/urls";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ReportIssue from "../ReportIssue";
@@ -93,7 +93,7 @@ export default function LessonQuick({
               <div className="mt-6 flex max-w-[42rem] flex-wrap items-start justify-between gap-x-6">
                 <Link href={`${hrefs.full}#${section.id}`} className="inline-flex min-h-11 items-center gap-2 font-medium text-sky-700 hover:underline">
                   Explain this<span className="sr-only">: {plan.title}</span>
-                  <ArrowRight aria-hidden size={17} />
+                  <PiArrowRightBold aria-hidden size={17} />
                 </Link>
                 <ReportIssue {...place} section={section.id} sectionTitle={plan.title} view="quick" />
               </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Lightbulb } from "lucide-react";
+import { PiCaretDownBold, PiEye, PiEyeSlash } from "react-icons/pi";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
@@ -50,7 +50,11 @@ export default function ExpandableExample({
         className="flex w-full items-center justify-between bg-cyan-50/40 px-6 py-3 text-sm font-medium text-cyan-800 transition hover:bg-cyan-50"
       >
         <span className="flex items-center gap-2">
-          <Lightbulb className="h-4 w-4" />
+          {isOpen ? (
+            <PiEyeSlash aria-hidden className="h-4 w-4" />
+          ) : (
+            <PiEye aria-hidden className="h-4 w-4" />
+          )}
           {isOpen ? "Hide Solution" : "View Solution"}
         </span>
 
@@ -58,7 +62,7 @@ export default function ExpandableExample({
           animate={{ rotate: isOpen ? 180 : 0 }}
           transition={{ duration: 0.2 }}
         >
-          <ChevronDown className="h-4 w-4" />
+          <PiCaretDownBold aria-hidden className="h-4 w-4" />
         </motion.div>
       </button>
 

@@ -1,4 +1,4 @@
-import { PencilLine } from "lucide-react";
+import { PiNotePencil } from "react-icons/pi";
 import LessonMarkdown from "@/components/course/lesson/LessonMarkdown";
 import { text, Steps, Reveal, type ViewProps } from "../reader";
 
@@ -15,7 +15,7 @@ function WriteFirstBlock({ block, glossary, H }: Pick<ViewProps<"steps">, "block
       {block.md && <LessonMarkdown glossary={glossary}>{block.md}</LessonMarkdown>}
       <div className="mt-3 rounded-2xl border border-slate-200 p-4 sm:p-6">
         <p className="flex items-center gap-2 text-sm font-medium text-sky-700">
-          <PencilLine aria-hidden size={16} />
+          <PiNotePencil aria-hidden size={16} />
           Try it on paper first
         </p>
         <div className="mt-2">

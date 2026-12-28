@@ -1,7 +1,7 @@
 "use client";
 
 import { formatValue } from "@/lib/course/motion-graph";
-import { Minus, Plus } from "lucide-react";
+import { PiMinusBold, PiPlusBold } from "react-icons/pi";
 import { useId } from "react";
 import { Units } from "./Units";
 
@@ -45,7 +45,7 @@ export default function MotionControl({
           aria-disabled={value <= min}
           onClick={() => value > min && onChange(value - 1)}
         >
-          <Minus size={16} aria-hidden />
+          <PiMinusBold size={16} aria-hidden />
         </button>
         <input
           id={id}
@@ -65,7 +65,7 @@ export default function MotionControl({
           aria-disabled={value >= max}
           onClick={() => value < max && onChange(value + 1)}
         >
-          <Plus size={16} aria-hidden />
+          <PiPlusBold size={16} aria-hidden />
         </button>
       </div>
     </div>

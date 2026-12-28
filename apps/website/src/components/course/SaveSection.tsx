@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark } from "lucide-react";
+import { PiBookmarkSimple, PiBookmarkSimpleFill } from "react-icons/pi";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useStudy } from "@/components/study/StudyAccount";
@@ -56,7 +56,11 @@ export default function SaveSection({
           (saved ? "text-sky-700" : "text-slate-400")
         }
       >
-        <Bookmark size={19} fill={saved ? "currentColor" : "none"} aria-hidden />
+        {saved ? (
+          <PiBookmarkSimpleFill size={19} aria-hidden />
+        ) : (
+          <PiBookmarkSimple size={19} aria-hidden />
+        )}
       </button>
       {failed && <span role="alert" className="text-xs text-slate-600">Your browser is blocking saved sections.</span>}
     </>

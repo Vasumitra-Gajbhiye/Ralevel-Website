@@ -14,7 +14,7 @@ import {
   T_MAX,
   V_MAX,
 } from "@/lib/course/motion-graph";
-import { ChevronDown } from "lucide-react";
+import { PiCaretDownBold } from "react-icons/pi";
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import MotionControl from "./MotionControl";
 import MotionFeedback from "./MotionFeedback";
@@ -333,7 +333,7 @@ export default function MotionGraphExplorer({
             <details className="group/more">
               <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-sm font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
                 Explore other speeds
-                <ChevronDown aria-hidden size={16} className="group-open/more:rotate-180 motion-safe:transition-transform" />
+                <PiCaretDownBold aria-hidden size={16} className="group-open/more:rotate-180 motion-safe:transition-transform" />
               </summary>
               <div className="pt-3">
                 <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">

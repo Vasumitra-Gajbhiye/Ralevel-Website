@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { PiCheckBold } from "react-icons/pi";
 
 /**
  * The circle beside a page or lesson: empty, open now, or done. The tick is a
@@ -15,7 +15,7 @@ export default function Tick({ done, current = false, className = "" }: { done: 
           className
         }
       >
-        {done ? <Check size={13} strokeWidth={3.5} /> : current ? <span className="size-2 rounded-full bg-sky-600" /> : null}
+        {done ? <PiCheckBold aria-hidden size={13} /> : current ? <span className="size-2 rounded-full bg-sky-600" /> : null}
       </span>
       {done && <span className="sr-only">Done: </span>}
     </>

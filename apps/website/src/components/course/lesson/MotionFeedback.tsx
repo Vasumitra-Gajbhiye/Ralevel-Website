@@ -1,6 +1,6 @@
 import type { GraphPrediction, MotionGraph } from "@/lib/course/lessons/types";
 import { areaWorking, explorerStage, formatValue, motion, totals } from "@/lib/course/motion-graph";
-import { ChevronDown } from "lucide-react";
+import { PiCaretDownBold } from "react-icons/pi";
 import { Units } from "./Units";
 
 const strong = "font-semibold text-slate-900";
@@ -18,7 +18,7 @@ function Working({ label, graph }: { label: string; graph: MotionGraph }) {
     <details className="group/working">
       <summary className={`${link} cursor-pointer list-none gap-1.5 [&::-webkit-details-marker]:hidden`}>
         {label}
-        <ChevronDown aria-hidden size={16} className="group-open/working:rotate-180 motion-safe:transition-transform" />
+        <PiCaretDownBold aria-hidden size={16} className="group-open/working:rotate-180 motion-safe:transition-transform" />
       </summary>
       <ol className="mt-1 space-y-1.5 tabular-nums">
         {[...areas, ...combined].map((line) => (

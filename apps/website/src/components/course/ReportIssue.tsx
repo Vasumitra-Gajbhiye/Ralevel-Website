@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { dropReceipt, pageReportMode } from "@/lib/course/report-policy";
 import { sendReport } from "@/lib/course/report-send";
 import { reportCategories, REPORT_LABELS, REPORT_NOTE_MAX, type ReportCategory } from "@/lib/course/reports";
-import { Flag } from "lucide-react";
+import { PiFlag } from "react-icons/pi";
 import { useEffect, useRef, useState } from "react";
 
 type Props = {
@@ -119,7 +119,7 @@ export default function ReportIssue({ course, topicId, section, sectionTitle, qu
       <DialogTrigger
         className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm text-slate-500 hover:text-sky-700 ${FOCUS}`}
       >
-        <Flag className="h-3.5 w-3.5" aria-hidden />
+        <PiFlag className="h-3.5 w-3.5" aria-hidden />
         Report an issue
         <span className="sr-only">: {question ? "this question" : sectionTitle}</span>
       </DialogTrigger>

@@ -1,7 +1,7 @@
 "use client";
 
 import { lateTick } from "@/lib/course/read-marks";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { PiArrowLeftBold, PiArrowRightBold, PiCheckBold } from "react-icons/pi";
 import Link from "next/link";
 import { useState } from "react";
 import { useDone } from "./useDone";
@@ -53,14 +53,14 @@ export default function DoneNext({
             }}
             className={`${button} ${leaving ? "bg-emerald-700" : "bg-sky-700 hover:bg-sky-800"}`}
           >
-            {!again && <Check aria-hidden size={18} strokeWidth={3} />}
+            {!again && <PiCheckBold aria-hidden size={18} />}
             {next.last ? (again ? "Back to the topic" : "Done") : again ? "Next" : "Done, next"}
-            {!next.last && <ArrowRight aria-hidden size={17} />}
+            {!next.last && <PiArrowRightBold aria-hidden size={17} />}
           </Link>
         ) : (
           !done && (
             <button type="button" disabled={!known} onClick={() => set(true)} className={`${button} bg-sky-700 hover:bg-sky-800`}>
-              <Check aria-hidden size={18} strokeWidth={3} />
+              <PiCheckBold aria-hidden size={18} />
               Done
             </button>
           )
@@ -68,7 +68,7 @@ export default function DoneNext({
         {again && (
           <span className="inline-flex items-center gap-3 text-sm font-medium text-emerald-800">
             <span className="inline-flex items-center gap-1.5">
-              <Check aria-hidden size={17} strokeWidth={3} />
+              <PiCheckBold aria-hidden size={17} />
               Done
             </span>
             <button type="button" onClick={() => set(false)} className={quiet}>
@@ -86,7 +86,7 @@ export default function DoneNext({
       {previous && (
         <p className="mt-6">
           <Link href={previous.href} className={quiet}>
-            <ArrowLeft aria-hidden size={15} className="shrink-0" />
+            <PiArrowLeftBold aria-hidden size={15} className="shrink-0" />
             <span>
               <span className="sr-only">Back to </span>
               {previous.title}

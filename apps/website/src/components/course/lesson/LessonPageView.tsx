@@ -7,7 +7,7 @@ import type { LessonRevision } from "@/lib/course/lessons/types";
 import type { PlacedCheck } from "@/lib/course/practice/types";
 import { checkAnchor } from "@/lib/course/questions/placed";
 import type { LessonView } from "@/lib/course/urls";
-import { ChevronDown } from "lucide-react";
+import { PiCaretDownBold } from "react-icons/pi";
 import type { ReactNode } from "react";
 import DoneNext, { type Neighbour } from "../DoneNext";
 import RememberLesson from "../RememberLesson";
@@ -111,7 +111,7 @@ export default function LessonPageView({
           <details className="group/points text-sm">
             <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-slate-600 hover:text-sky-700 [&::-webkit-details-marker]:hidden">
               Syllabus points
-              <ChevronDown aria-hidden size={15} className="group-open/points:rotate-180" />
+              <PiCaretDownBold aria-hidden size={15} className="group-open/points:rotate-180" />
             </summary>
             <ul className="space-y-1.5 pb-2 leading-relaxed text-slate-600">
               {plan.points.map((point) => (

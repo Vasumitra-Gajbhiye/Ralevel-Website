@@ -1,6 +1,6 @@
 import { getCourseExtras } from "@/lib/course/extras";
 import type { CourseView } from "@/lib/course/view";
-import { ArrowUpRight, ChevronRight } from "lucide-react";
+import { PiArrowUpRightBold, PiCaretRightBold } from "react-icons/pi";
 import Link from "next/link";
 
 /** Quieter material around the course. Only links with something behind them. */
@@ -15,7 +15,7 @@ export default async function CourseExtras({ view }: { view: CourseView }) {
       </h2>
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 text-sm">
         {links.map(({ href, title, detail, external }) => {
-          const Icon = external ? ArrowUpRight : ChevronRight;
+          const Icon = external ? PiArrowUpRightBold : PiCaretRightBold;
           const body = (
             <>
               <span>

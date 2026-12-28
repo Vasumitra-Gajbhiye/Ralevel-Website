@@ -1,7 +1,7 @@
 "use client";
 
 import type { ViewChapter, ViewStage, ViewTopic } from "@/lib/course/view";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { PiCaretDownBold, PiCaretRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useState } from "react";
 import Tick from "./Tick";
@@ -38,7 +38,7 @@ function TopicRow({ topic, last, done, kinds }: { topic: ViewTopic; last: boolea
         )}
       </span>
       {done && <Tick done />}
-      <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
+      <PiCaretRightBold aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
     </Link>
   );
 }
@@ -81,7 +81,7 @@ function Chapter({
           <span className={number}>{chapter.id}</span>
           <span className={title}>{chapter.title}</span>
           <span className="hidden shrink-0 text-sm text-slate-500 sm:inline">{plural(lessons.length, "lesson")}</span>
-          <ChevronDown
+          <PiCaretDownBold
             aria-hidden
             size={18}
             className="shrink-0 text-slate-400 group-open/chapter:rotate-180 motion-safe:transition-transform"

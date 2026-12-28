@@ -1,4 +1,4 @@
-import { Lightbulb } from "lucide-react";
+import { PiBrain } from "react-icons/pi";
 import LessonMarkdown from "@/components/course/lesson/LessonMarkdown";
 import { text, Reveal, type ViewProps } from "../reader";
 
@@ -7,7 +7,7 @@ export default function View({ block, glossary }: ViewProps<"ask">) {
   return (
     <div className={`${text} rounded-2xl bg-sky-50 px-4 pb-2 pt-4 sm:px-6`}>
       <p className="flex items-center gap-2 text-sm font-medium text-sky-700">
-        <Lightbulb aria-hidden size={16} />
+        <PiBrain aria-hidden size={16} />
         Think first
       </p>
       <div className="mt-2 font-medium text-slate-900">
