@@ -11,6 +11,7 @@ import connectDB from "@/lib/mongodb";
 import type { StudyLink } from "@/lib/study-catalogue";
 import subjectGuide from "@/models/subjectGuide";
 import Topic from "@/models/Topic";
+import type { AddressOptions } from "./address-options";
 import { COURSE_REVALIDATE, LEGACY_TAG } from "./cache";
 import { normalizeBoard, normalizeLevel, sortBySyllabusId } from "./ids";
 import { liveCourse, type LiveCourse } from "./content/live";
@@ -62,6 +63,14 @@ export function getPublishedTopics(): Promise<PublishedTopic[]> {
     { revalidate: COURSE_REVALIDATE, tags: [LEGACY_TAG] },
   );
 }
+
+/**
+ * Leaves out a course with reviewed lessons, for `generateStaticParams`. A page
+ * made by the build is shown again whenever the site restarts, and could bring
+ * back something hidden since. These are made on their first visit instead.
+ */
+export const withoutReviewed = <T extends { board: string; subject: string; subjectCode: string }>(paths: readonly T[]) =>
+  paths.filter((path) => !pilotEntry({ ...path, code: path.subjectCode }));
 
 export async function getCourses(): Promise<CourseSummary[]> {
   const courses = new Map<string, CourseSummary>();
@@ -120,7 +129,6 @@ async function anchoredSections(entry: CourseEntry): Promise<AnchoredSections> {
 }
 
 export type CourseRoute = { board: string; level: string; subject: string; subjectCode: string };
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export type CourseRead =
   | { kind: "course"; view: CourseView; entry: CourseEntry | null; explicitEdition: boolean }
@@ -130,10 +138,10 @@ export type CourseRead =
   | null;
 
 /**
- * Resolves a course URL. `searchParams` is read only while a verified edition
- * is active, so pages without one stay static.
+ * Resolves a course URL. `syllabus` is the exam years its address named, if any,
+ * and means something only while a verified edition is active.
  */
-export async function readCourse(route: CourseRoute, searchParams?: SearchParams): Promise<CourseRead> {
+export async function readCourse(route: CourseRoute, { syllabus }: AddressOptions = {}): Promise<CourseRead> {
   const { board, level, subject, subjectCode: code } = route;
   const active = pilotEntry({ board, subject, code });
   if (!active) {
@@ -150,8 +158,6 @@ export async function readCourse(route: CourseRoute, searchParams?: SearchParams
     };
   }
 
-  const raw = (await searchParams)?.syllabus;
-  const syllabus = Array.isArray(raw) ? raw.join() : raw;
   const entry = entryForUrl(
     { board: active.edition.board, subject, code },
     syllabus,

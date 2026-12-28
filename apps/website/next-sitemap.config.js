@@ -14,6 +14,7 @@ module.exports = {
     "/playground*",
     "/practice*",
     "/profile*",
+    "/revision-notes/off",
     "/scholarships/saved",
     "/study",
     "/success",
