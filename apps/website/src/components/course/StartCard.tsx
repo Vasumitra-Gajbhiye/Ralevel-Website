@@ -1,7 +1,7 @@
 "use client";
 
 import { readingLabel, resumeHref } from "@/lib/course/reading";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { useReading } from "./useReading";
 
@@ -48,7 +48,7 @@ export default function StartCard({
         className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800"
       >
         {resume ? "Resume notes" : scope ? "Start lesson" : "Open lesson"}
-        <ArrowRight size={17} aria-hidden />
+        <PiArrowRightBold size={17} aria-hidden />
       </Link>
     </section>
   );

@@ -19,7 +19,7 @@ import {
 } from "@/lib/scholarships/constants";
 import { countryName } from "@/lib/scholarships/countries";
 import { formatDate, formatUsd, formatUsdShort } from "@/lib/scholarships/format";
-import { ArrowLeft } from "lucide-react";
+import { PiArrowLeftBold, PiArrowUpRightBold } from "react-icons/pi";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -87,7 +87,7 @@ export default async function UniversityPage({ params }: { params: Params }) {
         href="/scholarships/universities"
         className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
       >
-        <ArrowLeft className="h-4 w-4" /> All universities
+        <PiArrowLeftBold aria-hidden className="h-4 w-4" /> All universities
       </Link>
 
       <header className="mt-6 flex items-start gap-4">
@@ -189,7 +189,7 @@ export default async function UniversityPage({ params }: { params: Params }) {
                     rel="noopener noreferrer"
                     className="text-[15px] text-blue-600 hover:text-blue-700"
                   >
-                    {link.label} ↗
+                    {link.label} <PiArrowUpRightBold aria-hidden size={13} className="inline" />
                   </a>
                 </li>
               ))}

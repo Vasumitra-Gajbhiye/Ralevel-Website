@@ -10,7 +10,7 @@ import { useAdminEntry } from "@/hooks/useAdminEntry";
 import { isStaff, sanitizeRoles } from "@/lib/roles";
 import { applySuperAdminRoles } from "@/lib/superAdmin";
 import { useUser } from "@clerk/nextjs";
-import { ChevronDown, Menu, UserRound } from "lucide-react";
+import { PiCaretDownBold, PiListBold, PiUser } from "react-icons/pi";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -36,10 +36,10 @@ function MenuLinks({
         }
       >
         {mobile ? (
-          <Menu size={22} />
+          <PiListBold aria-hidden size={22} />
         ) : (
           <>
-            More <ChevronDown size={15} />
+            More <PiCaretDownBold aria-hidden size={15} />
           </>
         )}
       </DropdownMenuTrigger>
@@ -131,7 +131,7 @@ export default function Navigation({ practice = false }: { practice?: boolean })
                   height={40}
                 />
               ) : (
-                <UserRound />
+                <PiUser aria-hidden size={22} />
               )}
             </Link>
           ) : pageAccountsClosed() ? null : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { PiPlusBold } from "react-icons/pi";
 import { useState } from "react";
 import { BLOCK_REGISTRY } from "./blockRegistry";
 
@@ -17,7 +17,7 @@ export default function AddBlockMenu({
         onClick={() => setOpen((v) => !v)}
         className="text-gray-400 hover:text-gray-600"
       >
-        <Plus size={18} />
+        <PiPlusBold aria-hidden size={18} />
       </button>
 
       {open && (

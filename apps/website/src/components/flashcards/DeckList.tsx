@@ -4,7 +4,7 @@ import { boardChoices, deckMeta, forBoard, groupByTopic } from "@/lib/flashcards
 import type { DeckProgress } from "@/lib/flashcards/stats";
 import type { LiveDeckSummary } from "@/lib/flashcards/types";
 import { cn } from "@/lib/utils";
-import { ChevronRight } from "lucide-react";
+import { PiCaretRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -66,7 +66,7 @@ export default function DeckList({
                       <span className="mt-0.5 block text-sm text-slate-500">{deckMeta(deck)}</span>
                       {progress[deck.slug] && <ProgressBar {...progress[deck.slug]} />}
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                    <PiCaretRightBold className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
                   </Link>
                 </li>
               ))}

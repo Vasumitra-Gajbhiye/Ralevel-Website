@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PiCaretLeftBold, PiCaretRightBold } from "react-icons/pi";
 import {
   useCallback,
   useEffect,
@@ -65,7 +65,7 @@ export default function CardRow({ title, subtitle, children }: CardRowProps) {
             disabled={!canPrev}
             aria-label={`Scroll ${title} left`}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <PiCaretLeftBold aria-hidden className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -74,7 +74,7 @@ export default function CardRow({ title, subtitle, children }: CardRowProps) {
             disabled={!canNext}
             aria-label={`Scroll ${title} right`}
           >
-            <ChevronRight className="h-4 w-4" />
+            <PiCaretRightBold aria-hidden className="h-4 w-4" />
           </button>
         </div>
       </div>

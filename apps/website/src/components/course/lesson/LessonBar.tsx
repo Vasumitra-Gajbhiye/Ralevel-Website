@@ -1,7 +1,7 @@
 "use client";
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ChevronDown } from "lucide-react";
+import { PiCaretDownBold } from "react-icons/pi";
 import { useEffect, useRef, useState } from "react";
 import { useLessonPosition } from "./LessonPosition";
 import LessonRail, { ProgressLine, type RailProps, useProgress } from "./LessonRail";
@@ -59,7 +59,7 @@ export default function LessonBar({ rail }: { rail: RailProps }) {
                 </span>
               </span>
             )}
-            <ChevronDown aria-hidden size={16} className="shrink-0" />
+            <PiCaretDownBold aria-hidden size={16} className="shrink-0" />
           </SheetTrigger>
           <SheetContent
             side="left"

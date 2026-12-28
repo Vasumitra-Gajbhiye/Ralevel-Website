@@ -3,30 +3,9 @@
 import AuthorAvatar from "@/components/blogs-v2/AuthorAvatar";
 import { hasBlogHeroImage, isExternalImageUrl, resolveBlogHeroImage } from "@/lib/blogHeroImage";
 import type { BlogRecommendationItem } from "@/lib/blogs-v2/recommendations";
-import { MessageCircle } from "lucide-react";
+import { PiChatCircle, PiHeart } from "react-icons/pi";
 import Image from "next/image";
 import Link from "next/link";
-
-function ClapIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M7 11v5a2 2 0 0 0 2 2h1" />
-      <path d="M11 7.5V5a2 2 0 1 1 4 0v8" />
-      <path d="M11 11v6.5a2 2 0 0 0 2 2h1.5" />
-      <path d="M15 7.5V5a2 2 0 1 1 4 0v6.5" />
-      <path d="M15 11v4.5a2 2 0 0 0 2 2H19" />
-    </svg>
-  );
-}
 
 export default function BlogRecommendationCard({
   item,
@@ -85,11 +64,11 @@ export default function BlogRecommendationCard({
       <div className="mt-4 flex items-center text-neutral-500">
         <div className="flex items-center gap-4 text-sm">
           <span className="inline-flex items-center gap-1.5">
-            <ClapIcon className="h-4 w-4" />
+            <PiHeart aria-hidden className="h-4 w-4" />
             {item.likeCount}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <MessageCircle className="h-4 w-4" />
+            <PiChatCircle aria-hidden className="h-4 w-4" />
             {item.commentCount}
           </span>
         </div>

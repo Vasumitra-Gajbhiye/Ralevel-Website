@@ -210,6 +210,7 @@ import ApplyFormCard from "@/components/apply/ApplyFormCard";
 import {
   applyCardHref,
   isApplyCardStatus,
+  savedApplyCardIcon,
   type ApplyFormCardData,
 } from "@/lib/apply-cards";
 import connectDB from "@/lib/mongodb";
@@ -237,7 +238,7 @@ function toApplyCard(form: FormIndexDoc): ApplyFormCardData {
     description: form.description ?? "",
     status: isApplyCardStatus(status) ? status : "open",
     gradient: form.gradient ?? "from-slate-500 to-slate-700",
-    icon: form.icon ?? "FileText",
+    icon: savedApplyCardIcon(form.slug, form.icon),
     logo: form.logo || undefined,
     steps: Array.isArray(form.steps) ? form.steps.filter(Boolean) : [],
     ctaText: form.ctaText ?? "",

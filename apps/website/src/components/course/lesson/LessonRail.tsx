@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, ChevronDown } from "lucide-react";
+import { PiBookmarkSimpleFill, PiCaretDownBold } from "react-icons/pi";
 import Link from "next/link";
 import Tick from "../Tick";
 import { useDone } from "../useDone";
@@ -113,7 +113,7 @@ export default function LessonRail({
               </span>
             </>
           )}
-          <ChevronDown aria-hidden size={15} className="shrink-0 text-slate-400 group-open/section:rotate-180 motion-safe:transition-transform" />
+          <PiCaretDownBold aria-hidden size={15} className="shrink-0 text-slate-400 group-open/section:rotate-180 motion-safe:transition-transform" />
         </summary>
         <ol className="space-y-0.5 pb-4 pt-1">
           {section.pages.map((p) => (
@@ -180,7 +180,7 @@ export default function LessonRail({
       <div className="mt-6 px-3">
         {anySaved && (
           <Link href="/dashboard#saved" className="flex min-h-11 items-center gap-2 font-medium text-sky-700 hover:underline">
-            <Bookmark aria-hidden size={14} fill="currentColor" className="shrink-0" />
+            <PiBookmarkSimpleFill aria-hidden size={14} className="shrink-0" />
             Saved sections
           </Link>
         )}

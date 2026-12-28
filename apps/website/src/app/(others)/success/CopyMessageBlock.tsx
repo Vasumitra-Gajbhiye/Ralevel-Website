@@ -1,6 +1,7 @@
 // app/success/CopyMessageBlock.tsx
 "use client";
 
+import { PiCheckBold, PiCopy } from "react-icons/pi";
 import { MINECRAFT_SEASON } from "@/lib/minecraftCampaign";
 import { useState } from "react";
 
@@ -60,36 +61,12 @@ Thanks!`;
           >
             {copied ? (
               <>
-                <svg
-                  className="w-4 h-4 text-teal-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={3}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
+                <PiCheckBold aria-hidden className="w-4 h-4 text-teal-500" />
                 <span className="text-xs font-bold text-teal-600">Copied!</span>
               </>
             ) : (
               <>
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                  />
-                </svg>
+                <PiCopy aria-hidden className="w-4 h-4" />
                 <span className="text-xs font-medium">Copy</span>
               </>
             )}

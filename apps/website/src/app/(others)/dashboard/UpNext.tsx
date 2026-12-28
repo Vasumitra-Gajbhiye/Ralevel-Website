@@ -6,7 +6,7 @@ import { shortHash, track } from "@/lib/course/track";
 import { currentSuggestion, type Suggestion } from "@/lib/study-dashboard";
 import { clientNow } from "@/lib/study/clock";
 import { keyFor, type Owner } from "@/lib/study/owner";
-import { ArrowRight, Plus, Shuffle, Sparkles } from "lucide-react";
+import { PiArrowRightBold, PiPlusBold, PiShuffleBold, PiSignpost } from "react-icons/pi";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -122,7 +122,7 @@ export default function UpNext({
         className="absolute inset-0 -z-10 opacity-40 [background-image:radial-gradient(#0e91b5_0.9px,transparent_1px)] [background-size:17px_17px] [mask-image:linear-gradient(115deg,transparent_42%,black)]"
       />
       <p className="flex items-center gap-2 text-sm font-semibold text-sky-800">
-        <Sparkles aria-hidden size={17} />
+        <PiSignpost aria-hidden size={17} />
         Up next
       </p>
       {settled ? (
@@ -133,7 +133,7 @@ export default function UpNext({
             {next.href === "#subjects" ? (
               <button type="button" onClick={onChooseSubjects} className={action}>
                 {next.action}
-                <Plus aria-hidden size={17} />
+                <PiPlusBold aria-hidden size={17} />
               </button>
             ) : (
               <Link
@@ -147,7 +147,7 @@ export default function UpNext({
                 }}
               >
                 {next.action}
-                <ArrowRight aria-hidden size={17} />
+                <PiArrowRightBold aria-hidden size={17} />
               </Link>
             )}
             {suggestions.length > 1 && (
@@ -156,7 +156,7 @@ export default function UpNext({
                 onClick={skip}
                 className="inline-flex min-h-12 items-center gap-2 rounded-xl text-sm font-medium text-sky-800 hover:underline"
               >
-                <Shuffle aria-hidden size={16} />
+                <PiShuffleBold aria-hidden size={16} />
                 Show something else
               </button>
             )}

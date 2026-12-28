@@ -1,4 +1,4 @@
-import { SquareArrowOutUpRight } from "lucide-react";
+import { PiArrowSquareOutBold } from "react-icons/pi";
 import Link from "next/link";
 
 /**
@@ -17,7 +17,7 @@ export default function LessonLinks({ links, name = "More for this topic", class
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800"
             >
               {label}
-              <SquareArrowOutUpRight aria-hidden size={15} className="shrink-0" />
+              <PiArrowSquareOutBold aria-hidden size={15} className="shrink-0" />
             </Link>
           ),
       )}

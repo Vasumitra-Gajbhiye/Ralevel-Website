@@ -1,9 +1,20 @@
 "use client";
 
+import type { IconType } from "react-icons";
 import { tasksApi } from "@/lib/tasks/client";
 import type { SidebarData } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
-import { CalendarDays, CalendarRange, ChevronDown, ChevronRight, Inbox, Plus, Shield, UserCheck, Undo2 } from "lucide-react";
+import {
+  PiArrowLeftBold,
+  PiCalendarBlank,
+  PiCalendarDots,
+  PiCaretDownBold,
+  PiCaretRightBold,
+  PiPlusBold,
+  PiShieldCheck,
+  PiTray,
+  PiUserCheck,
+} from "react-icons/pi";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -25,14 +36,14 @@ function readCollapsed(): string[] {
 
 function NavLink({
   href,
-  icon: Icon,
+  icon: Glyph,
   label,
   count,
   tone,
   onNavigate,
 }: {
   href: string;
-  icon: typeof Inbox;
+  icon: IconType;
   label: string;
   count?: number;
   tone?: string;
@@ -49,7 +60,7 @@ function NavLink({
         active ? "bg-gray-200/70 font-medium text-gray-900" : "text-gray-700 hover:bg-gray-100",
       )}
     >
-      <Icon className={cn("h-4 w-4", tone ?? "text-gray-500")} />
+      <Glyph aria-hidden className={cn("h-4 w-4", tone ?? "text-gray-500")} />
       <span className="flex-1">{label}</span>
       {count ? <span className={cn("text-xs", tone === "text-red-600" ? "text-red-600" : "text-gray-400")}>{count}</span> : null}
     </Link>
@@ -106,16 +117,16 @@ export function TasksSidebar({
           className="mb-2 flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100"
         >
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-white">
-            <Plus className="h-3.5 w-3.5" />
+            <PiPlusBold aria-hidden className="h-3.5 w-3.5" />
           </span>
           Add task
           <kbd className="ml-auto rounded border border-gray-200 bg-white px-1.5 text-[10px] font-normal text-gray-400">Q</kbd>
         </button>
         <nav className="space-y-0.5">
-          <NavLink href="/tasks/inbox" icon={Inbox} label="Inbox" count={sidebar.inbox.openCount} onNavigate={onNavigate} />
+          <NavLink href="/tasks/inbox" icon={PiTray} label="Inbox" count={sidebar.inbox.openCount} onNavigate={onNavigate} />
           <NavLink
             href="/tasks/today"
-            icon={CalendarDays}
+            icon={PiCalendarBlank}
             label="Today"
             count={todayCount}
             tone={counts.overdue ? "text-red-600" : "text-green-700"}
@@ -123,13 +134,13 @@ export function TasksSidebar({
           />
           <NavLink
             href="/tasks/upcoming"
-            icon={CalendarRange}
+            icon={PiCalendarDots}
             label="Upcoming"
             count={counts.upcoming}
             tone="text-violet-600"
             onNavigate={onNavigate}
           />
-          <NavLink href="/tasks/my" icon={UserCheck} label="My tasks" count={counts.my} tone="text-blue-600" onNavigate={onNavigate} />
+          <NavLink href="/tasks/my" icon={PiUserCheck} label="My tasks" count={counts.my} tone="text-blue-600" onNavigate={onNavigate} />
         </nav>
       </div>
 
@@ -152,7 +163,11 @@ export function TasksSidebar({
                   aria-label={isCollapsed ? `Expand ${dept.name}` : `Collapse ${dept.name}`}
                   className="p-1.5 text-gray-400 hover:text-gray-700"
                 >
-                  {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  {isCollapsed ? (
+                    <PiCaretRightBold aria-hidden className="h-3.5 w-3.5" />
+                  ) : (
+                    <PiCaretDownBold aria-hidden className="h-3.5 w-3.5" />
+                  )}
                 </button>
                 <Link href={deptHref} onClick={onNavigate} className="flex-1 truncate py-1.5 font-medium text-gray-800">
                   {dept.name}
@@ -165,7 +180,7 @@ export function TasksSidebar({
                     title="New list"
                     className="rounded p-1 text-gray-400 opacity-0 hover:bg-gray-200 hover:text-gray-800 focus:opacity-100 group-hover:opacity-100"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <PiPlusBold aria-hidden className="h-3.5 w-3.5" />
                   </Link>
                 )}
               </div>
@@ -199,11 +214,11 @@ export function TasksSidebar({
 
       <div className="space-y-0.5 border-t border-gray-200 px-3 py-3 text-sm">
         <a href="/" className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-gray-600 hover:bg-gray-100">
-          <Undo2 className="h-4 w-4" /> Back to site
+          <PiArrowLeftBold aria-hidden className="h-4 w-4" /> Back to site
         </a>
         {viewer.canAccessAdmin && (
           <a href="/admin" className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-gray-600 hover:bg-gray-100">
-            <Shield className="h-4 w-4" /> Admin
+            <PiShieldCheck aria-hidden className="h-4 w-4" /> Admin
           </a>
         )}
         {devUsers && <DevActAsSwitcher users={devUsers} />}

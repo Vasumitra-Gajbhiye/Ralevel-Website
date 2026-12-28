@@ -1,6 +1,6 @@
 import { countOf, type Notebook } from "@/lib/course/practice/notebook-types";
 import { MISTAKES_HREF } from "@/lib/course/practice/urls";
-import { ChevronRight } from "lucide-react";
+import { PiCaretRightBold } from "react-icons/pi";
 import Link from "next/link";
 
 /** Fewer answers than this say too little to show how many were right. */
@@ -43,7 +43,7 @@ export default function SubjectEvidence({
             {waiting}
             <span className="sr-only"> to check again</span>
           </span>
-          <ChevronRight aria-hidden size={16} />
+          <PiCaretRightBold aria-hidden size={16} />
         </Link>
       )}
     </div>

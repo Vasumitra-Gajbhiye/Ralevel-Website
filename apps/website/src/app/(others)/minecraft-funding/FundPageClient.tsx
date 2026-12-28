@@ -1,6 +1,16 @@
 "use client";
 
 import { Busy } from "@/components/ui/spinner";
+import {
+  PiCaretDownBold,
+  PiCheckBold,
+  PiCubeDuotone,
+  PiCurrencyCircleDollar,
+  PiDiscordLogoFill,
+  PiLock,
+  PiReceipt,
+  PiUsersThree,
+} from "react-icons/pi";
 import { MINECRAFT_SEASON } from "@/lib/minecraftCampaign";
 import getStripe from "@/lib/stripe-client";
 import { useUser } from "@clerk/nextjs";
@@ -61,14 +71,15 @@ const BOOSTER_PERKS: Perk[] = [
 const TIERS: {
   amount: number;
   label: string;
-  icon: string;
+  /** Colour of the block, one per material. */
+  block: string;
   accent: string;
   perks: Perk[];
 }[] = [
   {
     amount: 3,
     label: "Wooden Pickaxe",
-    icon: "🪵",
+    block: "text-amber-700",
     accent: "border-amber-200",
     perks: [
       { text: "Donator prefix for chat and tab in game" },
@@ -83,7 +94,7 @@ const TIERS: {
   {
     amount: 10,
     label: "Stone Pickaxe",
-    icon: "🪨",
+    block: "text-stone-500",
     accent: "border-gray-300",
     perks: [
       { text: "Everything in Wooden Pickaxe" },
@@ -99,7 +110,7 @@ const TIERS: {
   {
     amount: 25,
     label: "Iron Pickaxe",
-    icon: "⚔️",
+    block: "text-slate-400",
     accent: "border-teal-300",
     perks: [
       { text: "Everything in Stone Pickaxe" },
@@ -126,7 +137,7 @@ const TIERS: {
   {
     amount: 50,
     label: "Diamond Pickaxe",
-    icon: "💎",
+    block: "text-cyan-500",
     accent: "border-cyan-400",
     perks: [
       { text: "Everything in Iron Pickaxe" },
@@ -148,15 +159,7 @@ const TIERS: {
 function PerkItem({ perk }: { perk: Perk }) {
   return (
     <li className="flex items-start gap-2 text-sm text-gray-700">
-      <svg
-        className="w-4 h-4 mt-0.5 shrink-0 text-teal-500"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        strokeWidth={2.5}
-      >
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-      </svg>
+      <PiCheckBold aria-hidden className="w-4 h-4 mt-0.5 shrink-0 text-teal-500" />
       <span>
         {perk.text}
         {perk.command && (
@@ -178,14 +181,14 @@ function TierCard({
   label,
   perks,
   accent,
-  icon,
+  block,
   onCheckout,
 }: {
   amount: number;
   label: string;
   perks: Perk[];
   accent: string;
-  icon: string;
+  block: string;
   onCheckout: (amount: number, label: string) => void;
 }) {
   return (
@@ -193,7 +196,7 @@ function TierCard({
       className={`relative rounded-2xl border-2 p-6 flex flex-col gap-4 hover:shadow-lg transition-shadow bg-white ${accent}`}
     >
       <div className="flex items-center gap-3">
-        <span className="text-3xl">{icon}</span>
+        <PiCubeDuotone aria-hidden size={36} className={`shrink-0 ${block}`} />
         <div>
           <p className="text-2xl font-bold text-gray-900">${amount}</p>
           <p className="text-sm font-semibold text-gray-500 uppercase tracking-wide">
@@ -249,21 +252,10 @@ function FAQItem({ q, a }: { q: string; a: string }) {
         className="w-full flex justify-between items-center text-left gap-4"
       >
         <span className="font-medium text-gray-900">{q}</span>
-        <svg
-          className={`w-5 h-5 text-gray-400 shrink-0 transition-transform ${
-            open ? "rotate-180" : ""
-          }`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
+        <PiCaretDownBold
+          aria-hidden
+          className={`w-5 h-5 text-gray-400 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+        />
       </button>
       {open && (
         <p className="mt-3 text-sm text-gray-600 leading-relaxed">{a}</p>
@@ -430,7 +422,7 @@ export default function FundPageClient({
           {/* Booster perks */}
           <div className="mt-4 rounded-2xl border-2 border-fuchsia-200 bg-white p-6 flex flex-col gap-5 md:flex-row md:items-center">
             <div className="flex items-center gap-3 md:w-56 shrink-0">
-              <span className="text-3xl">🚀</span>
+              <PiDiscordLogoFill aria-hidden size={36} className="shrink-0 text-fuchsia-500" />
               <div>
                 <p className="text-xl font-bold text-gray-900">Booster Perks</p>
                 <p className="text-sm text-gray-500">
@@ -496,76 +488,28 @@ export default function FundPageClient({
             title="Public & Transparent"
             desc="All funds and expenses will be posted publicly on our Discord."
             icon={
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+              <PiReceipt aria-hidden className="w-6 h-6" />
             }
           />
           <TrustBadge
             title="No Hidden Fees"
             desc="Every dollar after payment processing goes to server costs."
             icon={
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+              <PiCurrencyCircleDollar aria-hidden className="w-6 h-6" />
             }
           />
           <TrustBadge
             title="Secure Payments"
             desc="Powered by Stripe — your card details never touch our servers."
             icon={
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                />
-              </svg>
+              <PiLock aria-hidden className="w-6 h-6" />
             }
           />
           <TrustBadge
             title="Community Led"
             desc="r/alevel has been student-run since 2019. We're not going anywhere."
             icon={
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-              </svg>
+              <PiUsersThree aria-hidden className="w-6 h-6" />
             }
           />
         </div>

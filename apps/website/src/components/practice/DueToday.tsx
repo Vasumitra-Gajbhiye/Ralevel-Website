@@ -1,5 +1,5 @@
 import type { Suggestion } from "@/lib/study-dashboard";
-import { ArrowRight, PenLine, RotateCcw } from "lucide-react";
+import { PiArrowCounterClockwise, PiArrowRightBold, PiPencilSimpleLine } from "react-icons/pi";
 import Link from "next/link";
 
 /**
@@ -8,7 +8,7 @@ import Link from "next/link";
  * the dashboard's, so both say the same about the same work.
  */
 export default function DueToday({ task }: { task: Suggestion }) {
-  const Icon = task.kind === "set" ? PenLine : RotateCcw;
+  const Icon = task.kind === "set" ? PiPencilSimpleLine : PiArrowCounterClockwise;
   return (
     <Link
       href={task.href}
@@ -16,12 +16,12 @@ export default function DueToday({ task }: { task: Suggestion }) {
       prefetch={false}
       className="mt-5 flex min-h-12 items-center gap-3 rounded-xl bg-cyan-50 px-4 py-3 text-sm text-sky-900 hover:underline"
     >
-      <Icon size={17} className="shrink-0" aria-hidden />
+      <Icon size={18} className="shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">
         <strong className="font-semibold">{task.title}</strong>
         <span className="block break-words text-slate-600">{task.detail}</span>
       </span>
-      <ArrowRight size={17} className="shrink-0" aria-hidden />
+      <PiArrowRightBold size={17} className="shrink-0" aria-hidden />
     </Link>
   );
 }

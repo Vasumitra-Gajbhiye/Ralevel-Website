@@ -6,7 +6,14 @@ import { formatDue, istDayKey } from "@/lib/tasks/dates";
 import { starLabel } from "@/lib/tasks/stars";
 import type { ActivityDTO, CommentDTO, SubtaskDTO } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  PiCaretDownBold,
+  PiCaretRightBold,
+  PiPencilSimple,
+  PiPlusBold,
+  PiTrash,
+  PiXBold,
+} from "react-icons/pi";
 import { useEffect, useRef, useState } from "react";
 import { TaskCheckbox, UserAvatar } from "./bits";
 import { useTasksUI } from "./TasksContext";
@@ -108,10 +115,10 @@ export function SubtaskList({
                     setEditTitle(s.title);
                   }}
                 >
-                  <Pencil className="h-3.5 w-3.5 text-gray-400 hover:text-gray-700" />
+                  <PiPencilSimple aria-hidden className="h-3.5 w-3.5 text-gray-400 hover:text-gray-700" />
                 </button>
                 <button type="button" aria-label="Delete subtask" onClick={() => void run(() => tasksApi.deleteTask(s.id))}>
-                  <Trash2 className="h-3.5 w-3.5 text-gray-400 hover:text-red-600" />
+                  <PiTrash aria-hidden className="h-3.5 w-3.5 text-gray-400 hover:text-red-600" />
                 </button>
               </span>
             )}
@@ -136,7 +143,7 @@ export function SubtaskList({
               Add
             </Button>
             <button type="button" aria-label="Cancel" onClick={() => setAdding(false)}>
-              <X className="h-4 w-4 text-gray-400" />
+              <PiXBold aria-hidden className="h-4 w-4 text-gray-400" />
             </button>
           </div>
         ) : (
@@ -145,7 +152,7 @@ export function SubtaskList({
             onClick={() => setAdding(true)}
             className="mt-1 flex items-center gap-2 py-1 text-sm text-gray-500 hover:text-gray-900"
           >
-            <Plus className="h-3.5 w-3.5" /> Add subtask
+            <PiPlusBold aria-hidden className="h-3.5 w-3.5" /> Add subtask
           </button>
         ))}
     </section>
@@ -210,12 +217,12 @@ export function CommentThread({
                         setEditBody(c.body);
                       }}
                     >
-                      <Pencil className="h-3.5 w-3.5 text-gray-400 hover:text-gray-700" />
+                      <PiPencilSimple aria-hidden className="h-3.5 w-3.5 text-gray-400 hover:text-gray-700" />
                     </button>
                   )}
                   {c.canModerate && (
                     <button type="button" aria-label="Delete comment" onClick={() => void run(() => tasksApi.deleteComment(c.id))}>
-                      <Trash2 className="h-3.5 w-3.5 text-gray-400 hover:text-red-600" />
+                      <PiTrash aria-hidden className="h-3.5 w-3.5 text-gray-400 hover:text-red-600" />
                     </button>
                   )}
                 </span>
@@ -335,7 +342,11 @@ export function ActivityList({ activity }: { activity: ActivityDTO[] }) {
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-gray-800"
       >
-        {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        {open ? (
+          <PiCaretDownBold aria-hidden className="h-3.5 w-3.5" />
+        ) : (
+          <PiCaretRightBold aria-hidden className="h-3.5 w-3.5" />
+        )}
         Activity
       </button>
       {open && (

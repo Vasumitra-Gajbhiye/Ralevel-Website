@@ -4,7 +4,7 @@ import BlogSignInDialog from "@/components/blogs-v2/BlogSignInDialog";
 import type { TrackerStatus } from "@/lib/scholarships/constants";
 import { cn } from "@/lib/utils";
 import type { SaveState } from "@/types/scholarships";
-import { Bookmark } from "lucide-react";
+import { PiBookmarkSimple, PiBookmarkSimpleFill } from "react-icons/pi";
 import posthog from "posthog-js";
 import { createContext, useContext, useState } from "react";
 import { toast } from "sonner";
@@ -139,7 +139,11 @@ export function SaveButton({
           className,
         )}
       >
-        <Bookmark className={cn("h-4 w-4", saved && "fill-current")} />
+        {saved ? (
+          <PiBookmarkSimpleFill aria-hidden className="h-4 w-4" />
+        ) : (
+          <PiBookmarkSimple aria-hidden className="h-4 w-4" />
+        )}
         {label}
       </button>
     );
@@ -158,7 +162,11 @@ export function SaveButton({
         className,
       )}
     >
-      <Bookmark className={cn("h-5 w-5", saved && "fill-current")} />
+      {saved ? (
+        <PiBookmarkSimpleFill aria-hidden className="h-5 w-5" />
+      ) : (
+        <PiBookmarkSimple aria-hidden className="h-5 w-5" />
+      )}
     </button>
   );
 }

@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { ScholarshipDetail } from "@/types/scholarships";
-import { Check } from "lucide-react";
+import { PiCheckBold } from "react-icons/pi";
 import { useSaveState } from "./SaveState";
 
 /** Requirements become tickable once the scholarship is saved. */
@@ -41,7 +41,7 @@ export default function RequirementsChecklist({
                     : "border-slate-300 bg-white",
                 )}
               >
-                {checked && <Check className="h-3 w-3" />}
+                {checked && <PiCheckBold aria-hidden className="h-3 w-3" />}
               </span>
               <span className="min-w-0">
                 <span className={cn("block text-[15px] text-slate-800", checked && "text-slate-400 line-through")}>

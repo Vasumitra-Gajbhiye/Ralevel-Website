@@ -2,7 +2,7 @@
 
 import { pageOf } from "@/lib/course/reading";
 import { nextPage } from "@/lib/course/read-marks";
-import { ArrowRight, Check } from "lucide-react";
+import { PiArrowRightBold, PiCheckBold } from "react-icons/pi";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Tick from "../Tick";
@@ -45,7 +45,7 @@ export default function LessonPages({
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link href={to.href} className={button}>
               {started ? "Continue" : "Start"}
-              <ArrowRight aria-hidden size={17} />
+              <PiArrowRightBold aria-hidden size={17} />
             </Link>
             <span className="min-w-0 text-base text-slate-600">{to.title}</span>
           </div>
@@ -53,7 +53,7 @@ export default function LessonPages({
           <div className="mt-6 rounded-2xl bg-emerald-50 p-6">
             <p className="flex items-center gap-3 text-lg font-semibold text-emerald-950">
               <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-600 text-white">
-                <Check size={19} strokeWidth={3.5} />
+                <PiCheckBold aria-hidden size={19} />
               </span>
               That’s every page done
             </p>
@@ -62,7 +62,7 @@ export default function LessonPages({
               {next && (
                 <Link href={next.href} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-sky-700 hover:underline">
                   Next: {next.id} {next.title}
-                  <ArrowRight aria-hidden size={16} className="shrink-0" />
+                  <PiArrowRightBold aria-hidden size={16} className="shrink-0" />
                 </Link>
               )}
             </div>

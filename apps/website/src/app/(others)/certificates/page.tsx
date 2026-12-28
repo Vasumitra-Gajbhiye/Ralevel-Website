@@ -104,7 +104,13 @@
 "use client";
 
 import { motion, Variants } from "framer-motion";
-import { CheckCircle, Loader2, PenTool, Search, Share2 } from "lucide-react";
+import {
+  PiBooksFill,
+  PiCircleNotchBold,
+  PiLifebuoyFill,
+  PiMagnifyingGlassBold,
+  PiPenNibFill,
+} from "react-icons/pi";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -151,7 +157,7 @@ function CertificateBlock({
       <div className="relative z-10">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm">
-            <Icon className="w-6 h-6 text-white" />
+            <Icon aria-hidden className="w-7 h-7 text-white" />
           </div>
           <h2 className="text-2xl font-semibold text-white">
             {title} Certificate
@@ -241,7 +247,7 @@ function AnimatedSearch({ onSelect }: { onSelect: (id: string) => void }) {
       className="w-full max-w-xl"
     >
       <div className="flex items-center gap-3 px-4 py-3 rounded-full border border-gray-200 shadow-sm bg-white focus-within:ring-2 focus-within:ring-blue-500 transition">
-        <Search className="w-5 h-5 text-gray-400" />
+        <PiMagnifyingGlassBold aria-hidden className="w-5 h-5 text-gray-400" />
 
         <input
           type="text"
@@ -260,7 +266,7 @@ function AnimatedSearch({ onSelect }: { onSelect: (id: string) => void }) {
           disabled={loading}
           className="flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700 transition disabled:opacity-50"
         >
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Search"}
+          {loading ? <PiCircleNotchBold aria-hidden className="w-4 h-4 animate-spin" /> : "Search"}
         </button>
       </div>
 
@@ -319,7 +325,7 @@ export default function CertificatesPage() {
 
           {/* NEW, MODERNIZED Certificate Sections */}
           <CertificateBlock
-            icon={CheckCircle}
+            icon={PiLifebuoyFill}
             title="Helper"
             description="For those who consistently make learning easier for others — guiding, solving, and encouraging peers across our community."
             gradientFrom="from-green-600"
@@ -341,7 +347,7 @@ export default function CertificatesPage() {
           />
 
           <CertificateBlock
-            icon={PenTool}
+            icon={PiPenNibFill}
             title="Writer"
             description="For authors who craft informative, accurate, and student-friendly blog posts — helping thousands through clarity and insight."
             gradientFrom="from-pink-500"
@@ -366,7 +372,7 @@ export default function CertificatesPage() {
           />
 
           <CertificateBlock
-            icon={Share2}
+            icon={PiBooksFill}
             title="Resource Contributor"
             description="For contributors who share high-quality notes, guides, or interactive learning tools that uplift the entire student body."
             gradientFrom="from-indigo-500"

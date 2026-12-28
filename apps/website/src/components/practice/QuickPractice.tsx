@@ -4,7 +4,7 @@ import { useStudy } from "@/components/study/StudyAccount";
 import { loadSeen, loadSessions, PRACTICE_EVENT } from "@/lib/course/practice/session";
 import { quickPractice, type QuickPracticeOffer, type SectionScope } from "@/lib/course/practice/quick";
 import { SYNCED_EVENT } from "@/lib/study/device";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { quiet, secondary } from "./Question";
@@ -41,7 +41,7 @@ export default function QuickPractice({ scope, questions, title, topicTitle }: {
       >
         {shown.label}
         <span className="sr-only"> on {title}</span>
-        <ArrowRight aria-hidden size={17} />
+        <PiArrowRightBold aria-hidden size={17} />
       </Link>
       <Link href={shown.setup} prefetch={false} className={quiet}>
         All of {topicTitle}

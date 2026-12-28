@@ -8,7 +8,7 @@ import { tasksApi } from "@/lib/tasks/client";
 import { starLabel } from "@/lib/tasks/stars";
 import type { TaskDTO } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
-import { ExternalLink, Star } from "lucide-react";
+import { PiArrowSquareOut, PiStarFill } from "react-icons/pi";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AutoTextarea } from "./DetailSections";
@@ -22,7 +22,7 @@ export function StarsChip({ stars, className }: { stars: number; className?: str
   if (!stars) return null;
   return (
     <span className={cn("inline-flex items-center gap-0.5 text-amber-600", className)} title={`Reward: ${starLabel(stars)}`}>
-      <Star className="h-3 w-3 fill-current" />
+      <PiStarFill aria-hidden className="h-3 w-3" />
       {stars}
     </span>
   );
@@ -295,14 +295,15 @@ export function ReviewBanner({ task, run }: { task: ReviewTask; run: (fn: () => 
             rel="noopener noreferrer"
             className="inline-flex max-w-full items-center gap-1 break-all text-blue-700 hover:underline"
           >
-            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+            <PiArrowSquareOut aria-hidden className="h-3.5 w-3.5 shrink-0" />
             {submission.link}
           </a>
         )}
         {perms.canReview && (
           <div className="flex flex-wrap gap-2 pt-1">
             <Button size="sm" onClick={() => void run(() => tasksApi.approve(task.id))}>
-              Approve{task.stars ? ` · +${task.stars} ★` : ""}
+              Approve{task.stars ? ` · +${task.stars}` : ""}
+              {task.stars ? <PiStarFill aria-label={starLabel(task.stars)} className="h-3.5 w-3.5" /> : null}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setSendingBack(true)}>
               Request changes

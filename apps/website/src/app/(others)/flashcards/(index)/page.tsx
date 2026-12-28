@@ -3,7 +3,7 @@ import DeckLibrary from "@/components/flashcards/DeckLibrary";
 import DueCards from "@/components/flashcards/DueCards";
 import { getStudyDecks } from "@/lib/data/study";
 import { getLiveDeck } from "@/lib/flashcards/public";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -35,7 +35,7 @@ export default async function FlashcardsPage() {
             className="mt-6 inline-flex min-h-12 items-center gap-3 rounded-xl bg-sky-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800 active:scale-[0.98]"
           >
             Study {first.name}
-            <ArrowRight size={18} />
+            <PiArrowRightBold aria-hidden size={18} />
           </Link>
         )}
       </DeckHero>

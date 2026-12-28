@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PiCaretLeftBold, PiCaretRightBold } from "react-icons/pi";
 
 type ListPaginationProps = {
   page: number;
@@ -32,7 +32,7 @@ export function ListPagination({
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
         >
-          <ChevronLeft className="h-4 w-4" />
+          <PiCaretLeftBold aria-hidden className="h-4 w-4" />
           Previous
         </Button>
         <Button
@@ -42,7 +42,7 @@ export function ListPagination({
           disabled={page >= totalPages}
         >
           Next
-          <ChevronRight className="h-4 w-4" />
+          <PiCaretRightBold aria-hidden className="h-4 w-4" />
         </Button>
       </div>
     </div>

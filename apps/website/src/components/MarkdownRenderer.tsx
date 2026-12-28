@@ -4,13 +4,13 @@ import ExpandableExample from "@/components/ExpandableExample";
 import { normalizeHeading } from "@/lib/course/headings";
 import "katex/dist/katex.min.css";
 import {
-  AlertTriangle,
-  BookOpen,
-  CheckCircle2,
-  GraduationCap,
-  Lightbulb,
-  Sigma,
-} from "lucide-react";
+  PiBookBookmarkFill,
+  PiCheckCircleFill,
+  PiExamFill,
+  PiFunctionFill,
+  PiNotebookFill,
+  PiWarningFill,
+} from "react-icons/pi";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -89,12 +89,12 @@ const TITLES: Record<CalloutType, string> = {
 };
 
 const ICONS: Record<CalloutType, React.ElementType> = {
-  definition: BookOpen,
-  formula: Sigma,
-  example: Lightbulb,
-  solved: CheckCircle2,
-  important: AlertTriangle,
-  exam: GraduationCap,
+  definition: PiBookBookmarkFill,
+  formula: PiFunctionFill,
+  example: PiNotebookFill,
+  solved: PiCheckCircleFill,
+  important: PiWarningFill,
+  exam: PiExamFill,
 };
 
 /**
@@ -302,7 +302,7 @@ export function CalloutBox({
       className={`my-16 rounded-xl border ${style.border} ${style.bg} p-6 shadow-sm`}
     >
       <div className="flex items-center gap-2 mb-3">
-        <Icon className="w-5 h-5 text-neutral-800" />
+        <Icon aria-hidden className="w-5 h-5 text-neutral-800" />
         <div className="text-sm font-bold tracking-wide uppercase text-neutral-800">
           {TITLES[calloutType]}
         </div>

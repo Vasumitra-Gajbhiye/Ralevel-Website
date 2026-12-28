@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useClerk } from "@clerk/nextjs";
-import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import { PiArrowLeftBold, PiArrowRightBold, PiCheckBold, PiCircleNotchBold } from "react-icons/pi";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -410,7 +410,7 @@ export default function BanAppealClient({
               <div className="mt-10 flex items-center justify-between">
                 {step > 1 ? (
                   <Button type="button" variant="outline" onClick={goBack}>
-                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    <PiArrowLeftBold aria-hidden className="mr-2 h-4 w-4" />
                     Back
                   </Button>
                 ) : (
@@ -425,7 +425,7 @@ export default function BanAppealClient({
                     style={{ backgroundColor: APPEAL_PURPLE }}
                   >
                     Next
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <PiArrowRightBold aria-hidden className="ml-2 h-4 w-4" />
                   </Button>
                 ) : (
                   <Button
@@ -436,13 +436,13 @@ export default function BanAppealClient({
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <PiCircleNotchBold aria-hidden className="mr-2 h-4 w-4 animate-spin" />
                         Submitting...
                       </>
                     ) : (
                       <>
                         Submit
-                        <Check className="ml-2 h-4 w-4" />
+                        <PiCheckBold aria-hidden className="ml-2 h-4 w-4" />
                       </>
                     )}
                   </Button>
@@ -457,7 +457,7 @@ export default function BanAppealClient({
         <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader className="space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-              <Check className="h-6 w-6 text-green-600" />
+              <PiCheckBold aria-hidden className="h-6 w-6 text-green-600" />
             </div>
             <AlertDialogTitle className="text-center">
               Appeal Submitted

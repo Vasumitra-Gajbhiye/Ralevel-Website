@@ -4,7 +4,7 @@ import {
   type StudySubject,
   type StudyLink,
 } from "@/lib/study-catalogue";
-import { ArrowUpRight, Search } from "lucide-react";
+import { PiArrowRightBold, PiMagnifyingGlassBold } from "react-icons/pi";
 import Link from "next/link";
 import { useState } from "react";
 import SubjectGrid from "./SubjectGrid";
@@ -25,7 +25,7 @@ export function LinkList({ items }: { items: StudyLink[] }) {
               </span>
               <span className="text-sm text-slate-500">{item.detail}</span>
             </span>
-            <ArrowUpRight
+            <PiArrowRightBold
               size={17}
               className="shrink-0 text-sky-700"
               aria-hidden
@@ -48,7 +48,7 @@ export function StudyFilter({
 }) {
   return (
     <label className="relative block flex-1">
-      <Search
+      <PiMagnifyingGlassBold
         size={19}
         className="absolute left-4 top-3.5 text-slate-500"
         aria-hidden

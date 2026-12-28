@@ -1,6 +1,6 @@
 import type { Today } from "@/lib/study/activity";
 import { dueWording } from "@/lib/study/days";
-import { Flame } from "lucide-react";
+import { PiFlameFill } from "react-icons/pi";
 import GoalLine from "./GoalLine";
 
 /** What's due, the streak and today's goal. */
@@ -29,7 +29,7 @@ export default function TodaySection({
       )}
       {today.streak > 0 && (
         <p className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
-          <Flame aria-hidden className="h-4 w-4 text-orange-500" />
+          <PiFlameFill aria-hidden className="h-4 w-4 text-orange-500" />
           {today.streak}-day study streak
         </p>
       )}

@@ -332,7 +332,7 @@
 
 "use client";
 
-import { Link2, Plus, Trash2, Upload, X } from "lucide-react";
+import { PiLinkSimple, PiPlusBold, PiTrash, PiUploadSimpleBold, PiXBold } from "react-icons/pi";
 import { useState } from "react";
 
 type Resource = {
@@ -396,7 +396,7 @@ export default function ResourceTable({
         onClick={add}
         className="w-full rounded-lg border-2 border-dashed border-gray-300 py-3 text-sm font-medium text-gray-600 hover:border-gray-400 hover:bg-gray-50 transition-colors flex items-center justify-center"
       >
-        <Plus className="inline h-4 w-4 mr-1" />
+        <PiPlusBold aria-hidden className="inline h-4 w-4 mr-1" />
         Add another resource
       </button>
     </div>
@@ -460,7 +460,7 @@ function ResourceRow({
             className="text-gray-400 hover:text-red-500 transition-colors p-1 sm:mt-1 shrink-0"
             title="Remove resource"
           >
-            <Trash2 className="h-4 w-4" />
+            <PiTrash aria-hidden className="h-4 w-4" />
           </button>
         </div>
 
@@ -504,7 +504,7 @@ function ResourceRow({
                   key={idx}
                   className="flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs text-blue-700 max-w-full"
                 >
-                  <Link2 className="h-3 w-3 shrink-0" />
+                  <PiLinkSimple aria-hidden className="h-3 w-3 shrink-0" />
                   <span className="max-w-[150px] sm:max-w-[200px] truncate">
                     {link}
                   </span>
@@ -516,7 +516,7 @@ function ResourceRow({
                     }
                     className="hover:text-blue-900 shrink-0 p-1"
                   >
-                    <X className="h-3 w-3" />
+                    <PiXBold aria-hidden className="h-3 w-3" />
                   </button>
                 </div>
               ))}
@@ -542,7 +542,7 @@ function ResourceRow({
                     }
                     className="hover:text-green-900 shrink-0 p-1"
                   >
-                    <X className="h-3 w-3" />
+                    <PiXBold aria-hidden className="h-3 w-3" />
                   </button>
                 </div>
               ))}
@@ -555,7 +555,7 @@ function ResourceRow({
             {resource.files.length === 0 && (
               <div className="flex gap-2 w-full sm:flex-1">
                 <div className="flex-1 flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm hover:border-gray-300 transition-colors min-w-0">
-                  <Link2 className="h-4 w-4 text-gray-400 shrink-0" />
+                  <PiLinkSimple aria-hidden className="h-4 w-4 text-gray-400 shrink-0" />
                   <input
                     value={linkDraft}
                     placeholder="Paste a link"
@@ -603,7 +603,7 @@ function ResourceRow({
             {/* File upload — hidden if link exists */}
             {resource.links.length === 0 && linkDraft.trim() === "" && (
               <label className="flex cursor-pointer items-center justify-center sm:justify-start gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm hover:border-gray-300 hover:bg-gray-50 transition-colors whitespace-nowrap w-full sm:w-auto">
-                <Upload className="h-4 w-4 text-gray-400 shrink-0" />
+                <PiUploadSimpleBold aria-hidden className="h-4 w-4 text-gray-400 shrink-0" />
                 Upload PDF / Image
                 <input
                   type="file"

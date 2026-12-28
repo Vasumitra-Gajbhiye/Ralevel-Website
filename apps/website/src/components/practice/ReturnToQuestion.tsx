@@ -3,7 +3,7 @@
 import { useStudy } from "@/components/study/StudyAccount";
 import { peekReturn, type ReturnOffer, returnOffer } from "@/lib/course/practice/return-to";
 import { loadSessions } from "@/lib/course/practice/session";
-import { ArrowLeft } from "lucide-react";
+import { PiArrowLeftBold } from "react-icons/pi";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -44,7 +44,7 @@ export default function ReturnToQuestion() {
         href={offer.href}
         className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 text-sm font-semibold text-sky-800 hover:border-sky-300 hover:bg-sky-100"
       >
-        <ArrowLeft aria-hidden size={16} className="shrink-0" />
+        <PiArrowLeftBold aria-hidden size={16} className="shrink-0" />
         {offer.label}
       </Link>
     </p>

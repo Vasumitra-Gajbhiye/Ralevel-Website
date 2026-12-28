@@ -2,7 +2,7 @@
 
 import { keepInView } from "@/lib/course/practice/keep-in-view";
 import { SAVED_SHOWN, type ResolvedSaved, type SavedSection } from "@/lib/course/saved";
-import { X } from "lucide-react";
+import { PiXBold } from "react-icons/pi";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -94,7 +94,7 @@ export default function SavedSections({
               aria-label={"Remove " + title}
               className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-400 hover:bg-sky-50 hover:text-sky-700"
             >
-              <X aria-hidden size={17} />
+              <PiXBold aria-hidden size={17} />
             </button>
           </li>
         ))}

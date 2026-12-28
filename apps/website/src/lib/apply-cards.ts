@@ -1,15 +1,22 @@
+import type { IconType } from "react-icons";
 import {
-  BookOpen,
-  FileText,
-  LifeBuoy,
-  Palette,
-  PenLine,
-  Shield,
-  type LucideIcon,
-} from "lucide-react";
+  PiBooksFill,
+  PiDiscordLogoFill,
+  PiFileTextFill,
+  PiLifebuoyFill,
+  PiPaletteFill,
+  PiPenNibFill,
+  PiRedditLogoFill,
+  PiShieldCheckFill,
+  PiUsersThreeFill,
+} from "react-icons/pi";
 
+/** Saved with each card, so a name can be added but never renamed. */
 export const APPLY_CARD_ICON_NAMES = [
   "Shield",
+  "RedditLogo",
+  "DiscordLogo",
+  "UsersThree",
   "PenLine",
   "BookOpen",
   "LifeBuoy",
@@ -19,14 +26,29 @@ export const APPLY_CARD_ICON_NAMES = [
 
 export type ApplyCardIconName = (typeof APPLY_CARD_ICON_NAMES)[number];
 
-export const APPLY_CARD_ICONS: Record<ApplyCardIconName, LucideIcon> = {
-  Shield,
-  PenLine,
-  BookOpen,
-  LifeBuoy,
-  Palette,
-  FileText,
+export const APPLY_CARD_ICONS: Record<ApplyCardIconName, IconType> = {
+  Shield: PiShieldCheckFill,
+  RedditLogo: PiRedditLogoFill,
+  DiscordLogo: PiDiscordLogoFill,
+  UsersThree: PiUsersThreeFill,
+  PenLine: PiPenNibFill,
+  BookOpen: PiBooksFill,
+  LifeBuoy: PiLifebuoyFill,
+  Palette: PiPaletteFill,
+  FileText: PiFileTextFill,
 };
+
+/** Three cards were saved with the same plain shield before they had an icon of their own. */
+const INSTEAD_OF_SHIELD: Record<string, ApplyCardIconName> = {
+  "reddit-mod": "RedditLogo",
+  "discord-mod": "DiscordLogo",
+  community: "UsersThree",
+};
+
+export function savedApplyCardIcon(slug: string, icon?: string): string {
+  if (icon === "Shield") return INSTEAD_OF_SHIELD[slug] ?? icon;
+  return icon ?? "FileText";
+}
 
 export const APPLY_CARD_GRADIENTS = [
   "from-orange-400 to-orange-500",
@@ -64,11 +86,11 @@ export function isApplyCardStatus(value: string): value is ApplyCardStatus {
   return value === "open" || value === "soon";
 }
 
-export function getApplyCardIcon(name?: string): LucideIcon {
+export function getApplyCardIcon(name?: string): IconType {
   if (name && isApplyCardIconName(name)) {
     return APPLY_CARD_ICONS[name];
   }
-  return FileText;
+  return PiFileTextFill;
 }
 
 export function applyCardHref(

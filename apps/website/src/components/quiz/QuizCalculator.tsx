@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
-import { Delete, GripHorizontal, X } from "lucide-react";
+import { PiBackspace, PiDotsSixBold, PiXBold } from "react-icons/pi";
 import { useEffect, useState } from "react";
 
 type QuizCalculatorProps = {
@@ -145,7 +145,7 @@ export default function QuizCalculator({
           >
             <div className="flex items-center gap-2">
               {isDesktop && (
-                <GripHorizontal className="w-4 h-4 text-slate-300" />
+                <PiDotsSixBold aria-hidden className="w-4 h-4 text-slate-300" />
               )}
               <span className="text-sm font-bold text-slate-700">
                 Scientific Calculator
@@ -156,7 +156,7 @@ export default function QuizCalculator({
               onPointerDown={(e) => e.stopPropagation()}
               className="p-1 hover:bg-slate-200 rounded-md transition-colors text-slate-400 hover:text-slate-700"
             >
-              <X className="w-4 h-4" />
+              <PiXBold aria-hidden className="w-4 h-4" />
             </button>
           </div>
           <div className="bg-white p-5 border-b border-slate-100 flex flex-col items-end min-h-[100px] justify-end">
@@ -240,7 +240,7 @@ export default function QuizCalculator({
                     onClick={() => handleCalcKey(key)}
                     className={`h-12 rounded-xl flex items-center justify-center transition-colors active:scale-95 ${bg}`}
                   >
-                    {key === "⌫" ? <Delete className="w-5 h-5" /> : key}
+                    {key === "⌫" ? <PiBackspace aria-hidden className="w-5 h-5" /> : key}
                   </button>
                 );
               })}

@@ -9,7 +9,7 @@ import {
 import { useRecentStudy } from "./ResumeStudy";
 import { useSaved } from "./SubjectGrid";
 import { Command } from "cmdk";
-import { ArrowUpRight, Search, X } from "lucide-react";
+import { PiArrowRightBold, PiMagnifyingGlassBold, PiXBold } from "react-icons/pi";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -82,7 +82,7 @@ export default function StudySearch({
       }}
     >
       <div className="flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-sm focus-within:ring-4 focus-within:ring-cyan-300/60">
-        <Search size={21} aria-hidden className="shrink-0 text-slate-500" />
+        <PiMagnifyingGlassBold size={21} aria-hidden className="shrink-0 text-slate-500" />
         <Command.Input
           ref={input}
           value={query}
@@ -105,7 +105,7 @@ export default function StudySearch({
               input.current?.focus();
             }}
           >
-            <X size={17} />
+            <PiXBold aria-hidden size={17} />
           </button>
         ) : (
           <kbd className="hidden rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-500 sm:block">
@@ -142,7 +142,7 @@ export default function StudySearch({
                   {item.detail}
                 </span>
               </span>
-              <ArrowUpRight size={16} className="shrink-0 text-sky-700" />
+              <PiArrowRightBold aria-hidden size={16} className="shrink-0 text-sky-700" />
             </Command.Item>
           ))}
         </Command.List>

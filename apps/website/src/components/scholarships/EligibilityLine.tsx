@@ -3,12 +3,12 @@ import { countryName } from "@/lib/scholarships/countries";
 import { evaluateEligibility, hasStudyPlans, type CheckResult } from "@/lib/scholarships/match";
 import { cn } from "@/lib/utils";
 import type { ScholarshipDetail, StudyPlans } from "@/types/scholarships";
-import { Check, X } from "lucide-react";
+import { PiCheckBold, PiXBold } from "react-icons/pi";
 import Link from "next/link";
 
 function Item({ result, children }: { result: CheckResult; children: React.ReactNode }) {
   if (result === "unknown") return null;
-  const Icon = result === "yes" ? Check : X;
+  const Icon = result === "yes" ? PiCheckBold : PiXBold;
   return (
     <li
       className={cn(
@@ -16,7 +16,7 @@ function Item({ result, children }: { result: CheckResult; children: React.React
         result === "yes" ? "text-emerald-700" : "text-slate-500",
       )}
     >
-      <Icon className="h-4 w-4 shrink-0" />
+      <Icon aria-hidden className="h-4 w-4 shrink-0" />
       {children}
     </li>
   );

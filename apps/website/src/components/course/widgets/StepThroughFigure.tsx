@@ -3,7 +3,7 @@
 import type { FigureRef } from "@/lib/course/content/figure";
 import { stepThroughPredictionAnswer, type StepThroughSettings } from "@/lib/course/lessons/blocks/interactive/step-through-figure";
 import type { WidgetPrediction } from "@/lib/course/lessons/blocks/interactive/shared";
-import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
+import { PiCaretLeftBold, PiCaretRightBold, PiImage } from "react-icons/pi";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import {
   quietButton,
@@ -39,7 +39,7 @@ function DefaultFigurePlaceholder({ figure, title }: { figure: FigureRef; title:
       aria-label={`Figure placeholder for ${title} (${figure.id}, revision ${figure.revision})`}
       className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#6b93a8] bg-[#e6f6fa]/60 p-4 text-center text-slate-700 dark:border-[#7aa5b8] dark:bg-[#103044] dark:text-[#cceaf2]"
     >
-      <ImageIcon aria-hidden size={28} className="text-[#0891b2] dark:text-[#5fdcf2]" />
+      <PiImage aria-hidden size={28} className="text-[#0891b2] dark:text-[#5fdcf2]" />
       <p className="text-sm font-medium text-slate-900 dark:text-[#e6f7fb]">{title}</p>
       <p className="font-mono text-xs text-slate-600 dark:text-[#9cc2d3]">
         Figure: {figure.id} (rev {figure.revision})
@@ -144,7 +144,7 @@ export default function StepThroughFigure({ block, renderFigure }: StepThroughBl
               disabled={index <= 0}
               onClick={() => goTo(index - 1)}
             >
-              <ChevronLeft size={16} aria-hidden />
+              <PiCaretLeftBold size={16} aria-hidden />
               Back
             </button>
 
@@ -175,7 +175,7 @@ export default function StepThroughFigure({ block, renderFigure }: StepThroughBl
               onClick={() => goTo(index + 1)}
             >
               Next
-              <ChevronRight size={16} aria-hidden />
+              <PiCaretRightBold size={16} aria-hidden />
             </button>
           </div>
         )}

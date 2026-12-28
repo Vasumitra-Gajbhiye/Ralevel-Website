@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
+import { PiArrowsClockwiseBold, PiCaretLeftBold, PiCaretRightBold } from "react-icons/pi";
 import { type ReactNode, useState } from "react";
 
 type PreviewCard = { front: ReactNode; back: ReactNode };
@@ -57,19 +57,20 @@ export default function DeckPreview({
             disabled={slides.length < 2}
             onClick={() => move(-1)}
           >
-            <ChevronLeft size={19} />
+            <PiCaretLeftBold aria-hidden size={19} />
           </button>
           <button
             className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-sky-700 hover:bg-sky-50"
             onClick={() => setAnswer(!answer)}
           >
-            <RotateCw
+            <PiArrowsClockwiseBold
               size={16}
               className={
                 answer
                   ? "rotate-180 transition-transform"
                   : "transition-transform"
               }
+              aria-hidden
             />
             {answer ? "Question" : "Flip card"}
           </button>
@@ -79,7 +80,7 @@ export default function DeckPreview({
             disabled={slides.length < 2}
             onClick={() => move(1)}
           >
-            <ChevronRight size={19} />
+            <PiCaretRightBold aria-hidden size={19} />
           </button>
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 import type { PracticeSession, SessionItem } from "@/lib/course/practice/session";
 import type { Feedback } from "@/lib/course/practice/types";
-import { Check, ChevronDown, X } from "lucide-react";
+import { PiCaretDownBold, PiCheckBold, PiXBold } from "react-icons/pi";
 import { useState } from "react";
 import Html from "./Html";
 
@@ -26,7 +26,7 @@ export default function SmallerStep({ step }: { step: NonNullable<Feedback["smal
     <details className="group/smaller mb-4 rounded-2xl border border-slate-200 px-4 sm:px-5">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
         Try a smaller step first
-        <ChevronDown aria-hidden size={17} className="group-open/smaller:rotate-180 motion-safe:transition-transform" />
+        <PiCaretDownBold aria-hidden size={17} className="group-open/smaller:rotate-180 motion-safe:transition-transform" />
       </summary>
       <div className="pb-4 text-base leading-relaxed text-slate-700">
         <p className="text-sm text-slate-600">Optional. This isn’t marked or saved, and you can go on at any time.</p>
@@ -48,9 +48,9 @@ export default function SmallerStep({ step }: { step: NonNullable<Feedback["smal
           {picked && (
             <div className="flex gap-2.5">
               {picked.right ? (
-                <Check aria-hidden size={18} className="mt-1 shrink-0 text-emerald-700" />
+                <PiCheckBold aria-hidden size={18} className="mt-1 shrink-0 text-emerald-700" />
               ) : (
-                <X aria-hidden size={18} className="mt-1 shrink-0 text-amber-700" />
+                <PiXBold aria-hidden size={18} className="mt-1 shrink-0 text-amber-700" />
               )}
               <Html html={picked.reply} className="min-w-0" />
             </div>

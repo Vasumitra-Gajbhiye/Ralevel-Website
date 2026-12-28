@@ -1,3 +1,4 @@
+import { PiArrowLeftBold } from "react-icons/pi";
 import { LinkList } from "@/components/study/Library";
 import { getBoardBySlug, levelToSlug } from "@/lib/boards";
 import { getCourses } from "@/lib/course/catalogue";
@@ -24,7 +25,8 @@ export default async function BoardPage({ params }: Props) {
   return (
     <div className="study-wrap py-10">
       <Link href="/notes" className="inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline">
-        ← Notes
+        <PiArrowLeftBold aria-hidden size={14} className="mr-1 inline" />
+        Notes
       </Link>
       <h1 className="study-title mt-2">{board.name}</h1>
       <div className="mt-7 max-w-3xl">

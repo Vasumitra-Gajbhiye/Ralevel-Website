@@ -10,7 +10,12 @@ import { chapterInView, publishedLessons } from "@/lib/course/view";
 import { getChapterPathsForStaticParams } from "@/lib/data/curriculum";
 import { countChapterMcqs } from "@/lib/data/mcq";
 import { getChapterCardTopics } from "@/lib/data/topic-cards";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import {
+  PiArrowLeftBold,
+  PiArrowRightBold,
+  PiCaretDownBold,
+  PiCaretRightBold,
+} from "react-icons/pi";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -101,7 +106,7 @@ export default async function ChapterPage({ params, searchParams }: Props) {
                   >
                     <span className="w-9 shrink-0 text-sm tabular-nums text-sky-700">{topic.id}</span>
                     <span className="min-w-0 flex-1 break-words font-medium group-hover:text-sky-700">{topic.title}</span>
-                    <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
+                    <PiCaretRightBold aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
                   </Link>
                 )}
                 {topic.sections.length > 0 && (
@@ -116,7 +121,7 @@ export default async function ChapterPage({ params, searchParams }: Props) {
                           }
                         >
                           {section.title}
-                          {only && <ChevronRight aria-hidden size={17} className="shrink-0 text-slate-400" />}
+                          {only && <PiCaretRightBold aria-hidden size={17} className="shrink-0 text-slate-400" />}
                         </Link>
                       </li>
                     ))}
@@ -193,14 +198,16 @@ export default async function ChapterPage({ params, searchParams }: Props) {
           >
             {previous ? (
               <Link href={previous.href!} className="flex min-h-11 items-center hover:underline">
-                ← {previous.id} {previous.title}
+                <PiArrowLeftBold aria-hidden size={14} className="mr-1 inline" />
+                {previous.id} {previous.title}
               </Link>
             ) : (
               <span />
             )}
             {next && (
               <Link href={next.href!} className="ml-auto flex min-h-11 items-center hover:underline">
-                {next.id} {next.title} →
+                {next.id} {next.title}
+                <PiArrowRightBold aria-hidden size={14} className="ml-1 inline" />
               </Link>
             )}
           </nav>
@@ -214,7 +221,7 @@ function PracticeLink({ href, children }: { href: string; children: ReactNode })
   return (
     <Link href={href} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-sky-700 hover:underline">
       {children}
-      <ChevronRight size={16} aria-hidden />
+      <PiCaretRightBold size={16} aria-hidden />
     </Link>
   );
 }
@@ -225,7 +232,7 @@ function Fold({ title, count, children }: { title: string; count?: number; child
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-5 font-semibold tracking-tight hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
         <h2>{title}</h2>
         {count !== undefined && <span className="text-sm font-normal text-slate-500">{count}</span>}
-        <ChevronDown
+        <PiCaretDownBold
           aria-hidden
           size={18}
           className="ml-auto text-slate-400 group-open:rotate-180 motion-safe:transition-transform"

@@ -7,7 +7,7 @@ import type { Feedback, LessonRef } from "@/lib/course/practice/types";
 import GuestNote from "@/components/study/GuestNote";
 import { useStudy } from "@/components/study/StudyAccount";
 import { setupHref } from "@/lib/course/practice/urls";
-import { Check, ChevronDown, Flag, Minus, X } from "lucide-react";
+import { PiCaretDownBold, PiCheckBold, PiFlagFill, PiMinusBold, PiXBold } from "react-icons/pi";
 import Link from "next/link";
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { isRequested, keepInView, SETTLE_AFTER_GLIDE_MS, SETTLE_AT_MS, stepsArrival, type StepsRequest, TOUCHES } from "@/lib/course/practice/keep-in-view";
@@ -39,12 +39,12 @@ function details(r: Results) {
 
 function Status({ item }: { item: SessionItem }) {
   const [Icon, label, tone] = item.withdrawn
-    ? ([Minus, "Taken out", "text-slate-500"] as const)
+    ? ([PiMinusBold, "Taken out", "text-slate-500"] as const)
     : !item.attempt
-      ? ([Minus, "Skipped", "text-slate-600"] as const)
+      ? ([PiMinusBold, "Skipped", "text-slate-600"] as const)
       : item.attempt.correct
-        ? ([Check, "Right", "text-emerald-800"] as const)
-        : ([X, "Not quite", "text-amber-900"] as const);
+        ? ([PiCheckBold, "Right", "text-emerald-800"] as const)
+        : ([PiXBold, "Not quite", "text-amber-900"] as const);
   return (
     <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${tone}`}>
       <Icon aria-hidden size={16} />
@@ -293,7 +293,7 @@ export default function PracticeResults({
               </span>
               {item.flagged && (
                 <span className="text-sky-700">
-                  <Flag aria-hidden size={15} fill="currentColor" />
+                  <PiFlagFill aria-hidden size={15} />
                   <span className="sr-only">Flagged</span>
                 </span>
               )}
@@ -324,7 +324,7 @@ export default function PracticeResults({
               >
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2 hover:bg-slate-50 sm:px-5 [&::-webkit-details-marker]:hidden">
                   {row}
-                  <ChevronDown aria-hidden size={18} className="shrink-0 text-slate-400 group-open/row:rotate-180 motion-safe:transition-transform" />
+                  <PiCaretDownBold aria-hidden size={18} className="shrink-0 text-slate-400 group-open/row:rotate-180 motion-safe:transition-transform" />
                 </summary>
                 <div className="px-4 pb-5 pt-2 sm:px-5">
                   <Question

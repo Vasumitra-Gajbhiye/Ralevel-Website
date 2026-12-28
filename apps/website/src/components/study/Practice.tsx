@@ -1,7 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
+import {
+  PiArrowCounterClockwiseBold,
+  PiArrowRightBold,
+  PiCheckBold,
+  PiXBold,
+} from "react-icons/pi";
 import { sets, missedQuestions, type Question } from "@/lib/quick-practice";
 import { SubjectIcon } from "./SubjectGrid";
 
@@ -73,7 +78,7 @@ function Round({
             className={action}
             onClick={() => restart(missed.length ? missed : sets[subject])}
           >
-            <RotateCcw size={17} />
+            <PiArrowCounterClockwiseBold aria-hidden size={17} />
             {missed.length ? "Retry missed questions" : "Repeat full set"}
           </button>
           <button className={secondary} onClick={onExit}>
@@ -159,12 +164,12 @@ function Round({
                 </span>
                 {option}
                 {good ? (
-                  <Check
+                  <PiCheckBold
                     aria-label="Correct"
                     className="ml-auto shrink-0 text-teal-700"
                   />
                 ) : bad ? (
-                  <X
+                  <PiXBold
                     aria-label="Incorrect"
                     className="ml-auto shrink-0 text-rose-700"
                   />
@@ -207,7 +212,7 @@ function Round({
                 {results.length + 1 === questions.length
                   ? "See results"
                   : "Next question"}
-                <ArrowRight size={16} />
+                <PiArrowRightBold aria-hidden size={16} />
               </button>
             )}
           </div>
@@ -264,7 +269,7 @@ export default function Practice({ written = false }: { written?: boolean }) {
                     {items.length} questions
                   </span>
                 </span>
-                <ArrowRight size={17} className="ml-auto text-sky-700" />
+                <PiArrowRightBold aria-hidden size={17} className="ml-auto text-sky-700" />
               </button>
             ))}
           </div>

@@ -1,10 +1,10 @@
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { PiCircleNotchBold } from "react-icons/pi";
 
 /** For a button or a small wait. The words beside it say what is happening. */
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 aria-hidden className={cn("h-4 w-4 shrink-0 animate-spin", className)} />;
+  return <PiCircleNotchBold aria-hidden className={cn("h-4 w-4 shrink-0 animate-spin", className)} />;
 }
 
 /** For a wait with nothing to outline, such as a dialog that is still being fetched. */

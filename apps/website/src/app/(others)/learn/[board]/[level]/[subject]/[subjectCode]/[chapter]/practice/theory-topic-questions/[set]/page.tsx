@@ -4,34 +4,37 @@ import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import {
-  ArrowRight,
-  Award,
-  BookOpenCheck,
-  Calculator,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Delete,
-  Divide,
-  Eye,
-  EyeOff,
-  FileText,
-  GripHorizontal,
-  Info,
-  Lightbulb,
-  List,
-  ListOrdered,
-  Loader2,
-  Play,
-  Plus,
-  Send,
-  Settings2,
-  Sigma,
-  Target,
-  X,
-  XCircle,
-} from "lucide-react";
+  PiArrowElbowDownRightBold,
+  PiArrowRightBold,
+  PiBackspace,
+  PiBooks,
+  PiCalculator,
+  PiCaretLeftBold,
+  PiCaretRightBold,
+  PiCheckCircleFill,
+  PiCircleNotchBold,
+  PiClock,
+  PiDivideBold,
+  PiDotsSixBold,
+  PiExam,
+  PiEye,
+  PiEyeSlash,
+  PiFlagCheckeredFill,
+  PiFunctionBold,
+  PiGraduationCap,
+  PiLightbulb,
+  PiLightbulbFill,
+  PiListBulletsBold,
+  PiListNumbersBold,
+  PiNotePencil,
+  PiPaperPlaneTiltFill,
+  PiPlayFill,
+  PiPlusBold,
+  PiQuestion,
+  PiSealCheckBold,
+  PiXBold,
+  PiXCircleFill,
+} from "react-icons/pi";
 import * as math from "mathjs";
 import React, {
   forwardRef,
@@ -825,7 +828,7 @@ export default function TheoryPractice() {
           className="max-w-md w-full bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100"
         >
           <div className="w-12 h-12 bg-cyan-50 text-cyan-600 rounded-2xl flex items-center justify-center mb-6">
-            <Target className="w-6 h-6" />
+            <PiNotePencil aria-hidden className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 mb-2">
             Physics Theory Set #1
@@ -835,7 +838,7 @@ export default function TheoryPractice() {
           </p>
           <div className="grid grid-cols-3 gap-4 mb-8">
             <div className="bg-slate-50 p-4 rounded-2xl text-center border border-slate-100">
-              <FileText className="w-5 h-5 text-slate-400 mx-auto mb-2" />
+              <PiQuestion aria-hidden className="w-5 h-5 text-slate-400 mx-auto mb-2" />
               <div className="text-xl font-bold text-slate-800">
                 {SET_STATS.totalQuestions}
               </div>
@@ -844,7 +847,7 @@ export default function TheoryPractice() {
               </div>
             </div>
             <div className="bg-slate-50 p-4 rounded-2xl text-center border border-slate-100">
-              <Award className="w-5 h-5 text-slate-400 mx-auto mb-2" />
+              <PiExam aria-hidden className="w-5 h-5 text-slate-400 mx-auto mb-2" />
               <div className="text-xl font-bold text-slate-800">
                 {SET_STATS.totalMarks}
               </div>
@@ -853,7 +856,7 @@ export default function TheoryPractice() {
               </div>
             </div>
             <div className="bg-slate-50 p-4 rounded-2xl text-center border border-slate-100">
-              <Clock className="w-5 h-5 text-slate-400 mx-auto mb-2" />
+              <PiClock aria-hidden className="w-5 h-5 text-slate-400 mx-auto mb-2" />
               <div className="text-xl font-bold text-slate-800">
                 {SET_STATS.estimatedMinutes}m
               </div>
@@ -865,7 +868,7 @@ export default function TheoryPractice() {
           <div className="space-y-4 mb-8">
             <div className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-white">
               <div className="flex items-center gap-3">
-                <Clock className="w-5 h-5 text-slate-400" />
+                <PiClock aria-hidden className="w-5 h-5 text-slate-400" />
                 <div>
                   <p className="text-sm font-medium text-slate-800">
                     Strict Timer
@@ -882,7 +885,7 @@ export default function TheoryPractice() {
             </div>
             <div className="flex items-center justify-between p-4 rounded-2xl border border-slate-100 bg-white">
               <div className="flex items-center gap-3">
-                <Settings2 className="w-5 h-5 text-slate-400" />
+                <PiGraduationCap aria-hidden className="w-5 h-5 text-slate-400" />
                 <div>
                   <p className="text-sm font-medium text-slate-800">
                     Learning Mode
@@ -902,7 +905,7 @@ export default function TheoryPractice() {
             onClick={() => setHasStarted(true)}
             className="w-full flex items-center justify-center gap-2 py-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-medium transition-all shadow-sm"
           >
-            Start Practice <Play className="w-4 h-4 fill-current" />
+            Start Practice <PiPlayFill aria-hidden className="w-4 h-4" />
           </button>
         </motion.div>
       </div>
@@ -924,7 +927,7 @@ export default function TheoryPractice() {
             animate={{ opacity: 1, y: 0 }}
             className="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 text-center"
           >
-            <Award className="w-12 h-12 text-cyan-500 mx-auto mb-4" />
+            <PiFlagCheckeredFill aria-hidden className="w-12 h-12 text-cyan-500 mx-auto mb-4" />
             <h1 className="text-3xl font-bold text-slate-900 mb-2">
               Practice Complete!
             </h1>
@@ -976,9 +979,9 @@ export default function TheoryPractice() {
                         className="flex gap-4 items-start text-sm"
                       >
                         {point.awarded ? (
-                          <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0" />
+                          <PiCheckCircleFill aria-hidden className="w-5 h-5 text-green-500 shrink-0" />
                         ) : (
-                          <XCircle className="w-5 h-5 text-red-400 shrink-0" />
+                          <PiXCircleFill aria-hidden className="w-5 h-5 text-red-400 shrink-0" />
                         )}
                         <div>
                           <p
@@ -995,7 +998,8 @@ export default function TheoryPractice() {
                               point.awarded ? "text-green-600" : "text-red-500"
                             }
                           >
-                            ↳ {point.reason}
+                            <PiArrowElbowDownRightBold aria-hidden className="mr-1 inline h-3 w-3" />
+                            {point.reason}
                           </p>
                         </div>
                       </div>
@@ -1006,7 +1010,7 @@ export default function TheoryPractice() {
                   {q.mockAnswer && (
                     <div className="space-y-4 pt-6 border-t border-slate-100">
                       <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                        <BookOpenCheck className="w-4 h-4 text-cyan-500" />
+                        <PiSealCheckBold aria-hidden className="w-4 h-4 text-cyan-500" />
                         Model Answer
                       </h3>
                       <div className="p-5 bg-cyan-50/30 border border-cyan-100 rounded-2xl text-slate-700 leading-relaxed text-sm">
@@ -1082,7 +1086,7 @@ export default function TheoryPractice() {
               >
                 <div className="flex items-center gap-2">
                   {isDesktop && (
-                    <GripHorizontal className="w-4 h-4 text-slate-300" />
+                    <PiDotsSixBold aria-hidden className="w-4 h-4 text-slate-300" />
                   )}
                   <span className="text-sm font-bold text-slate-700">
                     Reference Guide
@@ -1093,7 +1097,7 @@ export default function TheoryPractice() {
                   onPointerDown={(e) => e.stopPropagation()}
                   className="p-1 hover:bg-slate-200 rounded-md transition-colors text-slate-400 hover:text-slate-700"
                 >
-                  <X className="w-4 h-4" />
+                  <PiXBold aria-hidden className="w-4 h-4" />
                 </button>
               </div>
 
@@ -1260,7 +1264,7 @@ export default function TheoryPractice() {
               >
                 <div className="flex items-center gap-2">
                   {isDesktop && (
-                    <GripHorizontal className="w-4 h-4 text-slate-300" />
+                    <PiDotsSixBold aria-hidden className="w-4 h-4 text-slate-300" />
                   )}
                   <span className="text-sm font-bold text-slate-700">
                     Scientific Calculator
@@ -1271,7 +1275,7 @@ export default function TheoryPractice() {
                   onPointerDown={(e) => e.stopPropagation()}
                   className="p-1 hover:bg-slate-200 rounded-md transition-colors text-slate-400 hover:text-slate-700"
                 >
-                  <X className="w-4 h-4" />
+                  <PiXBold aria-hidden className="w-4 h-4" />
                 </button>
               </div>
 
@@ -1357,7 +1361,7 @@ export default function TheoryPractice() {
                         onClick={() => handleCalcKey(key)}
                         className={`h-12 rounded-xl flex items-center justify-center transition-colors active:scale-95 ${bg}`}
                       >
-                        {key === "⌫" ? <Delete className="w-5 h-5" /> : key}
+                        {key === "⌫" ? <PiBackspace aria-hidden className="w-5 h-5" /> : key}
                       </button>
                     );
                   })}
@@ -1378,7 +1382,7 @@ export default function TheoryPractice() {
             </h2>
             {useTimer && (
               <div className="flex items-center gap-1.5 text-sm font-medium text-slate-600 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
-                <Clock className="w-4 h-4 text-slate-400" />
+                <PiClock aria-hidden className="w-4 h-4 text-slate-400" />
                 <span className={timeLeft < 60 ? "text-red-500 font-bold" : ""}>
                   {formatTime(timeLeft)}
                 </span>
@@ -1424,9 +1428,9 @@ export default function TheoryPractice() {
                           }`}
                         >
                           {showMarkschemePreview ? (
-                            <EyeOff className="w-4 h-4" />
+                            <PiEyeSlash aria-hidden className="w-4 h-4" />
                           ) : (
-                            <Eye className="w-4 h-4" />
+                            <PiEye aria-hidden className="w-4 h-4" />
                           )}
                           {showMarkschemePreview
                             ? "Hide Markscheme"
@@ -1449,13 +1453,11 @@ export default function TheoryPractice() {
                                   : "bg-white text-slate-400 border-slate-200 hover:text-amber-500 hover:border-amber-200"
                               }`}
                             >
-                              <Lightbulb
-                                className={`w-4 h-4 ${
-                                  showHintPopover || revealedHints > 1
-                                    ? "fill-amber-100"
-                                    : ""
-                                }`}
-                              />
+                              {showHintPopover || revealedHints > 1 ? (
+                                <PiLightbulbFill aria-hidden className="w-4 h-4" />
+                              ) : (
+                                <PiLightbulb aria-hidden className="w-4 h-4" />
+                              )}
                               Hints {revealedHints > 1 && `(${revealedHints})`}
                             </button>
 
@@ -1586,16 +1588,16 @@ export default function TheoryPractice() {
                               }`}
                             >
                               {point.awarded ? (
-                                <CheckCircle2 className="w-6 h-6 text-green-500 shrink-0 mt-0.5" />
+                                <PiCheckCircleFill aria-hidden className="w-6 h-6 text-green-500 shrink-0 mt-0.5" />
                               ) : (
-                                <XCircle className="w-6 h-6 text-red-500 shrink-0 mt-0.5" />
+                                <PiXCircleFill aria-hidden className="w-6 h-6 text-red-500 shrink-0 mt-0.5" />
                               )}
                               <div>
                                 <p className="text-slate-800 font-medium mb-1">
                                   {point.text}
                                 </p>
                                 <div className="flex items-center text-sm gap-2">
-                                  <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <PiArrowRightBold aria-hidden className="w-3 h-3 text-slate-400 shrink-0" />
                                   <span
                                     className={
                                       point.awarded
@@ -1622,7 +1624,7 @@ export default function TheoryPractice() {
                         className="space-y-4 pt-6 border-t border-slate-100"
                       >
                         <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-                          <BookOpenCheck className="w-4 h-4 text-cyan-500" />
+                          <PiSealCheckBold aria-hidden className="w-4 h-4 text-cyan-500" />
                           Model Answer
                         </h3>
                         <div className="p-5 bg-cyan-50/30 border border-cyan-100 rounded-2xl text-slate-700 leading-relaxed text-sm">
@@ -1650,7 +1652,7 @@ export default function TheoryPractice() {
           className="w-12 h-12 flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
           aria-label="Previous Question"
         >
-          <ChevronLeft className="w-6 h-6" />
+          <PiCaretLeftBold aria-hidden className="w-6 h-6" />
         </button>
 
         <div className="flex-shrink-0 flex items-center justify-center gap-2 min-w-[140px] relative">
@@ -1676,14 +1678,14 @@ export default function TheoryPractice() {
                         className="w-10 h-10 flex flex-col items-center justify-center bg-slate-50 hover:bg-cyan-50 border border-slate-100 hover:border-cyan-200 text-slate-600 hover:text-cyan-700 rounded-full transition-all group"
                         title="General Equation"
                       >
-                        <Sigma className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                        <PiFunctionBold aria-hidden className="w-4 h-4 group-hover:scale-110 transition-transform" />
                       </button>
                       <button
                         onClick={() => insertMathAndClose("fraction")}
                         className="w-10 h-10 flex flex-col items-center justify-center bg-slate-50 hover:bg-cyan-50 border border-slate-100 hover:border-cyan-200 text-slate-600 hover:text-cyan-700 rounded-full transition-all group"
                         title="Fraction"
                       >
-                        <Divide className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                        <PiDivideBold aria-hidden className="w-4 h-4 group-hover:scale-110 transition-transform" />
                       </button>
                       <button
                         onClick={() => insertMathAndClose("power")}
@@ -1702,14 +1704,14 @@ export default function TheoryPractice() {
                         className="w-10 h-10 flex flex-col items-center justify-center bg-slate-50 hover:bg-cyan-50 border border-slate-100 hover:border-cyan-200 text-slate-600 hover:text-cyan-700 rounded-full transition-all group"
                         title="Bullet List"
                       >
-                        <List className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                        <PiListBulletsBold aria-hidden className="w-4 h-4 group-hover:scale-110 transition-transform" />
                       </button>
                       <button
                         onClick={() => insertListAndClose("number")}
                         className="w-10 h-10 flex flex-col items-center justify-center bg-slate-50 hover:bg-cyan-50 border border-slate-100 hover:border-cyan-200 text-slate-600 hover:text-cyan-700 rounded-full transition-all group"
                         title="Numbered List"
                       >
-                        <ListOrdered className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                        <PiListNumbersBold aria-hidden className="w-4 h-4 group-hover:scale-110 transition-transform" />
                       </button>
                     </motion.div>
                   </>
@@ -1725,10 +1727,11 @@ export default function TheoryPractice() {
                 }`}
                 title="Add Math Element"
               >
-                <Plus
+                <PiPlusBold
                   className={`w-5 h-5 transition-transform duration-300 ${
                     showMenu ? "rotate-45" : "rotate-0"
                   }`}
+                  aria-hidden
                 />
               </button>
             </div>
@@ -1745,11 +1748,11 @@ export default function TheoryPractice() {
               className="flex items-center justify-center gap-2 w-full py-3 px-6 bg-cyan-600 hover:bg-cyan-700 text-white rounded-full font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
               {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <PiCircleNotchBold aria-hidden className="w-5 h-5 animate-spin" />
               ) : (
                 "Submit"
               )}
-              {!isLoading && <Send className="w-4 h-4 ml-1" />}
+              {!isLoading && <PiPaperPlaneTiltFill aria-hidden className="w-4 h-4 ml-1" />}
             </button>
           ) : isLastQuestion ? (
             <button
@@ -1757,7 +1760,7 @@ export default function TheoryPractice() {
               className="flex items-center justify-center gap-2 w-full py-3 px-6 bg-slate-900 hover:bg-slate-800 text-white rounded-full font-medium transition-all shadow-sm"
             >
               Finish Set
-              <CheckCircle2 className="w-4 h-4 ml-1" />
+              <PiCheckCircleFill aria-hidden className="w-4 h-4 ml-1" />
             </button>
           ) : (
             <div className="px-4 py-2 font-medium text-slate-400 text-sm tracking-wide">
@@ -1776,7 +1779,7 @@ export default function TheoryPractice() {
             }`}
             title="Reference Materials"
           >
-            <Info className="w-5 h-5" />
+            <PiBooks aria-hidden className="w-5 h-5" />
           </button>
 
           <button
@@ -1788,7 +1791,7 @@ export default function TheoryPractice() {
             }`}
             title="Scientific Calculator"
           >
-            <Calculator className="w-5 h-5" />
+            <PiCalculator aria-hidden className="w-5 h-5" />
           </button>
         </div>
 
@@ -1798,7 +1801,7 @@ export default function TheoryPractice() {
           className="w-12 h-12 flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
           aria-label="Next Question"
         >
-          <ChevronRight className="w-6 h-6" />
+          <PiCaretRightBold aria-hidden className="w-6 h-6" />
         </button>
       </motion.div>
     </div>

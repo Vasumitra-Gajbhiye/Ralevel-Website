@@ -1,3 +1,4 @@
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import Back from "../../components/back";
 const theorySets = [
@@ -80,7 +81,8 @@ export default function TheoryHomePage() {
             <div className="mt-6 flex items-center justify-between text-sm text-slate-500">
               <span>{set.questions} questions</span>
               <span className="group-hover:text-cyan-600 transition">
-                Start →
+                Start
+                <PiArrowRightBold aria-hidden size={14} className="ml-1 inline" />
               </span>
             </div>
           </Link>

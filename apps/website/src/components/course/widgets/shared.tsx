@@ -2,7 +2,7 @@
 
 import { formatSigFigs, formatValue, formatWithUnit, spokenUnit } from "@/lib/course/calc";
 import { findMatchingChoiceIndex, valuesMatch, type ColorRole, type WidgetPrediction } from "@/lib/course/lessons/blocks/interactive/shared";
-import { ChevronDown, Lock, Minus, Plus, Unlock } from "lucide-react";
+import { PiCaretDownBold, PiLockFill, PiLockOpen, PiMinusBold, PiPlusBold } from "react-icons/pi";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 // Shared Tailwind tokens matching MotionGraphExplorer and tools/figures/guide/desk-ink.md.
@@ -178,7 +178,7 @@ export function WidgetControl({
                   : "border-slate-200 text-slate-600 hover:border-sky-300 dark:border-slate-700 dark:text-[#9cc2d3]")
               }
             >
-              {held ? <Lock size={12} aria-hidden /> : <Unlock size={12} aria-hidden />}
+              {held ? <PiLockFill size={12} aria-hidden /> : <PiLockOpen size={12} aria-hidden />}
               {held ? "Fixed" : "Fix"}
             </button>
           )}
@@ -195,7 +195,7 @@ export function WidgetControl({
           disabled={isLocked || value <= min + 1e-12}
           onClick={() => onChange(stepRound(value - step))}
         >
-          <Minus size={16} aria-hidden />
+          <PiMinusBold size={16} aria-hidden />
         </button>
         <input
           id={id}
@@ -216,7 +216,7 @@ export function WidgetControl({
           disabled={isLocked || value >= max - 1e-12}
           onClick={() => onChange(stepRound(value + step))}
         >
-          <Plus size={16} aria-hidden />
+          <PiPlusBold size={16} aria-hidden />
         </button>
       </div>
     </div>
@@ -384,7 +384,7 @@ export function WidgetValuesTable({
     <details className="group/table min-w-0">
       <summary className={`${textLink} w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
         {summary}
-        <ChevronDown aria-hidden size={16} className="group-open/table:rotate-180 motion-safe:transition-transform" />
+        <PiCaretDownBold aria-hidden size={16} className="group-open/table:rotate-180 motion-safe:transition-transform" />
       </summary>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[240px] text-sm tabular-nums">

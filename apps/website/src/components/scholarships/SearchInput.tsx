@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { PiMagnifyingGlassBold, PiXBold } from "react-icons/pi";
 import { useEffect, useRef, useState } from "react";
 
 /** Search box that reports its value after the user pauses typing. */
@@ -35,7 +35,7 @@ export default function SearchInput({
 
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <PiMagnifyingGlassBold aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
       <input
         type="search"
         value={draft}
@@ -63,7 +63,7 @@ export default function SearchInput({
           }}
           className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
         >
-          <X className="h-4 w-4" />
+          <PiXBold aria-hidden className="h-4 w-4" />
         </button>
       )}
     </div>

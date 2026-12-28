@@ -20,7 +20,7 @@ const FormIndexSchema = new mongoose.Schema(
       default: "open",
     },
     gradient: String, // tailwind gradient
-    icon: String, // lucide icon name
+    icon: String, // a name from src/lib/apply-cards.ts
     logo: String, // optional image path
     steps: [String],
     ctaText: String,

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { PiArrowLeftBold } from "react-icons/pi";
 import { useRouter } from "next/navigation";
 
 export default function Back() {
@@ -11,7 +11,7 @@ export default function Back() {
       onClick={() => router.back()}
       className="flex items-center gap-2 text-sm text-slate-600 hover:text-cyan-600 transition"
     >
-      <ArrowLeft className="w-4 h-4" />
+      <PiArrowLeftBold aria-hidden className="w-4 h-4" />
       Back
     </button>
   );

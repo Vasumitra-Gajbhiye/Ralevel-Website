@@ -1,3 +1,4 @@
+import { PiArrowLeftBold } from "react-icons/pi";
 import { LinkList } from "@/components/study/Library";
 import { getBoardBySlug, levelToSlug } from "@/lib/boards";
 import { getCourses } from "@/lib/course/catalogue";
@@ -48,7 +49,8 @@ export default async function LevelPage({ params }: Props) {
         href={boardPath(board.slug)}
         className="inline-flex min-h-11 items-center text-sm font-medium text-sky-700 hover:underline"
       >
-        ← {board.name}
+        <PiArrowLeftBold aria-hidden size={14} className="mr-1 inline" />
+        {board.name}
       </Link>
       <h1 className="study-title mt-2">
         {board.name} {name}

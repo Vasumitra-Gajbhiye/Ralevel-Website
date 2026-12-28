@@ -1,6 +1,6 @@
 "use client";
 
-import { History, X } from "lucide-react";
+import { PiClockCounterClockwise, PiXBold } from "react-icons/pi";
 import { useStudy } from "./StudyAccount";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -106,7 +106,7 @@ export default function ResumeStudy() {
   if (!last) return null;
   return (
     <div className="mt-5 flex items-center gap-3 rounded-xl bg-sky-50 pl-4 pr-1 text-sm text-sky-800">
-      <History size={17} className="shrink-0" aria-hidden />
+      <PiClockCounterClockwise size={17} className="shrink-0" aria-hidden />
       <Link
         className="min-w-0 flex-1 truncate py-3 hover:underline"
         href={last.path}
@@ -127,7 +127,7 @@ export default function ResumeStudy() {
           }
         }}
       >
-        <X size={17} />
+        <PiXBold aria-hidden size={17} />
       </button>
     </div>
   );

@@ -1,5 +1,12 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import {
+  PiCheckCircleFill,
+  PiCircleNotchBold,
+  PiInfoFill,
+  PiWarningCircleFill,
+  PiWarningFill,
+} from "react-icons/pi";
 import { Analytics } from "@vercel/analytics/next";
 import { Poppins } from "next/font/google";
 import { Suspense } from "react";
@@ -60,7 +67,17 @@ export default function RootLayout({
         </Suspense>
         <ClerkProvider appearance={clerkAppearance}>
           {practiceEntries().length ? <StudyAccount>{children}</StudyAccount> : children}
-          <Toaster richColors position="top-right" />
+          <Toaster
+            richColors
+            position="top-right"
+            icons={{
+              success: <PiCheckCircleFill aria-hidden size={20} />,
+              info: <PiInfoFill aria-hidden size={20} />,
+              warning: <PiWarningFill aria-hidden size={20} />,
+              error: <PiWarningCircleFill aria-hidden size={20} />,
+              loading: <PiCircleNotchBold aria-hidden size={20} className="animate-spin" />,
+            }}
+          />
           {process.env.NODE_ENV === "production" && <Analytics />}
         </ClerkProvider>
       </body>

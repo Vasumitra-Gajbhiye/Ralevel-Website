@@ -4,7 +4,7 @@ import { formatDue } from "@/lib/tasks/dates";
 import { tasksApi } from "@/lib/tasks/client";
 import type { TaskDTO } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
-import { ListChecks, MessageSquare } from "lucide-react";
+import { PiChatText, PiListChecks } from "react-icons/pi";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ColorDot, DueLabel, TaskCheckbox, UserAvatar } from "./bits";
@@ -111,13 +111,13 @@ export function TaskRow({
             )}
             {task.subtaskCount > 0 && (
               <span className="inline-flex items-center gap-1">
-                <ListChecks className="h-3 w-3" />
+                <PiListChecks aria-hidden className="h-3 w-3" />
                 {task.subtaskDone}/{task.subtaskCount}
               </span>
             )}
             {task.commentCount > 0 && (
               <span className="inline-flex items-center gap-1">
-                <MessageSquare className="h-3 w-3" />
+                <PiChatText aria-hidden className="h-3 w-3" />
                 {task.commentCount}
               </span>
             )}

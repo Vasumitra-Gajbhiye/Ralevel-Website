@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { SignInButton, useClerk, useUser } from "@clerk/nextjs";
-import { Check, Loader2 } from "lucide-react";
+import { PiCheckBold, PiCircleNotchBold } from "react-icons/pi";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import BanAppealClient from "./BanAppealClient";
@@ -38,7 +38,7 @@ function StatusCircle({ connected }: { connected: boolean }) {
       style={connected ? { backgroundColor: APPEAL_PURPLE } : undefined}
       aria-hidden
     >
-      {connected ? <Check className="h-4 w-4" /> : null}
+      {connected ? <PiCheckBold aria-hidden className="h-4 w-4" /> : null}
     </span>
   );
 }
@@ -146,7 +146,7 @@ function BanAppealAuthGate({
                       onClick={handleDisconnectGoogle}
                     >
                       {disconnectingGoogle ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <PiCircleNotchBold aria-hidden className="h-4 w-4 animate-spin" />
                       ) : (
                         "Disconnect"
                       )}
@@ -202,7 +202,7 @@ function BanAppealAuthGate({
                       onClick={handleDisconnectDiscord}
                     >
                       {disconnectingDiscord ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <PiCircleNotchBold aria-hidden className="h-4 w-4 animate-spin" />
                       ) : (
                         "Disconnect"
                       )}

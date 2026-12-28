@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { PiArrowUpRightBold } from "react-icons/pi";
 import posthog from "posthog-js";
 import { SaveButton } from "./SaveState";
 
@@ -32,7 +32,7 @@ export default function StickyApplyBar({
             className="ml-auto inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:flex-none"
           >
             Apply on official site
-            <ArrowUpRight className="h-4 w-4" />
+            <PiArrowUpRightBold aria-hidden className="h-4 w-4" />
           </a>
         )}
       </div>

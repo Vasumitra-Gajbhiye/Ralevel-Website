@@ -2,7 +2,7 @@
 
 import { finished, loadSessions, type PracticeSession, questionNumber, setItems, unfinished } from "@/lib/course/practice/session";
 import { sessionHref, startHref } from "@/lib/course/practice/urls";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import { useStudy } from "@/components/study/StudyAccount";
 import { SYNCED_EVENT } from "@/lib/study/device";
 import Link from "next/link";
@@ -32,7 +32,7 @@ export default function PracticeLink(props: { course: string; topics: string[]; 
   return (
     <Link href={saved ? sessionHref(saved.id) : startHref({ ...props, from: "lesson" })} prefetch={false} className={primary}>
       {saved ? `Resume practice, ${placeIn(saved)}` : "Practise this topic"}
-      <ArrowRight aria-hidden size={17} />
+      <PiArrowRightBold aria-hidden size={17} />
     </Link>
   );
 }

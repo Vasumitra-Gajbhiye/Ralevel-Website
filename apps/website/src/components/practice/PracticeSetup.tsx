@@ -8,7 +8,7 @@ import GuestNote from "@/components/study/GuestNote";
 import KeepGuestWork from "@/components/study/KeepGuestWork";
 import { useStudy } from "@/components/study/StudyAccount";
 import { SYNCED_EVENT } from "@/lib/study/device";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { PiArrowRightBold, PiCaretDownBold } from "react-icons/pi";
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import MistakesLink from "./MistakesLink";
@@ -110,7 +110,7 @@ export default function PracticeSetup({
           </div>
           <Link href={sessionHref(resume.id)} prefetch={false} className={primary}>
             Resume
-            <ArrowRight aria-hidden size={17} />
+            <PiArrowRightBold aria-hidden size={17} />
           </Link>
         </section>
       )}
@@ -159,7 +159,7 @@ export default function PracticeSetup({
         <details className="group/options mt-3">
           <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-sky-700 hover:underline [&::-webkit-details-marker]:hidden">
             More options
-            <ChevronDown aria-hidden size={16} className="group-open/options:rotate-180 motion-safe:transition-transform" />
+            <PiCaretDownBold aria-hidden size={16} className="group-open/options:rotate-180 motion-safe:transition-transform" />
           </summary>
           <div className="space-y-5 pb-2 pt-2">
             {single && single.sections.length > 1 && (
@@ -209,7 +209,7 @@ export default function PracticeSetup({
                 className={resume ? secondary : primary}
               >
                 {fresh ? `Start ${plural(count, "question")}` : `Repeat ${plural(count, "question")}`}
-                <ArrowRight aria-hidden size={17} />
+                <PiArrowRightBold aria-hidden size={17} />
               </Link>
               <p aria-live="polite" className="text-sm text-slate-600">
                 {fresh

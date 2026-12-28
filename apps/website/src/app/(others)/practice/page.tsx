@@ -5,7 +5,7 @@ import { readPracticeParams, type Params } from "@/lib/course/practice/request";
 import { yearsLabel } from "@/lib/course/view";
 import { lessonUrl } from "@/lib/course/urls";
 import { formatBoardLabel, formatSubjectLabel } from "@/lib/curriculum-labels";
-import { ArrowRight } from "lucide-react";
+import { PiArrowRightBold } from "react-icons/pi";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -74,7 +74,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
                   <span className="block font-medium text-slate-900 group-hover:text-sky-700">{title}</span>
                   <span className="block text-sm text-slate-600">{detail}</span>
                 </span>
-                <ArrowRight aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
+                <PiArrowRightBold aria-hidden size={17} className="shrink-0 text-slate-400 group-hover:text-sky-700" />
               </Link>
             </li>
           ))}

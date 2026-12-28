@@ -4,7 +4,7 @@ import { colorClasses, PRIORITY_STYLES } from "@/lib/tasks/colors";
 import { dueTone, formatDue, type DueTone } from "@/lib/tasks/dates";
 import type { UserLite } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
-import { Calendar, Check, Flag, Repeat } from "lucide-react";
+import { PiCalendarBlank, PiCheckBold, PiFlag, PiFlagFill, PiRepeatBold } from "react-icons/pi";
 
 const AVATAR_TONES = [
   "bg-rose-100 text-rose-700",
@@ -98,11 +98,12 @@ export function TaskCheckbox({
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
       )}
     >
-      <Check
+      <PiCheckBold
         className={cn(
-          "h-2.5 w-2.5 stroke-[3]",
+          "h-2.5 w-2.5",
           checked ? "text-white" : cn("opacity-0", !disabled && "group-hover/check:opacity-100", style.text),
         )}
+        aria-hidden
       />
     </button>
   );
@@ -136,16 +137,17 @@ export function DueLabel({
   const tone = dueTone(dueOn, todayKey, dueAt, new Date());
   return (
     <span className={cn("inline-flex items-center gap-1", DUE_TONE_CLASS[tone], className)}>
-      <Calendar className="h-3 w-3" />
+      <PiCalendarBlank aria-hidden className="h-3 w-3" />
       {formatDue(dueOn, dueAt, todayKey)}
-      {repeating && <Repeat className="h-3 w-3" aria-label="Repeats" />}
+      {repeating && <PiRepeatBold className="h-3 w-3" aria-label="Repeats" />}
     </span>
   );
 }
 
 export function PriorityFlag({ priority, className }: { priority: 1 | 2 | 3 | 4; className?: string }) {
   const style = PRIORITY_STYLES[priority];
-  return <Flag className={cn("h-3.5 w-3.5", style.text, priority < 4 && "fill-current", className)} />;
+  const Glyph = priority < 4 ? PiFlagFill : PiFlag;
+  return <Glyph aria-hidden className={cn("h-3.5 w-3.5", style.text, className)} />;
 }
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {

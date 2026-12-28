@@ -1,3 +1,4 @@
+import { PiCheckBold, PiStarFill } from "react-icons/pi";
 import React, { ReactNode, isValidElement } from "react";
 
 const cn = (...xs: Array<string | false | null | undefined>) =>
@@ -91,9 +92,9 @@ function Icon({
   className?: string;
 }) {
   if (variant === "star")
-    return <span className={cn("text-xl", className)}>★</span>;
+    return <PiStarFill aria-hidden size={20} className={className} />;
   if (variant === "check")
-    return <span className={cn("text-xl", className)}>✓</span>;
+    return <PiCheckBold aria-hidden size={20} className={className} />;
   return null;
 }
 

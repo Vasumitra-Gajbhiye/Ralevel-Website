@@ -12,10 +12,16 @@ import {
   type BlogSharePlatform,
 } from "@/lib/blogs-v2/share";
 import { cn } from "@/lib/utils";
-import { Check, Copy, Share2 } from "lucide-react";
+import {
+  PiCheckBold,
+  PiCopy,
+  PiFacebookLogoFill,
+  PiLinkedinLogoFill,
+  PiShareNetwork,
+  PiWhatsappLogoFill,
+  PiXLogoBold,
+} from "react-icons/pi";
 import { useState } from "react";
-import { FaFacebook, FaLinkedin, FaWhatsapp } from "react-icons/fa";
-import { FaXTwitter } from "react-icons/fa6";
 import { toast } from "sonner";
 
 type BlogSharePopoverProps = {
@@ -30,17 +36,17 @@ const SOCIAL_LINKS: {
   label: string;
   icon: React.ReactNode;
 }[] = [
-  { id: "x", label: "X", icon: <FaXTwitter className="h-4 w-4" /> },
-  { id: "facebook", label: "Facebook", icon: <FaFacebook className="h-4 w-4" /> },
+  { id: "x", label: "X", icon: <PiXLogoBold aria-hidden className="h-4 w-4" /> },
+  { id: "facebook", label: "Facebook", icon: <PiFacebookLogoFill aria-hidden className="h-4 w-4" /> },
   {
     id: "linkedin",
     label: "LinkedIn",
-    icon: <FaLinkedin className="h-4 w-4" />,
+    icon: <PiLinkedinLogoFill aria-hidden className="h-4 w-4" />,
   },
   {
     id: "whatsapp",
     label: "WhatsApp",
-    icon: <FaWhatsapp className="h-4 w-4" />,
+    icon: <PiWhatsappLogoFill aria-hidden className="h-4 w-4" />,
   },
 ];
 
@@ -89,7 +95,7 @@ export default function BlogSharePopover({
           )}
           aria-label="Share post"
         >
-          <Share2 className="h-5 w-5" />
+          <PiShareNetwork aria-hidden className="h-5 w-5" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-3">
@@ -136,9 +142,9 @@ export default function BlogSharePopover({
               onClick={handleCopy}
             >
               {copied ? (
-                <Check className="h-3.5 w-3.5" />
+                <PiCheckBold aria-hidden className="h-3.5 w-3.5" />
               ) : (
-                <Copy className="h-3.5 w-3.5" />
+                <PiCopy aria-hidden className="h-3.5 w-3.5" />
               )}
             </Button>
           </div>

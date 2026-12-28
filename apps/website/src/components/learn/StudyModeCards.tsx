@@ -1,35 +1,35 @@
 import {
-  ArrowUpRight,
-  BookOpenText,
-  Layers,
-  Files,
-  LayoutDashboard,
-} from "lucide-react";
+  PiArrowRightBold,
+  PiBookOpenText,
+  PiCardsThree,
+  PiExam,
+  PiSquaresFour,
+} from "react-icons/pi";
 import Link from "next/link";
 
 const tools = [
   {
     title: "Notes",
     href: "/notes",
-    icon: BookOpenText,
+    icon: PiBookOpenText,
     color: "bg-cyan-100 text-cyan-800",
   },
   {
     title: "Past papers",
     href: "/past-papers",
-    icon: Files,
+    icon: PiExam,
     color: "bg-blue-100 text-blue-700",
   },
   {
     title: "Flashcards",
     href: "/flashcards",
-    icon: Layers,
+    icon: PiCardsThree,
     color: "bg-teal-100 text-teal-800",
   },
   {
     title: "Dashboard",
     href: "/dashboard",
-    icon: LayoutDashboard,
+    icon: PiSquaresFour,
     color: "bg-sky-100 text-sky-700",
   },
 ];
@@ -51,10 +51,10 @@ export default function StudyModeCards() {
               "grid size-11 shrink-0 place-items-center rounded-xl " + color
             }
           >
-            <Icon size={23} strokeWidth={1.9} aria-hidden />
+            <Icon size={26} aria-hidden />
           </span>
           {title}
-          <ArrowUpRight
+          <PiArrowRightBold
             size={17}
             aria-hidden
             className="ml-auto hidden text-slate-400 group-hover:text-sky-700 sm:block"

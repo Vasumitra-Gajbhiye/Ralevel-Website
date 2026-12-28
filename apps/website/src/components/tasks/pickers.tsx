@@ -26,7 +26,18 @@ import {
 } from "@/lib/tasks/recurrence";
 import type { MemberOption } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
-import { Ban, CalendarDays, Check, Clock, Repeat, Sofa, Sun, SunMedium, UserRound, X } from "lucide-react";
+import {
+  PiCalendarBlank,
+  PiCheckBold,
+  PiClock,
+  PiCouch,
+  PiProhibit,
+  PiRepeatBold,
+  PiSun,
+  PiSunHorizon,
+  PiUser,
+  PiXBold,
+} from "react-icons/pi";
 import { forwardRef, useState } from "react";
 import { PriorityFlag, UserAvatar } from "./bits";
 import { useTasksUI } from "./TasksContext";
@@ -90,10 +101,10 @@ export function DuePicker({
   const daysToSat = (6 - weekdayOf(todayKey) + 7) % 7 || 7;
   const daysToMon = (8 - weekdayOf(todayKey)) % 7 || 7;
   const quick = [
-    { label: "Today", key: todayKey, icon: Sun, tone: "text-green-700" },
-    { label: "Tomorrow", key: addDays(todayKey, 1), icon: SunMedium, tone: "text-orange-600" },
-    { label: "This weekend", key: addDays(todayKey, daysToSat), icon: Sofa, tone: "text-blue-600" },
-    { label: "Next week", key: addDays(todayKey, daysToMon), icon: CalendarDays, tone: "text-violet-600" },
+    { label: "Today", key: todayKey, icon: PiSun, tone: "text-green-700" },
+    { label: "Tomorrow", key: addDays(todayKey, 1), icon: PiSunHorizon, tone: "text-orange-600" },
+    { label: "This weekend", key: addDays(todayKey, daysToSat), icon: PiCouch, tone: "text-blue-600" },
+    { label: "Next week", key: addDays(todayKey, daysToMon), icon: PiCalendarBlank, tone: "text-violet-600" },
   ];
 
   const setDay = (dueOn: string | null) => {
@@ -133,7 +144,7 @@ export function DuePicker({
               }}
               className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-gray-100"
             >
-              <q.icon className={cn("h-4 w-4", q.tone)} />
+              <q.icon aria-hidden className={cn("h-4 w-4", q.tone)} />
               <span className="flex-1">{q.label}</span>
               <span className="text-xs text-gray-400">{wdOf(q.key)}</span>
             </button>
@@ -147,7 +158,7 @@ export function DuePicker({
               }}
               className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-gray-100"
             >
-              <Ban className="h-4 w-4 text-gray-500" />
+              <PiProhibit aria-hidden className="h-4 w-4 text-gray-500" />
               No date
             </button>
           )}
@@ -162,7 +173,7 @@ export function DuePicker({
         />
         <div className="space-y-2 border-t p-3 text-sm">
           <label className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-gray-500" />
+            <PiClock aria-hidden className="h-4 w-4 text-gray-500" />
             <span className="w-14 text-gray-600">Time</span>
             <input
               type="time"
@@ -175,12 +186,12 @@ export function DuePicker({
             />
             {value.dueTime && (
               <button type="button" aria-label="Clear time" onClick={() => onChange({ ...value, dueTime: null })}>
-                <X className="h-4 w-4 text-gray-400 hover:text-gray-700" />
+                <PiXBold aria-hidden className="h-4 w-4 text-gray-400 hover:text-gray-700" />
               </button>
             )}
           </label>
           <label className="flex items-center gap-2">
-            <Repeat className="h-4 w-4 text-gray-500" />
+            <PiRepeatBold aria-hidden className="h-4 w-4 text-gray-500" />
             <span className="w-14 text-gray-600">Repeat</span>
             <select
               value={showCustom ? "custom" : preset}
@@ -251,7 +262,7 @@ export function PriorityPicker({
           <DropdownMenuItem key={p} onSelect={() => onChange(p)} className="gap-2">
             <PriorityFlag priority={p} />
             <span className="flex-1">{PRIORITY_LABELS[p]}</span>
-            {value === p && <Check className="h-4 w-4" />}
+            {value === p && <PiCheckBold aria-hidden className="h-4 w-4" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -285,7 +296,7 @@ export function AssigneePicker({
       <UserAvatar user={m} size={20} />
       <span className="flex-1 truncate">{m.name}</span>
       {m.nickname && <span className="text-xs text-gray-400">@{m.nickname}</span>}
-      {value === m.id && <Check className="h-4 w-4" />}
+      {value === m.id && <PiCheckBold aria-hidden className="h-4 w-4" />}
     </CommandItem>
   );
 
@@ -299,9 +310,9 @@ export function AssigneePicker({
             <CommandEmpty>No one found.</CommandEmpty>
             <CommandGroup>
               <CommandItem value="unassigned" onSelect={() => pick(null)} className="gap-2">
-                <UserRound className="h-5 w-5 text-gray-400" />
+                <PiUser aria-hidden className="h-5 w-5 text-gray-400" />
                 <span className="flex-1">Unassigned</span>
-                {value === null && <Check className="h-4 w-4" />}
+                {value === null && <PiCheckBold aria-hidden className="h-4 w-4" />}
               </CommandItem>
             </CommandGroup>
             {inDept.length > 0 && <CommandGroup heading="Department">{inDept.map(item)}</CommandGroup>}

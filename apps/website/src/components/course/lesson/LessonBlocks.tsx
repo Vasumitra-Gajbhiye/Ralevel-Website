@@ -3,7 +3,7 @@ import { sectionPages } from "@/lib/course/lessons/pages";
 import { goalGroups, type LessonBlock, type QuickSection } from "@/lib/course/lessons/types";
 import { Block } from "@/lib/course/lessons/blocks/views";
 import { Reveal, text, type Heading } from "@/lib/course/lessons/blocks/reader";
-import { TriangleAlert } from "lucide-react";
+import { PiWarningFill } from "react-icons/pi";
 import { Fragment, type ReactNode } from "react";
 import LessonMarkdown, { type Glossary } from "./LessonMarkdown";
 
@@ -91,7 +91,7 @@ export function QuickSectionBody({
     <div className={`${text} space-y-5 ${wideMaths}`}>
       <LessonMarkdown glossary={glossary}>{quick.points.map((point) => `- ${point}`).join("\n")}</LessonMarkdown>
       <div className="flex gap-2.5 border-l-4 border-amber-400 pl-4">
-        <TriangleAlert aria-hidden size={18} className="mt-1 shrink-0 text-amber-600" />
+        <PiWarningFill aria-hidden size={18} className="mt-1 shrink-0 text-amber-600" />
         <span className="sr-only">Watch out.</span>
         <div>
           <LessonMarkdown glossary={glossary}>{quick.trap}</LessonMarkdown>
