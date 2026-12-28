@@ -6,7 +6,7 @@ import { ListPagination } from "@/components/ui/list-pagination";
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import { useEffect, useState } from "react";
 import BlogGrid from "./LatestBlogs";
 
@@ -109,7 +109,7 @@ export default function BlogsClient({
                       href={`/blogs/${featuredBlogs[current].slug}`}
                       className="block rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all mx-auto max-w-4xl"
                       onClick={() =>
-                        posthog.capture("blog_post_clicked", {
+                        analytics.capture("blog_post_clicked", {
                           blog_slug: featuredBlogs[current].slug,
                           blog_title: featuredBlogs[current].mainTitle,
                           source: "featured",
@@ -158,7 +158,7 @@ export default function BlogsClient({
                         href={`/blogs/${featuredBlogs[current].slug}`}
                         className="hover:text-sky-700 transition-colors"
                         onClick={() =>
-                          posthog.capture("blog_post_clicked", {
+                          analytics.capture("blog_post_clicked", {
                             blog_slug: featuredBlogs[current].slug,
                             blog_title: featuredBlogs[current].mainTitle,
                             source: "featured_title",
@@ -218,7 +218,7 @@ export default function BlogsClient({
           page={pagination.page}
           totalPages={pagination.totalPages}
           onPageChange={(nextPage) => {
-            posthog.capture("blog_page_changed", { page: nextPage });
+            analytics.capture("blog_page_changed", { page: nextPage });
             const params = new URLSearchParams(searchParams.toString());
             params.set("page", String(nextPage));
             router.push(`/blogs?${params.toString()}`);

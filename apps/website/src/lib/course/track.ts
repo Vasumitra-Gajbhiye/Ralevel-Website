@@ -12,7 +12,7 @@
 //
 // Client-safe.
 
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 
 type Common = { /** Course key or ID. */ course?: string };
 
@@ -276,7 +276,7 @@ export function track<E extends StudyEvent>(event: E, props: StudyEvents[E]) {
       const fields = LIVE[event] as readonly string[] | undefined;
       if (!fields) return;
       const all = props as Record<string, unknown>;
-      posthog.capture(event, Object.fromEntries(fields.filter((f) => f in all).map((f) => [f, all[f]])));
+      analytics.capture(event, Object.fromEntries(fields.filter((f) => f in all).map((f) => [f, all[f]])));
       return;
     }
     const days = testDays();
