@@ -1,4 +1,4 @@
-import { isApplyCardStatus, type ApplyFormCardData } from "@/lib/apply-cards";
+import { isApplyCardStatus, savedApplyCardIcon, type ApplyFormCardData } from "@/lib/apply-cards";
 import connectDB from "@/lib/mongodb";
 import FormIndex from "@/models/FormIndex";
 import { Types } from "mongoose";
@@ -34,7 +34,7 @@ export function serializeApplyCard(doc: FormIndexDoc): AdminApplyCard {
     description: doc.description ?? "",
     status: isApplyCardStatus(status) ? status : "open",
     gradient: doc.gradient ?? "from-slate-500 to-slate-700",
-    icon: doc.icon ?? "FileText",
+    icon: savedApplyCardIcon(doc.slug ?? "", doc.icon),
     logo: doc.logo || undefined,
     steps: Array.isArray(doc.steps)
       ? doc.steps.filter((step): step is string => typeof step === "string")

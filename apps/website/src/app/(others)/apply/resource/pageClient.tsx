@@ -285,7 +285,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Loader2 } from "lucide-react";
+import { PiCircleNotchBold } from "react-icons/pi";
 import posthog from "posthog-js";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -549,7 +549,7 @@ export default function ResourceFormPageClient() {
               disabled={isSubmitting}
               className="w-full bg-gradient-to-r from-slate-900 to-slate-800 hover:from-slate-800 hover:to-slate-700 flex items-center justify-center gap-2"
             >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isSubmitting && <PiCircleNotchBold aria-hidden className="h-4 w-4 animate-spin" />}
               {isSubmitting ? "Submitting..." : "Submit Resource"}
             </Button>
 

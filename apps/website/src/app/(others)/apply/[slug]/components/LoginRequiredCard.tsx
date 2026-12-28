@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SignInButton } from "@clerk/nextjs";
-import { Chrome } from "lucide-react";
+import { PiGoogleLogoBold } from "react-icons/pi";
 
 export default function LoginRequiredCard() {
   return (
@@ -31,7 +31,7 @@ export default function LoginRequiredCard() {
               className="w-full flex items-center justify-center gap-2 py-6 text-base"
               size="lg"
             >
-              <Chrome className="h-4 w-4" />
+              <PiGoogleLogoBold aria-hidden className="h-4 w-4" />
               Continue with Google
             </Button>
           </SignInButton>

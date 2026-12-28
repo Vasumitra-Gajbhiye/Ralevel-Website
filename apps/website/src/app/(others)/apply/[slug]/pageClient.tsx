@@ -10,7 +10,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { X } from "lucide-react";
+import {
+  PiCaretDownBold,
+  PiCheckBold,
+  PiCircleNotchBold,
+  PiExclamationMarkBold,
+  PiFileText,
+  PiFileZip,
+  PiImage,
+  PiPaperclip,
+  PiXBold,
+} from "react-icons/pi";
 import posthog from "posthog-js";
 
 import { Badge } from "@/components/ui/badge";
@@ -31,15 +41,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Check,
-  ChevronDown,
-  FileArchive,
-  FileText,
-  Image as ImageIcon,
-  Loader2,
-  Paperclip,
-} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -605,14 +606,14 @@ export default function FormPageClient({ form }: FormPageProps) {
                                                   }}
                                                   className="cursor-pointer"
                                                 >
-                                                  <X className="h-3 w-3" />
+                                                  <PiXBold aria-hidden className="h-3 w-3" />
                                                 </span>
                                               )}
                                             </Badge>
                                           );
                                         })}
 
-                                        <ChevronDown className="ml-auto h-4 w-4 opacity-50" />
+                                        <PiCaretDownBold aria-hidden className="ml-auto h-4 w-4 opacity-50" />
                                       </div>
                                     </PopoverTrigger>
 
@@ -683,7 +684,7 @@ export default function FormPageClient({ form }: FormPageProps) {
                                                     <div className="flex items-center justify-between w-full">
                                                       <span>{opt}</span>
                                                       {isSelected && (
-                                                        <Check className="h-4 w-4 text-primary" />
+                                                        <PiCheckBold aria-hidden className="h-4 w-4 text-primary" />
                                                       )}
                                                     </div>
                                                   </CommandItem>
@@ -699,7 +700,7 @@ export default function FormPageClient({ form }: FormPageProps) {
                                                     Other (please specify)
                                                   </span>
                                                   {isOtherSelected && (
-                                                    <Check className="h-4 w-4 text-primary" />
+                                                    <PiCheckBold aria-hidden className="h-4 w-4 text-primary" />
                                                   )}
                                                 </div>
                                               </CommandItem>
@@ -978,15 +979,15 @@ export default function FormPageClient({ form }: FormPageProps) {
                                         <div className="flex items-center gap-3 min-w-0">
                                           <span className="flex items-center">
                                             {file.type.startsWith("image/") ? (
-                                              <ImageIcon className="h-5 w-5 text-muted-foreground" />
+                                              <PiImage aria-hidden className="h-5 w-5 text-muted-foreground" />
                                             ) : file.type.includes("pdf") ||
                                               file.type.includes("word") ||
                                               file.name.endsWith(".docx") ? (
-                                              <FileText className="h-5 w-5 text-muted-foreground" />
+                                              <PiFileText aria-hidden className="h-5 w-5 text-muted-foreground" />
                                             ) : file.type.includes("zip") ? (
-                                              <FileArchive className="h-5 w-5 text-muted-foreground" />
+                                              <PiFileZip aria-hidden className="h-5 w-5 text-muted-foreground" />
                                             ) : (
-                                              <Paperclip className="h-5 w-5 text-muted-foreground" />
+                                              <PiPaperclip aria-hidden className="h-5 w-5 text-muted-foreground" />
                                             )}
                                           </span>
                                           <a
@@ -1089,7 +1090,7 @@ export default function FormPageClient({ form }: FormPageProps) {
         <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader className="space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
-              <X className="h-6 w-6 text-red-600" />
+              <PiXBold aria-hidden className="h-6 w-6 text-red-600" />
             </div>
 
             <AlertDialogTitle className="text-center text-lg font-semibold">
@@ -1112,7 +1113,7 @@ export default function FormPageClient({ form }: FormPageProps) {
         <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader className="space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              <PiCircleNotchBold aria-hidden className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
 
             <AlertDialogTitle className="text-center text-lg font-semibold">
@@ -1133,22 +1134,7 @@ export default function FormPageClient({ form }: FormPageProps) {
           <AlertDialogHeader className="space-y-4">
             {/* ICON */}
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="22"
-                height="22"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                className="text-green-600"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
+              <PiCheckBold aria-hidden size={22} className="text-green-600" />
             </div>
 
             <AlertDialogTitle className="text-center text-lg font-semibold">
@@ -1193,22 +1179,7 @@ export default function FormPageClient({ form }: FormPageProps) {
         <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader className="space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-yellow-100">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="22"
-                height="22"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                className="text-yellow-600"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01"
-                />
-              </svg>
+              <PiExclamationMarkBold aria-hidden size={22} className="text-yellow-600" />
             </div>
 
             <AlertDialogTitle className="text-center text-lg font-semibold">

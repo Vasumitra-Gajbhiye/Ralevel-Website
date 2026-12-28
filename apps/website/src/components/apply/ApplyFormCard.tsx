@@ -47,7 +47,7 @@ export default function ApplyFormCard({
                   className="h-7 w-7 object-contain"
                 />
               ) : (
-                <Icon size={26} />
+                <Icon aria-hidden size={28} />
               )}
             </div>
             <h2 className="text-xl font-semibold">{card.title}</h2>
