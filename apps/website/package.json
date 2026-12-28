@@ -11,7 +11,6 @@
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx,.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "postbuild": "next-sitemap",
-    "register-discord-appeal-commands": "tsx scripts/register-discord-appeal-commands.ts",
     "test": "vitest run"
   },
   "dependencies": {
