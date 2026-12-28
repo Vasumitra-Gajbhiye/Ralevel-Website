@@ -10,6 +10,7 @@ import { Poppins } from "next/font/google";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
 
+import { OnDemandClerkUI } from "@/components/auth/OnDemandClerkUI";
 import NavigationProgress from "@/components/loading/NavigationProgress";
 import StudyAccount from "@/components/study/StudyAccount";
 import { clerkAppearance } from "@/lib/clerkAppearance";
@@ -63,7 +64,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
-        <ClerkProvider appearance={clerkAppearance}>
+        <ClerkProvider appearance={clerkAppearance} prefetchUI={false} ui={{ ClerkUI: OnDemandClerkUI }}>
           {practiceEntries().length ? <StudyAccount>{children}</StudyAccount> : children}
           <Toaster
             richColors
