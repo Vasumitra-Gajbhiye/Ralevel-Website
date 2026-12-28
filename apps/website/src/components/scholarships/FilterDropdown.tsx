@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { Check, ChevronDown, X } from "lucide-react";
+import { PiCaretDownBold, PiCheckBold, PiXBold } from "react-icons/pi";
 import { useState } from "react";
 
 export type FilterOption = { value: string; label: string };
@@ -76,7 +76,7 @@ export default function FilterDropdown({
             )}
           >
             <span className="truncate">{summary}</span>
-            {!active && <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
+            {!active && <PiCaretDownBold aria-hidden className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-64 p-0 tracking-normal">
@@ -100,7 +100,7 @@ export default function FilterDropdown({
                           on ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300",
                         )}
                       >
-                        {on && <Check className="h-3 w-3" />}
+                        {on && <PiCheckBold aria-hidden className="h-3 w-3" />}
                       </span>
                       {option.label}
                     </CommandItem>
@@ -118,7 +118,7 @@ export default function FilterDropdown({
           onClick={() => onChange([])}
           className="mr-1 rounded-full p-1 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
         >
-          <X className="h-3.5 w-3.5" />
+          <PiXBold aria-hidden className="h-3.5 w-3.5" />
         </button>
       )}
     </div>
@@ -146,7 +146,7 @@ export function ToggleChip({
           : "border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900",
       )}
     >
-      {active && <Check className="h-3.5 w-3.5" />}
+      {active && <PiCheckBold aria-hidden className="h-3.5 w-3.5" />}
       {children}
     </button>
   );

@@ -33,7 +33,7 @@ import {
 import { COUNTRIES, countryName } from "@/lib/scholarships/countries";
 import { cn } from "@/lib/utils";
 import { useClerk } from "@clerk/nextjs";
-import { Check, LogOut, X } from "lucide-react";
+import { PiCheckBold, PiSignOut, PiXBold } from "react-icons/pi";
 import Image from "next/image";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -177,7 +177,7 @@ export default function ProfileClient({
             size="sm"
             onClick={() => signOut({ redirectUrl: "/" })}
           >
-            <LogOut />
+            <PiSignOut aria-hidden />
             Sign out
           </Button>
         </header>
@@ -272,7 +272,7 @@ export default function ProfileClient({
                           : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
                       )}
                     >
-                      {on && <Check className="h-3.5 w-3.5" />}
+                      {on && <PiCheckBold aria-hidden className="h-3.5 w-3.5" />}
                       {b.label}
                     </button>
                   );
@@ -442,7 +442,7 @@ export default function ProfileClient({
                           : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
                       )}
                     >
-                      {on && <Check className="h-3.5 w-3.5" />}
+                      {on && <PiCheckBold aria-hidden className="h-3.5 w-3.5" />}
                       {FIELD_OF_STUDY_LABELS[field]}
                     </button>
                   );
@@ -658,7 +658,7 @@ function RemoveButton({
       onClick={onClick}
       className="shrink-0 rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
     >
-      <X className="h-3.5 w-3.5" />
+      <PiXBold aria-hidden className="h-3.5 w-3.5" />
     </button>
   );
 }

@@ -13,7 +13,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Plus } from "lucide-react";
+import { PiPlusBold } from "react-icons/pi";
 import { useState } from "react";
 
 export type PickerGroup = {
@@ -50,7 +50,7 @@ export default function AddPicker({
           disabled={disabled}
           className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 disabled:cursor-not-allowed disabled:text-slate-400"
         >
-          <Plus className="h-4 w-4" />
+          <PiPlusBold aria-hidden className="h-4 w-4" />
           {label}
         </button>
       </PopoverTrigger>

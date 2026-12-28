@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PiCaretLeftBold, PiCaretRightBold } from "react-icons/pi";
 import Link from "next/link";
 
 /** Crawlable previous/next links; `hrefFor(page)` builds each URL. */
@@ -22,11 +22,11 @@ export default function PageLinks({
     <nav aria-label="Pagination" className="mt-6 flex items-center justify-between">
       {page > 1 ? (
         <Link href={hrefFor(page - 1)} className={linkClass}>
-          <ChevronLeft className="h-4 w-4" /> Previous
+          <PiCaretLeftBold aria-hidden className="h-4 w-4" /> Previous
         </Link>
       ) : (
         <span className={disabledClass}>
-          <ChevronLeft className="h-4 w-4" /> Previous
+          <PiCaretLeftBold aria-hidden className="h-4 w-4" /> Previous
         </span>
       )}
       <span className="text-sm text-slate-500">
@@ -34,11 +34,11 @@ export default function PageLinks({
       </span>
       {page < totalPages ? (
         <Link href={hrefFor(page + 1)} className={linkClass}>
-          Next <ChevronRight className="h-4 w-4" />
+          Next <PiCaretRightBold aria-hidden className="h-4 w-4" />
         </Link>
       ) : (
         <span className={disabledClass}>
-          Next <ChevronRight className="h-4 w-4" />
+          Next <PiCaretRightBold aria-hidden className="h-4 w-4" />
         </span>
       )}
     </nav>

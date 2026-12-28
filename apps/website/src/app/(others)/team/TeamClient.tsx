@@ -3,9 +3,8 @@
 import type { TeamMember } from "@/lib/data/team";
 import { resolveTeamImage } from "@/lib/resolveTeamImage";
 import { motion, Variants } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
+import { PiArrowLeftBold, PiDiscordLogoFill, PiLinkedinLogoFill } from "react-icons/pi";
 import { useRouter } from "next/navigation";
-import { FaDiscord, FaLinkedin } from "react-icons/fa";
 
 const fadeUp: Variants = {
   hidden: { opacity: 0, y: 30 },
@@ -141,7 +140,7 @@ const Profile = ({
           className="p-3 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 
                      text-white shadow-md hover:shadow-blue-400/50 transition-all duration-300"
         >
-          <FaDiscord size={20} />
+          <PiDiscordLogoFill aria-hidden size={20} />
         </motion.a>
 
         {linkedin && (
@@ -153,7 +152,7 @@ const Profile = ({
             className="p-3 rounded-full bg-gradient-to-br from-sky-500 to-blue-400 
                        text-white shadow-md hover:shadow-sky-300/50 transition-all duration-300"
           >
-            <FaLinkedin size={18} />
+            <PiLinkedinLogoFill aria-hidden size={18} />
           </motion.a>
         )}
       </div>
@@ -179,7 +178,7 @@ export default function TeamClient({ members }: { members: TeamMember[] }) {
           aria-label="Go back"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-gray-600 shadow-md transition hover:text-gray-800 hover:shadow-lg"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <PiArrowLeftBold aria-hidden className="h-4 w-4" />
         </button>
 
         <h1 className="flex-1 text-center text-5xl font-bold bg-gradient-to-r from-blue-600 to-indigo-400 bg-clip-text text-transparent drop-shadow-sm pr-10">

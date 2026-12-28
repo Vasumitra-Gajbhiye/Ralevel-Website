@@ -1,4 +1,5 @@
 // app/canceled/page.tsx
+import { PiArrowClockwiseBold, PiXBold } from "react-icons/pi";
 import Link from "next/link";
 
 export default function CanceledPage() {
@@ -12,19 +13,7 @@ export default function CanceledPage() {
         <div className="relative z-10">
           {/* Cancelled Icon */}
           <div className="w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-5 shadow-inner">
-            <svg
-              className="w-8 h-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={3}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <PiXBold aria-hidden className="w-8 h-8" />
           </div>
 
           <h1 className="text-3xl font-extrabold text-gray-900 mb-2">
@@ -52,19 +41,7 @@ export default function CanceledPage() {
               href="/minecraft-funding"
               className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-bold text-white bg-gray-800 hover:bg-gray-900 transition-colors shadow-md shadow-gray-500/20"
             >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
+              <PiArrowClockwiseBold aria-hidden className="w-5 h-5" />
               Try Again
             </Link>
           </div>

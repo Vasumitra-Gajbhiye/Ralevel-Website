@@ -9,7 +9,7 @@ import {
 import { formatUsdShort } from "@/lib/scholarships/format";
 import { getDeadlineState } from "@/lib/scholarships/status";
 import type { SavedScholarship } from "@/types/scholarships";
-import { X } from "lucide-react";
+import { PiXBold } from "react-icons/pi";
 import Link from "next/link";
 import posthog from "posthog-js";
 import { useMemo, useState } from "react";
@@ -160,7 +160,7 @@ export default function TrackerList({ initialItems }: { initialItems: SavedSchol
                   onClick={() => remove(s.id)}
                   className="mt-1 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
                 >
-                  <X className="h-4 w-4" />
+                  <PiXBold aria-hidden className="h-4 w-4" />
                 </button>
               </li>
             );

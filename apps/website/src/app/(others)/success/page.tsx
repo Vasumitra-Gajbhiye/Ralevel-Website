@@ -264,6 +264,7 @@
 // }
 
 // app/success/page.tsx
+import { PiCheckBold } from "react-icons/pi";
 import { getStripeServer } from "@/lib/stripe";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -309,19 +310,7 @@ export default async function SuccessPage({
         <div className="relative z-10">
           {/* Success Icon */}
           <div className="w-16 h-16 bg-teal-100 text-teal-500 rounded-full flex items-center justify-center mx-auto mb-5 shadow-inner">
-            <svg
-              className="w-8 h-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={3}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
+            <PiCheckBold aria-hidden className="w-8 h-8" />
           </div>
 
           <h1 className="text-3xl font-extrabold text-gray-900 mb-2">

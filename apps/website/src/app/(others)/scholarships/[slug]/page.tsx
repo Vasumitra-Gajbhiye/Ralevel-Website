@@ -26,7 +26,7 @@ import { countryName } from "@/lib/scholarships/countries";
 import { formatDate, formatDestinations } from "@/lib/scholarships/format";
 import { getDeadlineState } from "@/lib/scholarships/status";
 import type { ScholarshipDetail } from "@/types/scholarships";
-import { ArrowLeft } from "lucide-react";
+import { PiArrowLeftBold, PiArrowUpRightBold } from "react-icons/pi";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -155,7 +155,7 @@ export default async function ScholarshipPage({ params }: { params: Params }) {
           href="/scholarships"
           className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900"
         >
-          <ArrowLeft className="h-4 w-4" /> All scholarships
+          <PiArrowLeftBold aria-hidden className="h-4 w-4" /> All scholarships
         </Link>
 
         <header className="mt-6 flex items-start gap-4">
@@ -279,7 +279,7 @@ export default async function ScholarshipPage({ params }: { params: Params }) {
                         rel="noopener noreferrer"
                         className="text-[15px] text-blue-600 hover:text-blue-700"
                       >
-                        {link.label} ↗
+                        {link.label} <PiArrowUpRightBold aria-hidden size={13} className="inline" />
                       </a>
                     </li>
                   ))}

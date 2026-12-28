@@ -28,7 +28,7 @@ import {
   type ScholarshipSort,
 } from "@/lib/scholarships/filters";
 import { cn } from "@/lib/utils";
-import { SlidersHorizontal, Sparkles } from "lucide-react";
+import { PiSlidersHorizontalBold, PiUserCheck } from "react-icons/pi";
 import Link from "next/link";
 import posthog from "posthog-js";
 import FilterDropdown, { ToggleChip, type FilterOption } from "./FilterDropdown";
@@ -165,7 +165,7 @@ function MatchLine({
 
   return (
     <p className="flex items-center gap-2 text-sm text-slate-600">
-      <Sparkles className="h-4 w-4 shrink-0 text-blue-500" />
+      <PiUserCheck aria-hidden className="h-4 w-4 shrink-0 text-blue-500" />
       {info.kind === "signed-out" && (
         <span>
           <Link href="/sign-in?redirect_url=/scholarships" className={linkClass}>
@@ -287,7 +287,7 @@ function MoreFilters({
         count ? "text-blue-700" : "text-slate-600 hover:text-slate-900",
       )}
     >
-      <SlidersHorizontal className="h-4 w-4" />
+      <PiSlidersHorizontalBold aria-hidden className="h-4 w-4" />
       More filters
       {count > 0 && (
         <span className="rounded-full bg-blue-600 px-1.5 text-xs text-white">{count}</span>
