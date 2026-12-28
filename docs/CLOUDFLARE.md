@@ -100,8 +100,8 @@ The page's own headers still decide whether it is stored at all, so the list doe
 
 **When it clears.** Every `revalidateDataTags` and `expireDataTags`, the `/apply` changes that use `revalidatePath`
 directly, and each server start. All pages are cleared, not only the changed one, because the free plan allows five clears a minute.
-The first is 3 seconds after the request that made the change ends, by when the site has dropped its own copy. It repeats after 1, 5 and
-15 minutes for pages that were being built at the time. Changes close together share one clear, at most two a
+The first is 3 seconds after the request that made the change ends, by when the site has dropped its own copy. It repeats after 1, 6 and
+15 minutes for pages that were being built or still held the old data at the time. Changes close together share one clear, at most two a
 minute. If Cloudflare refuses, the site logs it and tries again for as long as it runs, at least every half hour. Staff saves
 never wait for any of this and can't fail because of it. If you add a direct `revalidatePath` for a public page, call
 `clearEdgePages()` after it.
@@ -110,7 +110,8 @@ never wait for any of this and can't fail because of it. If you add a direct `re
 
 | | Longest |
 |---|---|
-| Clearing works | About 30 seconds after the site has it, for visitors loading the page |
+| Clearing works | About 30 seconds, for visitors loading the page |
+| The same, for `/blogs` | About 6 minutes. Its data comes through Redis, so the site itself takes up to 5 to notice |
 | Clearing fails for a while | Until the next try that works: half an hour at most after Cloudflare answers again |
 | Clearing never works | **12 hours expected, 24 at worst** (if the second tier starts counting again). A form just closed would still look open on `/apply`, but sending it is refused |
 

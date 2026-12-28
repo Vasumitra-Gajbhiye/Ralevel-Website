@@ -11,8 +11,11 @@ import { after } from "next/server";
  */
 const LONG = /^\/($|(about|apply|blogs|mcq-practice|past-papers|resources|team|theory-practice)$|resources\/[^/]+$|blogs\/(?!v2$)[^/]+$|legal\/)/;
 
-/** Seconds after a change. The later ones catch a page that was being built, or read an older copy of the data, at the time. */
-const CLEAR_AFTER = [3, 60, 300, 900];
+/**
+ * Seconds after a change. One minute catches a page that was being built at the time. Six catches a page whose data came
+ * through Redis: Next doesn't know what it is made from, so it is only built again when its own five minutes are up.
+ */
+const CLEAR_AFTER = [3, 60, 360, 900];
 /** Cloudflare's free plan allows five clears a minute for the whole account, and a deploy needs some of them. */
 const GAP = 30;
 const RETRY_AFTER = [30, 60, 300, 1800];

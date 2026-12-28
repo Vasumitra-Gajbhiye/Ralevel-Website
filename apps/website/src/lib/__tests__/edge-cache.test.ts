@@ -52,10 +52,10 @@ describe("clearing Cloudflare when content changes", () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 
-  it("clears again after 1, 5 and 15 minutes, then stops", async () => {
+  it("clears again after 1, 6 and 15 minutes, then stops", async () => {
     clearEdgePages();
     const counts = [];
-    for (const wait of [3, 57, 240, 600, 86400]) {
+    for (const wait of [3, 57, 300, 540, 86400]) {
       await seconds(wait);
       counts.push(api.mock.calls.length);
     }
