@@ -10,6 +10,8 @@ fills in the log.
 | | Response rules `page_ttl`, `page_refuse`, `page_tag` | |
 | | Cache rule `page_html` | |
 | | Cache rule `page_rsc` | |
+| | Site token in Coolify (clears pages when content changes) | |
+| | Response rule `page_ttl_long` | |
 
 ### What it does
 
@@ -27,6 +29,7 @@ their expressions against sample requests. If you change a rule, change it there
 | `page_tag` | response | Tags stored pages `page`, so a deploy can clear pages and leave scripts and pictures |
 | `page_html` | request | Lets HTML be stored for signed-out visitors, on both `ralevel.com` and `www.ralevel.com` |
 | `page_rsc` | request | The same for page data (RSC). Second stage |
+| `page_ttl_long` | response | Keeps pages the site marks `x-edge-hold: long` for 12 hours. Long stage, see below |
 
 ### How each risk is handled
 
@@ -47,7 +50,13 @@ on, and the Vary setting makes Cloudflare compare those headers too, in case som
 the new build three times in a row, then clears the tag `page` on the whole zone: both addresses, every city and the
 upper tier. If the clearing fails, old pages last 4 minutes at most. In that time a page still shows, but its buttons may
 not work until it is reloaded. Usually even that is avoided, because old scripts stay at Cloudflare. A redeploy or rollback
-started from Coolify doesn't run the workflow, so clear pages by hand: Caching > Configuration > Custom purge > Tag > `page`.
+started from Coolify doesn't run the workflow. Once the site has its own token it clears pages itself whenever it starts. Before
+that, clear them by hand: Caching > Configuration > Custom purge > Tag > `page`.
+
+**A page with no `Cache-Control`.** After a restart, Next has forgotten how long a page built on its first visit (such as
+`/learn/aqa`) may be kept. Until it is built again it is sent as `x-nextjs-cache: STALE` with no `Cache-Control`, which
+Cloudflare would normally keep for two hours. Two separate locks refuse it: the cache rules use "bypass if there is no
+`Cache-Control`", and `page_refuse` needs `s-maxage` and refuses `STALE`. Tests pin both.
 
 **Browsers.** The zone's Browser Cache TTL is 4 hours and would otherwise be stamped on every stored page, where no purge can
 reach it. The rules say to respect the site's own header, which gives browsers no storage time.
@@ -71,8 +80,52 @@ the old page, as today. Cloudflare doesn't store that copy.
 `expireTime: 300` in `next.config.mjs` removes the year-long `stale-while-revalidate` Next used to send. Cloudflare ignores
 it next to `s-maxage`, and the rules turn stale serving off, so this is a safeguard. It changes only the header.
 
-The site doesn't clear Cloudflare when content changes. With a 2-minute limit it would gain little and would put a
-Cloudflare token on the server. It would be needed for a longer limit; see "What to expect".
+Pages in the long stage have their own limits, below.
+
+### The long stage: kept for 12 hours, cleared when they change
+
+The site clears Cloudflare itself ([`edge-cache.ts`](../apps/website/src/lib/edge-cache.ts)) and marks the pages that may be
+kept for hours with `x-edge-hold: long`. `page_ttl_long` acts only on that mark. The site sends it only when all of these are true, so
+the long stage turns itself off for new copies if any stops being true:
+
+- it has a token, and its last clear worked;
+- it has been running for an hour, so pages from the build have been replaced by ones with today's content;
+- the page is on the list in that file. **A page not on the list is kept for 2 minutes.**
+
+| Kept for 12 hours | Kept for 2 minutes |
+|---|---|
+| `/`, `/about`, `/team`, `/resources` and its subjects, `/past-papers`, `/blogs` and its posts, `/legal/…`, `/apply`, `/mcq-practice`, `/theory-practice` | Lessons, chapters and courses (`/learn/…`), `/revision-notes`, `/practice…`, `/notes`, `/flashcards…`, `/scholarships…`, `/author…`, `/blogs/v2/…`, `/minecraft-funding`, `/apply/…` forms, anything new |
+
+The page's own headers still decide whether it is stored at all, so the list doesn't need changing when a page becomes prerendered.
+
+**When it clears.** Every `revalidateDataTags` and `expireDataTags`, the `/apply` changes that use `revalidatePath`
+directly, and each server start. All pages are cleared, not only the changed one, because the free plan allows five clears a minute.
+The first is 3 seconds after the request that made the change ends, by when the site has dropped its own copy. It repeats after 1, 5 and
+15 minutes for pages that were being built at the time. Changes close together share one clear, at most two a
+minute. If Cloudflare refuses, the site logs it and tries again for as long as it runs, at least every half hour. Staff saves
+never wait for any of this and can't fail because of it. If you add a direct `revalidatePath` for a public page, call
+`clearEdgePages()` after it.
+
+**How long a change can take to show**
+
+| | Longest |
+|---|---|
+| Clearing works | About 30 seconds after the site has it, for visitors loading the page |
+| Clearing fails for a while | Until the next try that works: half an hour at most after Cloudflare answers again |
+| Clearing never works | **12 hours expected, 24 at worst** (if the second tier starts counting again). A form just closed would still look open on `/apply`, but sending it is refused |
+
+12 hours and not 24 because of that last row. In the replay below it costs 2 points of page views and halves the worst case.
+
+**What changes without the site knowing**
+
+| Change | What happens |
+|---|---|
+| Scripts and direct database edits (`apps/website/scripts`, `scripts/db`, topics, glossary, multiple-choice questions) | Not noticed. Clear by hand (see "Undo") after the site shows the new version, which takes up to an hour today. For lessons use "Refresh student pages now" |
+| Discord bot | Writes only form and task records, which no public page shows. `/add-resource` goes through the site and clears |
+| Scholarships | Depend on today's date (deadlines), so kept for 2 minutes |
+| Newer blog posts (`/blogs/v2`), author pages | Publishing doesn't drop any cached copy, so kept for 2 minutes |
+| Minecraft funding total | Changed by Stripe, so kept for 2 minutes |
+| Lessons and flashcards | Clearing works for them, but a mistake taken out must not depend on it, so kept for 2 minutes |
 
 ### Go live
 
@@ -85,7 +138,8 @@ Do these in order. Steps marked **owner** need the owner.
    4. GitHub > this repo > Settings > Environments > **Production** > Add environment secret. Name:
       `CLOUDFLARE_CACHE_PURGE_TOKEN`. Paste the token there and nowhere else.
 
-   It can clear this one site's cache and nothing else. Without it, deploys work and the step is skipped.
+   It can clear this one site's cache and nothing else. Without it, deploys work and the step is skipped. Don't put this one
+   in Coolify: the long stage gets its own.
 2. **Owner:** approve merging the PR, which deploys it.
 3. Check the last workflow step says "Release … is live" and "Cleared Cloudflare's copies of pages", and that
    `curl https://www.ralevel.com/api/release` matches.
@@ -103,11 +157,28 @@ Do these in order. Steps marked **owner** need the owner.
 9. After a day without trouble, add `page_rsc` the same way, trying it on `/about` first. Run the checks with `--rsc`. The
    "two kinds at one address" lines are the ones that matter: if one fails, delete the rule.
 
+**The long stage.** Only after steps 1 to 8 have run for a few days without trouble.
+
+10. **Owner:** create a second token exactly as in step 1, named `ralevel site: clear page cache`. In Coolify > the website app >
+    Environment Variables, add `CLOUDFLARE_CACHE_PURGE_TOKEN` with it. Switch **off** "Available at Buildtime" (Build Variable), leave it
+    on at runtime, and lock it. Then **Redeploy** the app, so that it starts with the token.
+
+    Two tokens rather than one: they live in different places, so either can be replaced or deleted without stopping the other,
+    and Cloudflare shows which was used last. Both have the same single permission.
+11. Look at the app's log in Coolify a minute later. There must be no `[edge-cache] Couldn't clear` line. After an hour, run the
+    checks with `--long` on both addresses. That the mark is sent proves the token works.
+12. Open `/team` twice so it is a `HIT`. Change something small about a member in the admin pages and check that `/team` shows it within a
+    minute. Change it back.
+13. Add `page_ttl_long` with `POST /zones/{zone}/rulesets/{id}/rules`, where `{id}` is the **response** ruleset from step 5. It
+    must be last: the last rule that matches decides. It is printed by `rules.mjs` under `http_response_cache_settings_later`.
+14. Ten minutes later run `--long` again. `/team` should show an age above 120, and `/learn/cambridge` never should. Repeat step 12.
+
 ### Checks
 
 ```bash
 for site in https://ralevel.com https://www.ralevel.com; do
   node tools/edge-cache/check.mjs $site --html   # no flag before the rules, --rsc after page_rsc
+  node tools/edge-cache/check.mjs $site --long   # only from step 11
   node tools/edge-cache/check.mjs $site --time   # waits, to compare with the table below
 done
 ```
@@ -148,15 +219,33 @@ stored: 18% of page views would have been hits, and 63% of those in Mumbai. For 
 in Mumbai. The real figures will be lower at first, since many pages are still built per request, some of those visitors
 were signed in, and page data is stored separately for each set of headers.
 
-The site's visitors are spread over 63 cities and 256 pages, so most page views are the first in their city for a
-while. Five minutes would give 19.5% and an hour 32%, so a slightly longer limit isn't worth an older page. A real step up needs pages kept
-for hours and cleared as soon as they change.
+The site's visitors are spread over many cities and pages, so most page views are the first in their city for a
+while. That is what the long stage is for. Two replays of the week to 28 December, both HTML only, by city, address and page, without
+private pages. The first is the best possible with every page kept equally long:
+
+| Kept for | 5 minutes | 1 hour | 6 hours | 24 hours | 7 days |
+|---|---|---|---|---|---|
+| From the edge | 14% | 24% | 33% | 42% | 58% |
+
+The second follows this design: 16,769 page views, only listed pages kept long (57% of views), and everything
+cleared at each of that week's deploys, with no long copies in the hour after:
+
+| Listed pages kept for | 2 minutes (first stage) | 6 hours | **12 hours** | 24 hours |
+|---|---|---|---|---|
+| From the edge | 15.5% | 32.7% | **35.6%** | 37.6% |
+
+**Expect less, perhaps 25 to 30%.** The replay couldn't tell who was signed in, counts pages that are still built per
+request, and leaves out clears caused by staff edits. To compare for real: Cloudflare > Caching > Overview, or the same count of HTML
+answers by cache status, for a week before and after step 13.
 
 ### Undo
 
 - **Stop serving stored pages:** Caching > Cache Rules > switch off `page_html` and `page_rsc`. Pages come from the server again
   within seconds. The other rules in the list are not affected.
+- **Stop the long stage:** delete `page_ttl_long`, then clear as in the next line. Or remove the token from Coolify and restart; the
+  site then stops marking pages, but clear by hand first, since it can no longer do that itself.
 - **An old or wrong page is showing:** Caching > Configuration > Custom purge > Tag > `page`.
-- **Remove it all:** delete those two rules first, then the three response rules. In the other order, lessons could be
+- **Remove it all:** delete those two rules first, then the response rules. In the other order, lessons could be
   stored for a day.
-- **The token:** delete it under My Profile > API Tokens, and delete the GitHub secret. Deploys keep working.
+- **The tokens:** stop the long stage first. Then delete them under My Profile > API Tokens, with the GitHub secret and the Coolify
+  variable. Deploys and the site keep working.
