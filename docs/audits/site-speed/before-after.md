@@ -10,6 +10,10 @@ Live changes so far (UTC):
 | 2026-12-28 14:32:10 | Early Hints on |
 | 2026-12-28 14:38:04 | Tiered Cache on (Smart topology was set at 14:27:49 but did nothing until then) |
 
+| 2026-12-28 16:31 | Smaller homepage and resource pictures deployed (PR #101) |
+| 2026-12-28 16:41:55 | `www.ralevel.com` pages redirect to `ralevel.com` |
+| 2026-12-28 16:52 | PostHog surveys off (session recordings stay on) |
+
 Details and undo steps are in `docs/CLOUDFLARE.md` (PR #100).
 
 ## 1. Real visitors, all countries
@@ -97,6 +101,37 @@ curl, new connection each time, 8 samples, wait after TLS. Taken 2026-12-28 at a
 | `/about` | 256 ms | |
 | `/notes` | 309 ms | |
 | `/practice` | 589 ms | |
+
+## 4. What real visitors felt
+
+Source: PostHog web vitals, both addresses, 2026-12-21 14:27 to 2026-12-28 14:27 UTC. Median, then the 75th percentile, in ms. PostHog isn't loaded for everyone and some browsers block it, so this is a sample: 442 page loads with a main content time (LCP). Rows with few loads are only a hint.
+
+LCP is when the main content shows. FCP is when anything shows. INP is how long the page takes to react to a click.
+
+| Visitors | Loads (LCP) | LCP before | LCP after | FCP before | FCP after | INP before | INP after |
+|---|---|---|---|---|---|---|---|
+| Everyone | 442 | 1,426 / 2,328 | | 1,480 / 2,502 | | 56 / 104 | |
+| Desktop | 259 | 1,428 / 2,260 | | 1,540 / 2,636 | | 56 / 88 | |
+| Mobile | 164 | 1,416 / 2,714 | | 1,366 / 2,272 | | 96 / 152 | |
+| United Kingdom | 71 | 648 / 1,002 | | 692 / 1,552 | | 56 / 80 | |
+| India | 67 | 1,852 / 2,710 | | 1,780 / 2,460 | | 48 / 96 | |
+| Singapore | 61 | 1,868 / 2,316 | | 1,690 / 2,257 | | 88 / 128 | |
+| Bangladesh | 35 | 1,912 / 2,660 | | 1,664 / 2,578 | | 72 / 112 | |
+| United States | 25 | 1,748 / 2,280 | | 2,482 / 3,754 | | 48 / 64 | |
+| Pakistan | 22 | 1,960 / 3,241 | | 1,732 / 2,165 | | 88 / 152 | |
+
+| Page | Loads (LCP) | LCP before | LCP after |
+|---|---|---|---|
+| `/flashcards` | 72 | 1,950 / 2,814 | |
+| `/` | 38 | 1,496 / 2,530 | |
+| `/resources/chemistry` | 26 | 1,192 / 1,993 | |
+| `/resources/physics` | 21 | 1,376 / 2,328 | |
+| `/resources` | 20 | 1,440 / 2,004 | |
+| `/notes` | 18 | 1,650 / 2,686 | |
+
+PR #104 loads PostHog after the page, so people who leave quickly are counted less often than before. Compare the shape, not only the number of loads.
+
+HogQL: `quantileIf(0.5)` and `quantileIf(0.75)` of `toFloat(properties.$web_vitals_LCP_value)` where it is above 0, over `$web_vitals` events with `properties.$host` in the two addresses, grouped by `$device_type`, `$geoip_country_name` or `$pathname`.
 
 ## Taking the "after" figures
 
