@@ -30,7 +30,7 @@ import {
 import { cn } from "@/lib/utils";
 import { PiSlidersHorizontalBold, PiUserCheck } from "react-icons/pi";
 import Link from "next/link";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import FilterDropdown, { ToggleChip, type FilterOption } from "./FilterDropdown";
 import { useFilterNav } from "./FilterProvider";
 import SearchInput from "./SearchInput";
@@ -51,7 +51,7 @@ export type MatchInfo =
 function useFilterUpdate(filters: ScholarshipFilters) {
   const { navigate } = useFilterNav();
   return (patch: Partial<ScholarshipFilters>) => {
-    posthog.capture("scholarship_filter_applied", { filters: Object.keys(patch) });
+    analytics.capture("scholarship_filter_applied", { filters: Object.keys(patch) });
     navigate(scholarshipFiltersToQuery({ ...filters, ...patch, page: 1 }));
   };
 }

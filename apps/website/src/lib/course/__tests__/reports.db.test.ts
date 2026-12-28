@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 const enabled = process.env.RUN_DB_TESTS === "1";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/data-cache", () => ({ cachedQuery: (_key: string[], fn: () => Promise<unknown>) => fn() }));
 vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
 
 const COURSE = "cambridge/physics/9702/2025-2027";

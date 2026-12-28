@@ -1,6 +1,6 @@
-import LessonLinks from "@/components/course/lesson/LessonLinks";
-import RevisionList from "@/components/study/RevisionList";
+import RevisionNotes from "@/components/study/RevisionNotes";
 import { getRevisionNotes } from "@/lib/course/catalogue";
+import { building, keepBriefly } from "@/lib/data-cache";
 import type { Metadata } from "next";
 
 const title = "Revision notes | r/alevel";
@@ -17,22 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// A lesson that is approved or hidden shows, or goes, at once.
-export const dynamic = "force-dynamic";
-
-/** Every topic's revision notes in one place. The full notes are at /notes. */
+/**
+ * Every topic's revision notes in one place. The full notes are at /notes. Kept for as long as the reviewed lessons it
+ * lists (lib/course/cache), and dropped when one is approved or hidden. While the course is switched off, ./off is shown.
+ */
 export default async function RevisionNotesPage() {
   const courses = await getRevisionNotes();
-  return (
-    <div className="study-wrap pb-20 pt-10 text-slate-900 sm:pt-12">
-      <div className="mb-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
-        <div>
-          <h1 className="study-title">Revision notes</h1>
-          <p className="mt-3 text-slate-600">One short page for each topic, for going over what you’ve already learnt.</p>
-        </div>
-        <LessonLinks name="More notes" className="" links={[{ label: "Full notes", href: "/notes" }]} />
-      </div>
-      <RevisionList courses={courses} />
-    </div>
-  );
+  if (building() || !courses.length) await keepBriefly();
+  return <RevisionNotes courses={courses} />;
 }

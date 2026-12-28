@@ -20,7 +20,8 @@ import { at, reviewer, seedCourse, writer } from "./helpers";
 const enabled = process.env.RUN_DB_TESTS === "1";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/data-cache", () => ({ expireDataTags: () => {}, revalidateDataTags: () => {} }));
+// Nothing remembered between requests: what a read costs when it is made.
+vi.mock("@/lib/data-cache", () => ({ cachedQuery: (_key: string[], fn: () => Promise<unknown>) => fn(), expireDataTags: () => {}, revalidateDataTags: () => {} }));
 
 const KEY = "cambridge/physics/9702/2025-2027" as const;
 const ref: ItemRef = { course: KEY, kind: "question", topicId: "2.1", ref: "p21-swimmer" };

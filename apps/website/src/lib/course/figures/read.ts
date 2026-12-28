@@ -13,7 +13,7 @@ export const pictureRequest = figureRefSchema.extend({ use: z.enum(["notes", "qu
 
 export async function readPicture(course: CourseKey, ref: z.infer<typeof pictureRequest>, preview: boolean) {
   await connectDB();
-  // Only staff can read unapproved bodies. Like live.ts, read fresh approval
+  // Only staff can read unapproved bodies. Unlike lesson pages, read fresh approval
   // and withdrawal state and project only the requested student revision.
   const item = preview
     ? await getItem({ course, kind: "figure", topicId: "", ref: ref.id })

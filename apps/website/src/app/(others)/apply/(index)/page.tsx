@@ -216,7 +216,8 @@ import {
 import connectDB from "@/lib/mongodb";
 import FormIndex from "@/models/FormIndex";
 
-export const dynamic = "force-dynamic";
+// Opening, closing or editing a form refreshes this at once.
+export const revalidate = 300;
 
 type FormIndexDoc = {
   slug: string;

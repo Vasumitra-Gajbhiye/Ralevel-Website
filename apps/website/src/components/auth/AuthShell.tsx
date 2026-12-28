@@ -1,4 +1,5 @@
 import { cldImage } from "@/lib/cloudinary";
+import { clerkUIScriptUrl } from "@clerk/shared/loadClerkJsScript";
 import { PiArrowLeftBold, PiBookOpenText, PiExam, PiUsersThree } from "react-icons/pi";
 import Image from "next/image";
 import Link from "next/link";
@@ -31,6 +32,15 @@ const rise = `${enter} slide-in-from-bottom-2`;
 export default function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] bg-slate-50 tracking-normal">
+      {/* The rest of the site leaves the form's script out (OnDemandClerkUI), so ask for it early here. */}
+      {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && (
+        <link
+          rel="preload"
+          as="script"
+          crossOrigin="anonymous"
+          href={clerkUIScriptUrl({ publishableKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY })}
+        />
+      )}
       {/* Brand panel */}
       <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white">
         <div

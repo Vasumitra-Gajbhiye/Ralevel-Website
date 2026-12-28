@@ -9,11 +9,7 @@ import { courseSlug, ORIGINS, type Origin } from "./urls";
 export type Params = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
 
-/**
- * What a practice address asks for. An unknown course, exam years or topic
- * gives null rather than something close to it.
- */
-export function readPracticeParams(params: Params): {
+export type PracticeRequest = {
   entry: CourseEntry;
   topics: string[];
   section?: string;
@@ -25,7 +21,13 @@ export function readPracticeParams(params: Params): {
   /** Where the set was started from, when the link said. */
   origin?: Origin;
   explicitEdition: boolean;
-} | null {
+};
+
+/**
+ * What a practice address asks for. An unknown course, exam years or topic
+ * gives null rather than something close to it.
+ */
+export function readPracticeParams(params: Params): PracticeRequest | null {
   const open = practiceEntries();
   const slug = one(params.course);
   // Only a course left out of the address may be assumed.

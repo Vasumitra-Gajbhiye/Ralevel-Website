@@ -54,8 +54,6 @@ Same as before (`MONGODB_URI`, all `NEXT_PUBLIC_*`).
 | `DISCORD_CLIENT_SECRET` | Warning/timeout appeals | OAuth |
 | `DISCORD_PUBLIC_KEY` | Optional | Only if still proxying interactions via website |
 | `DISCORD_GUILD_ID` | Warning/timeout appeals | OAuth / config gate |
-| `DISCORD_RESOURCE_ROLE_IDS` | Moderator roles that can use `/add-resource` (jr + sr admins always can) |
-| `WEBSITE_INTERNAL_URL` | Optional private website address for `/add-resource`; defaults to `NEXT_PUBLIC_URL` |
 | `RESEND_API_KEY` | Ban appeals + forms | Confirmation / decision emails |
 | `CRON_SECRET` | Optional | Only if cron still hits website proxy |
 
@@ -93,14 +91,18 @@ See [`.env.bot.example`](../../../.env.bot.example):
 | `DISCORD_APPLICATIONS_CHANNEL_ID` | Yes |
 | `DISCORD_JR_ADMIN_ROLE_ID` / `DISCORD_SR_ADMIN_ROLE_ID` | Reminders |
 | `DISCORD_PUBLIC_KEY` | Interactions |
-| `DISCORD_GUILD_ID` | Appeals |
+| `DISCORD_GUILD_ID` | Appeals, and the server whose slash commands are registered |
 | `DISCORD_BAN_APPEAL_CHANNEL_ID` | Appeals |
 | `DISCORD_APPEAL_REVIEWER_ROLE_IDS` | Optional override |
+| `DISCORD_RESOURCE_ROLE_IDS` | Moderator roles that can use `/add-resource` (jr + sr admins always can) |
 | `RESEND_API_KEY` | Ban appeal outcome emails |
 | `RESEND_FROM_EMAIL` | Optional; defaults to `r/alevel <application@ralevel.com>` |
 | `NEXT_PUBLIC_URL` or `SITE_URL` | Admin links in embeds, and where `/add-resource` calls the website |
+| `WEBSITE_INTERNAL_URL` | Optional private website address for `/add-resource`; defaults to `NEXT_PUBLIC_URL` |
 | `CRON_SECRET` | Reminder cron |
 | `PORT` | Default `8787` |
+
+The bot registers its slash commands each time it starts, so a deploy or restart is all a changed command needs. The logs show `[commands] registered …`, or the reason Discord refused.
 
 Bot permissions: View Channel, Send Messages, Embed Links, mention roles used in reminders; Manage Messages / DM as needed for appeals.
 

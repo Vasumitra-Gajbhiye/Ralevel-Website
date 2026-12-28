@@ -16,6 +16,7 @@ const env = vi.hoisted(() => ({
   withdrawn: new Set<string>(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/data-cache", () => ({ cachedQuery: (_key: string[], fn: () => Promise<unknown>) => fn() }));
 vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
 vi.mock("@/lib/getAuthSession", () => ({ getAuthSession: async () => env.session.current }));
 vi.mock("next/headers", () => ({
@@ -23,18 +24,16 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/course/content/live", async (original) => {
   const real = await original<typeof import("@/lib/course/content/live")>();
-  return {
-    ...real,
-    liveCourse: async (entry: Parameters<typeof real.liveCourse>[0]) => {
-      const live = await real.liveCourse(entry);
-      if (!env.withdrawn.size) return live;
-      const banks = live.banks.map((bank) => ({
-        ...bank,
-        questions: bank.questions.map((q) => (env.withdrawn.has(q.id) ? { ...q, withdrawn: { reason: "test", at: "2026-12-21" } } : q)),
-      }));
-      return { ...live, banks };
-    },
+  const read = async (entry: Parameters<typeof real.freshCourse>[0]) => {
+    const live = await real.freshCourse(entry);
+    if (!env.withdrawn.size) return live;
+    const banks = live.banks.map((bank) => ({
+      ...bank,
+      questions: bank.questions.map((q) => (env.withdrawn.has(q.id) ? { ...q, withdrawn: { reason: "test", at: "2026-12-21" } } : q)),
+    }));
+    return { ...live, banks };
   };
+  return { ...real, liveCourse: read, freshCourse: read };
 });
 
 type GuestAnswer = { submission: string; set: string; id: string; revision: number; answer: AnswerInput; hint: boolean; at: number; day: string; extra?: boolean };

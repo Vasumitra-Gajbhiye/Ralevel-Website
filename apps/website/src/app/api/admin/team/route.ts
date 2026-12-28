@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 function revalidateTeamSurfaces() {
   revalidateDataTags("team");
   revalidatePath("/team");
+  revalidatePath("/about");
   revalidatePath("/");
 }
 

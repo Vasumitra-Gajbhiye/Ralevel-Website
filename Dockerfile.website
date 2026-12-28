@@ -102,6 +102,10 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/website/.next/static ./apps/
 
 COPY --from=builder /app/tools/figures ./tools/figures
 
+# Which build this is, for /api/release. Last, so it doesn't undo the layers above.
+ARG RELEASE_ID
+ENV RELEASE_ID=$RELEASE_ID
+
 USER nextjs
 
 EXPOSE 3000

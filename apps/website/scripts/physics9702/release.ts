@@ -123,8 +123,8 @@ async function main() {
     }
 
     /* Read back, as the site will. */
-    const { liveCourse } = await import("@/lib/course/content/live");
-    const after = await liveCourse(entry);
+    const { freshCourse } = await import("@/lib/course/content/live");
+    const after = await freshCourse(entry);
     const lesson = after.lessons.find((l) => l.topicId === TOPIC);
     const questions = after.banks.find((b) => b.topicId === TOPIC)?.questions ?? [];
     console.log(`\nDone. Students would get: ${lesson?.sections.map((s) => `${s.id} v${s.revision}`).join(", ")}; ${new Set(questions.map((q) => q.id)).size} questions; ${questions.filter((q) => q.review.status !== "approved").length} unapproved.`);

@@ -3,10 +3,12 @@ import type { Edition } from "./types";
 
 // Client-safe. The caller supplies the edition so links and forms never import
 // the registry, lesson drafts or question banks.
+const years = "2025-2027";
 const pilot = { board: "cambridge", subject: "physics", code: "9702", level: "as-level", examYear: 2027 } as const;
 
 export const courseSettings = {
-  key: courseKey({ ...pilot, years: "2025-2027" }),
+  key: courseKey({ ...pilot, years }),
+  years,
   name: "Physics 9702",
   subjectName: "Physics",
   examBoard: "Cambridge",

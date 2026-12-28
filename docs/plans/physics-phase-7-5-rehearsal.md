@@ -51,7 +51,7 @@ Then, in each participant's own browser profile, open `http://localhost:3217/pra
 - **The test service keeps nothing on disk.** Restarting it (`pnpm db:down`, `pnpm db:up`, or a restart of Docker or the computer) loses every approval, review note, report and test account made in the site. `pnpm --silent pilot:manifest --db <name> > versions.json` writes a list of exactly which version of each section and question is served, with a fingerprint of its text and marking. `pnpm pilot:preflight --db <name> --manifest versions.json` fails if anything served has changed since. The list names versions only. It holds no approval, and nothing reads it as one. A reviewer signs for a digest from it, on paper or in the teacher review record.
 - With the pilot switch off, `pnpm pilot:preflight --db ralevel_pilot --url <site> --expect-off` checks that the site serves only its ordinary pages.
 
-Seed before starting the site. The site remembers older topic records for an hour (a day before Phase 7.5.6b), so records added after it started may not show at once. Restart it with `pnpm pilot:dev`, or have a signed-in member of course staff press "Refresh student pages now" at the foot of the course review page. Lessons and questions reviewed in the site show at once and need neither.
+Seed before starting the site. The site remembers older topic records for an hour (a day before Phase 7.5.6b), so records added after it started may not show at once. Restart it with `pnpm pilot:dev`, or have a signed-in member of course staff press "Refresh student pages now" at the foot of the course review page. Lessons and questions reviewed in the site show within about five minutes and need neither.
 
 ## What the fixture holds
 

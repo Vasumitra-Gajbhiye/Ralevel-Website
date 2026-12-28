@@ -1,5 +1,4 @@
 import { ClerkProvider } from "@clerk/nextjs";
-import { GoogleAnalytics } from "@next/third-parties/google";
 import {
   PiCheckCircleFill,
   PiCircleNotchBold,
@@ -7,11 +6,11 @@ import {
   PiWarningCircleFill,
   PiWarningFill,
 } from "react-icons/pi";
-import { Analytics } from "@vercel/analytics/next";
 import { Poppins } from "next/font/google";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
 
+import { OnDemandClerkUI } from "@/components/auth/OnDemandClerkUI";
 import NavigationProgress from "@/components/loading/NavigationProgress";
 import StudyAccount from "@/components/study/StudyAccount";
 import { clerkAppearance } from "@/lib/clerkAppearance";
@@ -65,7 +64,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
-        <ClerkProvider appearance={clerkAppearance}>
+        <ClerkProvider appearance={clerkAppearance} prefetchUI={false} ui={{ ClerkUI: OnDemandClerkUI }}>
           {practiceEntries().length ? <StudyAccount>{children}</StudyAccount> : children}
           <Toaster
             richColors
@@ -78,12 +77,8 @@ export default function RootLayout({
               loading: <PiCircleNotchBold aria-hidden size={20} className="animate-spin" />,
             }}
           />
-          {process.env.NODE_ENV === "production" && <Analytics />}
         </ClerkProvider>
       </body>
-      {process.env.NODE_ENV === "production" && (
-        <GoogleAnalytics gaId="G-8WQ1YNJQR8" />
-      )}
     </html>
   );
 }

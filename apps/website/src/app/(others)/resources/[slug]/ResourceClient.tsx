@@ -10,11 +10,11 @@ import {
 } from "@/components/study/SubjectGrid";
 import { matchesStudyQuery } from "@/lib/study-catalogue";
 import type { ResourceGroup, StudyResource } from "@/lib/study-resources";
-import { cldImage } from "@/lib/cloudinary";
+import { cldThumb } from "@/lib/cloudinary";
 import { PiArrowRightBold, PiArrowUpRightBold, PiCardsThree } from "react-icons/pi";
 import Image from "next/image";
 import Link from "next/link";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import { useState, useEffect } from "react";
 
 type Props = {
@@ -38,13 +38,13 @@ function ResourceRow({
   const [failed, setFailed] = useState(false);
   function track() {
     if (section === "notes")
-      posthog.capture("resource_link_clicked", {
+      analytics.capture("resource_link_clicked", {
         resource_type: "notes",
         resource_title: item.title,
         subject,
       });
     if (section === "papers")
-      posthog.capture("resource_link_clicked", {
+      analytics.capture("resource_link_clicked", {
         resource_type: "past_paper",
         paper_year: item.year,
         paper_board: item.board,
@@ -66,7 +66,7 @@ function ResourceRow({
             src={
               item.image.startsWith("https://")
                 ? item.image
-                : cldImage(item.image)
+                : cldThumb(item.image, 48)
             }
             onError={() => setFailed(true)}
             width={48}

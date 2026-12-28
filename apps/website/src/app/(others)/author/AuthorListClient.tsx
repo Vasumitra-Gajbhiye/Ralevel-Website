@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ListPagination } from "@/components/ui/list-pagination";
 import type { PublicAuthor } from "@/lib/data/authors";
 import type { PaginationMeta } from "@/lib/pagination";
+import { pagedHref } from "@/lib/paged-href";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 export default function AuthorListClient({
   authors,
@@ -15,8 +15,6 @@ export default function AuthorListClient({
   authors: PublicAuthor[];
   pagination: PaginationMeta;
 }) {
-  const router = useRouter();
-
   return (
     <main className="min-h-screen bg-white">
       <section className="bg-gradient-to-b from-[#eaf5ff] via-[#f9fbff] to-white">
@@ -92,9 +90,7 @@ export default function AuthorListClient({
         <ListPagination
           page={pagination.page}
           totalPages={pagination.totalPages}
-          onPageChange={(nextPage) =>
-            router.push(`/author?page=${nextPage}`)
-          }
+          hrefFor={(nextPage) => pagedHref("/author", nextPage)}
           className="mt-6"
         />
       </section>

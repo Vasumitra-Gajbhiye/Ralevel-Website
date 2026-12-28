@@ -1,5 +1,6 @@
 import type { RailProps } from "@/components/course/lesson/LessonRail";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
+import type { AddressOptions } from "@/lib/course/address-options";
 import { readCourse, type CourseRoute } from "@/lib/course/catalogue";
 import { liveCourse } from "@/lib/course/content/live";
 import { lessonPages, type LessonPage, sectionPages } from "@/lib/course/lessons/pages";
@@ -14,22 +15,20 @@ import { getGlossaryTerms, getTopicPageData } from "@/lib/data/curriculum";
 import { notFound, redirect } from "next/navigation";
 
 export type TopicParams = CourseRoute & { chapter: string; topic: string };
-export type TopicSearch = Promise<Record<string, string | string[] | undefined>>;
 
 /**
  * What a topic's own page and each page of its lesson both need. `written` is
  * null for older notes, which are one page. Null when the address names exam
  * years the site doesn't have: `unknown` then says what to show.
  */
-export async function readTopic(route: TopicParams, searchParams: TopicSearch, page?: string) {
+export async function readTopic(route: TopicParams, options: AddressOptions = {}, page?: string) {
   const { board, level, subject, subjectCode, chapter, topic } = route;
-  const course = await readCourse(route, searchParams);
+  const course = await readCourse(route, options);
   if (!course || course.kind === "redirect") notFound();
   if (course.kind === "unknown-edition") return { unknown: course };
 
   const { entry, explicitEdition } = course;
-  // Read only for a course with exam years, so every other lesson stays static.
-  const view = entry && !page && (await searchParams).view === "quick" ? ("quick" as const) : ("full" as const);
+  const view = entry && !page && options.view === "quick" ? ("quick" as const) : ("full" as const);
   if (entry && level === FULL_COURSE_LEVEL) {
     // Each lesson has one address, at the level that teaches it.
     const match = entry.associations.routes.find((r) => r.chapterSlug === chapter && r.slug === topic);

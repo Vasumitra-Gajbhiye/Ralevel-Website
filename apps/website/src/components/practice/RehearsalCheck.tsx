@@ -11,7 +11,7 @@ import type { ServerView } from "@/lib/physics9702/rehearsal/view-types";
 import { readTestClock } from "@/lib/study/clock";
 import { guestWork } from "@/lib/study/guest-work";
 import { waiting } from "@/lib/study/outbox";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import { useCallback, useEffect, useState } from "react";
 import { primary, secondary } from "./Question";
 
@@ -63,7 +63,7 @@ function collect(server: BrowserFacts["server"], current: ServerView["current"],
     entries: storedKeys().length,
     waiting: owner ? waiting(owner).length : 0,
     clockDays: readTestClock(),
-    reporting: { live: policy.live, reason: policy.reason, started: !!(posthog as { __loaded?: boolean }).__loaded },
+    reporting: { live: policy.live, reason: policy.reason, started: analytics.running() },
     server,
     receipts: loadReceipts().list.length,
     unsent: loadReceipts().list.filter((r) => !r.sent).length,

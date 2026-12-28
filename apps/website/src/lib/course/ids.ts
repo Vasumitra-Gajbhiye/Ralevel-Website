@@ -126,3 +126,6 @@ export type PointKey = `${CourseKey}/${Stage}/${string}`;
 export function pointKey(course: CourseKey, stage: Stage, pointId: string): PointKey {
   return `${course}/${stage}/${pointId}`;
 }
+
+/** "2025-2027" → "2025–2027", for reading. Kept out of view.ts, which brings the whole syllabus into the page. */
+export const yearsLabel = (years: string) => years.replace("-", "–");

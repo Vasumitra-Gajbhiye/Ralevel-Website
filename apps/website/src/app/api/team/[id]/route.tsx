@@ -83,6 +83,7 @@ import { getAuthSession } from "@/lib/getAuthSession";
 // }
 
 import mongoDBConnect from "@/lib/mongodb";
+import { revalidateDataTags } from "@/lib/data-cache";
 import { requireSection } from "@/lib/admin-access/server";
 import TeamData from "@/models/teamData";
 import mongoose from "mongoose";
@@ -167,6 +168,7 @@ export async function PUT(
     if (!updated) {
       return NextResponse.json({ error: "Member not found" }, { status: 404 });
     }
+    revalidateDataTags("team");
 
     return NextResponse.json(
       {

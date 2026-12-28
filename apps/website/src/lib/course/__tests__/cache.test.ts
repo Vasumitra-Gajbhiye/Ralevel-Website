@@ -1,11 +1,15 @@
 // Phase 7.5.6b, audit A15.
 import { revalidateTag } from "next/cache";
 import { describe, expect, it } from "vitest";
-import { COURSE_REVALIDATE, LEGACY_TAG, courseTag, courseTags } from "../cache";
+import { COURSE_REVALIDATE, LEGACY_TAG, REVIEWED_REVALIDATE, courseTag, courseTags } from "../cache";
 
 describe("what course pages remember", () => {
   it("keeps every read of an older topic record for one hour, as search always did", () => {
     expect(COURSE_REVALIDATE).toBe(3600);
+  });
+
+  it("keeps what is approved or hidden for five minutes at most, as the owner agreed", () => {
+    expect(REVIEWED_REVALIDATE).toBeLessThanOrEqual(300);
   });
 
   it("files a course's pages under the older records' tag and its own", () => {

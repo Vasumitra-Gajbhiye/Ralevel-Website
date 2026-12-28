@@ -67,4 +67,4 @@ export const POST = practiceRoute(schema, async (entry, input) => {
     console.error("Saving a practice answer failed:", error);
     return { body: { ...result, saved: false } };
   }
-});
+}, { marking: true });

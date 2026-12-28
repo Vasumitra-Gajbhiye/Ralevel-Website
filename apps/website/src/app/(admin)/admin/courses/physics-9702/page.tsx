@@ -5,7 +5,7 @@ import Frame, { Filters } from "@/components/course/staff/Frame";
 import RefreshPages from "@/components/course/staff/RefreshPages";
 import { Pill, StatusPill, card, plural, secondary } from "@/components/course/staff/ui";
 import { countOpenReports } from "@/lib/course/reports-server";
-import { liveCourse } from "@/lib/course/content/live";
+import { freshCourse } from "@/lib/course/content/live";
 import { guardSection } from "@/lib/admin-access/page-guard";
 import { openStaffPage } from "@/lib/course/content/staff-page";
 import { STAFF_BASE, editHref, itemHref, newQuestionHref } from "@/lib/course/content/staff-urls";
@@ -42,7 +42,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const [items, reports, allGaps] = await Promise.all([
     listItems(course),
     countOpenReports(course),
-    liveCourse(entry).then(contentGaps).catch(() => []),
+    freshCourse(entry).then(contentGaps).catch(() => []),
   ]);
   const rows = listRows(entry, items, reports).filter((r) => !topicId || r.topicId === topicId);
   const gaps = allGaps.filter((g) => !topicId || g.topicId === topicId);

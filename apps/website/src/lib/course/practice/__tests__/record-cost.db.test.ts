@@ -27,7 +27,7 @@ describe.skipIf(!enabled)("what a student's saved answers cost to read (test dat
   let Activity: typeof import("@/models/studyActivity").default;
   let record: typeof import("../record");
   let notebook: typeof import("../notebook");
-  let live: Awaited<ReturnType<typeof import("../../content/live").liveCourse>>;
+  let live: Awaited<ReturnType<typeof import("../../content/live").freshCourse>>;
   let db: mongoose.mongo.Db;
   const made: string[] = [];
 
@@ -101,7 +101,7 @@ describe.skipIf(!enabled)("what a student's saved answers cost to read (test dat
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("VERCEL", undefined);
     vi.stubEnv("PHYSICS_9702_PILOT", "local");
-    live = await (await import("../../content/live")).liveCourse(findEntry(COURSE)!);
+    live = await (await import("../../content/live")).freshCourse(findEntry(COURSE)!);
   });
   afterEach(async () => {
     vi.unstubAllEnvs();

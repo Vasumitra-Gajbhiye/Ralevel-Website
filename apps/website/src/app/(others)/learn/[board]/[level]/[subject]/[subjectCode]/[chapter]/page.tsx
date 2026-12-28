@@ -1,7 +1,8 @@
 import StartCard from "@/components/course/StartCard";
 import UnknownEdition from "@/components/course/UnknownEdition";
 import SubjectBreadcrumb from "@/components/curriculum/SubjectBreadcrumb";
-import { getChapterGuide, readCourse, type CourseRoute } from "@/lib/course/catalogue";
+import type { AddressOptions } from "@/lib/course/address-options";
+import { getChapterGuide, readCourse, withoutReviewed, type CourseRoute } from "@/lib/course/catalogue";
 import { liveCourse } from "@/lib/course/content/live";
 import { summaries } from "@/lib/course/practice/bank";
 import { setupHref } from "@/lib/course/practice/urls";
@@ -24,17 +25,18 @@ import type { ReactNode } from "react";
 export const revalidate = 86400;
 
 export async function generateStaticParams() {
-  return getChapterPathsForStaticParams();
+  return withoutReviewed(await getChapterPathsForStaticParams());
 }
 
 type Props = {
   params: Promise<CourseRoute & { chapter: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  /** From the page's twin under /learn/with. */
+  options?: AddressOptions;
 };
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, options }: Props): Promise<Metadata> {
   const route = await params;
-  const course = await readCourse(route, searchParams);
+  const course = await readCourse(route, options);
   const found = course?.kind === "course" && chapterInView(course.view, route.chapter);
   if (!found) return { title: "Chapter not found | r/alevel", robots: { index: false } };
   const { chapter } = found;
@@ -46,10 +48,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-export default async function ChapterPage({ params, searchParams }: Props) {
+export default async function ChapterPage({ params, options }: Props) {
   const route = await params;
   const { board, level, subject, subjectCode, chapter: slug } = route;
-  const course = await readCourse(route, searchParams);
+  const course = await readCourse(route, options);
   if (!course) notFound();
   if (course.kind === "unknown-edition") return <UnknownEdition {...course} />;
   if (course.kind === "redirect") notFound();

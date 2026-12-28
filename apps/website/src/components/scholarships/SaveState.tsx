@@ -5,7 +5,7 @@ import type { TrackerStatus } from "@/lib/scholarships/constants";
 import { cn } from "@/lib/utils";
 import type { SaveState } from "@/types/scholarships";
 import { PiBookmarkSimple, PiBookmarkSimpleFill } from "react-icons/pi";
-import posthog from "posthog-js";
+import analytics from "@/lib/analytics/browser";
 import { createContext, useContext, useState } from "react";
 import { toast } from "sonner";
 
@@ -73,13 +73,13 @@ export function SaveStateProvider({
     if (state) {
       await run(null, "DELETE", {});
     } else if (await run({ status: "saved", completedRequirementIds: [] }, "POST", {})) {
-      posthog.capture("scholarship_saved", { scholarship_id: scholarshipId });
+      analytics.capture("scholarship_saved", { scholarship_id: scholarshipId });
     }
   }
 
   function setStatus(status: TrackerStatus) {
     if (!state) return;
-    posthog.capture("scholarship_status_changed", { scholarship_id: scholarshipId, status });
+    analytics.capture("scholarship_status_changed", { scholarship_id: scholarshipId, status });
     void run({ ...state, status }, "PATCH", { status });
   }
 

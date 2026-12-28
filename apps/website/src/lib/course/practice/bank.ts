@@ -4,7 +4,7 @@ import "server-only";
 // Answers leave here only through `check`.
 
 import { isApproved } from "../adapter";
-import { liveCourse, type LiveCourse } from "../content/live";
+import { freshCourse, liveCourse, type LiveCourse } from "../content/live";
 import { explanationUrl } from "../lessons/pages";
 import { pilotEntry } from "../pilot";
 import { COURSE_ENTRIES, findEntry, type CourseEntry } from "../registry";
@@ -41,6 +41,12 @@ export function practiceEntry(key: string): CourseEntry | null {
 export async function practiceCourse(key: string): Promise<LiveCourse | null> {
   const entry = practiceEntry(key);
   return entry && liveCourse(entry);
+}
+
+/** The same, read from the database now. For marking, and for deciding whether an answer counts. */
+export async function markingCourse(key: string): Promise<LiveCourse | null> {
+  const entry = practiceEntry(key);
+  return entry && freshCourse(entry);
 }
 
 /** Every edition that has practice. */

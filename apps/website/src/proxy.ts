@@ -1,5 +1,8 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { keptAt } from "@/lib/course/address-options";
+import { courseTakenDown } from "@/lib/physics9702/pilot";
+import { keepLong } from "@/lib/edge-cache";
 import { accountsClosed, isSignInPath } from "@/lib/physics9702/rehearsal/session";
 
 const isAdminPage = createRouteMatcher(["/admin(.*)"]);
@@ -27,11 +30,21 @@ export default clerkMiddleware(async (auth, req) => {
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-pathname", req.nextUrl.pathname);
 
-  return NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  const request = { headers: requestHeaders };
+
+  // An address with options, or a course that has been taken down, has its page kept elsewhere.
+  const kept = keptAt(req.nextUrl.pathname, req.nextUrl.searchParams, courseTakenDown());
+  if (kept) {
+    const url = req.nextUrl.clone();
+    url.pathname = kept.pathname;
+    if (!kept.query) url.search = "";
+    return NextResponse.rewrite(url, { request });
+  }
+
+  const response = NextResponse.next({ request });
+  // Read by the Cloudflare rule "page_ttl_long". Whether a page is stored at all still depends on its Cache-Control.
+  if (keepLong(req.nextUrl.pathname)) response.headers.set("x-edge-hold", "long");
+  return response;
 });
 
 export const config = {

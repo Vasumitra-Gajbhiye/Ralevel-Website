@@ -73,7 +73,7 @@ const description: FormField = {
 /**
  * What the form asks for, by the website's section names. Discord allows five
  * fields per form, so a worksheet's year range is left to the website. The
- * command's "type" choices are in register-discord-appeal-commands.ts.
+ * command's "type" choices are in commands.ts.
  */
 export const RESOURCE_FORMS: Record<string, { name: string; fields: FormField[] }> = {
   notes: {

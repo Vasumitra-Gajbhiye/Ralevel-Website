@@ -78,6 +78,85 @@
   }
 }
 
+/* The "page not found" card and what moves around it (components/site/NotFoundPanel) */
+.not-found-orbit {
+  animation: not-found-orbit 60s linear infinite;
+}
+
+.not-found-float {
+  animation: not-found-float 12s ease-in-out infinite;
+}
+
+.not-found-pulse {
+  animation: not-found-pulse 2.5s ease-in-out infinite;
+  transition: transform 0.2s ease-out;
+}
+
+.not-found-pulse:hover {
+  transform: scale(1.08);
+  animation: none;
+}
+
+.not-found-sway {
+  transform: rotate(-6deg);
+  animation: not-found-sway 8s ease-in-out infinite;
+}
+
+@keyframes not-found-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes not-found-float {
+  0% {
+    transform: translateY(-8px);
+  }
+  25% {
+    transform: translateY(6px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+  75% {
+    transform: translateY(8px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes not-found-pulse {
+  33% {
+    transform: scale(1.05);
+  }
+  67% {
+    transform: scale(0.98);
+  }
+}
+
+@keyframes not-found-sway {
+  25% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .not-found-orbit,
+  .not-found-float,
+  .not-found-pulse,
+  .not-found-sway {
+    transition: none;
+    animation: none;
+  }
+}
+
 .animate-shimmer {
   background: linear-gradient(90deg, #e0e0e0 25%, #f5f5f5 50%, #e0e0e0 75%);
   background-size: 400px 100%;
@@ -187,6 +266,11 @@ article h2 .counter-h2::before {
     @apply h-12 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100;
   }
 }
+/* A signed-in student's own part of a shared page is on its way: rows show as outlines, the rest keeps its place.
+   Comes back by itself if the page's script never runs. */
+[data-personal="wait"], [data-personal="wait"] li * { visibility: hidden; animation: personal-back 0s linear 8s forwards; }
+[data-personal="wait"] li { visibility: visible; background: #f1f5f9; border-color: transparent; border-radius: 1rem; }
+@keyframes personal-back { to { visibility: visible; } }
 #content, #content [id] { scroll-margin-top: 6rem; }
 :where(header, #content, footer) :focus-visible {
   outline: 3px solid #0284c7;
