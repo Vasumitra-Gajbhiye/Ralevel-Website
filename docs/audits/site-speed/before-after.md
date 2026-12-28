@@ -15,6 +15,8 @@ Live changes so far (UTC):
 | 2026-12-28 16:45 | Lighter scripts deployed, Google Analytics removed (PR #104) |
 | 2026-12-28 16:55 | Notes, resources, blogs, flashcards, apply and author pages kept between visits (PR #103) |
 | 2026-12-28 17:06 | Lessons, revision notes and practice kept between visits (PR #105) |
+| 2026-12-28 17:23 | Site clears Cloudflare's pages after a deploy or an edit (PR #102) |
+| 2026-12-28 17:27:30 | Cloudflare keeps public pages for signed-out visitors, 2 minutes each |
 
 Details and undo steps are in `docs/CLOUDFLARE.md` (PR #100).
 

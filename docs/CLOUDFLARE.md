@@ -112,15 +112,15 @@ Pages and API routes are not cached by any of this, so their wait is unchanged. 
 
 ## Page cache
 
-**Status: prepared, not switched on.** Nothing in this section is live until someone follows "Go live" below and
-fills in the log.
+**Status: on since 2026-12-28 17:27 UTC**, for HTML at the 2 minute limit. "Go live" steps 1 to 7 and 10 are done. Still to do:
+step 8 with the next deploy, `page_rsc`, and `page_ttl_long`.
 
 | Time (UTC) | Change | Rule or ruleset ID |
 |---|---|---|
-| | Response rules `page_ttl`, `page_refuse`, `page_tag` | |
-| | Cache rule `page_html` | |
+| 2026-12-28 17:27:01 | Response rules `page_ttl`, `page_refuse`, `page_tag` | Ruleset `4677fe4f584e49f5b7f76abcfc7fc7d6`: `3cf13d38b89945cc8d04295b6b5cc254`, `d38efecdeb444c1295ad1b87ad34d41e`, `ab191f91a5164bc7baedce71cd33f402` |
+| 2026-12-28 17:27:03 | Cache rule `page_html`, for `/about` only. All public pages from 17:27:30 | `3bb820f85528424ba7f17bbe2acee538` |
 | | Cache rule `page_rsc` | |
-| | Site token in Coolify (clears pages when content changes) | |
+| 2026-12-28 17:23 | Site token in Coolify (clears pages when content changes), read by the deploy of PR #102 | |
 | | Response rule `page_ttl_long` | |
 
 ### What it does
