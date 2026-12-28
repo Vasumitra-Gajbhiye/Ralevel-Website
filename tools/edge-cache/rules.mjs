@@ -27,7 +27,7 @@ const PRIVATE = [
 ];
 
 const page = all(
-  `http.host in ${set(["ralevel.com", "www.ralevel.com"])}`,
+  `http.host eq "ralevel.com"`, // Pages on www redirect here before any of these rules run.
   `http.request.method in ${set(["GET", "HEAD"])}`,
   `http.request.uri.path.extension eq ""`, // Not a script, image, sitemap or feed.
   ...PRIVATE.map((path) => not(`starts_with(http.request.uri.path, "${path}")`)),

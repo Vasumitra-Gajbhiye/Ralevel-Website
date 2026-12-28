@@ -1,9 +1,9 @@
 // Checks how a running site answers, with light GET requests:
 //
 //   node tools/edge-cache/check.mjs http://127.0.0.1:3210     a local production build
-//   node tools/edge-cache/check.mjs https://www.ralevel.com   the live site; add --html once the
+//   node tools/edge-cache/check.mjs https://ralevel.com       the live site; add --html once the
 //                                                             HTML rule is on, --rsc once page data is too
-// Run it for https://ralevel.com as well: Cloudflare keeps the two apart.
+//   node tools/edge-cache/check.mjs https://www.ralevel.com   only that pages there redirect to ralevel.com
 // --long checks which pages the site asks to have kept for hours, once its token is set and it has run for an hour.
 // --time only measures: the wait for each kind of page, ten requests each, for before and after.
 const [base, ...flags] = process.argv.slice(2);
@@ -17,7 +17,7 @@ async function get(path, headers = {}) {
   const res = await fetch(base + path, { headers, redirect: "manual" });
   const wait = Math.round(performance.now() - start);
   const h = (name) => res.headers.get(name);
-  return { wait, status: res.status, type: h("content-type") ?? "", cc: h("cache-control") ?? "", cookie: h("set-cookie"), hold: h("x-edge-hold"), age: Number(h("age") ?? 0), cf: h("cf-cache-status") ?? "-", next: h("x-nextjs-cache") ?? "-", vary: h("vary") ?? "", body: await res.text() };
+  return { wait, status: res.status, type: h("content-type") ?? "", to: h("location"), cc: h("cache-control") ?? "", cookie: h("set-cookie"), hold: h("x-edge-hold"), age: Number(h("age") ?? 0), cf: h("cf-cache-status") ?? "-", next: h("x-nextjs-cache") ?? "-", vary: h("vary") ?? "", body: await res.text() };
 }
 
 function check(name, r, tests) {
@@ -31,6 +31,17 @@ const isHtml = (r) => r.type.startsWith("text/html") && /^<!doctype html/i.test(
 const isData = (r) => r.type.startsWith("text/x-component") && !/^<!doctype/i.test(r.body);
 const privately = (r) => /private|no-store/.test(r.cc);
 const notKept = (r) => !["HIT", "REVALIDATED", "EXPIRED", "UPDATING", "STALE"].includes(r.cf);
+
+if (new URL(base).host === "www.ralevel.com") {
+  for (const path of ["/", "/about", "/learn/cambridge?a=1&b=2", "/boards", "/this-is-not-a-page", "/about?_rsc=check"]) {
+    const r = await get(path, path.includes("_rsc") ? { RSC: "1" } : {});
+    check(path, r, { "301": r.status === 301, [`sent to ralevel.com${path}`]: r.to === `https://ralevel.com${path}`, "not kept": notKept(r) });
+  }
+  const api = await get("/api/ping");
+  check("/api/ping", api, { "answered, not redirected": api.status === 200, "not kept": notKept(api) });
+  console.log(failed ? `${failed} failed` : "All as expected");
+  process.exit(failed ? 1 : 0);
+}
 
 if (flags.includes("--time")) {
   const data = { RSC: "1", "Next-Router-Prefetch": "1", "Next-Router-Segment-Prefetch": "/_tree" };

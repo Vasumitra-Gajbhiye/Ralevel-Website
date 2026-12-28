@@ -11,7 +11,7 @@ const {
   RELEASE_ID,
   CLOUDFLARE_CACHE_PURGE_TOKEN: token,
   CLOUDFLARE_ZONE_ID: zone,
-  RELEASE_URL = "https://www.ralevel.com/api/release",
+  RELEASE_URL = "https://ralevel.com/api/release",
   CLOUDFLARE_API = "https://api.cloudflare.com/client/v4",
   WAIT_SECONDS = "600",
   POLL_SECONDS = "5",

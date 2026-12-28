@@ -20,7 +20,7 @@ function matches(ref: string, url: string, visit: Visit = {}, answer?: Answer) {
   const { pathname, searchParams, search } = new URL(url, "http://x");
   const lists = (headers: Record<string, string> = {}) => Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), [v]]));
   const fields: Record<string, unknown> = {
-    "http.host": visit.host ?? "www.ralevel.com",
+    "http.host": visit.host ?? "ralevel.com",
     "http.cookie": visit.cookie ?? "",
     "http.request.method": visit.method ?? "GET",
     "http.request.uri.path.extension": /[^/]\.([^./]+)$/.exec(pathname)?.[1].toLowerCase() ?? "",
@@ -59,7 +59,6 @@ describe("the request rules", () => {
       expect([url, html(url)]).toEqual([url, true]);
       expect([url, html(url, { cookie: "__client_uat=0; __client_uat_eM2n4HTU=0; _ga=GA1.1" })]).toEqual([url, true]);
     }
-    expect(html("/", { host: "ralevel.com" })).toBe(true);
   });
 
   it("leave anyone with a session alone, live or expired", () => {
@@ -78,7 +77,7 @@ describe("the request rules", () => {
       expect([url, html(url), rsc(`${url}?_rsc=a`, { headers: { rsc: "1" } })]).toEqual([url, false, false]);
     }
     expect(html("/", { method: "POST" })).toBe(false);
-    expect(html("/", { host: "clerk.ralevel.com" })).toBe(false);
+    for (const host of ["www.ralevel.com", "clerk.ralevel.com"]) expect([host, html("/", { host })]).toEqual([host, false]);
   });
 
   it("never treat a request for page data as one for the page", () => {
