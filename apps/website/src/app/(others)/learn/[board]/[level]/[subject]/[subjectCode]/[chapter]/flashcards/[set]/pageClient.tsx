@@ -783,13 +783,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  Brain,
-  ChevronDown,
-  ChevronLeft, // Added for back button
-  ChevronUp,
-  Lightbulb,
-  RefreshCcw,
-} from "lucide-react";
+  PiArrowCounterClockwiseBold,
+  PiBrain,
+  PiCaretLeftBold,
+  PiFlagCheckeredFill,
+  PiLightbulb,
+  PiPauseFill,
+  PiPlayFill,
+} from "react-icons/pi";
 import { useRouter } from "next/navigation"; // Added for navigation
 import { useCallback, useEffect, useMemo, useState } from "react";
 // 🔥 Required imports for Markdown, Math, and Images
@@ -920,7 +921,8 @@ export default function Flashcards({ flashData, title }: any) {
       <div className="flex min-h-[60vh] items-center justify-center animate-in fade-in duration-500">
         <Card className="max-w-xl text-center border-border shadow-sm">
           <CardHeader>
-            <CardTitle className="text-2xl">Session Complete 🎉</CardTitle>
+            <PiFlagCheckeredFill aria-hidden className="mx-auto h-10 w-10 text-cyan-600" />
+            <CardTitle className="text-2xl">Session complete</CardTitle>
             <CardDescription className="text-base">
               Outstanding work! You have mastered all {totalCards} cards.
             </CardDescription>
@@ -930,7 +932,7 @@ export default function Flashcards({ flashData, title }: any) {
               onClick={restart}
               className="bg-cyan-600 hover:bg-cyan-700 text-white"
             >
-              <RefreshCcw className="mr-2 h-4 w-4" />
+              <PiArrowCounterClockwiseBold aria-hidden className="mr-2 h-4 w-4" />
               Review Again
             </Button>
           </CardContent>
@@ -954,7 +956,7 @@ export default function Flashcards({ flashData, title }: any) {
               className="h-8 w-8 text-muted-foreground hover:text-foreground -ml-2"
               onClick={() => router.back()}
             >
-              <ChevronLeft className="h-5 w-5" />
+              <PiCaretLeftBold aria-hidden className="h-5 w-5" />
             </Button>
             <h1 className="text-lg font-medium tracking-tight text-foreground truncate">
               {title || "Study Session"}
@@ -963,7 +965,7 @@ export default function Flashcards({ flashData, title }: any) {
 
           <div className="flex justify-between items-center text-sm">
             <span className="font-semibold flex items-center gap-4 text-foreground">
-              <Brain className="h-4 w-4 text-cyan-600" />
+              <PiBrain aria-hidden className="h-4 w-4 text-cyan-600" />
               Active Recall
             </span>
             <div className="flex items-center gap-4">
@@ -973,9 +975,9 @@ export default function Flashcards({ flashData, title }: any) {
               >
                 {reduceMotion ? "Motion: Reduced" : "Motion: Full"}
                 {reduceMotion ? (
-                  <ChevronUp className="w-4 h-4" />
+                  <PiPauseFill aria-hidden className="w-3.5 h-3.5" />
                 ) : (
-                  <ChevronDown className="w-4 h-4" />
+                  <PiPlayFill aria-hidden className="w-3.5 h-3.5" />
                 )}
               </button>
               <span className="text-muted-foreground font-medium">
@@ -1035,7 +1037,7 @@ export default function Flashcards({ flashData, title }: any) {
                         onClick={() => setShowHint(!showHint)}
                         title="Toggle hint"
                       >
-                        <Lightbulb className="h-5 w-5" />
+                        <PiLightbulb aria-hidden className="h-5 w-5" />
                       </Button>
                     )}
                   </div>
