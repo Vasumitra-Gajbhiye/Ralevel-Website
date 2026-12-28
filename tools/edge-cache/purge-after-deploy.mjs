@@ -29,7 +29,10 @@ async function serving() {
   }
 }
 
-/** Three answers in a row, so one from a container that is about to stop doesn't count. */
+/**
+ * Three answers in a row, so one from a container that is about to stop doesn't count. The site can restart twice for one
+ * push, with a 503 each time and the old build in between: neither is the new release, so both start the count again.
+ */
 async function waitForRelease() {
   const end = Date.now() + Number(WAIT_SECONDS) * 1000;
   let inARow = 0;

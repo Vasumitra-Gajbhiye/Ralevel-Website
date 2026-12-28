@@ -129,6 +129,15 @@ describe("the response rules", () => {
     expect(fate("/notes", 200, { ...page, "Cache-Control": "private, no-cache, no-store, max-age=0, must-revalidate" })).toBe("refused");
   });
 
+  // Every push to main restarts the site, and the server in front of it answers 503 until it is back.
+  it("refuse the 503 of a restart, whatever headers it carries", () => {
+    for (const headers of [{ "Content-Type": "text/plain; charset=utf-8" }, { "Content-Type": "text/html" }, page, data, { ...page, "x-edge-hold": "long" }] as Record<string, string>[]) {
+      expect(fate("/team", 503, headers)).toBe("refused");
+      expect(fate("/team?_rsc=a", 503, headers)).toBe("refused");
+      expect(matches("page_ttl_long", "/team", {}, { status: 503, headers })).toBe(false);
+    }
+  });
+
   // After a restart, Next has forgotten how long a page built on its first visit may be kept, and sends no Cache-Control.
   it("refuse a page with no Cache-Control, even if one of the two locks fails", () => {
     for (const state of ["STALE", "HIT", "MISS"]) {
@@ -174,7 +183,7 @@ describe("clearing old pages after a deploy", () => {
       }
       asked.push("release");
       const release = releases.length > 1 ? releases.shift()! : releases[0];
-      if (release === null) return void res.writeHead(502).end("restarting");
+      if (release === null) return void res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8" }).end("no available server\n");
       res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ release }));
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -201,6 +210,12 @@ describe("clearing old pages after a deploy", () => {
     expect(code).toBe(0);
     expect(asked).toEqual([...Array(7).fill("release"), "purge"]);
     expect(bodies).toEqual(['/zones/zone/purge_cache Bearer secret-token {"tags":["page"]}']);
+  });
+
+  it("isn't fooled by the restart a push causes, where the old build goes away and comes back", async () => {
+    const { code, asked } = await run(["old", null, null, "old", "old", "old", null, "new", null, "new", "new", "new"]);
+    expect(code).toBe(0);
+    expect(asked).toEqual([...Array(12).fill("release"), "purge"]);
   });
 
   it("does nothing and passes when there is no token", async () => {

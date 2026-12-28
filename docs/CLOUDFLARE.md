@@ -150,6 +150,16 @@ not work until it is reloaded. Usually even that is avoided, because old scripts
 started from Coolify doesn't run the workflow. Once the site has its own token it clears pages itself whenever it starts. Before
 that, clear them by hand: Caching > Configuration > Custom purge > Tag > `page`.
 
+**The site restarts twice for one merge.** Seen on 2026-12-28: at the push itself (07:23:53) and again when the workflow calls Coolify
+about three minutes later. Each time every address answers 503 "no available server" for up to a minute, and in between the old
+build is back. Coolify's own Auto Deploy probably causes the first one.
+- A 503 is never stored: only 200 and 304 are. Pages already at the edge keep opening for signed-out visitors meanwhile.
+- The deploy step asks for the new build by name, so a 503 or the old build only makes it wait. It clears once, after the second restart.
+- The first restart also happens for a push the workflow ignores, such as one that only changes docs.
+
+Turning off Auto Deploy for the website in Coolify should remove the first restart, since the workflow starts the real deploy.
+That is the owner's decision, and the page cache doesn't depend on it.
+
 **A page with no `Cache-Control`.** After a restart, Next has forgotten how long a page built on its first visit (such as
 `/learn/aqa`) may be kept. Until it is built again it is sent as `x-nextjs-cache: STALE` with no `Cache-Control`, which
 Cloudflare would normally keep for two hours. Two separate locks refuse it: the cache rules use "bypass if there is no
@@ -186,7 +196,7 @@ kept for hours with `x-edge-hold: long`. `page_ttl_long` acts only on that mark.
 the long stage turns itself off for new copies if any stops being true:
 
 - it has a token, and its last clear worked;
-- it has been running for an hour, so pages from the build have been replaced by ones with today's content;
+- it has been running for an hour, which every merge starts again, so pages from the build have been replaced by ones with today's content;
 - the page is on the list in that file. **A page not on the list is kept for 2 minutes.**
 
 | Kept for 12 hours | Kept for 2 minutes |
@@ -239,7 +249,8 @@ Do these in order. Steps marked **owner** need the owner.
    It can clear this one site's cache and nothing else. Without it, deploys work and the step is skipped. Don't put this one
    in Coolify: the long stage gets its own.
 2. **Owner:** approve merging the PR, which deploys it.
-3. Check the last workflow step says "Release … is live" and "Cleared Cloudflare's copies of pages", and that
+3. Wait for the workflow to finish: the site is down for up to a minute twice, and the old build answers in between. Check that
+   the last step says "Release … is live" and "Cleared Cloudflare's copies of pages", and that
    `curl https://www.ralevel.com/api/release` matches.
 4. Run the checks with no flags on both addresses (below). All should pass with `cf DYNAMIC`.
 5. Add the three **response** rules. They do nothing on their own. With the Cloudflare API, where `rules` is the output of
