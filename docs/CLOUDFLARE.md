@@ -112,16 +112,23 @@ Pages and API routes are not cached by any of this, so their wait is unchanged. 
 
 ## Page cache
 
-**Status: prepared, not switched on.** Nothing in this section is live until someone follows "Go live" below and
-fills in the log.
+**Status: on since 2026-12-28 17:27 UTC**, for HTML and, since 2026-12-29 13:07 UTC, page data, at the 2 minute
+limit. Since 2026-12-29 15:04 UTC, pages the site marks are kept for 12 hours. All "Go live" steps are done.
+
+Steps 12 and 14: a team member's name was changed on 2026-12-29 and changed back, with `/team` asked for every four seconds. Visitors had the new
+page at 15:08:22 and the old one again at 15:11:59 UTC, each time about a second after the site itself showed it. Two earlier saves, before the
+12-hour rule, each cleared Cloudflare too (its audit log: 14:56:06 and 14:56:41 UTC).
+
+Step 8 was checked on the deploy of PR #106 (2026-12-29). The site was unreachable for about 20 seconds twice. Seven public pages, asked
+for from Mumbai every five seconds, loaded throughout with every script and style they name.
 
 | Time (UTC) | Change | Rule or ruleset ID |
 |---|---|---|
-| | Response rules `page_ttl`, `page_refuse`, `page_tag` | |
-| | Cache rule `page_html` | |
-| | Cache rule `page_rsc` | |
-| | Site token in Coolify (clears pages when content changes) | |
-| | Response rule `page_ttl_long` | |
+| 2026-12-28 17:27:01 | Response rules `page_ttl`, `page_refuse`, `page_tag` | Ruleset `4677fe4f584e49f5b7f76abcfc7fc7d6`: `3cf13d38b89945cc8d04295b6b5cc254`, `d38efecdeb444c1295ad1b87ad34d41e`, `ab191f91a5164bc7baedce71cd33f402` |
+| 2026-12-28 17:27:03 | Cache rule `page_html`, for `/about` only. All public pages from 17:27:30 | `3bb820f85528424ba7f17bbe2acee538` |
+| 2026-12-29 13:07:00 | Cache rule `page_rsc`, for `/about` only. All public pages from 13:07:37 | `d53b5d74c28843e8905cd007405f72ae` |
+| 2026-12-28 17:23 | Site token in Coolify (clears pages when content changes), read by the deploy of PR #102 | |
+| 2026-12-29 15:03:53 | Response rule `page_ttl_long`, added last. Tag `page` cleared once at 15:04:02 | `b760a155de9e4873b8ae5712c82129ed` |
 
 ### What it does
 
@@ -293,6 +300,10 @@ Do these in order. Steps marked **owner** need the owner.
     minute. Change it back.
 13. Add `page_ttl_long` with `POST /zones/{zone}/rulesets/{id}/rules`, where `{id}` is the **response** ruleset from step 5. It
     must be last: the last rule that matches decides. It is printed by `rules.mjs` under `http_response_cache_settings_later`.
+    Then clear the tag `page` once. When Cloudflare refreshes a copy it already has and the page hasn't changed, it keeps the copy's old
+    headers, so a busy page stored before the mark can go on without it (seen on `/`, 2026-12-28 18:27 UTC). That is on the safe side:
+    the page stays at 2 minutes. For the same reason, one page failing `--long` while the others pass doesn't mean the token is broken.
+    Clear, then run it again.
 14. Ten minutes later run `--long` again. `/team` should show an age above 120, and `/learn/cambridge` never should. Repeat step 12.
 
 ### Checks
