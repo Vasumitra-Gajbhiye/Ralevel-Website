@@ -113,11 +113,11 @@ Pages and API routes are not cached by any of this, so their wait is unchanged. 
 ## Page cache
 
 **Status: on since 2026-12-28 17:27 UTC**, for HTML and, since 2026-12-29 13:07 UTC, page data, at the 2 minute
-limit. Since 2026-12-29 15:04 UTC, pages the site marks are kept for 12 hours. "Go live" steps 1 to 13 are done. Still to do: the second
-team edit in step 14.
+limit. Since 2026-12-29 15:04 UTC, pages the site marks are kept for 12 hours. All "Go live" steps are done.
 
-Step 12: two saves to a team member on 2026-12-29 each cleared Cloudflare within seconds (its audit log: 14:56:06 and 14:56:41 UTC, then
-14:57:38). The page itself wasn't watched at that moment.
+Steps 12 and 14: a team member's name was changed on 2026-12-29 and changed back, with `/team` asked for every four seconds. Visitors had the new
+page at 15:08:22 and the old one again at 15:11:59 UTC, each time about a second after the site itself showed it. Two earlier saves, before the
+12-hour rule, each cleared Cloudflare too (its audit log: 14:56:06 and 14:56:41 UTC).
 
 Step 8 was checked on the deploy of PR #106 (2026-12-29). The site was unreachable for about 20 seconds twice. Seven public pages, asked
 for from Mumbai every five seconds, loaded throughout with every script and style they name.
