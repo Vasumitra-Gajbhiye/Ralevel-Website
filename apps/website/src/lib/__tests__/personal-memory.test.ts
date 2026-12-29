@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { forget, recall, remember, signInStamp } from "../personal-memory";
+import { forget, forgetAll, recall, remember, signInStamp } from "../personal-memory";
 
 describe("signInStamp", () => {
   it("knows a guest from a sign-in", () => {
@@ -17,12 +17,13 @@ describe("signInStamp", () => {
 
 describe("the kept answer", () => {
   beforeEach(() => {
-    const kept = new Map<string, string>();
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => kept.get(key) ?? null,
-      setItem: (key: string, value: string) => void kept.set(key, value),
-      removeItem: (key: string) => void kept.delete(key),
+    // As in a browser: what is kept shows as the object's own keys, and the methods don't.
+    const kept: Record<string, string> = Object.create({
+      getItem: (key: string) => kept[key] ?? null,
+      setItem: (key: string, value: string) => void (kept[key] = value),
+      removeItem: (key: string) => void delete kept[key],
     });
+    vi.stubGlobal("localStorage", kept);
   });
 
   it("is only for the same sign-in", () => {
@@ -34,6 +35,14 @@ describe("the kept answer", () => {
     expect(recall("/api/x", "first")).toBeNull();
   });
 
+  it("forgets every subject's progress at once, and nothing else", () => {
+    for (const url of ["/api/progress/physics", "/api/progress/law", "/api/x"]) remember(url, "first", 1);
+    forgetAll("/api/progress/");
+    expect(recall("/api/progress/physics", "first")).toBeNull();
+    expect(recall("/api/progress/law", "first")).toBeNull();
+    expect(recall("/api/x", "first")).toBe(1);
+  });
+
   it("does without storage when the browser blocks it", () => {
     const blocked = () => {
       throw new Error("blocked");
@@ -41,5 +50,6 @@ describe("the kept answer", () => {
     vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
     expect(() => remember("/api/x", "first", 1)).not.toThrow();
     expect(recall("/api/x", "first")).toBeNull();
+    expect(() => forgetAll("/api/")).not.toThrow();
   });
 });

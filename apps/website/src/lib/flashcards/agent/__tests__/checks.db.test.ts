@@ -14,7 +14,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
 vi.mock("@/lib/csrf", () => ({ enforceSameOrigin: () => null }));
 vi.mock("@/lib/getAuthSession", () => ({ getAuthSession: async () => session.current }));
-vi.mock("@/lib/data-cache", () => ({ revalidateDataTags: vi.fn(), cachedQuery: vi.fn() }));
+vi.mock("@/lib/data-cache", () => ({ expireDataTags: vi.fn(), cachedQuery: vi.fn() }));
 vi.mock("@/models/adminPageAccess", () => ({
   default: { findOne: () => ({ lean: () => Promise.resolve(null) }) },
 }));

@@ -3,6 +3,11 @@ import { isLegalPageSlug, joinLegalSlug } from "@/lib/legal-pages";
 import { notFound } from "next/navigation";
 import LegalDocument from "../LegalDocument";
 
+export const revalidate = 3600;
+
+// Built on the first visit and then kept. Without this, Next builds the page again for every visit.
+export const generateStaticParams = () => [];
+
 export async function generateMetadata({
   params,
 }: {

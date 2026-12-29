@@ -4,6 +4,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Flashcards from "./pageClient";
 
+export const revalidate = 300;
+
+// Built on the first visit and then kept. Without this, Next builds the page again for every visit.
+export const generateStaticParams = () => [];
+
 type Props = {
   params: Promise<{
     board: string;

@@ -8,6 +8,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { loadChapter, chapterUnavailableMetadata, type ChapterParams } from "../components/ChapterUnavailable";
 
+export const revalidate = 86400;
+
+// Built on the first visit and then kept. Without this, Next builds the page again for every visit.
+export const generateStaticParams = () => [];
+
 type Props = { params: Promise<ChapterParams> };
 
 export const generateMetadata = ({ params }: Props): Promise<Metadata> =>

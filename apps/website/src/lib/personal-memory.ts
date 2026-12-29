@@ -33,3 +33,22 @@ export function forget(url: string) {
     // Nothing was kept.
   }
 }
+
+/** Forgets every answer from addresses that start like this. */
+export function forgetAll(start: string) {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(keyOf(start))) localStorage.removeItem(key);
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+const CHANGED = "ralevel:personal";
+
+/** Asks again for what the open page shows about the student, after something of theirs was saved. */
+export const personalChanged = () => window.dispatchEvent(new Event(CHANGED));
+
+export function onPersonalChange(then: () => void) {
+  window.addEventListener(CHANGED, then);
+  return () => window.removeEventListener(CHANGED, then);
+}

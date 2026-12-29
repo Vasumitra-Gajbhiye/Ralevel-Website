@@ -4,7 +4,7 @@ import type { AdminSectionKey } from "@/lib/admin-access/sections";
 import { canAccessSection } from "@/lib/admin-access/server";
 import { authorizeAdminApi } from "@/lib/adminApiAuth";
 import { enforceSameOrigin } from "@/lib/csrf";
-import { revalidateDataTags } from "@/lib/data-cache";
+import { expireDataTags } from "@/lib/data-cache";
 import { flashcardIssue } from "@/lib/validation/flashcards";
 import type { AuthSession } from "@/types/auth";
 import { NextResponse } from "next/server";
@@ -72,7 +72,8 @@ export async function handleDeckWrite<T extends z.ZodType>(
 
   try {
     const result = await options.run(parsed.data, actor);
-    if (options.affectsLive) revalidateDataTags(FLASHCARDS_TAG);
+    // At once, so nobody is given a card with a mistake that was just taken out.
+    if (options.affectsLive) expireDataTags(FLASHCARDS_TAG);
     return NextResponse.json(result ?? { ok: true }, { status: options.status ?? 200 });
   } catch (error) {
     return flashcardErrorResponse(error);
