@@ -113,7 +113,11 @@ Pages and API routes are not cached by any of this, so their wait is unchanged. 
 ## Page cache
 
 **Status: on since 2026-12-28 17:27 UTC**, for HTML and, since 2026-12-29 13:07 UTC, page data, at the 2 minute
-limit. "Go live" steps 1 to 11 are done. Still to do: steps 12 to 14 (`page_ttl_long`).
+limit. Since 2026-12-29 15:04 UTC, pages the site marks are kept for 12 hours. "Go live" steps 1 to 13 are done. Still to do: the second
+team edit in step 14.
+
+Step 12: two saves to a team member on 2026-12-29 each cleared Cloudflare within seconds (its audit log: 14:56:06 and 14:56:41 UTC, then
+14:57:38). The page itself wasn't watched at that moment.
 
 Step 8 was checked on the deploy of PR #106 (2026-12-29). The site was unreachable for about 20 seconds twice. Seven public pages, asked
 for from Mumbai every five seconds, loaded throughout with every script and style they name.
@@ -124,7 +128,7 @@ for from Mumbai every five seconds, loaded throughout with every script and styl
 | 2026-12-28 17:27:03 | Cache rule `page_html`, for `/about` only. All public pages from 17:27:30 | `3bb820f85528424ba7f17bbe2acee538` |
 | 2026-12-29 13:07:00 | Cache rule `page_rsc`, for `/about` only. All public pages from 13:07:37 | `d53b5d74c28843e8905cd007405f72ae` |
 | 2026-12-28 17:23 | Site token in Coolify (clears pages when content changes), read by the deploy of PR #102 | |
-| | Response rule `page_ttl_long` | |
+| 2026-12-29 15:03:53 | Response rule `page_ttl_long`, added last. Tag `page` cleared once at 15:04:02 | `b760a155de9e4873b8ae5712c82129ed` |
 
 ### What it does
 
