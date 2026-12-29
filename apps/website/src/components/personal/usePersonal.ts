@@ -1,6 +1,6 @@
 "use client";
 
-import { forget, recall, remember, signInStamp } from "@/lib/personal-memory";
+import { forget, onPersonalChange, recall, remember, signInStamp } from "@/lib/personal-memory";
 import { useAuth } from "@clerk/nextjs";
 import { useEffect, useLayoutEffect, useState } from "react";
 
@@ -44,23 +44,28 @@ export function usePersonal<T>(url: string, { keep = false } = {}): Personal<T> 
       setState((was) => (was.phase === "shared" ? was : { phase: "done", data: null }));
       return;
     }
-    let left = false;
-    (async () => {
+    // Only the newest answer counts. Leaving the page makes every one of them old.
+    let newest = 0;
+    const load = async () => {
+      const mine = ++newest;
       try {
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as T | null;
-        if (left) return;
+        if (mine !== newest) return;
         setState({ phase: "done", data });
         const stamp = signInStamp(document.cookie);
         if (keep && stamp) remember(url, stamp, data);
       } catch {
         // The shared page still works.
-        if (!left) setState((was) => ({ ...was, phase: "done" }));
+        if (mine === newest) setState((was) => ({ ...was, phase: "done" }));
       }
-    })();
+    };
+    void load();
+    const stop = onPersonalChange(load);
     return () => {
-      left = true;
+      newest = -1;
+      stop();
     };
   }, [isLoaded, userId, url, keep]);
 

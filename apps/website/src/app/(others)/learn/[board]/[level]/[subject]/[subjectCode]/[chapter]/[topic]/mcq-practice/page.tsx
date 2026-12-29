@@ -5,6 +5,11 @@ import { practiceHrefFor } from "@/lib/course/practice/bank";
 import { loadTopicSubPage, type TopicRouteParams } from "@/lib/topic-sub-page";
 import { redirect } from "next/navigation";
 
+export const revalidate = 86400;
+
+// Built on the first visit and then kept. Without this, Next builds the page again for every visit.
+export const generateStaticParams = () => [];
+
 type Props = { params: Promise<TopicRouteParams> };
 
 export const generateMetadata = ({ params }: Props) =>

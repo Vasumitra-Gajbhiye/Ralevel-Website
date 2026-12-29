@@ -8,16 +8,16 @@ const TEST_MONGODB_URI = "mongodb://127.0.0.1:27028/ralevel_test";
 const enabled = process.env.RUN_DB_TESTS === "1";
 const SUBJECT = "fc-test-physics";
 
-const { session, revalidateDataTags } = vi.hoisted(() => ({
+const { session, expireDataTags } = vi.hoisted(() => ({
   session: { current: null as unknown },
-  revalidateDataTags: vi.fn(),
+  expireDataTags: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
 vi.mock("@/lib/csrf", () => ({ enforceSameOrigin: () => null }));
 vi.mock("@/lib/getAuthSession", () => ({ getAuthSession: async () => session.current }));
-vi.mock("@/lib/data-cache", () => ({ revalidateDataTags, cachedQuery: vi.fn() }));
+vi.mock("@/lib/data-cache", () => ({ expireDataTags, cachedQuery: vi.fn() }));
 // No saved page access: every section uses its registry defaults.
 vi.mock("@/models/adminPageAccess", () => ({
   default: { findOne: () => ({ lean: () => Promise.resolve(null) }) },
@@ -92,7 +92,7 @@ describe.skipIf(!enabled)("Flashcard decks (test database)", () => {
 
   beforeEach(async () => {
     await Deck.deleteMany({});
-    revalidateDataTags.mockClear();
+    expireDataTags.mockClear();
     asStaff();
   });
 
@@ -119,9 +119,9 @@ describe.skipIf(!enabled)("Flashcard decks (test database)", () => {
     expect((await act(body.id, "submit")).status).toBe(200);
 
     asHead();
-    revalidateDataTags.mockClear();
+    expireDataTags.mockClear();
     expect((await act(body.id, "publish")).body.status).toBe("published");
-    expect(revalidateDataTags).toHaveBeenCalledWith("flashcards");
+    expect(expireDataTags).toHaveBeenCalledWith("flashcards");
 
     const deck = await read(body.id);
     expect(deck).toMatchObject({ status: "published", slug: "waves-2", reviewNote: "" });

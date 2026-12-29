@@ -11,7 +11,7 @@ const RUN = "run_cccccccccccc";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/rateLimit", () => ({ enforceRateLimit: async () => null }));
-vi.mock("@/lib/data-cache", () => ({ cachedQuery: vi.fn(), revalidateDataTags: vi.fn() }));
+vi.mock("@/lib/data-cache", () => ({ cachedQuery: vi.fn(), expireDataTags: vi.fn() }));
 vi.mock("@/lib/data/resources-homepage", () => ({ getCachedResourceSubjects: vi.fn() }));
 
 const HEAD = { userId: "maeve", name: "Maeve", canPublish: true, via: "web" as const };

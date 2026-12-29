@@ -3,14 +3,17 @@ import { plural } from "@/lib/flashcards/browse";
 import Link from "next/link";
 import ReturnLink from "@/components/course/ReturnLink";
 import BackLink from "@/components/flashcards/BackLink";
-import DeckList from "@/components/flashcards/DeckList";
 import SubjectDeckList from "@/components/flashcards/SubjectDeckList";
 import { getSubjectDecks } from "@/lib/flashcards/public";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 
 type Props = { params: Promise<{ subject: string }> };
+
+export const revalidate = 300;
+
+// Built on the first visit and then kept. Without this, Next builds the page again for every visit.
+export const generateStaticParams = () => [];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await getSubjectDecks((await params).subject);
@@ -53,9 +56,7 @@ export default async function SubjectFlashcardsPage({ params }: Props) {
         </Link>
       </header>
       {decks.length > 0 ? (
-        <Suspense fallback={<DeckList subject={subject.slug} decks={decks} />}>
-          <SubjectDeckList subject={subject.slug} decks={decks} />
-        </Suspense>
+        <SubjectDeckList subject={subject.slug} decks={decks} />
       ) : (
         <p className="text-slate-500">
           No decks for {subject.subject} yet. Check back soon.

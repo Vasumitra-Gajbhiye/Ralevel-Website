@@ -57,6 +57,8 @@ export default function DeckList({
                 <li key={deck.slug}>
                   <Link
                     href={`/flashcards/${subject}/${deck.slug}`}
+                    // Each one would bring all its cards.
+                    prefetch={false}
                     className="flex items-center gap-4 p-4 transition hover:bg-slate-50"
                   >
                     <span className="min-w-0 flex-1">
