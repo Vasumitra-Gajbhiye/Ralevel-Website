@@ -92,7 +92,8 @@ for (const [path, status] of [["/scholarships", 200], ["/sign-in", 200], ["/this
   for (const headers of [{}, { RSC: "1" }]) {
     const r = await get(path, headers);
     check(path + (headers.RSC ? " + RSC header" : ""), r, { // Next streams a "not found" inside a 200 when only page data was asked for.
-      [`${status}`]: r.status === status || (headers.RSC && status === 404 && r.status === 200), "not kept": notKept(r), "private or no cache-control": privately(r) || !r.cc });
+      // A 404 under a kept page carries that page's s-maxage. page_refuse is what keeps it out, so "not kept" is the check.
+      [`${status}`]: r.status === status || (headers.RSC && status === 404 && r.status === 200), "not kept": notKept(r), "private or no cache-control": privately(r) || !r.cc || r.status === 404 });
   }
 }
 console.log(failed ? `${failed} failed` : "All as expected");

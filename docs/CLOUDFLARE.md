@@ -112,14 +112,17 @@ Pages and API routes are not cached by any of this, so their wait is unchanged. 
 
 ## Page cache
 
-**Status: on since 2026-12-28 17:27 UTC**, for HTML at the 2 minute limit. "Go live" steps 1 to 7, 10 and 11 are done. Still to do:
-step 8 with the next deploy, `page_rsc`, and `page_ttl_long`.
+**Status: on since 2026-12-28 17:27 UTC**, for HTML and, since 2026-12-29 13:07 UTC, page data, at the 2 minute
+limit. "Go live" steps 1 to 11 are done. Still to do: steps 12 to 14 (`page_ttl_long`).
+
+Step 8 was checked on the deploy of PR #106 (2026-12-29). The site was unreachable for about 20 seconds twice. Seven public pages, asked
+for from Mumbai every five seconds, loaded throughout with every script and style they name.
 
 | Time (UTC) | Change | Rule or ruleset ID |
 |---|---|---|
 | 2026-12-28 17:27:01 | Response rules `page_ttl`, `page_refuse`, `page_tag` | Ruleset `4677fe4f584e49f5b7f76abcfc7fc7d6`: `3cf13d38b89945cc8d04295b6b5cc254`, `d38efecdeb444c1295ad1b87ad34d41e`, `ab191f91a5164bc7baedce71cd33f402` |
 | 2026-12-28 17:27:03 | Cache rule `page_html`, for `/about` only. All public pages from 17:27:30 | `3bb820f85528424ba7f17bbe2acee538` |
-| | Cache rule `page_rsc` | |
+| 2026-12-29 13:07:00 | Cache rule `page_rsc`, for `/about` only. All public pages from 13:07:37 | `d53b5d74c28843e8905cd007405f72ae` |
 | 2026-12-28 17:23 | Site token in Coolify (clears pages when content changes), read by the deploy of PR #102 | |
 | | Response rule `page_ttl_long` | |
 

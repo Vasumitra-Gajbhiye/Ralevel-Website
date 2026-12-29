@@ -17,6 +17,8 @@ Live changes so far (UTC):
 | 2026-12-28 17:06 | Lessons, revision notes and practice kept between visits (PR #105) |
 | 2026-12-28 17:23 | Site clears Cloudflare's pages after a deploy or an edit (PR #102) |
 | 2026-12-28 17:27:30 | Cloudflare keeps public pages for signed-out visitors, 2 minutes each |
+| 2026-12-29 13:05 | Flashcard decks, legal pages and small lesson pages kept between visits (PR #106) |
+| 2026-12-29 13:07:37 | Cloudflare also keeps the page data used for clicks between pages |
 
 Details and undo steps are in `docs/CLOUDFLARE.md` (PR #100).
 
